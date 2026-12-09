@@ -1,0 +1,1870 @@
+{
+	"title": "War and Peace",
+	"author": "graf Leo Tolstoy",
+	"language": "en",
+	"textHash": "9fcd236428a28a66b9634dbf9960632bebd3ed0343a235d72e792c6cd3bbc3da",
+	"length": 3180626,
+	"chapters": [
+		[
+			"WAR AND PEACE, BOOK ONE: 1805, CHAPTER I",
+			0,
+			11460
+		],
+		[
+			"CHAPTER II",
+			11461,
+			19182
+		],
+		[
+			"CHAPTER III",
+			19183,
+			27726
+		],
+		[
+			"CHAPTER IV",
+			27727,
+			35696
+		],
+		[
+			"CHAPTER V",
+			35697,
+			46594
+		],
+		[
+			"CHAPTER VI",
+			46595,
+			54274
+		],
+		[
+			"CHAPTER VII",
+			54275,
+			59932
+		],
+		[
+			"CHAPTER VIII",
+			59933,
+			66677
+		],
+		[
+			"CHAPTER IX",
+			66678,
+			78603
+		],
+		[
+			"CHAPTER X",
+			78604,
+			88234
+		],
+		[
+			"CHAPTER XI",
+			88235,
+			93182
+		],
+		[
+			"CHAPTER XII",
+			93183,
+			100783
+		],
+		[
+			"CHAPTER XIII",
+			100784,
+			104825
+		],
+		[
+			"CHAPTER XIV",
+			104826,
+			113247
+		],
+		[
+			"CHAPTER XV",
+			113248,
+			121691
+		],
+		[
+			"CHAPTER XVI",
+			121692,
+			131942
+		],
+		[
+			"CHAPTER XVII",
+			131943,
+			135965
+		],
+		[
+			"CHAPTER XVIII",
+			135966,
+			149249
+		],
+		[
+			"CHAPTER XIX",
+			149250,
+			155618
+		],
+		[
+			"CHAPTER XX",
+			155619,
+			167180
+		],
+		[
+			"CHAPTER XXI",
+			167181,
+			182371
+		],
+		[
+			"CHAPTER XXII",
+			182372,
+			192325
+		],
+		[
+			"CHAPTER XXIII",
+			192326,
+			202470
+		],
+		[
+			"CHAPTER XXIV",
+			202471,
+			211710
+		],
+		[
+			"CHAPTER XXV",
+			211711,
+			231753
+		],
+		[
+			"CHAPTER XXVI",
+			231754,
+			242760
+		],
+		[
+			"CHAPTER XXVII",
+			242761,
+			251801
+		],
+		[
+			"CHAPTER XXVIII",
+			251802,
+			269701
+		],
+		[
+			"BOOK TWO: 1805, CHAPTER I",
+			269702,
+			279549
+		],
+		[
+			"CHAPTER II",
+			279550,
+			294912
+		],
+		[
+			"CHAPTER III",
+			294913,
+			308616
+		],
+		[
+			"CHAPTER IV",
+			308617,
+			325370
+		],
+		[
+			"CHAPTER V",
+			325371,
+			331947
+		],
+		[
+			"CHAPTER VI",
+			331948,
+			337339
+		],
+		[
+			"CHAPTER VII",
+			337340,
+			347283
+		],
+		[
+			"CHAPTER VIII",
+			347284,
+			365809
+		],
+		[
+			"CHAPTER IX",
+			365810,
+			376322
+		],
+		[
+			"CHAPTER X",
+			376323,
+			388247
+		],
+		[
+			"CHAPTER XI",
+			388248,
+			393297
+		],
+		[
+			"CHAPTER XII",
+			393298,
+			404339
+		],
+		[
+			"CHAPTER XIII",
+			404340,
+			416505
+		],
+		[
+			"CHAPTER XIV",
+			416506,
+			423093
+		],
+		[
+			"CHAPTER XV",
+			423094,
+			435037
+		],
+		[
+			"CHAPTER XVI",
+			435038,
+			440073
+		],
+		[
+			"CHAPTER XVII",
+			440074,
+			450641
+		],
+		[
+			"CHAPTER XVIII",
+			450642,
+			460290
+		],
+		[
+			"CHAPTER XIX",
+			460291,
+			471842
+		],
+		[
+			"CHAPTER XX",
+			471843,
+			484442
+		],
+		[
+			"CHAPTER XXI",
+			484443,
+			500747
+		],
+		[
+			"BOOK THREE: 1805, CHAPTER I",
+			500748,
+			519801
+		],
+		[
+			"CHAPTER II",
+			519802,
+			538620
+		],
+		[
+			"CHAPTER III",
+			538621,
+			556143
+		],
+		[
+			"CHAPTER IV",
+			556144,
+			572844
+		],
+		[
+			"CHAPTER V",
+			572845,
+			584869
+		],
+		[
+			"CHAPTER VI",
+			584870,
+			597157
+		],
+		[
+			"CHAPTER VII",
+			597158,
+			615504
+		],
+		[
+			"CHAPTER VIII",
+			615505,
+			625490
+		],
+		[
+			"CHAPTER IX",
+			625491,
+			638965
+		],
+		[
+			"CHAPTER X",
+			638966,
+			649745
+		],
+		[
+			"CHAPTER XI",
+			649746,
+			658493
+		],
+		[
+			"CHAPTER XII",
+			658494,
+			672022
+		],
+		[
+			"CHAPTER XIII",
+			672023,
+			683760
+		],
+		[
+			"CHAPTER XIV",
+			683761,
+			695211
+		],
+		[
+			"CHAPTER XV",
+			695212,
+			707615
+		],
+		[
+			"CHAPTER XVI",
+			707616,
+			715892
+		],
+		[
+			"CHAPTER XVII",
+			715893,
+			726667
+		],
+		[
+			"CHAPTER XVIII",
+			726668,
+			741088
+		],
+		[
+			"CHAPTER XIX",
+			741089,
+			750116
+		],
+		[
+			"BOOK FOUR: 1806, CHAPTER I",
+			750117,
+			766340
+		],
+		[
+			"CHAPTER II",
+			766341,
+			779071
+		],
+		[
+			"CHAPTER III",
+			779072,
+			790102
+		],
+		[
+			"CHAPTER IV",
+			790103,
+			800658
+		],
+		[
+			"CHAPTER V",
+			800659,
+			805547
+		],
+		[
+			"CHAPTER VI",
+			805548,
+			815292
+		],
+		[
+			"CHAPTER VII",
+			815293,
+			822182
+		],
+		[
+			"CHAPTER VIII",
+			822183,
+			831131
+		],
+		[
+			"CHAPTER IX",
+			831132,
+			836101
+		],
+		[
+			"CHAPTER X",
+			836102,
+			843274
+		],
+		[
+			"CHAPTER XI",
+			843275,
+			848380
+		],
+		[
+			"CHAPTER XII",
+			848381,
+			855144
+		],
+		[
+			"CHAPTER XIII",
+			855145,
+			861549
+		],
+		[
+			"CHAPTER XIV",
+			861550,
+			867425
+		],
+		[
+			"CHAPTER XV",
+			867426,
+			874570
+		],
+		[
+			"CHAPTER XVI",
+			874571,
+			881460
+		],
+		[
+			"BOOK FIVE: 1806 - 07, CHAPTER I",
+			881461,
+			888538
+		],
+		[
+			"CHAPTER II",
+			888539,
+			901184
+		],
+		[
+			"CHAPTER III",
+			901185,
+			915941
+		],
+		[
+			"CHAPTER IV",
+			915942,
+			923988
+		],
+		[
+			"CHAPTER V",
+			923989,
+			927817
+		],
+		[
+			"CHAPTER VI",
+			927818,
+			937318
+		],
+		[
+			"CHAPTER VII",
+			937319,
+			940538
+		],
+		[
+			"CHAPTER VIII",
+			940539,
+			949371
+		],
+		[
+			"CHAPTER IX",
+			949372,
+			960911
+		],
+		[
+			"CHAPTER X",
+			960912,
+			970965
+		],
+		[
+			"CHAPTER XI",
+			970966,
+			988120
+		],
+		[
+			"CHAPTER XII",
+			988121,
+			995709
+		],
+		[
+			"CHAPTER XIII",
+			995710,
+			1003604
+		],
+		[
+			"CHAPTER XIV",
+			1003605,
+			1008288
+		],
+		[
+			"CHAPTER XV",
+			1008289,
+			1017555
+		],
+		[
+			"CHAPTER XVI",
+			1017556,
+			1028605
+		],
+		[
+			"CHAPTER XVII",
+			1028606,
+			1036129
+		],
+		[
+			"CHAPTER XVIII",
+			1036130,
+			1041978
+		],
+		[
+			"CHAPTER XIX",
+			1041979,
+			1050614
+		],
+		[
+			"CHAPTER XX",
+			1050615,
+			1058567
+		],
+		[
+			"CHAPTER XXI",
+			1058568,
+			1068635
+		],
+		[
+			"CHAPTER XXII",
+			1068636,
+			1069583
+		],
+		[
+			"BOOK SIX: 1808 - 10, CHAPTER I",
+			1069584,
+			1074962
+		],
+		[
+			"CHAPTER II",
+			1074963,
+			1080544
+		],
+		[
+			"CHAPTER III",
+			1080545,
+			1085644
+		],
+		[
+			"CHAPTER IV",
+			1085645,
+			1092210
+		],
+		[
+			"CHAPTER V",
+			1092211,
+			1103333
+		],
+		[
+			"CHAPTER VI",
+			1103334,
+			1109987
+		],
+		[
+			"CHAPTER VII",
+			1109988,
+			1119464
+		],
+		[
+			"CHAPTER VIII",
+			1119465,
+			1126217
+		],
+		[
+			"CHAPTER IX",
+			1126218,
+			1131572
+		],
+		[
+			"CHAPTER X",
+			1131573,
+			1142199
+		],
+		[
+			"CHAPTER XI",
+			1142200,
+			1150112
+		],
+		[
+			"CHAPTER XII",
+			1150113,
+			1155404
+		],
+		[
+			"CHAPTER XIII",
+			1155405,
+			1163018
+		],
+		[
+			"CHAPTER XIV",
+			1163019,
+			1170683
+		],
+		[
+			"CHAPTER XV",
+			1170684,
+			1176730
+		],
+		[
+			"CHAPTER XVI",
+			1176731,
+			1184770
+		],
+		[
+			"CHAPTER XVII",
+			1184771,
+			1189057
+		],
+		[
+			"CHAPTER XVIII",
+			1189058,
+			1199171
+		],
+		[
+			"CHAPTER XIX",
+			1199172,
+			1203069
+		],
+		[
+			"CHAPTER XX",
+			1203070,
+			1209876
+		],
+		[
+			"CHAPTER XXI",
+			1209877,
+			1216205
+		],
+		[
+			"CHAPTER XXII",
+			1216206,
+			1224078
+		],
+		[
+			"CHAPTER XXIII",
+			1224079,
+			1236201
+		],
+		[
+			"CHAPTER XXIV",
+			1236202,
+			1242455
+		],
+		[
+			"CHAPTER XXV",
+			1242456,
+			1250133
+		],
+		[
+			"CHAPTER XXVI",
+			1250134,
+			1257469
+		],
+		[
+			"BOOK SEVEN: 1810 - 11, CHAPTER I",
+			1257470,
+			1267093
+		],
+		[
+			"CHAPTER II",
+			1267094,
+			1271240
+		],
+		[
+			"CHAPTER III",
+			1271241,
+			1277246
+		],
+		[
+			"CHAPTER IV",
+			1277247,
+			1289334
+		],
+		[
+			"CHAPTER V",
+			1289335,
+			1299285
+		],
+		[
+			"CHAPTER VI",
+			1299286,
+			1313664
+		],
+		[
+			"CHAPTER VII",
+			1313665,
+			1332043
+		],
+		[
+			"CHAPTER VIII",
+			1332044,
+			1338900
+		],
+		[
+			"CHAPTER IX",
+			1338901,
+			1346867
+		],
+		[
+			"CHAPTER X",
+			1346868,
+			1364402
+		],
+		[
+			"CHAPTER XI",
+			1364403,
+			1372808
+		],
+		[
+			"CHAPTER XII",
+			1372809,
+			1379082
+		],
+		[
+			"CHAPTER XIII",
+			1379083,
+			1385710
+		],
+		[
+			"BOOK EIGHT: 1811 - 12, CHAPTER I",
+			1385711,
+			1396761
+		],
+		[
+			"CHAPTER II",
+			1396762,
+			1405004
+		],
+		[
+			"CHAPTER III",
+			1405005,
+			1416879
+		],
+		[
+			"CHAPTER IV",
+			1416880,
+			1422108
+		],
+		[
+			"CHAPTER V",
+			1422109,
+			1431654
+		],
+		[
+			"CHAPTER VI",
+			1431655,
+			1438506
+		],
+		[
+			"CHAPTER VII",
+			1438507,
+			1446443
+		],
+		[
+			"CHAPTER VIII",
+			1446444,
+			1454668
+		],
+		[
+			"CHAPTER IX",
+			1454669,
+			1465763
+		],
+		[
+			"CHAPTER X",
+			1465764,
+			1472852
+		],
+		[
+			"CHAPTER XI",
+			1472853,
+			1478035
+		],
+		[
+			"CHAPTER XII",
+			1478036,
+			1485021
+		],
+		[
+			"CHAPTER XIII",
+			1485022,
+			1491606
+		],
+		[
+			"CHAPTER XIV",
+			1491607,
+			1497897
+		],
+		[
+			"CHAPTER XV",
+			1497898,
+			1508620
+		],
+		[
+			"CHAPTER XVI",
+			1508621,
+			1519481
+		],
+		[
+			"CHAPTER XVII",
+			1519482,
+			1524506
+		],
+		[
+			"CHAPTER XVIII",
+			1524507,
+			1531381
+		],
+		[
+			"CHAPTER XIX",
+			1531382,
+			1539168
+		],
+		[
+			"CHAPTER XX",
+			1539169,
+			1545647
+		],
+		[
+			"CHAPTER XXI",
+			1545648,
+			1553961
+		],
+		[
+			"CHAPTER XXII",
+			1553962,
+			1560083
+		],
+		[
+			"BOOK NINE: 1812, CHAPTER I",
+			1560084,
+			1570262
+		],
+		[
+			"CHAPTER II",
+			1570263,
+			1578815
+		],
+		[
+			"CHAPTER III",
+			1578816,
+			1587009
+		],
+		[
+			"CHAPTER IV",
+			1587010,
+			1595880
+		],
+		[
+			"CHAPTER V",
+			1595881,
+			1600751
+		],
+		[
+			"CHAPTER VI",
+			1600752,
+			1616140
+		],
+		[
+			"CHAPTER VII",
+			1616141,
+			1623087
+		],
+		[
+			"CHAPTER VIII",
+			1623088,
+			1636589
+		],
+		[
+			"CHAPTER IX",
+			1636590,
+			1653034
+		],
+		[
+			"CHAPTER X",
+			1653035,
+			1660819
+		],
+		[
+			"CHAPTER XI",
+			1660820,
+			1672185
+		],
+		[
+			"CHAPTER XII",
+			1672186,
+			1681524
+		],
+		[
+			"CHAPTER XIII",
+			1681525,
+			1687776
+		],
+		[
+			"CHAPTER XIV",
+			1687777,
+			1694632
+		],
+		[
+			"CHAPTER XV",
+			1694633,
+			1701776
+		],
+		[
+			"CHAPTER XVI",
+			1701777,
+			1708457
+		],
+		[
+			"CHAPTER XVII",
+			1708458,
+			1716215
+		],
+		[
+			"CHAPTER XVIII",
+			1716216,
+			1727849
+		],
+		[
+			"CHAPTER XIX",
+			1727850,
+			1735873
+		],
+		[
+			"CHAPTER XX",
+			1735874,
+			1748184
+		],
+		[
+			"CHAPTER XXI",
+			1748185,
+			1759840
+		],
+		[
+			"CHAPTER XXII",
+			1759841,
+			1772270
+		],
+		[
+			"CHAPTER XXIII",
+			1772271,
+			1776343
+		],
+		[
+			"BOOK TEN: 1812, CHAPTER I",
+			1776344,
+			1788546
+		],
+		[
+			"CHAPTER II",
+			1788547,
+			1797875
+		],
+		[
+			"CHAPTER III",
+			1797876,
+			1803310
+		],
+		[
+			"CHAPTER IV",
+			1803311,
+			1826126
+		],
+		[
+			"CHAPTER V",
+			1826127,
+			1841568
+		],
+		[
+			"CHAPTER VI",
+			1841569,
+			1850693
+		],
+		[
+			"CHAPTER VII",
+			1850694,
+			1857779
+		],
+		[
+			"CHAPTER VIII",
+			1857780,
+			1876128
+		],
+		[
+			"CHAPTER IX",
+			1876129,
+			1887152
+		],
+		[
+			"CHAPTER X",
+			1887153,
+			1898114
+		],
+		[
+			"CHAPTER XI",
+			1898115,
+			1903626
+		],
+		[
+			"CHAPTER XII",
+			1903627,
+			1908193
+		],
+		[
+			"CHAPTER XIII",
+			1908194,
+			1916304
+		],
+		[
+			"CHAPTER XIV",
+			1916305,
+			1926626
+		],
+		[
+			"CHAPTER XV",
+			1926627,
+			1940434
+		],
+		[
+			"CHAPTER XVI",
+			1940435,
+			1947643
+		],
+		[
+			"CHAPTER XVII",
+			1947644,
+			1956722
+		],
+		[
+			"CHAPTER XVIII",
+			1956723,
+			1967159
+		],
+		[
+			"CHAPTER XIX",
+			1967160,
+			1978411
+		],
+		[
+			"CHAPTER XX",
+			1978412,
+			1986354
+		],
+		[
+			"CHAPTER XXI",
+			1986355,
+			1996315
+		],
+		[
+			"CHAPTER XXII",
+			1996316,
+			2003959
+		],
+		[
+			"CHAPTER XXIII",
+			2003960,
+			2007989
+		],
+		[
+			"CHAPTER XXIV",
+			2007990,
+			2013937
+		],
+		[
+			"CHAPTER XXV",
+			2013938,
+			2030276
+		],
+		[
+			"CHAPTER XXVI",
+			2030277,
+			2038744
+		],
+		[
+			"CHAPTER XXVII",
+			2038745,
+			2046024
+		],
+		[
+			"CHAPTER XXVIII",
+			2046025,
+			2052194
+		],
+		[
+			"CHAPTER XXIX",
+			2052195,
+			2058062
+		],
+		[
+			"CHAPTER XXX",
+			2058063,
+			2064830
+		],
+		[
+			"CHAPTER XXXI",
+			2064831,
+			2081415
+		],
+		[
+			"CHAPTER XXXII",
+			2081416,
+			2085480
+		],
+		[
+			"CHAPTER XXXIII",
+			2085481,
+			2092714
+		],
+		[
+			"CHAPTER XXXIV",
+			2092715,
+			2102972
+		],
+		[
+			"CHAPTER XXXV",
+			2102973,
+			2111836
+		],
+		[
+			"CHAPTER XXXVI",
+			2111837,
+			2122938
+		],
+		[
+			"CHAPTER XXXVII",
+			2122939,
+			2129434
+		],
+		[
+			"CHAPTER XXXVIII",
+			2129435,
+			2136835
+		],
+		[
+			"CHAPTER XXXIX",
+			2136836,
+			2142975
+		],
+		[
+			"BOOK ELEVEN: 1812, CHAPTER I",
+			2142976,
+			2150606
+		],
+		[
+			"CHAPTER II",
+			2150607,
+			2158154
+		],
+		[
+			"CHAPTER III",
+			2158155,
+			2164232
+		],
+		[
+			"CHAPTER IV",
+			2164233,
+			2172230
+		],
+		[
+			"CHAPTER V",
+			2172231,
+			2178178
+		],
+		[
+			"CHAPTER VI",
+			2178179,
+			2185755
+		],
+		[
+			"CHAPTER VII",
+			2185756,
+			2194132
+		],
+		[
+			"CHAPTER VIII",
+			2194133,
+			2198618
+		],
+		[
+			"CHAPTER IX",
+			2198619,
+			2205387
+		],
+		[
+			"CHAPTER X",
+			2205388,
+			2212780
+		],
+		[
+			"CHAPTER XI",
+			2212781,
+			2217445
+		],
+		[
+			"CHAPTER XII",
+			2217446,
+			2226213
+		],
+		[
+			"CHAPTER XIII",
+			2226214,
+			2233860
+		],
+		[
+			"CHAPTER XIV",
+			2233861,
+			2239970
+		],
+		[
+			"CHAPTER XV",
+			2239971,
+			2247231
+		],
+		[
+			"CHAPTER XVI",
+			2247232,
+			2257688
+		],
+		[
+			"CHAPTER XVII",
+			2257689,
+			2267470
+		],
+		[
+			"CHAPTER XVIII",
+			2267471,
+			2274566
+		],
+		[
+			"CHAPTER XIX",
+			2274567,
+			2283743
+		],
+		[
+			"CHAPTER XX",
+			2283744,
+			2288981
+		],
+		[
+			"CHAPTER XXI",
+			2288982,
+			2294750
+		],
+		[
+			"CHAPTER XXII",
+			2294751,
+			2299705
+		],
+		[
+			"CHAPTER XXIII",
+			2299706,
+			2308718
+		],
+		[
+			"CHAPTER XXIV",
+			2308719,
+			2317353
+		],
+		[
+			"CHAPTER XXV",
+			2317354,
+			2337556
+		],
+		[
+			"CHAPTER XXVI",
+			2337557,
+			2349580
+		],
+		[
+			"CHAPTER XXVII",
+			2349581,
+			2358420
+		],
+		[
+			"CHAPTER XXVIII",
+			2358421,
+			2364392
+		],
+		[
+			"CHAPTER XXIX",
+			2364393,
+			2385804
+		],
+		[
+			"CHAPTER XXX",
+			2385805,
+			2389412
+		],
+		[
+			"CHAPTER XXXI",
+			2389413,
+			2398962
+		],
+		[
+			"CHAPTER XXXII",
+			2398963,
+			2412293
+		],
+		[
+			"CHAPTER XXXIII",
+			2412294,
+			2426422
+		],
+		[
+			"CHAPTER XXXIV",
+			2426423,
+			2435844
+		],
+		[
+			"BOOK TWELVE: 1812, CHAPTER I",
+			2435845,
+			2444153
+		],
+		[
+			"CHAPTER II",
+			2444154,
+			2449692
+		],
+		[
+			"CHAPTER III",
+			2449693,
+			2455506
+		],
+		[
+			"CHAPTER IV",
+			2455507,
+			2466633
+		],
+		[
+			"CHAPTER V",
+			2466634,
+			2473635
+		],
+		[
+			"CHAPTER VI",
+			2473636,
+			2482857
+		],
+		[
+			"CHAPTER VII",
+			2482858,
+			2492575
+		],
+		[
+			"CHAPTER VIII",
+			2492576,
+			2501238
+		],
+		[
+			"CHAPTER IX",
+			2501239,
+			2506065
+		],
+		[
+			"CHAPTER X",
+			2506066,
+			2514396
+		],
+		[
+			"CHAPTER XI",
+			2514397,
+			2522684
+		],
+		[
+			"CHAPTER XII",
+			2522685,
+			2534591
+		],
+		[
+			"CHAPTER XIII",
+			2534592,
+			2540921
+		],
+		[
+			"CHAPTER XIV",
+			2540922,
+			2552306
+		],
+		[
+			"CHAPTER XV",
+			2552307,
+			2560796
+		],
+		[
+			"CHAPTER XVI",
+			2560797,
+			2572884
+		],
+		[
+			"BOOK THIRTEEN: 1812, CHAPTER I",
+			2572885,
+			2580056
+		],
+		[
+			"CHAPTER II",
+			2580057,
+			2584762
+		],
+		[
+			"CHAPTER III",
+			2584763,
+			2591028
+		],
+		[
+			"CHAPTER IV",
+			2591029,
+			2595232
+		],
+		[
+			"CHAPTER V",
+			2595233,
+			2598413
+		],
+		[
+			"CHAPTER VI",
+			2598414,
+			2606054
+		],
+		[
+			"CHAPTER VII",
+			2606055,
+			2610808
+		],
+		[
+			"CHAPTER VIII",
+			2610809,
+			2615366
+		],
+		[
+			"CHAPTER IX",
+			2615367,
+			2623292
+		],
+		[
+			"CHAPTER X",
+			2623293,
+			2630780
+		],
+		[
+			"CHAPTER XI",
+			2630781,
+			2639866
+		],
+		[
+			"CHAPTER XII",
+			2639867,
+			2646009
+		],
+		[
+			"CHAPTER XIII",
+			2646010,
+			2653151
+		],
+		[
+			"CHAPTER XIV",
+			2653152,
+			2663087
+		],
+		[
+			"CHAPTER XV",
+			2663088,
+			2668474
+		],
+		[
+			"CHAPTER XVI",
+			2668475,
+			2674150
+		],
+		[
+			"CHAPTER XVII",
+			2674151,
+			2680567
+		],
+		[
+			"CHAPTER XVIII",
+			2680568,
+			2684527
+		],
+		[
+			"CHAPTER XIX",
+			2684528,
+			2689161
+		],
+		[
+			"BOOK FOURTEEN: 1812, CHAPTER I",
+			2689162,
+			2696048
+		],
+		[
+			"CHAPTER II",
+			2696049,
+			2701302
+		],
+		[
+			"CHAPTER III",
+			2701303,
+			2707529
+		],
+		[
+			"CHAPTER IV",
+			2707530,
+			2715054
+		],
+		[
+			"CHAPTER V",
+			2715055,
+			2722770
+		],
+		[
+			"CHAPTER VI",
+			2722771,
+			2727637
+		],
+		[
+			"CHAPTER VII",
+			2727638,
+			2735295
+		],
+		[
+			"CHAPTER VIII",
+			2735296,
+			2740298
+		],
+		[
+			"CHAPTER IX",
+			2740299,
+			2746925
+		],
+		[
+			"CHAPTER X",
+			2746926,
+			2755584
+		],
+		[
+			"CHAPTER XI",
+			2755585,
+			2761871
+		],
+		[
+			"CHAPTER XII",
+			2761872,
+			2768915
+		],
+		[
+			"CHAPTER XIII",
+			2768916,
+			2775584
+		],
+		[
+			"CHAPTER XIV",
+			2775585,
+			2778840
+		],
+		[
+			"CHAPTER XV",
+			2778841,
+			2784036
+		],
+		[
+			"CHAPTER XVI",
+			2784037,
+			2787674
+		],
+		[
+			"CHAPTER XVII",
+			2787675,
+			2791485
+		],
+		[
+			"CHAPTER XVIII",
+			2791486,
+			2795042
+		],
+		[
+			"CHAPTER XIX",
+			2795043,
+			2805209
+		],
+		[
+			"BOOK FIFTEEN: 1812 - 13, CHAPTER I",
+			2805210,
+			2813968
+		],
+		[
+			"CHAPTER II",
+			2813969,
+			2818795
+		],
+		[
+			"CHAPTER III",
+			2818796,
+			2824638
+		],
+		[
+			"CHAPTER IV",
+			2824639,
+			2831502
+		],
+		[
+			"CHAPTER V",
+			2831503,
+			2838673
+		],
+		[
+			"CHAPTER VI",
+			2838674,
+			2845003
+		],
+		[
+			"CHAPTER VII",
+			2845004,
+			2850205
+		],
+		[
+			"CHAPTER VIII",
+			2850206,
+			2858127
+		],
+		[
+			"CHAPTER IX",
+			2858128,
+			2862960
+		],
+		[
+			"CHAPTER X",
+			2862961,
+			2875062
+		],
+		[
+			"CHAPTER XI",
+			2875063,
+			2878603
+		],
+		[
+			"CHAPTER XII",
+			2878604,
+			2884969
+		],
+		[
+			"CHAPTER XIII",
+			2884970,
+			2896524
+		],
+		[
+			"CHAPTER XIV",
+			2896525,
+			2901558
+		],
+		[
+			"CHAPTER XV",
+			2901559,
+			2908399
+		],
+		[
+			"CHAPTER XVI",
+			2908400,
+			2913773
+		],
+		[
+			"CHAPTER XVII",
+			2913774,
+			2924532
+		],
+		[
+			"CHAPTER XVIII",
+			2924533,
+			2935233
+		],
+		[
+			"CHAPTER XIX",
+			2935234,
+			2939290
+		],
+		[
+			"CHAPTER XX",
+			2939291,
+			2942422
+		],
+		[
+			"FIRST EPILOGUE: 1813 - 20, CHAPTER I",
+			2942423,
+			2949035
+		],
+		[
+			"CHAPTER II",
+			2949036,
+			2953119
+		],
+		[
+			"CHAPTER III",
+			2953120,
+			2963196
+		],
+		[
+			"CHAPTER IV",
+			2963197,
+			2968588
+		],
+		[
+			"CHAPTER V",
+			2968589,
+			2975648
+		],
+		[
+			"CHAPTER VI",
+			2975649,
+			2984536
+		],
+		[
+			"CHAPTER VII",
+			2984537,
+			2991748
+		],
+		[
+			"CHAPTER VIII",
+			2991749,
+			2999523
+		],
+		[
+			"CHAPTER IX",
+			2999524,
+			3011255
+		],
+		[
+			"CHAPTER X",
+			3011256,
+			3022100
+		],
+		[
+			"CHAPTER XI",
+			3022101,
+			3029093
+		],
+		[
+			"CHAPTER XII",
+			3029094,
+			3039258
+		],
+		[
+			"CHAPTER XIII",
+			3039259,
+			3046564
+		],
+		[
+			"CHAPTER XIV",
+			3046565,
+			3057740
+		],
+		[
+			"CHAPTER XV",
+			3057741,
+			3067863
+		],
+		[
+			"CHAPTER XVI",
+			3067864,
+			3078424
+		],
+		[
+			"SECOND EPILOGUE, CHAPTER I",
+			3078425,
+			3088804
+		],
+		[
+			"CHAPTER II",
+			3088805,
+			3098650
+		],
+		[
+			"CHAPTER III",
+			3098651,
+			3103663
+		],
+		[
+			"CHAPTER IV",
+			3103664,
+			3117544
+		],
+		[
+			"CHAPTER V",
+			3117545,
+			3123932
+		],
+		[
+			"CHAPTER VI",
+			3123933,
+			3131854
+		],
+		[
+			"CHAPTER VII",
+			3131855,
+			3139229
+		],
+		[
+			"CHAPTER VIII",
+			3139230,
+			3148945
+		],
+		[
+			"CHAPTER IX",
+			3148946,
+			3161077
+		],
+		[
+			"CHAPTER X",
+			3161078,
+			3172236
+		],
+		[
+			"CHAPTER XI",
+			3172237,
+			3175750
+		],
+		[
+			"CHAPTER XII",
+			3175751,
+			3180626
+		]
+	],
+	"splits": 0,
+	"marks": {
+		"italic": 984,
+		"bold": 0,
+		"verse": 14
+	},
+	"errors": {},
+	"warnings": {
+		"markup-like character": 136,
+		"number-only paragraph": 1,
+		"all caps run of 4+ words": 1,
+		"paragraph under 3 chars": 2,
+		"unmapped letter á U+00E1": 3048,
+		"unmapped letter Á U+00C1": 8,
+		"unmapped letter à U+00E0": 28,
+		"unmapped letter À U+00C0": 4,
+		"unmapped letter â U+00E2": 12,
+		"unmapped letter ä U+00E4": 6,
+		"unmapped letter ç U+00E7": 7,
+		"unmapped letter é U+00E9": 1124,
+		"unmapped letter É U+00C9": 2,
+		"unmapped letter è U+00E8": 267,
+		"unmapped letter ê U+00EA": 23,
+		"unmapped letter ë U+00EB": 240,
+		"unmapped letter í U+00ED": 1977,
+		"unmapped letter î U+00EE": 3,
+		"unmapped letter ï U+00EF": 39,
+		"unmapped letter ó U+00F3": 2765,
+		"unmapped letter ö U+00F6": 35,
+		"unmapped letter ô U+00F4": 4,
+		"unmapped letter ú U+00FA": 975,
+		"unmapped letter ü U+00FC": 56,
+		"unmapped letter ý U+00FD": 32
+	},
+	"head": "WAR AND PEACE\nBy Leo Tolstoy/Tolstoi\nBOOK ONE: 1805\nCHAPTER I\n“Well, Prince, so Genoa and Lucca are now just family estates of the Buonapartes. But I warn you, if you don’t tell me that this means war, if you still try to defend the infamies and horrors perpetrated by that Antichrist—I really believ",
+	"tail": "at laws.”\nIn the first case it was necessary to renounce the consciousness of an unreal immobility in space and to recognize a motion we did not feel; in the present case it is similarly necessary to renounce a freedom that does not exist, and to recognize a dependence of which we are not conscious."
+}

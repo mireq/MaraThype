@@ -1,0 +1,334 @@
+{
+	"title": "Grimms' Fairy Tales",
+	"author": "Jacob Grimm",
+	"language": "en",
+	"textHash": "563f2bca8212d1584a9f7a5063dfdf8455285189b458bf12bf3ead60f0b2e73e",
+	"length": 517155,
+	"chapters": [
+		[
+			"Grimms’ Fairy Tales, THE BROTHERS GRIMM FAIRY TALES, THE GOLDEN BIRD",
+			0,
+			12697
+		],
+		[
+			"HANS IN LUCK",
+			12698,
+			24413
+		],
+		[
+			"JORINDA AND JORINDEL",
+			24414,
+			30275
+		],
+		[
+			"THE TRAVELLING MUSICIANS",
+			30276,
+			37203
+		],
+		[
+			"OLD SULTAN",
+			37204,
+			41588
+		],
+		[
+			"THE STRAW, THE COAL, AND THE BEAN",
+			41589,
+			44286
+		],
+		[
+			"BRIAR ROSE",
+			44287,
+			52088
+		],
+		[
+			"THE DOG AND THE SPARROW",
+			52089,
+			58928
+		],
+		[
+			"THE TWELVE DANCING PRINCESSES",
+			58929,
+			67278
+		],
+		[
+			"THE FISHERMAN AND HIS WIFE",
+			67279,
+			77938
+		],
+		[
+			"THE WILLOW-WREN AND THE BEAR",
+			77939,
+			82758
+		],
+		[
+			"THE FROG-PRINCE",
+			82759,
+			88765
+		],
+		[
+			"CAT AND MOUSE IN PARTNERSHIP",
+			88766,
+			93864
+		],
+		[
+			"THE GOOSE-GIRL",
+			93865,
+			105152
+		],
+		[
+			"THE ADVENTURES OF CHANTICLEER AND PARTLET",
+			105153,
+			114822
+		],
+		[
+			"RAPUNZEL",
+			114823,
+			122072
+		],
+		[
+			"FUNDEVOGEL",
+			122073,
+			126980
+		],
+		[
+			"THE VALIANT LITTLE TAILOR",
+			126981,
+			144396
+		],
+		[
+			"HANSEL AND GRETEL",
+			144397,
+			159767
+		],
+		[
+			"THE MOUSE, THE BIRD, AND THE SAUSAGE",
+			159768,
+			163440
+		],
+		[
+			"MOTHER HOLLE",
+			163441,
+			169943
+		],
+		[
+			"LITTLE RED-CAP [LITTLE RED RIDING HOOD]",
+			169944,
+			177324
+		],
+		[
+			"THE ROBBER BRIDEGROOM",
+			177325,
+			184962
+		],
+		[
+			"TOM THUMB",
+			184963,
+			197621
+		],
+		[
+			"RUMPELSTILTSKIN",
+			197622,
+			203425
+		],
+		[
+			"CLEVER GRETEL",
+			203426,
+			208260
+		],
+		[
+			"THE OLD MAN AND HIS GRANDSON",
+			208261,
+			209559
+		],
+		[
+			"THE LITTLE PEASANT",
+			209560,
+			220343
+		],
+		[
+			"FREDERICK AND CATHERINE",
+			220344,
+			230060
+		],
+		[
+			"SWEETHEART ROLAND",
+			230061,
+			237709
+		],
+		[
+			"SNOWDROP",
+			237710,
+			249934
+		],
+		[
+			"THE PINK",
+			249935,
+			259013
+		],
+		[
+			"CLEVER ELSIE",
+			259014,
+			265787
+		],
+		[
+			"THE MISER IN THE BUSH",
+			265788,
+			271771
+		],
+		[
+			"ASHPUTTEL",
+			271772,
+			284937
+		],
+		[
+			"THE WHITE SNAKE",
+			284938,
+			293301
+		],
+		[
+			"THE WOLF AND THE SEVEN LITTLE KIDS",
+			293302,
+			299040
+		],
+		[
+			"THE QUEEN BEE",
+			299041,
+			303386
+		],
+		[
+			"THE ELVES AND THE SHOEMAKER",
+			303387,
+			307205
+		],
+		[
+			"THE JUNIPER-TREE",
+			307206,
+			323016
+		],
+		[
+			"THE TURNIP",
+			323017,
+			328928
+		],
+		[
+			"CLEVER HANS",
+			328929,
+			334080
+		],
+		[
+			"THE THREE LANGUAGES",
+			334081,
+			338924
+		],
+		[
+			"THE FOX AND THE CAT",
+			338925,
+			340417
+		],
+		[
+			"THE FOUR CLEVER BROTHERS",
+			340418,
+			349023
+		],
+		[
+			"LILY AND THE LION",
+			349024,
+			360954
+		],
+		[
+			"THE FOX AND THE HORSE",
+			360955,
+			363432
+		],
+		[
+			"THE BLUE LIGHT",
+			363433,
+			372469
+		],
+		[
+			"THE RAVEN",
+			372470,
+			384824
+		],
+		[
+			"THE GOLDEN GOOSE",
+			384825,
+			392905
+		],
+		[
+			"THE WATER OF LIFE",
+			392906,
+			407088
+		],
+		[
+			"THE TWELVE HUNTSMEN",
+			407089,
+			412741
+		],
+		[
+			"THE KING OF THE GOLDEN MOUNTAIN",
+			412742,
+			425115
+		],
+		[
+			"DOCTOR KNOWALL",
+			425116,
+			429142
+		],
+		[
+			"THE SEVEN RAVENS",
+			429143,
+			434263
+		],
+		[
+			"THE WEDDING OF MRS FOX",
+			434264,
+			438275
+		],
+		[
+			"THE SALAD",
+			438276,
+			449258
+		],
+		[
+			"THE STORY OF THE YOUTH WHO WENT FORTH TO LEARN WHAT FEAR WAS",
+			449259,
+			468743
+		],
+		[
+			"KING GRISLY-BEARD",
+			468744,
+			476277
+		],
+		[
+			"IRON HANS",
+			476278,
+			492682
+		],
+		[
+			"CAT-SKIN",
+			492683,
+			503264
+		],
+		[
+			"SNOW-WHITE AND ROSE-RED",
+			503265,
+			517155
+		]
+	],
+	"splits": 2,
+	"marks": {
+		"italic": 2,
+		"bold": 0,
+		"verse": 2
+	},
+	"errors": {},
+	"warnings": {
+		"markup-like character": 5,
+		"all caps run of 4+ words": 29,
+		"paragraph over 5000 chars": 1,
+		"unmapped letter ä U+00E4": 1
+	},
+	"head": "Grimms’ Fairy Tales\nBy Jacob Grimm and Wilhelm Grimm\nPREPARER’S NOTE\nThe text is based on translations from the Grimms’ Kinder und Hausmärchen by Edgar Taylor and Marian Edwardes.\nTHE BROTHERS GRIMM FAIRY TALES\nTHE GOLDEN BIRD\nA certain king had a beautiful garden, and in the garden stood a tree whi",
+	"tail": "soon came into the possession of young readers. This was in part due to Edgar Taylor, who made the first English translation in 1823, selecting about fifty stories ‘with the amusement of some young friends principally in view.’ They have been an essential ingredient of children’s reading ever since."
+}

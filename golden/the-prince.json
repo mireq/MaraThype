@@ -1,0 +1,193 @@
+{
+	"title": "The Prince",
+	"author": "Niccolò Machiavelli",
+	"language": "en",
+	"textHash": "57ff3a619757b24f76dc897ed5d5a5da7f08c84ce4e9bcfbca851e430756035c",
+	"length": 269044,
+	"chapters": [
+		[
+			"The Prince, Translated by W. K. Marriott, INTRODUCTION",
+			0,
+			1194
+		],
+		[
+			"YOUTH — Æt. 1-25—1469-94",
+			1195,
+			3469
+		],
+		[
+			"OFFICE — Æt. 25-43—1494-1512",
+			3470,
+			9336
+		],
+		[
+			"LITERATURE AND DEATH — Æt. 43-58—1512-27",
+			9337,
+			15033
+		],
+		[
+			"THE MAN AND HIS WORKS",
+			15034,
+			22577
+		],
+		[
+			"DEDICATION",
+			22578,
+			25104
+		],
+		[
+			"THE PRINCE, CHAPTER I. HOW MANY KINDS OF PRINCIPALITIES THERE ARE, AND BY WHAT MEANS THEY ARE ACQUIRED",
+			25105,
+			25857
+		],
+		[
+			"CHAPTER II. CONCERNING HEREDITARY PRINCIPALITIES",
+			25858,
+			27326
+		],
+		[
+			"CHAPTER III. CONCERNING MIXED PRINCIPALITIES",
+			27327,
+			43796
+		],
+		[
+			"CHAPTER IV. WHY THE KINGDOM OF DARIUS, CONQUERED BY ALEXANDER, DID NOT REBEL AGAINST THE SUCCESSORS OF ALEXANDER AT HIS DEATH",
+			43797,
+			49215
+		],
+		[
+			"CHAPTER V. CONCERNING THE WAY TO GOVERN CITIES OR PRINCIPALITIES WHICH LIVED UNDER THEIR OWN LAWS BEFORE THEY WERE ANNEXED",
+			49216,
+			51755
+		],
+		[
+			"CHAPTER VI. CONCERNING NEW PRINCIPALITIES WHICH ARE ACQUIRED BY ONE’S OWN ARMS AND ABILITY",
+			51756,
+			58555
+		],
+		[
+			"CHAPTER VII. CONCERNING NEW PRINCIPALITIES WHICH ARE ACQUIRED EITHER BY THE ARMS OF OTHERS OR BY GOOD FORTUNE",
+			58556,
+			72679
+		],
+		[
+			"CHAPTER VIII. CONCERNING THOSE WHO HAVE OBTAINED A PRINCIPALITY BY WICKEDNESS",
+			72680,
+			81348
+		],
+		[
+			"CHAPTER IX. CONCERNING A CIVIL PRINCIPALITY",
+			81349,
+			88395
+		],
+		[
+			"CHAPTER X. CONCERNING THE WAY IN WHICH THE STRENGTH OF ALL PRINCIPALITIES OUGHT TO BE MEASURED",
+			88396,
+			92342
+		],
+		[
+			"CHAPTER XI. CONCERNING ECCLESIASTICAL PRINCIPALITIES",
+			92343,
+			97354
+		],
+		[
+			"CHAPTER XII. HOW MANY KINDS OF SOLDIERY THERE ARE, AND CONCERNING MERCENARIES",
+			97355,
+			106835
+		],
+		[
+			"CHAPTER XIII. CONCERNING AUXILIARIES, MIXED SOLDIERY, AND ONE’S OWN",
+			106836,
+			113875
+		],
+		[
+			"CHAPTER XIV. THAT WHICH CONCERNS A PRINCE ON THE SUBJECT OF THE ART OF WAR",
+			113876,
+			118720
+		],
+		[
+			"CHAPTER XV. CONCERNING THINGS FOR WHICH MEN, AND ESPECIALLY PRINCES, ARE PRAISED OR BLAMED",
+			118721,
+			121669
+		],
+		[
+			"CHAPTER XVI. CONCERNING LIBERALITY AND MEANNESS",
+			121670,
+			126180
+		],
+		[
+			"CHAPTER XVII. CONCERNING CRUELTY AND CLEMENCY, AND WHETHER IT IS BETTER TO BE LOVED THAN FEARED",
+			126181,
+			132068
+		],
+		[
+			"CHAPTER XVIII. CONCERNING THE WAY IN WHICH PRINCES SHOULD KEEP FAITH",
+			132069,
+			137376
+		],
+		[
+			"CHAPTER XIX. THAT ONE SHOULD AVOID BEING DESPISED AND HATED",
+			137377,
+			157300
+		],
+		[
+			"CHAPTER XX. ARE FORTRESSES, AND MANY OTHER THINGS TO WHICH PRINCES OFTEN RESORT, ADVANTAGEOUS OR HURTFUL?",
+			157301,
+			165862
+		],
+		[
+			"CHAPTER XXI. HOW A PRINCE SHOULD CONDUCT HIMSELF SO AS TO GAIN RENOWN",
+			165863,
+			172937
+		],
+		[
+			"CHAPTER XXII. CONCERNING THE SECRETARIES OF PRINCES",
+			172938,
+			175446
+		],
+		[
+			"CHAPTER XXIII. HOW FLATTERERS SHOULD BE AVOIDED",
+			175447,
+			179281
+		],
+		[
+			"CHAPTER XXIV. WHY THE PRINCES OF ITALY HAVE LOST THEIR STATES",
+			179282,
+			182169
+		],
+		[
+			"CHAPTER XXV. WHAT FORTUNE CAN EFFECT IN HUMAN AFFAIRS AND HOW TO WITHSTAND HER",
+			182170,
+			188642
+		],
+		[
+			"CHAPTER XXVI. AN EXHORTATION TO LIBERATE ITALY FROM THE BARBARIANS",
+			188643,
+			196365
+		],
+		[
+			"DESCRIPTION OF THE METHODS ADOPTED BY THE DUKE VALENTINO WHEN MURDERING VITELLOZZO VITELLI, OLIVEROTTO DA FERMO, THE SIGNOR PAGOLO, AND THE DUKE DI GRAVINA ORSINI",
+			196366,
+			210424
+		],
+		[
+			"THE LIFE OF CASTRUCCIO CASTRACANI OF LUCCA",
+			210425,
+			269044
+		]
+	],
+	"splits": 0,
+	"marks": {
+		"italic": 25,
+		"bold": 0,
+		"verse": 5
+	},
+	"errors": {},
+	"warnings": {
+		"markup-like character": 2,
+		"all caps run of 4+ words": 27,
+		"paragraph over 5000 chars": 1
+	},
+	"head": "The Prince\nby Nicolo Machiavelli\nTranslated by W. K. Marriott\nINTRODUCTION\nNicolo Machiavelli was born at Florence on 3rd May 1469. He was the second son of Bernardo di Nicolo Machiavelli, a lawyer of some repute, and of Bartolommea di Stefano Nelli, his wife. Both parents were members of the old Fl",
+	"tail": "sity. As in his life he was inferior neither to Philip of Macedon, the father of Alexander, nor to Scipio of Rome, so he died in the same year of his age as they did, and he would doubtless have excelled both of them had Fortune decreed that he should be born, not in Lucca, but in Macedonia or Rome."
+}

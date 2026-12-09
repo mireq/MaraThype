@@ -1,0 +1,57 @@
+{
+	"title": "Romeo and Juliet",
+	"author": "William Shakespeare",
+	"language": "en",
+	"textHash": "f30506bb72302b45dc2dc37708b26d6664c9b43a1f36890e2b3d994d72a64f03",
+	"length": 139949,
+	"chapters": [
+		[
+			"THE TRAGEDY OF ROMEO AND JULIET, Dramatis Personæ",
+			0,
+			971
+		],
+		[
+			"SCENE. During the greater part of the Play in Verona; once, in the Fifth Act, at Mantua., THE PROLOGUE",
+			972,
+			1736
+		],
+		[
+			"ACT I",
+			1737,
+			34198
+		],
+		[
+			"ACT II",
+			34199,
+			64578
+		],
+		[
+			"ACT III",
+			64579,
+			101139
+		],
+		[
+			"ACT IV",
+			101140,
+			119919
+		],
+		[
+			"ACT V",
+			119920,
+			139949
+		]
+	],
+	"splits": 0,
+	"marks": {
+		"italic": 133,
+		"bold": 31,
+		"verse": 0
+	},
+	"errors": {},
+	"warnings": {
+		"markup-like character": 248,
+		"all caps run of 4+ words": 1
+	},
+	"head": "THE TRAGEDY OF ROMEO AND JULIET\nby William Shakespeare\nDramatis Personæ\nESCALUS, Prince of Verona.\nMERCUTIO, kinsman to the Prince, and friend to Romeo.\nPARIS, a young Nobleman, kinsman to the Prince.\nPage to Paris.\nMONTAGUE, head of a Veronese family at feud with the Capulets.\nLADY MONTAGUE, wife t",
+	"tail": ",\nPoor sacrifices of our enmity.\nPRINCE.\nA glooming peace this morning with it brings;\nThe sun for sorrow will not show his head.\nGo hence, to have more talk of these sad things.\nSome shall be pardon’d, and some punished,\nFor never was a story of more woe\nThan this of Juliet and her Romeo.\n[Exeunt.]"
+}

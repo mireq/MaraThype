@@ -1,0 +1,255 @@
+{
+	"title": "A Tale of Two Cities",
+	"author": "Charles Dickens",
+	"language": "en",
+	"textHash": "0474da3e71e94f81e6c0f673f898daf60758a8e3cd6f05d7b7628c5e06d8a06f",
+	"length": 751465,
+	"chapters": [
+		[
+			"A TALE OF TWO CITIES, Book the First—Recalled to Life, CHAPTER I. The Period",
+			0,
+			5908
+		],
+		[
+			"CHAPTER II. The Mail",
+			5909,
+			17040
+		],
+		[
+			"CHAPTER III. The Night Shadows",
+			17041,
+			25948
+		],
+		[
+			"CHAPTER IV. The Preparation",
+			25949,
+			50213
+		],
+		[
+			"CHAPTER V. The Wine-shop",
+			50214,
+			73540
+		],
+		[
+			"CHAPTER VI. The Shoemaker",
+			73541,
+			95549
+		],
+		[
+			"Book the Second—the Golden Thread, CHAPTER I. Five Years Later",
+			95550,
+			109226
+		],
+		[
+			"CHAPTER II. A Sight",
+			109227,
+			122425
+		],
+		[
+			"CHAPTER III. A Disappointment",
+			122426,
+			149737
+		],
+		[
+			"CHAPTER IV. Congratulatory",
+			149738,
+			162119
+		],
+		[
+			"CHAPTER V. The Jackal",
+			162120,
+			173914
+		],
+		[
+			"CHAPTER VI. Hundreds of People",
+			173915,
+			199456
+		],
+		[
+			"CHAPTER VII. Monseigneur in Town",
+			199457,
+			218563
+		],
+		[
+			"CHAPTER VIII. Monseigneur in the Country",
+			218564,
+			229039
+		],
+		[
+			"CHAPTER IX. The Gorgon’s Head",
+			229040,
+			251683
+		],
+		[
+			"CHAPTER X. Two Promises",
+			251684,
+			267479
+		],
+		[
+			"CHAPTER XI. A Companion Picture",
+			267480,
+			274955
+		],
+		[
+			"CHAPTER XII. The Fellow of Delicacy",
+			274956,
+			288942
+		],
+		[
+			"CHAPTER XIII. The Fellow of No Delicacy",
+			288943,
+			298628
+		],
+		[
+			"CHAPTER XIV. The Honest Tradesman",
+			298629,
+			320516
+		],
+		[
+			"CHAPTER XV. Knitting",
+			320517,
+			343703
+		],
+		[
+			"CHAPTER XVI. Still Knitting",
+			343704,
+			365573
+		],
+		[
+			"CHAPTER XVII. One Night",
+			365574,
+			375737
+		],
+		[
+			"CHAPTER XVIII. Nine Days",
+			375738,
+			388832
+		],
+		[
+			"CHAPTER XIX. An Opinion",
+			388833,
+			404232
+		],
+		[
+			"CHAPTER XX. A Plea",
+			404233,
+			411331
+		],
+		[
+			"CHAPTER XXI. Echoing Footsteps",
+			411332,
+			435133
+		],
+		[
+			"CHAPTER XXII. The Sea Still Rises",
+			435134,
+			446550
+		],
+		[
+			"CHAPTER XXIII. Fire Rises",
+			446551,
+			461499
+		],
+		[
+			"CHAPTER XXIV. Drawn to the Loadstone Rock",
+			461500,
+			486048
+		],
+		[
+			"Book the Third—the Track of a Storm, CHAPTER I. In Secret",
+			486049,
+			510105
+		],
+		[
+			"CHAPTER II. The Grindstone",
+			510106,
+			523829
+		],
+		[
+			"CHAPTER III. The Shadow",
+			523830,
+			533461
+		],
+		[
+			"CHAPTER IV. Calm in Storm",
+			533462,
+			545345
+		],
+		[
+			"CHAPTER V. The Wood-Sawyer",
+			545346,
+			558013
+		],
+		[
+			"CHAPTER VI. Triumph",
+			558014,
+			572116
+		],
+		[
+			"CHAPTER VII. A Knock at the Door",
+			572117,
+			582463
+		],
+		[
+			"CHAPTER VIII. A Hand at Cards",
+			582464,
+			608345
+		],
+		[
+			"CHAPTER IX. The Game Made",
+			608346,
+			633776
+		],
+		[
+			"CHAPTER X. The Substance of the Shadow",
+			633777,
+			664570
+		],
+		[
+			"CHAPTER XI. Dusk",
+			664571,
+			672256
+		],
+		[
+			"CHAPTER XII. Darkness",
+			672257,
+			689662
+		],
+		[
+			"CHAPTER XIII. Fifty-two",
+			689663,
+			713756
+		],
+		[
+			"CHAPTER XIV. The Knitting Done",
+			713757,
+			739365
+		],
+		[
+			"CHAPTER XV. The Footsteps Die Out For Ever",
+			739366,
+			751385
+		],
+		[
+			"THE FULL PROJECT GUTENBERG™ LICENSE",
+			751386,
+			751465
+		]
+	],
+	"splits": 11,
+	"marks": {
+		"italic": 115,
+		"bold": 0,
+		"verse": 0
+	},
+	"errors": {},
+	"warnings": {
+		"markup-like character": 12,
+		"all caps run of 4+ words": 2,
+		"chapter under 500 chars": 1,
+		"unmapped letter é U+00E9": 52,
+		"unmapped letter è U+00E8": 4
+	},
+	"head": "A TALE OF TWO CITIES\nA STORY OF THE FRENCH REVOLUTION\nBy Charles Dickens\nOriginal\nOriginal\nBook the First—Recalled to Life\nCHAPTER I. The Period\nIt was the best of times, it was the worst of times, it was the age of wisdom, it was the age of foolishness, it was the epoch of belief, it was the epoch ",
+	"tail": "sfigurement—and I hear him tell the child my story, with a tender and a faltering voice.\n“It is a far, far better thing that I do, than I have ever done; it is a far, far better rest that I go to than I have ever known.”\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback"
+}

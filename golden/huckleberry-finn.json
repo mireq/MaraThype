@@ -1,0 +1,243 @@
+{
+	"title": "Adventures of Huckleberry Finn",
+	"author": "Mark Twain",
+	"language": "en",
+	"textHash": "9c436e50b275086e1406f6711624136d29a37d6fc1cc1bb334dfea83f3b37230",
+	"length": 559387,
+	"chapters": [
+		[
+			"ADVENTURES OF HUCKLEBERRY FINN, ILLUSTRATIONS.",
+			0,
+			922
+		],
+		[
+			"HUCKLEBERRY FINN, CHAPTER I.",
+			923,
+			8022
+		],
+		[
+			"CHAPTER II.",
+			8023,
+			19986
+		],
+		[
+			"CHAPTER III.",
+			19987,
+			28508
+		],
+		[
+			"CHAPTER IV.",
+			28509,
+			35308
+		],
+		[
+			"CHAPTER V.",
+			35309,
+			43445
+		],
+		[
+			"CHAPTER VI.",
+			43446,
+			57965
+		],
+		[
+			"CHAPTER VII.",
+			57966,
+			71169
+		],
+		[
+			"CHAPTER VIII.",
+			71170,
+			93350
+		],
+		[
+			"CHAPTER IX.",
+			93351,
+			101425
+		],
+		[
+			"CHAPTER X.",
+			101426,
+			108469
+		],
+		[
+			"CHAPTER XI.",
+			108470,
+			122892
+		],
+		[
+			"CHAPTER XII.",
+			122893,
+			137518
+		],
+		[
+			"CHAPTER XIII.",
+			137519,
+			147723
+		],
+		[
+			"CHAPTER XIV.",
+			147724,
+			155298
+		],
+		[
+			"CHAPTER XV.",
+			155299,
+			167328
+		],
+		[
+			"CHAPTER XVI.",
+			167329,
+			184316
+		],
+		[
+			"CHAPTER XVII.",
+			184317,
+			201473
+		],
+		[
+			"CHAPTER XVIII.",
+			201474,
+			225438
+		],
+		[
+			"CHAPTER XIX.",
+			225439,
+			242625
+		],
+		[
+			"CHAPTER XX.",
+			242626,
+			260923
+		],
+		[
+			"CHAPTER XXI.",
+			260924,
+			280049
+		],
+		[
+			"CHAPTER XXII.",
+			280050,
+			290854
+		],
+		[
+			"CHAPTER XXIII.",
+			290855,
+			302252
+		],
+		[
+			"CHAPTER XXIV.",
+			302253,
+			314264
+		],
+		[
+			"CHAPTER XXV.",
+			314265,
+			329130
+		],
+		[
+			"CHAPTER XXVI.",
+			329131,
+			343752
+		],
+		[
+			"CHAPTER XXVII.",
+			343753,
+			357305
+		],
+		[
+			"CHAPTER XXVIII.",
+			357306,
+			375496
+		],
+		[
+			"CHAPTER XXIX.",
+			375497,
+			394405
+		],
+		[
+			"CHAPTER XXX.",
+			394406,
+			400449
+		],
+		[
+			"CHAPTER XXXI.",
+			400450,
+			418884
+		],
+		[
+			"CHAPTER XXXII.",
+			418885,
+			430584
+		],
+		[
+			"CHAPTER XXXIII.",
+			430585,
+			443968
+		],
+		[
+			"CHAPTER XXXIV.",
+			443969,
+			454876
+		],
+		[
+			"CHAPTER XXXV.",
+			454877,
+			468482
+		],
+		[
+			"CHAPTER XXXVI.",
+			468483,
+			479243
+		],
+		[
+			"CHAPTER XXXVII.",
+			479244,
+			492262
+		],
+		[
+			"CHAPTER XXXVIII.",
+			492263,
+			504956
+		],
+		[
+			"CHAPTER XXXIX.",
+			504957,
+			515793
+		],
+		[
+			"CHAPTER XL.",
+			515794,
+			527267
+		],
+		[
+			"CHAPTER XLI.",
+			527268,
+			540559
+		],
+		[
+			"CHAPTER XLII.",
+			540560,
+			556191
+		],
+		[
+			"CHAPTER THE LAST",
+			556192,
+			559387
+		]
+	],
+	"splits": 1,
+	"marks": {
+		"italic": 944,
+		"bold": 0,
+		"verse": 7
+	},
+	"errors": {},
+	"warnings": {
+		"number-only paragraph": 1,
+		"all caps run of 4+ words": 10,
+		"paragraph under 3 chars": 3
+	},
+	"head": "ADVENTURES OF HUCKLEBERRY FINN\n(Tom Sawyer’s Comrade)\nBy Mark Twain\nILLUSTRATIONS.\nNOTICE.\nPersons attempting to find a motive in this narrative will be prosecuted; persons attempting to find a moral in it will be banished; persons attempting to find a plot in it will be shot.\nBY ORDER OF THE AUTHOR",
+	"tail": "wed what a trouble it was to make a book I wouldn’t a tackled it, and ain’t a-going to no more. But I reckon I got to light out for the Territory ahead of the rest, because Aunt Sally she’s going to adopt me and sivilize me, and I can’t stand it. I been there before.\nTHE END. YOURS TRULY, HUCK FINN."
+}

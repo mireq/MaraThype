@@ -1,0 +1,528 @@
+{
+	"title": "The divine comedy",
+	"author": "Dante Alighieri",
+	"language": "en",
+	"textHash": "7486dc6fa00b70279c846c7554f178542a392a3db817994f5be36052566ac961",
+	"length": 602869,
+	"chapters": [
+		[
+			"THE DIVINE COMEDY, LIST OF CANTOS, HELL OR THE INFERNO, CANTO I",
+			0,
+			5912
+		],
+		[
+			"CANTO II",
+			5913,
+			12097
+		],
+		[
+			"CANTO III",
+			12098,
+			17650
+		],
+		[
+			"CANTO IV",
+			17651,
+			23829
+		],
+		[
+			"CANTO V",
+			23830,
+			29868
+		],
+		[
+			"CANTO VI",
+			29869,
+			35033
+		],
+		[
+			"CANTO VII",
+			35034,
+			40986
+		],
+		[
+			"CANTO VIII",
+			40987,
+			46542
+		],
+		[
+			"CANTO IX",
+			46543,
+			52256
+		],
+		[
+			"CANTO X",
+			52257,
+			58294
+		],
+		[
+			"CANTO XI",
+			58295,
+			63477
+		],
+		[
+			"CANTO XII",
+			63478,
+			69536
+		],
+		[
+			"CANTO XIII",
+			69537,
+			76298
+		],
+		[
+			"CANTO XIV",
+			76299,
+			82309
+		],
+		[
+			"CANTO XV",
+			82310,
+			87802
+		],
+		[
+			"CANTO XVI",
+			87803,
+			93659
+		],
+		[
+			"CANTO XVII",
+			93660,
+			99500
+		],
+		[
+			"CANTO XVIII",
+			99501,
+			105258
+		],
+		[
+			"CANTO XIX",
+			105259,
+			110993
+		],
+		[
+			"CANTO XX",
+			110994,
+			116514
+		],
+		[
+			"CANTO XXI",
+			116515,
+			122500
+		],
+		[
+			"CANTO XXII",
+			122501,
+			128962
+		],
+		[
+			"CANTO XXIII",
+			128963,
+			135380
+		],
+		[
+			"CANTO XXIV",
+			135381,
+			141828
+		],
+		[
+			"CANTO XXV",
+			141829,
+			147927
+		],
+		[
+			"CANTO XXVI",
+			147928,
+			153801
+		],
+		[
+			"CANTO XXVII",
+			153802,
+			159436
+		],
+		[
+			"CANTO XXVIII",
+			159437,
+			165394
+		],
+		[
+			"CANTO XXIX",
+			165395,
+			171296
+		],
+		[
+			"CANTO XXX",
+			171297,
+			177622
+		],
+		[
+			"CANTO XXXI",
+			177623,
+			183573
+		],
+		[
+			"CANTO XXXII",
+			183574,
+			189539
+		],
+		[
+			"CANTO XXXIII",
+			189540,
+			196175
+		],
+		[
+			"CANTO XXXIV",
+			196176,
+			202045
+		],
+		[
+			"PURGATORY, CANTO I",
+			202046,
+			207946
+		],
+		[
+			"CANTO II",
+			207947,
+			213483
+		],
+		[
+			"CANTO III",
+			213484,
+			219526
+		],
+		[
+			"CANTO IV",
+			219527,
+			225366
+		],
+		[
+			"CANTO V",
+			225367,
+			231128
+		],
+		[
+			"CANTO VI",
+			231129,
+			237612
+		],
+		[
+			"CANTO VII",
+			237613,
+			243436
+		],
+		[
+			"CANTO VIII",
+			243437,
+			249424
+		],
+		[
+			"CANTO IX",
+			249425,
+			255384
+		],
+		[
+			"CANTO X",
+			255385,
+			260959
+		],
+		[
+			"CANTO XI",
+			260960,
+			267064
+		],
+		[
+			"CANTO XII",
+			267065,
+			272624
+		],
+		[
+			"CANTO XIII",
+			272625,
+			278926
+		],
+		[
+			"CANTO XIV",
+			278927,
+			285461
+		],
+		[
+			"CANTO XV",
+			285462,
+			291733
+		],
+		[
+			"CANTO XVI",
+			291734,
+			298214
+		],
+		[
+			"CANTO XVII",
+			298215,
+			304136
+		],
+		[
+			"CANTO XVIII",
+			304137,
+			310241
+		],
+		[
+			"CANTO XIX",
+			310242,
+			316549
+		],
+		[
+			"CANTO XX",
+			316550,
+			322803
+		],
+		[
+			"CANTO XXI",
+			322804,
+			328782
+		],
+		[
+			"CANTO XXII",
+			328783,
+			335267
+		],
+		[
+			"CANTO XXIII",
+			335268,
+			340926
+		],
+		[
+			"CANTO XXIV",
+			340927,
+			347577
+		],
+		[
+			"CANTO XXV",
+			347578,
+			353336
+		],
+		[
+			"CANTO XXVI",
+			353337,
+			359394
+		],
+		[
+			"CANTO XXVII",
+			359395,
+			365595
+		],
+		[
+			"CANTO XXVIII",
+			365596,
+			372139
+		],
+		[
+			"CANTO XXIX",
+			372140,
+			378644
+		],
+		[
+			"CANTO XXX",
+			378645,
+			384990
+		],
+		[
+			"CANTO XXXI",
+			384991,
+			391327
+		],
+		[
+			"CANTO XXXII",
+			391328,
+			398245
+		],
+		[
+			"CANTO XXXIII",
+			398246,
+			404476
+		],
+		[
+			"PARADISE, CANTO I",
+			404477,
+			410424
+		],
+		[
+			"CANTO II",
+			410425,
+			416828
+		],
+		[
+			"CANTO III",
+			416829,
+			422601
+		],
+		[
+			"CANTO IV",
+			422602,
+			428518
+		],
+		[
+			"CANTO V",
+			428519,
+			434277
+		],
+		[
+			"CANTO VI",
+			434278,
+			440582
+		],
+		[
+			"CANTO VII",
+			440583,
+			446564
+		],
+		[
+			"CANTO VIII",
+			446565,
+			453125
+		],
+		[
+			"CANTO IX",
+			453126,
+			459025
+		],
+		[
+			"CANTO X",
+			459026,
+			465186
+		],
+		[
+			"CANTO XI",
+			465187,
+			470813
+		],
+		[
+			"CANTO XII",
+			470814,
+			476589
+		],
+		[
+			"CANTO XIII",
+			476590,
+			482441
+		],
+		[
+			"CANTO XIV",
+			482442,
+			488025
+		],
+		[
+			"CANTO XV",
+			488026,
+			493952
+		],
+		[
+			"CANTO XVI",
+			493953,
+			500348
+		],
+		[
+			"CANTO XVII",
+			500349,
+			506208
+		],
+		[
+			"CANTO XVIII",
+			506209,
+			511893
+		],
+		[
+			"CANTO XIX",
+			511894,
+			518041
+		],
+		[
+			"CANTO XX",
+			518042,
+			524080
+		],
+		[
+			"CANTO XXI",
+			524081,
+			529810
+		],
+		[
+			"CANTO XXII",
+			529811,
+			536296
+		],
+		[
+			"CANTO XXIII",
+			536297,
+			542083
+		],
+		[
+			"CANTO XXIV",
+			542084,
+			548678
+		],
+		[
+			"CANTO XXV",
+			548679,
+			554710
+		],
+		[
+			"CANTO XXVI",
+			554711,
+			560811
+		],
+		[
+			"CANTO XXVII",
+			560812,
+			566752
+		],
+		[
+			"CANTO XXVIII",
+			566753,
+			572219
+		],
+		[
+			"CANTO XXIX",
+			572220,
+			578691
+		],
+		[
+			"CANTO XXX",
+			578692,
+			584904
+		],
+		[
+			"CANTO XXXI",
+			584905,
+			590583
+		],
+		[
+			"CANTO XXXII",
+			590584,
+			596436
+		],
+		[
+			"CANTO XXXIII",
+			596437,
+			602184
+		],
+		[
+			"THE FULL PROJECT GUTENBERG™ LICENSE",
+			602185,
+			602869
+		]
+	],
+	"splits": 1,
+	"marks": {
+		"italic": 0,
+		"bold": 0,
+		"verse": 0
+	},
+	"errors": {},
+	"warnings": {
+		"all caps run of 4+ words": 3,
+		"paragraph under 3 chars": 1,
+		"unmapped letter é U+00E9": 1
+	},
+	"head": "THE DIVINE COMEDY\nTHE VISION\nof\nHELL, PURGATORY, AND PARADISE\nBY DANTE ALIGHIERI\nTRANSLATED BY\nTHE REV. H. F. CARY, M.A.\nIllustrated by M. Gustave Doré\nLIST OF CANTOS\nHELL OR THE INFERNO\nCANTO I\nIn the midway of this our mortal life,\nI found me in a gloomy wood, astray\nGone from the path direct: and",
+	"tail": "\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback\nback"
+}

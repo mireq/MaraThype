@@ -1,0 +1,104 @@
+{
+	"title": "Dubliners",
+	"author": "James Joyce",
+	"language": "en",
+	"textHash": "bcbeaacac13669ef5abb5b37fe4e8490c9c65d9ba5de7ec0b7749074569e77a1",
+	"length": 366927,
+	"chapters": [
+		[
+			"DUBLINERS, THE SISTERS",
+			0,
+			16378
+		],
+		[
+			"AN ENCOUNTER",
+			16379,
+			33477
+		],
+		[
+			"ARABY",
+			33478,
+			45742
+		],
+		[
+			"EVELINE",
+			45743,
+			55366
+		],
+		[
+			"AFTER THE RACE",
+			55367,
+			67929
+		],
+		[
+			"TWO GALLANTS",
+			67930,
+			88990
+		],
+		[
+			"THE BOARDING HOUSE",
+			88991,
+			103965
+		],
+		[
+			"A LITTLE CLOUD",
+			103966,
+			131106
+		],
+		[
+			"COUNTERPARTS",
+			131107,
+			153217
+		],
+		[
+			"CLAY",
+			153218,
+			166843
+		],
+		[
+			"A PAINFUL CASE",
+			166844,
+			187021
+		],
+		[
+			"IVY DAY IN THE COMMITTEE ROOM",
+			187022,
+			214865
+		],
+		[
+			"A MOTHER",
+			214866,
+			239968
+		],
+		[
+			"GRACE",
+			239969,
+			281689
+		],
+		[
+			"THE DEAD (1/2)",
+			281690,
+			324788
+		],
+		[
+			"THE DEAD (2/2)",
+			324789,
+			366927
+		]
+	],
+	"splits": 11,
+	"marks": {
+		"italic": 176,
+		"bold": 0,
+		"verse": 20
+	},
+	"errors": {},
+	"warnings": {
+		"all caps run of 4+ words": 4,
+		"unmapped letter ç U+00E7": 2,
+		"unmapped letter é U+00E9": 20,
+		"unmapped letter è U+00E8": 6
+	},
+	"head": "DUBLINERS\nby James Joyce\nTHE SISTERS\nThere was no hope for him this time: it was the third stroke. Night after night I had passed the house (it was vacation time) and studied the lighted square of window: and night after night I had found it lighted in the same way, faintly and evenly. If he was dea",
+	"tail": "y buried. It lay thickly drifted on the crooked crosses and headstones, on the spears of the little gate, on the barren thorns. His soul swooned slowly as he heard the snow falling faintly through the universe and faintly falling, like the descent of their last end, upon all the living and the dead."
+}

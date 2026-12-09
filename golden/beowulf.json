@@ -1,0 +1,241 @@
+{
+	"title": "Beowulf: An Anglo-Saxon Epic Poem",
+	"author": "",
+	"language": "en",
+	"textHash": "d43fc37151c0369130d2d974857a84e319a5fc47d19a901e59f2818d190e780e",
+	"length": 147983,
+	"chapters": [
+		[
+			"BEOWULF., I.",
+			0,
+			2577
+		],
+		[
+			"II.",
+			2578,
+			5473
+		],
+		[
+			"III.",
+			5474,
+			8836
+		],
+		[
+			"IV.",
+			8837,
+			12066
+		],
+		[
+			"V.",
+			12067,
+			14967
+		],
+		[
+			"VI.",
+			14968,
+			17444
+		],
+		[
+			"VII.",
+			17445,
+			21307
+		],
+		[
+			"VIII.",
+			21308,
+			23323
+		],
+		[
+			"IX.",
+			23324,
+			26175
+		],
+		[
+			"X.",
+			26176,
+			31094
+		],
+		[
+			"XI.",
+			31095,
+			33461
+		],
+		[
+			"XII.",
+			33462,
+			37264
+		],
+		[
+			"XIII.",
+			37265,
+			39406
+		],
+		[
+			"XIV.",
+			39407,
+			43646
+		],
+		[
+			"XV.",
+			43647,
+			46715
+		],
+		[
+			"XVI.",
+			46716,
+			49441
+		],
+		[
+			"XVII.",
+			49442,
+			52925
+		],
+		[
+			"XVIII.",
+			52926,
+			56233
+		],
+		[
+			"XIX.",
+			56234,
+			58952
+		],
+		[
+			"XX.",
+			58953,
+			62275
+		],
+		[
+			"XXI.",
+			62276,
+			65165
+		],
+		[
+			"XXII.",
+			65166,
+			69301
+		],
+		[
+			"XXIII.",
+			69302,
+			73249
+		],
+		[
+			"XXIV.",
+			73250,
+			77577
+		],
+		[
+			"XXV.",
+			77578,
+			82125
+		],
+		[
+			"XXVI.",
+			82126,
+			85443
+		],
+		[
+			"XXVII.",
+			85444,
+			88730
+		],
+		[
+			"XXVIII.",
+			88731,
+			92139
+		],
+		[
+			"XXIX.",
+			92140,
+			95472
+		],
+		[
+			"XXX.",
+			95473,
+			100763
+		],
+		[
+			"XXXI.",
+			100764,
+			104000
+		],
+		[
+			"XXXII.",
+			104001,
+			108078
+		],
+		[
+			"XXXIII.",
+			108079,
+			111759
+		],
+		[
+			"XXXIV.",
+			111760,
+			114902
+		],
+		[
+			"XXXV.",
+			114903,
+			121302
+		],
+		[
+			"XXXVI.",
+			121303,
+			125592
+		],
+		[
+			"XXXVII.",
+			125593,
+			128243
+		],
+		[
+			"XXXVIII.",
+			128244,
+			131477
+		],
+		[
+			"XXXIX.",
+			131478,
+			134683
+		],
+		[
+			"XL.",
+			134684,
+			137108
+		],
+		[
+			"XLI.",
+			137109,
+			142495
+		],
+		[
+			"XLII.",
+			142496,
+			146145
+		],
+		[
+			"XLIII.",
+			146146,
+			147983
+		]
+	],
+	"splits": 3,
+	"marks": {
+		"italic": 13,
+		"bold": 0,
+		"verse": 45
+	},
+	"errors": {},
+	"warnings": {
+		"markup-like character": 5,
+		"number-only paragraph": 43,
+		"all caps run of 4+ words": 22,
+		"paragraph under 3 chars": 3,
+		"unmapped letter á U+00E1": 1,
+		"unmapped letter è U+00E8": 61
+	},
+	"head": "BEOWULF.\nI.\nTHE LIFE AND DEATH OF SCYLD.\nLo! the Spear-Danes’ glory through splendid achievements\nThe folk-kings’ former fame we have heard of,\nHow princes displayed then their prowess-in-battle.\nOft Scyld the Scefing from scathers in numbers\nFrom many a people their mead-benches tore.\nSince first h",
+	"tail": "words and love him in spirit,\nWhen forth from his body he fares to destruction.\nSo lamented mourning the men of the Geats,\nFond-loving vassals, the fall of their lord,\nSaid he was kindest of kings under heaven,\nGentlest of men, most winning of manner,\nFriendliest to folk-troops and fondest of honor."
+}

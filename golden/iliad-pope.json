@@ -1,0 +1,179 @@
+{
+	"title": "The Iliad",
+	"author": "Homer",
+	"language": "en",
+	"textHash": "64491314207d6db6666af2db86f873dcefb6000310f06c99472db58344c2f4ac",
+	"length": 985586,
+	"chapters": [
+		[
+			"The Iliad of Homer, Translated by Alexander Pope,, Illustrations, INTRODUCTION. (1/2)",
+			0,
+			31218
+		],
+		[
+			"The Iliad of Homer, Translated by Alexander Pope,, Illustrations, INTRODUCTION. (2/2)",
+			31219,
+			61567
+		],
+		[
+			"POPE’S PREFACE TO THE ILIAD OF HOMER",
+			61568,
+			114151
+		],
+		[
+			"THE ILIAD., BOOK I.",
+			114152,
+			150149
+		],
+		[
+			"BOOK II.",
+			150150,
+			198559
+		],
+		[
+			"BOOK III.",
+			198560,
+			225015
+		],
+		[
+			"BOOK IV.",
+			225016,
+			254437
+		],
+		[
+			"BOOK V.",
+			254438,
+			305651
+		],
+		[
+			"BOOK VI.",
+			305652,
+			336584
+		],
+		[
+			"BOOK VII.",
+			336585,
+			363988
+		],
+		[
+			"BOOK VIII.",
+			363989,
+			397249
+		],
+		[
+			"BOOK IX.",
+			397250,
+			435241
+		],
+		[
+			"BOOK X.",
+			435242,
+			466720
+		],
+		[
+			"BOOK XI.",
+			466721,
+			512646
+		],
+		[
+			"BOOK XII.",
+			512647,
+			538646
+		],
+		[
+			"BOOK XIII.",
+			538647,
+			587348
+		],
+		[
+			"BOOK XIV.",
+			587349,
+			616167
+		],
+		[
+			"BOOK XV.",
+			616168,
+			657723
+		],
+		[
+			"BOOK XVI.",
+			657724,
+			705691
+		],
+		[
+			"BOOK XVII.",
+			705692,
+			744510
+		],
+		[
+			"BOOK XVIII.",
+			744511,
+			777004
+		],
+		[
+			"BOOK XIX.",
+			777005,
+			798905
+		],
+		[
+			"BOOK XX.",
+			798906,
+			825592
+		],
+		[
+			"BOOK XXI.",
+			825593,
+			858615
+		],
+		[
+			"BOOK XXII.",
+			858616,
+			888818
+		],
+		[
+			"BOOK XXIII.",
+			888819,
+			936973
+		],
+		[
+			"BOOK XXIV.",
+			936974,
+			982693
+		],
+		[
+			"CONCLUDING NOTE.",
+			982694,
+			985576
+		],
+		[
+			"THE FULL PROJECT GUTENBERG™ LICENSE",
+			985577,
+			985586
+		]
+	],
+	"splits": 1,
+	"marks": {
+		"italic": 17,
+		"bold": 0,
+		"verse": 3
+	},
+	"errors": {},
+	"warnings": {
+		"number-only paragraph": 1,
+		"all caps run of 4+ words": 28,
+		"hyphen before space": 1,
+		"straight single quote in a book with curly quotes": 1,
+		"chapter under 500 chars": 1,
+		"unmapped letter ä U+00E4": 6,
+		"unmapped letter é U+00E9": 7,
+		"unmapped letter è U+00E8": 32,
+		"unmapped letter ê U+00EA": 4,
+		"unmapped letter ë U+00EB": 17,
+		"unmapped letter ï U+00EF": 43,
+		"unmapped letter ö U+00F6": 2,
+		"unmapped letter ô U+00F4": 4,
+		"unmapped letter ü U+00FC": 3
+	},
+	"head": "The Iliad of Homer\nTranslated by Alexander Pope,\nWith Notes and Introduction by the Rev. Theodore Alois Buckley, M.A., F.S.A.\nand Flaxman’s Designs.\n1899\nIllustrations\nINTRODUCTION.\nScepticism is as much the result of knowledge, as knowledge is of scepticism. To be content with what we at present kn",
+	"tail": "er, in this manner, the names of Mr. CONGREVE, and of\nMarch 25, 1720\nA. POPE\nTon theon de eupoiia—to mae epi pleon me procophai en poiaetiki kai allois epitaeoeimasi en ois isos a kateschethaen, ei aesthomaen emautan euodos proionta.\nM. AUREL ANTON de Seipso, lib. i. § 17.\nEND OF THE ILIAD\nback\nback"
+}

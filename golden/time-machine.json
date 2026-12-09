@@ -1,0 +1,108 @@
+{
+	"title": "The Time Machine",
+	"author": "H. G. Wells",
+	"language": "en",
+	"textHash": "ad422ca2075cb9fffd729926bf52ee8518b01f417ab024846decc8679bc33ef5",
+	"length": 178832,
+	"chapters": [
+		[
+			"The Time Machine, I. Introduction",
+			0,
+			9793
+		],
+		[
+			"II. The Machine",
+			9794,
+			17292
+		],
+		[
+			"III. The Time Traveller Returns",
+			17293,
+			28370
+		],
+		[
+			"IV. Time Travelling",
+			28371,
+			40016
+		],
+		[
+			"V. In the Golden Age",
+			40017,
+			49327
+		],
+		[
+			"VI. The Sunset of Mankind",
+			49328,
+			61884
+		],
+		[
+			"VII. A Sudden Shock",
+			61885,
+			74362
+		],
+		[
+			"VIII. Explanation",
+			74363,
+			97702
+		],
+		[
+			"IX. The Morlocks",
+			97703,
+			109491
+		],
+		[
+			"X. When Night Came",
+			109492,
+			123232
+		],
+		[
+			"XI. The Palace of Green Porcelain",
+			123233,
+			136903
+		],
+		[
+			"XII. In the Darkness",
+			136904,
+			150863
+		],
+		[
+			"XIII. The Trap of the White Sphinx",
+			150864,
+			156806
+		],
+		[
+			"XIV. The Further Vision",
+			156807,
+			167204
+		],
+		[
+			"XV. The Time Traveller’s Return",
+			167205,
+			169862
+		],
+		[
+			"XVI. After the Story",
+			169863,
+			177294
+		],
+		[
+			"Epilogue",
+			177295,
+			178832
+		]
+	],
+	"splits": 1,
+	"marks": {
+		"italic": 23,
+		"bold": 0,
+		"verse": 0
+	},
+	"errors": {},
+	"warnings": {
+		"markup-like character": 2,
+		"unmapped letter ç U+00E7": 1,
+		"unmapped letter ü U+00FC": 1
+	},
+	"head": "The Time Machine\nAn Invention\nby H. G. Wells\nI. Introduction\nThe Time Traveller (for so it will be convenient to speak of him) was expounding a recondite matter to us. His grey eyes shone and twinkled, and his usually pale face was flushed and animated. The fire burnt brightly, and the soft radiance",
+	"tail": "ast ignorance, lit at a few casual places by the memory of his story. And I have by me, for my comfort, two strange white flowers—shrivelled now, and brown and flat and brittle—to witness that even when mind and strength had gone, gratitude and a mutual tenderness still lived on in the heart of man."
+}

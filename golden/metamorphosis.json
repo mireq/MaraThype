@@ -1,0 +1,38 @@
+{
+	"title": "Metamorphosis",
+	"author": "Franz Kafka",
+	"language": "en",
+	"textHash": "2e69a9503a8cb0e502bbab5d3b061bffe932777db087fdbfed646731c8488620",
+	"length": 118363,
+	"chapters": [
+		[
+			"Metamorphosis, Translated by David Wyllie, I",
+			0,
+			38035
+		],
+		[
+			"II",
+			38036,
+			78153
+		],
+		[
+			"III",
+			78154,
+			118363
+		]
+	],
+	"splits": 0,
+	"marks": {
+		"italic": 0,
+		"bold": 0,
+		"verse": 0
+	},
+	"errors": {},
+	"warnings": {
+		"number-only paragraph": 3,
+		"paragraph under 3 chars": 2,
+		"unmapped letter ç U+00E7": 1
+	},
+	"head": "Metamorphosis\nby Franz Kafka\nTranslated by David Wyllie\nI\nOne morning, when Gregor Samsa woke from troubled dreams, he found himself transformed in his bed into a horrible vermin. He lay on his armour-like back, and if he lifted his head a little he could see his brown belly, slightly domed and divi",
+	"tail": ". Just from each other’s glance and almost without knowing it they agreed that it would soon be time to find a good man for her. And, as if in confirmation of their new dreams and good intentions, as soon as they reached their destination Grete was the first to get up and stretch out her young body."
+}

@@ -1,0 +1,36 @@
+{
+	"title": "A Doll's House : a play",
+	"author": "Henrik Ibsen",
+	"language": "en",
+	"textHash": "ad22323bf2b51bace954b562fdd5db553bbe86f47c434cd256638c8374200bcd",
+	"length": 139854,
+	"chapters": [
+		[
+			"A Doll’s House, A DOLL’S HOUSE, ACT I",
+			0,
+			55245
+		],
+		[
+			"ACT II",
+			55246,
+			97102
+		],
+		[
+			"ACT III",
+			97103,
+			139854
+		]
+	],
+	"splits": 0,
+	"marks": {
+		"italic": 395,
+		"bold": 0,
+		"verse": 0
+	},
+	"errors": {},
+	"warnings": {
+		"markup-like character": 792
+	},
+	"head": "A Doll’s House\nby Henrik Ibsen\nA DOLL’S HOUSE\nACT I\n[SCENE.—A room furnished comfortably and tastefully, but not extravagantly. At the back, a door to the right leads to the entrance-hall, another to the left leads to Helmer’s study. Between the doors stands a piano. In the middle of the left-hand w",
+	"tail": "k. Goodbye. [She goes out through the hall.]\nHELMER.\n[sinks down on a chair at the door and buries his face in his hands]. Nora! Nora! [Looks round, and rises.] Empty. She is gone. [A hope flashes across his mind.] The most wonderful thing of all—?\n[The sound of a door shutting is heard from below.]"
+}

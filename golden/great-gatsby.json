@@ -1,0 +1,72 @@
+{
+	"title": "The Great Gatsby",
+	"author": "F. Scott Fitzgerald",
+	"language": "en",
+	"textHash": "04fda92810f064a8c5e7fa787e0451b3b53add3ee548a10c33e4776d44424176",
+	"length": 266047,
+	"chapters": [
+		[
+			"The Great Gatsby by F. Scott Fitzgerald, Table of Contents, I",
+			0,
+			32988
+		],
+		[
+			"II",
+			32989,
+			56482
+		],
+		[
+			"III",
+			56483,
+			88827
+		],
+		[
+			"IV",
+			88828,
+			118988
+		],
+		[
+			"V",
+			118989,
+			142324
+		],
+		[
+			"VI",
+			142325,
+			164950
+		],
+		[
+			"VII",
+			164951,
+			213486
+		],
+		[
+			"VIII",
+			213487,
+			238362
+		],
+		[
+			"IX",
+			238363,
+			266047
+		]
+	],
+	"splits": 25,
+	"marks": {
+		"italic": 66,
+		"bold": 2,
+		"verse": 0
+	},
+	"errors": {},
+	"warnings": {
+		"markup-like character": 4,
+		"number-only paragraph": 9,
+		"paragraph under 3 chars": 7,
+		"unmapped letter ç U+00E7": 1,
+		"unmapped letter é U+00E9": 17,
+		"unmapped letter ê U+00EA": 1,
+		"unmapped letter ô U+00F4": 1
+	},
+	"head": "The Great Gatsby by F. Scott Fitzgerald\nOnce again\nto\nZelda\nThen wear the gold hat, if that will move her;\nIf you can bounce high, bounce for her too,\nTill she cry “Lover, gold-hatted, high-bouncing lover,\nI must have you!”\nThomas Parke d’Invilliers\nI\nIn my younger and more vulnerable years my fathe",
+	"tail": "ight.\nGatsby believed in the green light, the orgiastic future that year by year recedes before us. It eluded us then, but that’s no matter—tomorrow we will run faster, stretch out our arms further… And one fine morning—\nSo we beat on, boats against the current, borne back ceaselessly into the past."
+}

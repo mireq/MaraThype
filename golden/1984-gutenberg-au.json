@@ -1,0 +1,145 @@
+{
+	"title": "Nineteen eighty-four",
+	"author": "George Orwell",
+	"language": "en",
+	"textHash": "95cbacafeb3554f85f9dae01b6b816a3c5cb95451e5c942af219fae60db8757d",
+	"length": 584901,
+	"chapters": [
+		[
+			"PART ONE, Chapter 1",
+			0,
+			35394
+		],
+		[
+			"Chapter 2",
+			35395,
+			51567
+		],
+		[
+			"Chapter 3",
+			51568,
+			67791
+		],
+		[
+			"Chapter 4",
+			67792,
+			88366
+		],
+		[
+			"Chapter 5",
+			88367,
+			117425
+		],
+		[
+			"Chapter 6",
+			117426,
+			128190
+		],
+		[
+			"Chapter 7",
+			128191,
+			151463
+		],
+		[
+			"Chapter 8",
+			151464,
+			194216
+		],
+		[
+			"PART TWO, Chapter 1",
+			194217,
+			216752
+		],
+		[
+			"Chapter 2",
+			216753,
+			234628
+		],
+		[
+			"Chapter 3",
+			234629,
+			253235
+		],
+		[
+			"Chapter 4",
+			253236,
+			272935
+		],
+		[
+			"Chapter 5",
+			272936,
+			291246
+		],
+		[
+			"Chapter 6",
+			291247,
+			296715
+		],
+		[
+			"Chapter 7",
+			296716,
+			311202
+		],
+		[
+			"Chapter 8",
+			311203,
+			332536
+		],
+		[
+			"Chapter 9 (1/2)",
+			332537,
+			377194
+		],
+		[
+			"Chapter 9 (2/2)",
+			377195,
+			423433
+		],
+		[
+			"PART THREE, Chapter 1",
+			423434,
+			449815
+		],
+		[
+			"Chapter 2",
+			449816,
+			488228
+		],
+		[
+			"Chapter 3",
+			488229,
+			513680
+		],
+		[
+			"Chapter 4",
+			513681,
+			529074
+		],
+		[
+			"Chapter 5",
+			529075,
+			537564
+		],
+		[
+			"Chapter 6",
+			537565,
+			584901
+		]
+	],
+	"splits": 4,
+	"marks": {
+		"italic": 0,
+		"bold": 1,
+		"verse": 0
+	},
+	"errors": {
+		"leftover boilerplate": 1
+	},
+	"warnings": {
+		"markup-like character": 4,
+		"all caps run of 4+ words": 26,
+		"paragraph under 3 chars": 1
+	},
+	"head": "PART ONE\nChapter 1\nIt was a bright cold day in April, and the clocks were striking thirteen. Winston Smith, his chin nuzzled into his breast in an effort to escape the vile wind, slipped quickly through the glass doors of Victory Mansions, though not quickly enough to prevent a swirl of gritty dust ",
+	"tail": "tilitarian literature—indispensable technical manuals, and the like—that had to be treated in the same way. It was chiefly in order to allow time for the preliminary work of translation that the final adoption of Newspeak had been fixed for so late a date as 2050.\nTHE END\nProject Gutenberg Australia"
+}

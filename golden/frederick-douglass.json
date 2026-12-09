@@ -1,0 +1,105 @@
+{
+	"title": "Narrative of the Life of Frederick Douglass, an American Slave",
+	"author": "Frederick Douglass",
+	"language": "en",
+	"textHash": "7130126a0f9e49ec7c675d8321a3e7587f78fa1eb5d732e36d01876cd277ad96",
+	"length": 222643,
+	"chapters": [
+		[
+			"Narrative of the Life of FREDERICK DOUGLASS, PREFACE",
+			0,
+			19001
+		],
+		[
+			"LETTER FROM WENDELL PHILLIPS, ESQ.",
+			19002,
+			25020
+		],
+		[
+			"FREDERICK DOUGLASS.",
+			25021,
+			26507
+		],
+		[
+			"CHAPTER I",
+			26508,
+			37579
+		],
+		[
+			"CHAPTER II",
+			37580,
+			48920
+		],
+		[
+			"CHAPTER III",
+			48921,
+			57105
+		],
+		[
+			"CHAPTER IV",
+			57106,
+			65804
+		],
+		[
+			"CHAPTER V",
+			65805,
+			74669
+		],
+		[
+			"CHAPTER VI",
+			74670,
+			81588
+		],
+		[
+			"CHAPTER VII",
+			81589,
+			94657
+		],
+		[
+			"CHAPTER VIII",
+			94658,
+			104662
+		],
+		[
+			"CHAPTER IX",
+			104663,
+			115634
+		],
+		[
+			"CHAPTER X (1/2)",
+			115635,
+			149199
+		],
+		[
+			"CHAPTER X (2/2)",
+			149200,
+			183345
+		],
+		[
+			"CHAPTER XI",
+			183346,
+			211879
+		],
+		[
+			"APPENDIX",
+			211880,
+			222643
+		]
+	],
+	"splits": 2,
+	"marks": {
+		"italic": 68,
+		"bold": 1,
+		"verse": 20
+	},
+	"errors": {},
+	"warnings": {
+		"markup-like character": 4,
+		"number-only paragraph": 1,
+		"all caps run of 4+ words": 9,
+		"paragraph over 5000 chars": 2,
+		"paragraph under 3 chars": 1
+	},
+	"head": "Narrative of the Life of FREDERICK DOUGLASS\nAN\nAMERICAN SLAVE.\nWRITTEN BY HIMSELF.\nBOSTON\nPUBLISHED AT THE ANTI-SLAVERY OFFICE,\nNO. 25 CORNHILL\n1845\nENTERED, ACCORDING TO ACT OF CONGRESS,\nIN THE YEAR 1845\nBY FREDERICK DOUGLASS,\nIN THE CLERK’S OFFICE OF THE DISTRICT COURT\nOF MASSACHUSETTS.\nNote from ",
+	"tail": "ing the glad day of deliverance to the millions of my brethren in bonds—faithfully relying upon the power of truth, love, and justice, for success in my humble efforts—and solemnly pledging my self anew to the sacred cause,—I subscribe myself,\nFREDERICK DOUGLASS.\nLYNN, Mass., April 28, 1845.\nTHE END"
+}

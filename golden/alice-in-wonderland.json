@@ -1,0 +1,84 @@
+{
+	"title": "Alice's Adventures in Wonderland",
+	"author": "Lewis Carroll",
+	"language": "en",
+	"textHash": "5eab4cb280ad538300204d87d3b9a516587d05f05cbb6820f507f973c0a7a125",
+	"length": 142125,
+	"chapters": [
+		[
+			"Alice’s Adventures in Wonderland, THE MILLENNIUM FULCRUM EDITION 3.0, CHAPTER I. Down the Rabbit-Hole",
+			0,
+			11318
+		],
+		[
+			"CHAPTER II. The Pool of Tears",
+			11319,
+			22186
+		],
+		[
+			"CHAPTER III. A Caucus-Race and a Long Tale",
+			22187,
+			31310
+		],
+		[
+			"CHAPTER IV. The Rabbit Sends in a Little Bill",
+			31311,
+			45108
+		],
+		[
+			"CHAPTER V. Advice from a Caterpillar",
+			45109,
+			56792
+		],
+		[
+			"CHAPTER VI. Pig and Pepper",
+			56793,
+			70496
+		],
+		[
+			"CHAPTER VII. A Mad Tea-Party",
+			70497,
+			83030
+		],
+		[
+			"CHAPTER VIII. The Queen’s Croquet-Ground",
+			83031,
+			96603
+		],
+		[
+			"CHAPTER IX. The Mock Turtle’s Story",
+			96604,
+			109106
+		],
+		[
+			"CHAPTER X. The Lobster Quadrille",
+			109107,
+			120366
+		],
+		[
+			"CHAPTER XI. Who Stole the Tarts?",
+			120367,
+			130641
+		],
+		[
+			"CHAPTER XII. Alice’s Evidence",
+			130642,
+			142125
+		]
+	],
+	"splits": 4,
+	"marks": {
+		"italic": 222,
+		"bold": 0,
+		"verse": 33
+	},
+	"errors": {},
+	"warnings": {
+		"markup-like character": 4,
+		"all caps run of 4+ words": 2,
+		"paragraph under 3 chars": 1,
+		"unmapped letter ù U+00F9": 1
+	},
+	"head": "Alice’s Adventures in Wonderland\nby Lewis Carroll\nTHE MILLENNIUM FULCRUM EDITION 3.0\nCHAPTER I. Down the Rabbit-Hole\nAlice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had ",
+	"tail": "ittle children, and make their eyes bright and eager with many a strange tale, perhaps even with the dream of Wonderland of long ago: and how she would feel with all their simple sorrows, and find a pleasure in all their simple joys, remembering her own child-life, and the happy summer days.\nTHE END"
+}

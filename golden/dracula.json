@@ -1,0 +1,172 @@
+{
+	"title": "Dracula",
+	"author": "Bram Stoker",
+	"language": "en",
+	"textHash": "66922458209999b736a9967f9486d21c4c9c2e589e4d04d74191eecfaf19c8e0",
+	"length": 833321,
+	"chapters": [
+		[
+			"D R A C U L A, D R A C U L A, CHAPTER I JONATHAN HARKER’S JOURNAL",
+			0,
+			30896
+		],
+		[
+			"CHAPTER II JONATHAN HARKER’S JOURNAL—continued",
+			30897,
+			59355
+		],
+		[
+			"CHAPTER III JONATHAN HARKER’S JOURNAL—continued",
+			59356,
+			89120
+		],
+		[
+			"CHAPTER IV JONATHAN HARKER’S JOURNAL—continued",
+			89121,
+			119290
+		],
+		[
+			"CHAPTER V",
+			119291,
+			137288
+		],
+		[
+			"CHAPTER VI MINA MURRAY’S JOURNAL",
+			137289,
+			166410
+		],
+		[
+			"CHAPTER VII CUTTING FROM “THE DAILYGRAPH,” 8 AUGUST",
+			166411,
+			196286
+		],
+		[
+			"CHAPTER VIII MINA MURRAY’S JOURNAL",
+			196287,
+			228861
+		],
+		[
+			"CHAPTER IX",
+			228862,
+			258971
+		],
+		[
+			"CHAPTER X",
+			258972,
+			289696
+		],
+		[
+			"CHAPTER XI",
+			289697,
+			316616
+		],
+		[
+			"CHAPTER XII DR. SEWARD’S DIARY",
+			316617,
+			354478
+		],
+		[
+			"CHAPTER XIII DR. SEWARD’S DIARY—continued.",
+			354479,
+			388582
+		],
+		[
+			"CHAPTER XIV MINA HARKER’S JOURNAL",
+			388583,
+			421111
+		],
+		[
+			"CHAPTER XV DR. SEWARD’S DIARY—continued.",
+			421112,
+			450807
+		],
+		[
+			"CHAPTER XVI DR. SEWARD’S DIARY—continued",
+			450808,
+			474687
+		],
+		[
+			"CHAPTER XVII DR. SEWARD’S DIARY—continued",
+			474688,
+			503690
+		],
+		[
+			"CHAPTER XVIII DR. SEWARD’S DIARY",
+			503691,
+			539572
+		],
+		[
+			"CHAPTER XIX JONATHAN HARKER’S JOURNAL",
+			539573,
+			569000
+		],
+		[
+			"CHAPTER XX JONATHAN HARKER’S JOURNAL",
+			569001,
+			600144
+		],
+		[
+			"CHAPTER XXI DR. SEWARD’S DIARY",
+			600145,
+			632310
+		],
+		[
+			"CHAPTER XXII JONATHAN HARKER’S JOURNAL",
+			632311,
+			660390
+		],
+		[
+			"CHAPTER XXIII DR. SEWARD’S DIARY",
+			660391,
+			689871
+		],
+		[
+			"CHAPTER XXIV DR. SEWARD’S PHONOGRAPH DIARY, SPOKEN BY VAN HELSING",
+			689872,
+			721924
+		],
+		[
+			"CHAPTER XXV DR. SEWARD’S DIARY",
+			721925,
+			754449
+		],
+		[
+			"CHAPTER XXVI DR. SEWARD’S DIARY",
+			754450,
+			791419
+		],
+		[
+			"CHAPTER XXVII MINA HARKER’S JOURNAL",
+			791420,
+			830229
+		],
+		[
+			"NOTE",
+			830230,
+			833321
+		]
+	],
+	"splits": 7,
+	"marks": {
+		"italic": 499,
+		"bold": 0,
+		"verse": 5
+	},
+	"errors": {},
+	"warnings": {
+		"markup-like character": 2,
+		"all caps run of 4+ words": 18,
+		"paragraph under 3 chars": 3,
+		"unmapped letter á U+00E1": 1,
+		"unmapped letter à U+00E0": 1,
+		"unmapped letter â U+00E2": 2,
+		"unmapped letter é U+00E9": 3,
+		"unmapped letter è U+00E8": 10,
+		"unmapped letter ë U+00EB": 3,
+		"unmapped letter ï U+00EF": 2,
+		"unmapped letter ö U+00F6": 9,
+		"unmapped letter ô U+00F4": 1
+	},
+	"head": "D R A C U L A\nby\nBram Stoker\nNEW YORK\nGROSSET & DUNLAP\nPublishers\nCopyright, 1897, in the United States of America, according\nto Act of Congress, by Bram Stoker\n[All rights reserved.]\nPRINTED IN THE UNITED STATES\nAT\nTHE COUNTRY LIFE PRESS, GARDEN CITY, N.Y.\nTO\nMY DEAR FRIEND\nHOMMY-BEG\nD R A C U L A\n",
+	"tail": "T MR. LINTHWAITE\nTHE MILL OF MANY WINDOWS\nTHE HEAVEN-KISSED HILL\nTHE MIDDLE TEMPLE MURDER\nRAVENSDENE COURT\nTHE RAYNER-SLADE AMALGAMATION\nTHE SAFETY PIN\nTHE SECRET WAY\nTHE VALLEY OF HEADSTRONG MEN\nAsk for Complete free list of G. & D. Popular Copyrighted Fiction\nGROSSET & DUNLAP, Publishers, NEW YORK"
+}

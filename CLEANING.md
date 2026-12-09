@@ -18,6 +18,15 @@ Notes and publisher pages are never typed: EPUB footnotes and endnotes, Gutenber
 
 The output JSON stores metadata, one UTF-16 text string, its SHA-256 `textHash`, chapter ranges, semantic split offsets, and italic or bold ranges. Chapter and mark ranges are half-open. Splits are display-only and do not add characters to the text. The adjacent `.report.json` is the lint report from `src/lint.ts`: `errors`, `warnings` (each a rule, a count and up to 3 contexts), a character `histogram` and chapter sizes. Errors: astral characters, empty paragraphs, double spaces, spaces next to a newline or at the text edges, leftover `Gutenberg`, `*** START`, `*** END`, `eBook` or `http`, and unmapped non-letter characters. Warnings: markup-like characters, number-only paragraphs, all-caps runs of 4+ words, a hyphen before a space, straight quotes in a book with curly ones, paragraphs over 5,000 or under 3 characters, chapters under 500 or over 60,000 characters, and unmapped letters. The CLI writes the book and report and exits with code 2 when there are errors. Preserve accented letters; typing settings will control accent matching. Review unmapped non-text characters before publishing; do not silently remove them.
 
+## Golden tests
+
+```sh
+npm run golden                      # compare
+npm run golden -- --update-golden   # accept the current output
+```
+
+`src/corpus-golden.ts` cleans every EPUB in `$EPUB_CORPUS` or `fixtures/corpus/` (applying `overrides/<book>.json` when present) and compares a snapshot with `golden/<book>.json`: metadata, `textHash`, length, chapter ranges, split and mark counts, lint error and warning counts, and the first and last 300 characters. Any text change shows up as a different `textHash`; the samples and counts show where. Without a corpus the tests skip. After an intended cleaner change, review the diff, then update the golden files. The test is not part of `npm test` because it cleans the whole corpus.
+
 ## One-command prebuilt book
 
 ```sh

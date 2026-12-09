@@ -1,0 +1,88 @@
+{
+	"title": "The Time Machine",
+	"author": "H. G. Wells",
+	"language": "en-GB",
+	"textHash": "c99aef7334248099e4cdb175804d95dba3b488d69c6db3670b9d6565c41aff71",
+	"length": 178144,
+	"chapters": [
+		[
+			"I",
+			0,
+			17199
+		],
+		[
+			"II",
+			17200,
+			28246
+		],
+		[
+			"III",
+			28247,
+			39862
+		],
+		[
+			"IV",
+			39863,
+			61654
+		],
+		[
+			"V",
+			61655,
+			97346
+		],
+		[
+			"VI",
+			97347,
+			109114
+		],
+		[
+			"VII",
+			109115,
+			122838
+		],
+		[
+			"VIII",
+			122839,
+			136352
+		],
+		[
+			"IX",
+			136353,
+			150290
+		],
+		[
+			"X",
+			150291,
+			156208
+		],
+		[
+			"XI",
+			156209,
+			166578
+		],
+		[
+			"XII",
+			166579,
+			176605
+		],
+		[
+			"Epilogue",
+			176606,
+			178144
+		]
+	],
+	"splits": 0,
+	"marks": {
+		"italic": 17,
+		"bold": 0,
+		"verse": 0
+	},
+	"errors": {},
+	"warnings": {
+		"number-only paragraph": 12,
+		"paragraph under 3 chars": 8,
+		"unmapped letter ç U+00E7": 1
+	},
+	"head": "I\nThe Time Traveller (for so it will be convenient to speak of him) was expounding a recondite matter to us. His grey eyes shone and twinkled, and his usually pale face was flushed and animated. The fire burned brightly, and the soft radiance of the incandescent lights in the lilies of silver caught",
+	"tail": "ast ignorance, lit at a few casual places by the memory of his story. And I have by me, for my comfort, two strange white flowers—shrivelled now, and brown and flat and brittle—to witness that even when mind and strength had gone, gratitude and a mutual tenderness still lived on in the heart of man."
+}

@@ -1,0 +1,147 @@
+{
+	"title": "The Wonderful Wizard of Oz",
+	"author": "L. Frank Baum",
+	"language": "en",
+	"textHash": "571b2ef73a063ca18c38b504032951b08403a165cf09a87d9a86aee06c18eb85",
+	"length": 205550,
+	"chapters": [
+		[
+			"The Wonderful Wizard of Oz, Introduction",
+			0,
+			1270
+		],
+		[
+			"The Wonderful Wizard of Oz, Chapter I The Cyclone",
+			1271,
+			7259
+		],
+		[
+			"Chapter II The Council with the Munchkins",
+			7260,
+			17816
+		],
+		[
+			"Chapter III How Dorothy Saved the Scarecrow",
+			17817,
+			28063
+		],
+		[
+			"Chapter IV The Road Through the Forest",
+			28064,
+			35510
+		],
+		[
+			"Chapter V The Rescue of the Tin Woodman",
+			35511,
+			45853
+		],
+		[
+			"Chapter VI The Cowardly Lion",
+			45854,
+			53637
+		],
+		[
+			"Chapter VII The Journey to the Great Oz",
+			53638,
+			63041
+		],
+		[
+			"Chapter VIII The Deadly Poppy Field",
+			63042,
+			73059
+		],
+		[
+			"Chapter IX The Queen of the Field Mice",
+			73060,
+			80301
+		],
+		[
+			"Chapter X The Guardian of the Gate",
+			80302,
+			90369
+		],
+		[
+			"Chapter XI The Wonderful City of Oz",
+			90370,
+			108999
+		],
+		[
+			"Chapter XII The Search for the Wicked Witch",
+			109000,
+			127927
+		],
+		[
+			"Chapter XIII The Rescue",
+			127928,
+			134228
+		],
+		[
+			"Chapter XIV The Winged Monkeys",
+			134229,
+			144118
+		],
+		[
+			"Chapter XV The Discovery of Oz, the Terrible",
+			144119,
+			158442
+		],
+		[
+			"Chapter XVI The Magic Art of the Great Humbug",
+			158443,
+			163302
+		],
+		[
+			"Chapter XVII How the Balloon Was Launched",
+			163303,
+			169173
+		],
+		[
+			"Chapter XVIII Away to the South",
+			169174,
+			175314
+		],
+		[
+			"Chapter XIX Attacked by the Fighting Trees",
+			175315,
+			180654
+		],
+		[
+			"Chapter XX The Dainty China Country",
+			180655,
+			188776
+		],
+		[
+			"Chapter XXI The Lion Becomes the King of Beasts",
+			188777,
+			193504
+		],
+		[
+			"Chapter XXII The Country of the Quadlings",
+			193505,
+			198540
+		],
+		[
+			"Chapter XXIII Glinda The Good Witch Grants Dorothy’s Wish",
+			198541,
+			205148
+		],
+		[
+			"Chapter XXIV Home Again",
+			205149,
+			205550
+		]
+	],
+	"splits": 2,
+	"marks": {
+		"italic": 0,
+		"bold": 0,
+		"verse": 1
+	},
+	"errors": {},
+	"warnings": {
+		"all caps run of 4+ words": 1,
+		"chapter under 500 chars": 1
+	},
+	"head": "The Wonderful Wizard of Oz\nby L. Frank Baum\nThis book is dedicated to my good friend & comrade\nMy Wife\nL.F.B.\nIntroduction\nFolklore, legends, myths and fairy tales have followed childhood through the ages, for every healthy youngster has a wholesome and instinctive love for stories fantastic, marvel",
+	"tail": "up and saw Dorothy running toward her.\n“My darling child!” she cried, folding the little girl in her arms and covering her face with kisses. “Where in the world did you come from?”\n“From the Land of Oz,” said Dorothy gravely. “And here is Toto, too. And oh, Aunt Em! I’m so glad to be at home again!”"
+}

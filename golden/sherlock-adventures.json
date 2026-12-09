@@ -1,0 +1,87 @@
+{
+	"title": "The Adventures of Sherlock Holmes",
+	"author": "Arthur Conan Doyle",
+	"language": "en",
+	"textHash": "f14661eb82b87f9850387a59da822a82af251a07257b309b423ad61b85052428",
+	"length": 558657,
+	"chapters": [
+		[
+			"The Adventures of Sherlock Holmes, I. A SCANDAL IN BOHEMIA",
+			0,
+			46183
+		],
+		[
+			"II. THE RED-HEADED LEAGUE",
+			46184,
+			95199
+		],
+		[
+			"III. A CASE OF IDENTITY",
+			95200,
+			132968
+		],
+		[
+			"IV. THE BOSCOMBE VALLEY MYSTERY",
+			132969,
+			184100
+		],
+		[
+			"V. THE FIVE ORANGE PIPS",
+			184101,
+			223350
+		],
+		[
+			"VI. THE MAN WITH THE TWISTED LIP",
+			223351,
+			272282
+		],
+		[
+			"VII. THE ADVENTURE OF THE BLUE CARBUNCLE",
+			272283,
+			314154
+		],
+		[
+			"VIII. THE ADVENTURE OF THE SPECKLED BAND",
+			314155,
+			366852
+		],
+		[
+			"IX. THE ADVENTURE OF THE ENGINEER’S THUMB",
+			366853,
+			411270
+		],
+		[
+			"X. THE ADVENTURE OF THE NOBLE BACHELOR",
+			411271,
+			455116
+		],
+		[
+			"XI. THE ADVENTURE OF THE BERYL CORONET",
+			455117,
+			505855
+		],
+		[
+			"XII. THE ADVENTURE OF THE COPPER BEECHES",
+			505856,
+			558657
+		]
+	],
+	"splits": 0,
+	"marks": {
+		"italic": 71,
+		"bold": 0,
+		"verse": 0
+	},
+	"errors": {},
+	"warnings": {
+		"number-only paragraph": 3,
+		"all caps run of 4+ words": 12,
+		"paragraph under 3 chars": 1,
+		"unmapped letter à U+00E0": 1,
+		"unmapped letter â U+00E2": 1,
+		"unmapped letter é U+00E9": 12,
+		"unmapped letter è U+00E8": 1
+	},
+	"head": "The Adventures of Sherlock Holmes\nby Arthur Conan Doyle\nI. A SCANDAL IN BOHEMIA\nI.\nTo Sherlock Holmes she is always the woman. I have seldom heard him mention her under any other name. In his eyes she eclipses and predominates the whole of her sex. It was not that he felt any emotion akin to love fo",
+	"tail": "ritius. As to Miss Violet Hunter, my friend Holmes, rather to my disappointment, manifested no further interest in her when once she had ceased to be the centre of one of his problems, and she is now the head of a private school at Walsall, where I believe that she has met with considerable success."
+}

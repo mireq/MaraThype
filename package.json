@@ -12,7 +12,8 @@
 		"preview": "vite preview",
 		"typecheck": "tsc",
 		"test": "node --test",
-		"bench": "node src/engine.bench.ts"
+		"bench": "node src/engine.bench.ts",
+		"golden": "node src/corpus-golden.ts"
 	},
 	"dependencies": {
 		"fflate": "^0.8.2",

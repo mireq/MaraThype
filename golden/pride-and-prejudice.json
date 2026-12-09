@@ -1,0 +1,337 @@
+{
+	"title": "Pride and Prejudice",
+	"author": "Jane Austen",
+	"language": "en",
+	"textHash": "93e99a5755717bf8e4de6b62aadbba5ec9b273cadd0cb3a6afeec1787ab2619a",
+	"length": 707593,
+	"chapters": [
+		[
+			"PRIDE. and PREJUDICE",
+			0,
+			25249
+		],
+		[
+			"Chapter I.",
+			25250,
+			29701
+		],
+		[
+			"CHAPTER II.",
+			29702,
+			33979
+		],
+		[
+			"CHAPTER III.",
+			33980,
+			43521
+		],
+		[
+			"CHAPTER IV.",
+			43522,
+			49441
+		],
+		[
+			"CHAPTER V.",
+			49442,
+			54667
+		],
+		[
+			"CHAPTER VI.",
+			54668,
+			67626
+		],
+		[
+			"CHAPTER VII.",
+			67627,
+			78750
+		],
+		[
+			"CHAPTER VIII.",
+			78751,
+			89687
+		],
+		[
+			"CHAPTER IX.",
+			89688,
+			99402
+		],
+		[
+			"CHAPTER X.",
+			99403,
+			111835
+		],
+		[
+			"CHAPTER XI.",
+			111836,
+			120735
+		],
+		[
+			"CHAPTER XII.",
+			120736,
+			124666
+		],
+		[
+			"CHAPTER XIII",
+			124667,
+			133928
+		],
+		[
+			"CHAPTER XIV",
+			133929,
+			140363
+		],
+		[
+			"CHAPTER XV.",
+			140364,
+			150131
+		],
+		[
+			"CHAPTER XVI.",
+			150132,
+			169083
+		],
+		[
+			"CHAPTER XVII.",
+			169084,
+			176349
+		],
+		[
+			"CHAPTER XVIII.",
+			176350,
+			205420
+		],
+		[
+			"CHAPTER XIX.",
+			205421,
+			216059
+		],
+		[
+			"CHAPTER XX.",
+			216060,
+			225206
+		],
+		[
+			"CHAPTER XXI.",
+			225207,
+			236464
+		],
+		[
+			"CHAPTER XXII.",
+			236465,
+			246459
+		],
+		[
+			"CHAPTER XXIII.",
+			246460,
+			255760
+		],
+		[
+			"CHAPTER XXIV.",
+			255761,
+			266561
+		],
+		[
+			"CHAPTER XXV.",
+			266562,
+			275145
+		],
+		[
+			"CHAPTER XXVI.",
+			275146,
+			287880
+		],
+		[
+			"CHAPTER XXVII.",
+			287881,
+			295070
+		],
+		[
+			"CHAPTER XXVIII.",
+			295071,
+			303298
+		],
+		[
+			"CHAPTER XXIX.",
+			303299,
+			316947
+		],
+		[
+			"CHAPTER XXX.",
+			316948,
+			324008
+		],
+		[
+			"CHAPTER XXXI.",
+			324009,
+			332728
+		],
+		[
+			"CHAPTER XXXII.",
+			332729,
+			341158
+		],
+		[
+			"CHAPTER XXXIII.",
+			341159,
+			351502
+		],
+		[
+			"CHAPTER XXXIV.",
+			351503,
+			363477
+		],
+		[
+			"CHAPTER XXXV.",
+			363478,
+			380450
+		],
+		[
+			"CHAPTER XXXVI.",
+			380451,
+			392224
+		],
+		[
+			"CHAPTER XXXVII.",
+			392225,
+			399998
+		],
+		[
+			"CHAPTER XXXVIII.",
+			399999,
+			405949
+		],
+		[
+			"CHAPTER XXXIX.",
+			405950,
+			414702
+		],
+		[
+			"CHAPTER XL.",
+			414703,
+			423867
+		],
+		[
+			"CHAPTER XLI.",
+			423868,
+			436837
+		],
+		[
+			"CHAPTER XLII.",
+			436838,
+			447462
+		],
+		[
+			"CHAPTER XLIII.",
+			447463,
+			474885
+		],
+		[
+			"CHAPTER XLIV.",
+			474886,
+			488245
+		],
+		[
+			"CHAPTER XLV.",
+			488246,
+			498331
+		],
+		[
+			"Chapter XLVI.",
+			498332,
+			515227
+		],
+		[
+			"CHAPTER XLVII.",
+			515228,
+			537475
+		],
+		[
+			"CHAPTER XLVIII.",
+			537476,
+			550013
+		],
+		[
+			"CHAPTER XLIX.",
+			550014,
+			562206
+		],
+		[
+			"CHAPTER L.",
+			562207,
+			574676
+		],
+		[
+			"CHAPTER LI.",
+			574677,
+			585874
+		],
+		[
+			"CHAPTER LII.",
+			585875,
+			602352
+		],
+		[
+			"CHAPTER LIII.",
+			602353,
+			618382
+		],
+		[
+			"CHAPTER LIV.",
+			618383,
+			627196
+		],
+		[
+			"CHAPTER LV.",
+			627197,
+			640139
+		],
+		[
+			"CHAPTER LVI.",
+			640140,
+			655381
+		],
+		[
+			"CHAPTER LVII.",
+			655382,
+			664747
+		],
+		[
+			"CHAPTER LVIII.",
+			664748,
+			678355
+		],
+		[
+			"CHAPTER LIX.",
+			678356,
+			691858
+		],
+		[
+			"CHAPTER LX.",
+			691859,
+			700523
+		],
+		[
+			"CHAPTER LXI.",
+			700524,
+			707593
+		]
+	],
+	"splits": 0,
+	"marks": {
+		"italic": 517,
+		"bold": 0,
+		"verse": 0
+	},
+	"errors": {},
+	"warnings": {
+		"all caps run of 4+ words": 2,
+		"paragraph over 5000 chars": 2,
+		"paragraph under 3 chars": 1,
+		"unmapped letter à U+00E0": 4,
+		"unmapped letter â U+00E2": 1,
+		"unmapped letter é U+00E9": 2,
+		"unmapped letter ê U+00EA": 8
+	},
+	"head": "PRIDE. and PREJUDICE\nby\nJane Austen,\nwith a Preface by\nGeorge Saintsbury\nand\nIllustrations by\nHugh Thomson\nCHISWICK PRESS:—CHARLES WHITTINGHAM AND CO.\nTOOKS COURT, CHANCERY LANE, LONDON.\nTo J. Comyns Carr in acknowledgment of all I owe to his friendship and advice, these illustrations are gratefully",
+	"tail": "of her uncle and aunt from the city.\nWith the Gardiners they were always on the most intimate terms. Darcy, as well as Elizabeth, really loved them; and they were both ever sensible of the warmest gratitude towards the persons who, by bringing her into Derbyshire, had been the means of uniting them."
+}

@@ -1,0 +1,34 @@
+{
+	"title": "Hamlet",
+	"author": "William Shakespeare",
+	"language": "en-GB",
+	"textHash": "3bff6146a4f0d782c5c7cf9c78d1aa1799548c92e9959750785cb5e8a61aefbb",
+	"length": 111268,
+	"chapters": [
+		[
+			"Dramatis Personae",
+			0,
+			687
+		],
+		[
+			"Act I (1/2)",
+			688,
+			56577
+		],
+		[
+			"Act I (2/2)",
+			56578,
+			111268
+		]
+	],
+	"splits": 0,
+	"marks": {
+		"italic": 100,
+		"bold": 45,
+		"verse": 366
+	},
+	"errors": {},
+	"warnings": {},
+	"head": "Dramatis Personae\nClaudius, king of Denmark\nHamlet, son to the late, and nephew to the present king\nPolonius, lord chamberlain\nHoratio, friend to Hamlet\nLaertes, son to Polonius\nVoltimand, courtier\nCornelius, courtier\nRosencrantz, courtier\nGuildenstern, courtier\nOsric, courtier\nA gentleman, courtier",
+	"tail": "ally: and, for his passage,\nThe soldiers’ music and the rites of war\nSpeak loudly for him.\nTake up the bodies: such a sight as this\nBecomes the field, but here shows much amiss.\nGo, bid the soldiers shoot. A dead march. Exeunt, bearing off the dead bodies; after which a peal of ordnance is shot off."
+}

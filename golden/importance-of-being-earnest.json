@@ -1,0 +1,43 @@
+{
+	"title": "The Importance of Being Earnest: A Trivial Comedy for Serious People",
+	"author": "Oscar Wilde",
+	"language": "en",
+	"textHash": "a875e0168b61f169f1ad47772f13ba50a62342c582bbf4f797f09aa2236a952a",
+	"length": 116294,
+	"chapters": [
+		[
+			"The Importance of Being Earnest, A Trivial Comedy for Serious People, THE PERSONS IN THE PLAY, THE SCENES OF THE PLAY, LONDON: ST. JAMES’S THEATRE",
+			0,
+			887
+		],
+		[
+			"FIRST ACT",
+			888,
+			41275
+		],
+		[
+			"SECOND ACT",
+			41276,
+			89614
+		],
+		[
+			"THIRD ACT",
+			89615,
+			116294
+		]
+	],
+	"splits": 1,
+	"marks": {
+		"italic": 8,
+		"bold": 176,
+		"verse": 0
+	},
+	"errors": {},
+	"warnings": {
+		"markup-like character": 644,
+		"number-only paragraph": 1,
+		"all caps run of 4+ words": 4
+	},
+	"head": "The Importance of Being Earnest\nA Trivial Comedy for Serious People\nTHE PERSONS IN THE PLAY\nJohn Worthing, J.P.\nAlgernon Moncrieff\nRev. Canon Chasuble, D.D.\nMerriman, Butler\nLane, Manservant\nLady Bracknell\nHon. Gwendolen Fairfax\nCecily Cardew\nMiss Prism, Governess\nTHE SCENES OF THE PLAY\nACT I. Alger",
+	"tail": " At last!\nALGERNON.\nCecily! [Embraces her.] At last!\nJACK.\nGwendolen! [Embraces her.] At last!\nLADY BRACKNELL.\nMy nephew, you seem to be displaying signs of triviality.\nJACK.\nOn the contrary, Aunt Augusta, I’ve now realised for the first time in my life the vital Importance of Being Earnest.\nTABLEAU"
+}

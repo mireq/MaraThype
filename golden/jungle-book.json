@@ -1,0 +1,94 @@
+{
+	"title": "The Jungle Book",
+	"author": "Rudyard Kipling",
+	"language": "en",
+	"textHash": "526be25c9d3ef7cb8be67e854443355454d6561a1ffbc0eeeb10cecd7bfa4f9d",
+	"length": 269686,
+	"chapters": [
+		[
+			"Mowgli’s Brothers",
+			0,
+			38289
+		],
+		[
+			"Hunting-Song of the Seeonee Pack",
+			38290,
+			38974
+		],
+		[
+			"Kaa’s Hunting",
+			38975,
+			87326
+		],
+		[
+			"Road-Song of the Bandar-Log",
+			87327,
+			88467
+		],
+		[
+			"“Tiger! Tiger!”",
+			88468,
+			121913
+		],
+		[
+			"Mowgli’s Song",
+			121914,
+			124898
+		],
+		[
+			"The White Seal",
+			124899,
+			162817
+		],
+		[
+			"Lukannon",
+			162818,
+			164358
+		],
+		[
+			"“Rikki-Tikki-Tavi”",
+			164359,
+			195045
+		],
+		[
+			"Darzee’s Chant",
+			195046,
+			195950
+		],
+		[
+			"Toomai of the Elephants",
+			195951,
+			235020
+		],
+		[
+			"Shiv and the Grasshopper",
+			235021,
+			236633
+		],
+		[
+			"Her Majesty’s Servants",
+			236634,
+			267335
+		],
+		[
+			"Parade Song of the Camp Animals",
+			267336,
+			269686
+		]
+	],
+	"splits": 0,
+	"marks": {
+		"italic": 59,
+		"bold": 0,
+		"verse": 47
+	},
+	"errors": {},
+	"warnings": {
+		"markup-like character": 16,
+		"all caps run of 4+ words": 3,
+		"hyphen before space": 1,
+		"unmapped letter â U+00E2": 1
+	},
+	"head": "Mowgli’s Brothers\nNow Rann the Kite brings home the night\nThat Mang the Bat sets free—\nThe herds are shut in byre and hut\nFor loosed till dawn are we.\nThis is the hour of pride and power,\nTalon and tush and claw.\nOh, hear the call!—Good hunting all\nThat keep the Jungle Law!\nNight-Song in the Jungle\n",
+	"tail": "again,\nReaching, writhing, rolling far,\nSweeping all away to war!\nWhile the men that walk beside,\nDusty, silent, heavy-eyed,\nCannot tell why we or they\nMarch and suffer day by day.\nChildren of the Camp are we,\nServing each in his degree;\nChildren of the yoke and goad,\nPack and harness, pad and load!"
+}

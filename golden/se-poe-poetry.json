@@ -1,0 +1,261 @@
+{
+	"title": "Poetry",
+	"author": "Edgar Allan Poe",
+	"language": "en-US",
+	"textHash": "e8ac75c6324bde7964e515182f1f265ebc69dbbfa1249ed940f16951ac394ee4",
+	"length": 83894,
+	"chapters": [
+		[
+			"Tamerlane",
+			0,
+			8190
+		],
+		[
+			"Song",
+			8191,
+			8722
+		],
+		[
+			"Dreams",
+			8723,
+			10154
+		],
+		[
+			"Spirits of the Dead",
+			10155,
+			11099
+		],
+		[
+			"Evening Star",
+			11100,
+			11654
+		],
+		[
+			"Imitation",
+			11655,
+			12218
+		],
+		[
+			"Stanzas",
+			12219,
+			13794
+		],
+		[
+			"A Dream",
+			13795,
+			14302
+		],
+		[
+			"“The Happiest Day”",
+			14303,
+			15082
+		],
+		[
+			"The Lake",
+			15083,
+			15828
+		],
+		[
+			"To the River ———, Alone",
+			15829,
+			17001
+		],
+		[
+			"Sonnet—To Science",
+			17002,
+			17626
+		],
+		[
+			"An Acrostic, Elizabeth",
+			17627,
+			18683
+		],
+		[
+			"Al Aaraaf",
+			18684,
+			34195
+		],
+		[
+			"Romance",
+			34196,
+			34896
+		],
+		[
+			"To ———, To ———",
+			34897,
+			35576
+		],
+		[
+			"To Marie Louise",
+			35577,
+			36763
+		],
+		[
+			"Fairyland",
+			36764,
+			38026
+		],
+		[
+			"The City in the Sea",
+			38027,
+			39842
+		],
+		[
+			"Israfel",
+			39843,
+			41240
+		],
+		[
+			"A Paean",
+			41241,
+			42566
+		],
+		[
+			"The Sleeper",
+			42567,
+			44671
+		],
+		[
+			"To Helen, The Valley of Unrest",
+			44672,
+			46060
+		],
+		[
+			"The Coliseum",
+			46061,
+			48010
+		],
+		[
+			"Serenade",
+			48011,
+			48865
+		],
+		[
+			"To One in Paradise",
+			48866,
+			49846
+		],
+		[
+			"Hymn, The Bridal Ballad",
+			49847,
+			51136
+		],
+		[
+			"To Zante",
+			51137,
+			51721
+		],
+		[
+			"The Haunted Palace",
+			51722,
+			53201
+		],
+		[
+			"Silence",
+			53202,
+			53871
+		],
+		[
+			"The Conqueror Worm",
+			53872,
+			55131
+		],
+		[
+			"Eulalie",
+			55132,
+			55872
+		],
+		[
+			"Lenore",
+			55873,
+			57477
+		],
+		[
+			"Dreamland",
+			57478,
+			59335
+		],
+		[
+			"The Raven",
+			59336,
+			65570
+		],
+		[
+			"To F——, A Valentine",
+			65571,
+			66927
+		],
+		[
+			"To Marie Louise (Shew)",
+			66928,
+			67720
+		],
+		[
+			"Ulalume",
+			67721,
+			71223
+		],
+		[
+			"The Bells",
+			71224,
+			74557
+		],
+		[
+			"Eldorado",
+			74558,
+			75073
+		],
+		[
+			"An Enigma",
+			75074,
+			75663
+		],
+		[
+			"To Helen",
+			75664,
+			78488
+		],
+		[
+			"Annabel Lee",
+			78489,
+			79965
+		],
+		[
+			"A Dream Within a Dream",
+			79966,
+			80638
+		],
+		[
+			"For Annie",
+			80639,
+			82994
+		],
+		[
+			"To My Mother",
+			82995,
+			83599
+		],
+		[
+			"To Frances S. Osgood",
+			83600,
+			83894
+		]
+	],
+	"splits": 0,
+	"marks": {
+		"italic": 66,
+		"bold": 12,
+		"verse": 222
+	},
+	"errors": {},
+	"warnings": {
+		"markup-like character": 4,
+		"number-only paragraph": 27,
+		"paragraph under 3 chars": 20,
+		"chapter under 500 chars": 1,
+		"unmapped letter é U+00E9": 2,
+		"unmapped letter è U+00E8": 18
+	},
+	"head": "Tamerlane\nKind solace in a dying hour!\nSuch, father, is not (now) my theme—\nI will not madly deem that power\nOf Earth may shrive me of the sin\nUnearthly pride hath revelled in—\nI have no time to dote or dream:\nYou call it hope—that fire of fire!\nIt is but agony of desire:\nIf I can hope—O God! I can—",
+	"tail": "life.\nTo Frances S. Osgood\nThou wouldst be loved?—then let thy heart\nFrom its present pathway part not;\nBeing everything which now thou art,\nBe nothing which thou art not.\nSo with the world thy gentle ways,\nThy grace, thy more than beauty,\nShall be an endless theme of praise,\nAnd love a simple duty."
+}

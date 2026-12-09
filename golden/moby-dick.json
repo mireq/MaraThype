@@ -1,0 +1,712 @@
+{
+	"title": "Moby Dick; Or, The Whale",
+	"author": "Herman Melville",
+	"language": "en",
+	"textHash": "9a53b65bcdfa6835a895ebd9d27cd4a9854f34a0118ed76c1597f8debf5f738a",
+	"length": 1209653,
+	"chapters": [
+		[
+			"MOBY-DICK; or, THE WHALE., ETYMOLOGY.",
+			0,
+			1358
+		],
+		[
+			"EXTRACTS. (Supplied by a Sub-Sub-Librarian).",
+			1359,
+			21230
+		],
+		[
+			"CHAPTER 1. Loomings.",
+			21231,
+			33421
+		],
+		[
+			"CHAPTER 2. The Carpet-Bag.",
+			33422,
+			41349
+		],
+		[
+			"CHAPTER 3. The Spouter-Inn.",
+			41350,
+			73266
+		],
+		[
+			"CHAPTER 4. The Counterpane.",
+			73267,
+			82386
+		],
+		[
+			"CHAPTER 5. Breakfast.",
+			82387,
+			86571
+		],
+		[
+			"CHAPTER 6. The Street.",
+			86572,
+			91380
+		],
+		[
+			"CHAPTER 7. The Chapel.",
+			91381,
+			96742
+		],
+		[
+			"CHAPTER 8. The Pulpit.",
+			96743,
+			102147
+		],
+		[
+			"CHAPTER 9. The Sermon.",
+			102148,
+			121818
+		],
+		[
+			"CHAPTER 10. A Bosom Friend.",
+			121819,
+			130514
+		],
+		[
+			"CHAPTER 11. Nightgown.",
+			130515,
+			134460
+		],
+		[
+			"CHAPTER 12. Biographical.",
+			134461,
+			139340
+		],
+		[
+			"CHAPTER 13. Wheelbarrow.",
+			139341,
+			149021
+		],
+		[
+			"CHAPTER 14. Nantucket.",
+			149022,
+			153357
+		],
+		[
+			"CHAPTER 15. Chowder.",
+			153358,
+			159940
+		],
+		[
+			"CHAPTER 16. The Ship.",
+			159941,
+			190363
+		],
+		[
+			"CHAPTER 17. The Ramadan.",
+			190364,
+			202980
+		],
+		[
+			"CHAPTER 18. His Mark.",
+			202981,
+			210658
+		],
+		[
+			"CHAPTER 19. The Prophet.",
+			210659,
+			217191
+		],
+		[
+			"CHAPTER 20. All Astir.",
+			217192,
+			222345
+		],
+		[
+			"CHAPTER 21. Going Aboard.",
+			222346,
+			228466
+		],
+		[
+			"CHAPTER 22. Merry Christmas.",
+			228467,
+			237609
+		],
+		[
+			"CHAPTER 23. The Lee Shore.",
+			237610,
+			239781
+		],
+		[
+			"CHAPTER 24. The Advocate.",
+			239782,
+			249463
+		],
+		[
+			"CHAPTER 25. Postscript.",
+			249464,
+			251077
+		],
+		[
+			"CHAPTER 26. Knights and Squires.",
+			251078,
+			258103
+		],
+		[
+			"CHAPTER 27. Knights and Squires.",
+			258104,
+			267613
+		],
+		[
+			"CHAPTER 28. Ahab.",
+			267614,
+			275688
+		],
+		[
+			"CHAPTER 29. Enter Ahab; to Him, Stubb.",
+			275689,
+			282241
+		],
+		[
+			"CHAPTER 30. The Pipe.",
+			282242,
+			283838
+		],
+		[
+			"CHAPTER 31. Queen Mab.",
+			283839,
+			288276
+		],
+		[
+			"CHAPTER 32. Cetology.",
+			288277,
+			318090
+		],
+		[
+			"CHAPTER 33. The Specksnyder.",
+			318091,
+			323904
+		],
+		[
+			"CHAPTER 34. The Cabin-Table.",
+			323905,
+			336589
+		],
+		[
+			"CHAPTER 35. The Mast-Head.",
+			336590,
+			351320
+		],
+		[
+			"CHAPTER 36. The Quarter-Deck.",
+			351321,
+			367137
+		],
+		[
+			"CHAPTER 37. Sunset.",
+			367138,
+			369905
+		],
+		[
+			"CHAPTER 38. Dusk.",
+			369906,
+			371994
+		],
+		[
+			"CHAPTER 39. First Night-Watch.",
+			371995,
+			373430
+		],
+		[
+			"CHAPTER 40. Midnight, Forecastle.",
+			373431,
+			382232
+		],
+		[
+			"CHAPTER 41. Moby Dick.",
+			382233,
+			404180
+		],
+		[
+			"CHAPTER 42. The Whiteness of the Whale.",
+			404181,
+			425298
+		],
+		[
+			"CHAPTER 43. Hark!",
+			425299,
+			427015
+		],
+		[
+			"CHAPTER 44. The Chart.",
+			427016,
+			438974
+		],
+		[
+			"CHAPTER 45. The Affidavit.",
+			438975,
+			459083
+		],
+		[
+			"CHAPTER 46. Surmises.",
+			459084,
+			465068
+		],
+		[
+			"CHAPTER 47. The Mat-Maker.",
+			465069,
+			470418
+		],
+		[
+			"CHAPTER 48. The First Lowering.",
+			470419,
+			492836
+		],
+		[
+			"CHAPTER 49. The Hyena.",
+			492837,
+			497513
+		],
+		[
+			"CHAPTER 50. Ahab’s Boat and Crew. Fedallah.",
+			497514,
+			503249
+		],
+		[
+			"CHAPTER 51. The Spirit-Spout.",
+			503250,
+			511926
+		],
+		[
+			"CHAPTER 52. The Albatross.",
+			511927,
+			515971
+		],
+		[
+			"CHAPTER 53. The Gam.",
+			515972,
+			525329
+		],
+		[
+			"CHAPTER 54. The Town-Ho’s Story.",
+			525330,
+			570190
+		],
+		[
+			"CHAPTER 55. Of the Monstrous Pictures of Whales.",
+			570191,
+			581113
+		],
+		[
+			"CHAPTER 56. Of the Less Erroneous Pictures of Whales, and the True Pictures of Whaling Scenes.",
+			581114,
+			588687
+		],
+		[
+			"CHAPTER 57. Of Whales in Paint; in Teeth; in Wood; in Sheet-Iron; in Stone; in Mountains; in Stars.",
+			588688,
+			594249
+		],
+		[
+			"CHAPTER 58. Brit.",
+			594250,
+			600004
+		],
+		[
+			"CHAPTER 59. Squid.",
+			600005,
+			605342
+		],
+		[
+			"CHAPTER 60. The Line.",
+			605343,
+			613549
+		],
+		[
+			"CHAPTER 61. Stubb Kills a Whale.",
+			613550,
+			624636
+		],
+		[
+			"CHAPTER 62. The Dart.",
+			624637,
+			627780
+		],
+		[
+			"CHAPTER 63. The Crotch.",
+			627781,
+			630608
+		],
+		[
+			"CHAPTER 64. Stubb’s Supper.",
+			630609,
+			647081
+		],
+		[
+			"CHAPTER 65. The Whale as a Dish.",
+			647082,
+			652561
+		],
+		[
+			"CHAPTER 66. The Shark Massacre.",
+			652562,
+			656180
+		],
+		[
+			"CHAPTER 67. Cutting In.",
+			656181,
+			660378
+		],
+		[
+			"CHAPTER 68. The Blanket.",
+			660379,
+			667149
+		],
+		[
+			"CHAPTER 69. The Funeral.",
+			667150,
+			669658
+		],
+		[
+			"CHAPTER 70. The Sphynx.",
+			669659,
+			674694
+		],
+		[
+			"CHAPTER 71. The Jeroboam’s Story.",
+			674695,
+			687852
+		],
+		[
+			"CHAPTER 72. The Monkey-Rope.",
+			687853,
+			697142
+		],
+		[
+			"CHAPTER 73. Stubb and Flask kill a Right Whale; and Then Have a Talk over Him.",
+			697143,
+			708732
+		],
+		[
+			"CHAPTER 74. The Sperm Whale’s Head—Contrasted View.",
+			708733,
+			717813
+		],
+		[
+			"CHAPTER 75. The Right Whale’s Head—Contrasted View.",
+			717814,
+			724622
+		],
+		[
+			"CHAPTER 76. The Battering-Ram.",
+			724623,
+			729679
+		],
+		[
+			"CHAPTER 77. The Great Heidelburgh Tun.",
+			729680,
+			733476
+		],
+		[
+			"CHAPTER 78. Cistern and Buckets.",
+			733477,
+			742758
+		],
+		[
+			"CHAPTER 79. The Prairie.",
+			742759,
+			748136
+		],
+		[
+			"CHAPTER 80. The Nut.",
+			748137,
+			753281
+		],
+		[
+			"CHAPTER 81. The Pequod Meets The Virgin.",
+			753282,
+			777667
+		],
+		[
+			"CHAPTER 82. The Honor and Glory of Whaling.",
+			777668,
+			784166
+		],
+		[
+			"CHAPTER 83. Jonah Historically Regarded.",
+			784167,
+			788696
+		],
+		[
+			"CHAPTER 84. Pitchpoling.",
+			788697,
+			793377
+		],
+		[
+			"CHAPTER 85. The Fountain.",
+			793378,
+			804835
+		],
+		[
+			"CHAPTER 86. The Tail.",
+			804836,
+			815256
+		],
+		[
+			"CHAPTER 87. The Grand Armada.",
+			815257,
+			842924
+		],
+		[
+			"CHAPTER 88. Schools and Schoolmasters.",
+			842925,
+			850029
+		],
+		[
+			"CHAPTER 89. Fast-Fish and Loose-Fish.",
+			850030,
+			858197
+		],
+		[
+			"CHAPTER 90. Heads or Tails.",
+			858198,
+			864080
+		],
+		[
+			"CHAPTER 91. The Pequod Meets The Rose-Bud.",
+			864081,
+			878131
+		],
+		[
+			"CHAPTER 92. Ambergris.",
+			878132,
+			883647
+		],
+		[
+			"CHAPTER 93. The Castaway.",
+			883648,
+			892894
+		],
+		[
+			"CHAPTER 94. A Squeeze of the Hand.",
+			892895,
+			900194
+		],
+		[
+			"CHAPTER 95. The Cassock.",
+			900195,
+			903014
+		],
+		[
+			"CHAPTER 96. The Try-Works.",
+			903015,
+			913263
+		],
+		[
+			"CHAPTER 97. The Lamp.",
+			913264,
+			914613
+		],
+		[
+			"CHAPTER 98. Stowing Down and Clearing Up.",
+			914614,
+			920427
+		],
+		[
+			"CHAPTER 99. The Doubloon.",
+			920428,
+			933767
+		],
+		[
+			"CHAPTER 100. Leg and Arm.",
+			933768,
+			948629
+		],
+		[
+			"CHAPTER 101. The Decanter.",
+			948630,
+			958543
+		],
+		[
+			"CHAPTER 102. A Bower in the Arsacides.",
+			958544,
+			967613
+		],
+		[
+			"CHAPTER 103. Measurement of The Whale’s Skeleton.",
+			967614,
+			972810
+		],
+		[
+			"CHAPTER 104. The Fossil Whale.",
+			972811,
+			981179
+		],
+		[
+			"CHAPTER 105. Does the Whale’s Magnitude Diminish?—Will He Perish?",
+			981180,
+			990243
+		],
+		[
+			"CHAPTER 106. Ahab’s Leg.",
+			990244,
+			995696
+		],
+		[
+			"CHAPTER 107. The Carpenter.",
+			995697,
+			1001922
+		],
+		[
+			"CHAPTER 108. Ahab and the Carpenter.",
+			1001923,
+			1010450
+		],
+		[
+			"CHAPTER 109. Ahab and Starbuck in the Cabin.",
+			1010451,
+			1015545
+		],
+		[
+			"CHAPTER 110. Queequeg in His Coffin.",
+			1015546,
+			1028098
+		],
+		[
+			"CHAPTER 111. The Pacific.",
+			1028099,
+			1030603
+		],
+		[
+			"CHAPTER 112. The Blacksmith.",
+			1030604,
+			1036152
+		],
+		[
+			"CHAPTER 113. The Forge.",
+			1036153,
+			1042995
+		],
+		[
+			"CHAPTER 114. The Gilder.",
+			1042996,
+			1046758
+		],
+		[
+			"CHAPTER 115. The Pequod Meets The Bachelor.",
+			1046759,
+			1051910
+		],
+		[
+			"CHAPTER 116. The Dying Whale.",
+			1051911,
+			1054901
+		],
+		[
+			"CHAPTER 117. The Whale Watch.",
+			1054902,
+			1057432
+		],
+		[
+			"CHAPTER 118. The Quadrant.",
+			1057433,
+			1062477
+		],
+		[
+			"CHAPTER 119. The Candles.",
+			1062478,
+			1076457
+		],
+		[
+			"CHAPTER 120. The Deck Towards the End of the First Night Watch.",
+			1076458,
+			1077488
+		],
+		[
+			"CHAPTER 121. Midnight.—The Forecastle Bulwarks.",
+			1077489,
+			1080927
+		],
+		[
+			"CHAPTER 122. Midnight Aloft.—Thunder and Lightning., CHAPTER 123. The Musket.",
+			1080928,
+			1088018
+		],
+		[
+			"CHAPTER 124. The Needle.",
+			1088019,
+			1094968
+		],
+		[
+			"CHAPTER 125. The Log and Line.",
+			1094969,
+			1101111
+		],
+		[
+			"CHAPTER 126. The Life-Buoy.",
+			1101112,
+			1108615
+		],
+		[
+			"CHAPTER 127. The Deck.",
+			1108616,
+			1112531
+		],
+		[
+			"CHAPTER 128. The Pequod Meets The Rachel.",
+			1112532,
+			1120370
+		],
+		[
+			"CHAPTER 129. The Cabin.",
+			1120371,
+			1123403
+		],
+		[
+			"CHAPTER 130. The Hat.",
+			1123404,
+			1133007
+		],
+		[
+			"CHAPTER 131. The Pequod Meets The Delight.",
+			1133008,
+			1135479
+		],
+		[
+			"CHAPTER 132. The Symphony.",
+			1135480,
+			1144251
+		],
+		[
+			"CHAPTER 133. The Chase—First Day.",
+			1144252,
+			1164576
+		],
+		[
+			"CHAPTER 134. The Chase—Second Day.",
+			1164577,
+			1183131
+		],
+		[
+			"CHAPTER 135. The Chase.—Third Day.",
+			1183132,
+			1208148
+		],
+		[
+			"Epilogue",
+			1208149,
+			1209653
+		]
+	],
+	"splits": 2,
+	"marks": {
+		"italic": 379,
+		"bold": 1,
+		"verse": 0
+	},
+	"errors": {
+		"leftover boilerplate": 1
+	},
+	"warnings": {
+		"markup-like character": 67,
+		"all caps run of 4+ words": 11,
+		"unmapped letter â U+00E2": 1,
+		"unmapped letter é U+00E9": 5,
+		"unmapped letter è U+00E8": 3
+	},
+	"head": "MOBY-DICK; or, THE WHALE.\nBy Herman Melville\nOriginal Transcriber’s Notes:\nThis text is a combination of etexts, one from the now-defunct ERIS project at Virginia Tech and one from Project Gutenberg’s archives. The proofreaders of this version are indebted to The University of Adelaide Library for p",
+	"tail": " sharks, they glided by as if with padlocks on their mouths; the savage sea-hawks sailed with sheathed beaks. On the second day, a sail drew near, nearer, and picked me up at last. It was the devious-cruising Rachel, that in her retracing search after her missing children, only found another orphan."
+}

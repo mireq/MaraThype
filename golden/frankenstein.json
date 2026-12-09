@@ -1,0 +1,165 @@
+{
+	"title": "Frankenstein; or, The modern Prometheus",
+	"author": "Mary Wollstonecraft Shelley",
+	"language": "en",
+	"textHash": "fb49c32a6242ff79a635f859a020392ef92408c7810fff099bcf7d74862c4666",
+	"length": 417901,
+	"chapters": [
+		[
+			"Frankenstein;, or, the Modern Prometheus, Letter 1",
+			0,
+			6911
+		],
+		[
+			"Letter 2",
+			6912,
+			14253
+		],
+		[
+			"Letter 3",
+			14254,
+			15947
+		],
+		[
+			"Letter 4",
+			15948,
+			31083
+		],
+		[
+			"Chapter 1",
+			31084,
+			41224
+		],
+		[
+			"Chapter 2",
+			41225,
+			53912
+		],
+		[
+			"Chapter 3",
+			53913,
+			69161
+		],
+		[
+			"Chapter 4",
+			69162,
+			83575
+		],
+		[
+			"Chapter 5",
+			83576,
+			96524
+		],
+		[
+			"Chapter 6",
+			96525,
+			112007
+		],
+		[
+			"Chapter 7",
+			112008,
+			131803
+		],
+		[
+			"Chapter 8",
+			131804,
+			149040
+		],
+		[
+			"Chapter 9",
+			149041,
+			161458
+		],
+		[
+			"Chapter 10",
+			161459,
+			174410
+		],
+		[
+			"Chapter 11",
+			174411,
+			190314
+		],
+		[
+			"Chapter 12",
+			190315,
+			202260
+		],
+		[
+			"Chapter 13",
+			202261,
+			213815
+		],
+		[
+			"Chapter 14",
+			213816,
+			224240
+		],
+		[
+			"Chapter 15",
+			224241,
+			241318
+		],
+		[
+			"Chapter 16",
+			241319,
+			258832
+		],
+		[
+			"Chapter 17",
+			258833,
+			269064
+		],
+		[
+			"Chapter 18",
+			269065,
+			285171
+		],
+		[
+			"Chapter 19",
+			285172,
+			299962
+		],
+		[
+			"Chapter 20",
+			299963,
+			318958
+		],
+		[
+			"Chapter 21",
+			318959,
+			339361
+		],
+		[
+			"Chapter 22",
+			339362,
+			358342
+		],
+		[
+			"Chapter 23",
+			358343,
+			372351
+		],
+		[
+			"Chapter 24",
+			372352,
+			417901
+		]
+	],
+	"splits": 0,
+	"marks": {
+		"italic": 42,
+		"bold": 0,
+		"verse": 5
+	},
+	"errors": {},
+	"warnings": {
+		"markup-like character": 6,
+		"unmapped letter é U+00E9": 1,
+		"unmapped letter è U+00E8": 1,
+		"unmapped letter ê U+00EA": 6,
+		"unmapped letter ô U+00F4": 2
+	},
+	"head": "Frankenstein;\nor, the Modern Prometheus\nby Mary Wollstonecraft (Godwin) Shelley\nLetter 1\nTo Mrs. Saville, England.\nSt. Petersburgh, Dec. 11th, 17—.\nYou will rejoice to hear that no disaster has accompanied the commencement of an enterprise which you have regarded with such evil forebodings. I arrive",
+	"tail": " will be swept into the sea by the winds. My spirit will sleep in peace, or if it thinks, it will not surely think thus. Farewell.”\nHe sprang from the cabin-window as he said this, upon the ice raft which lay close to the vessel. He was soon borne away by the waves and lost in darkness and distance."
+}
