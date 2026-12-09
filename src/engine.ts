@@ -23,14 +23,14 @@ export const BACKSPACE = 'BS';
 export type Alternatives = Readonly<Record<string, readonly string[]>>;
 
 export interface Tuning {
-	forward: number; // F: band reach ahead of the predicted cursor
-	maxWidth: number; // Wmax: band width cap
-	commitRun: number; // K: trailing matches that fix the DP anchor
+	forward: number; // band reach ahead of the predicted cursor
+	maxWidth: number; // band width cap
+	commitRun: number; // trailing matches that fix the DP anchor
 	maxRows: number; // forced commit above this many open rows
 	keepRows: number; // open rows kept by a forced commit
-	lostRows: number; // L: lost when cost grew >= L over the last L rows
-	resyncRun: number; // S: typed tail that must match exactly ahead to resync
-	resyncReach: number; // R: how far ahead resync searches
+	lostRows: number; // lost when cost grows by at least this amount over this many rows
+	resyncRun: number; // typed tail that must match exactly ahead to resync
+	resyncReach: number; // how far ahead resync searches
 }
 export const DEFAULT_TUNING: Readonly<Tuning> = {
 	forward: 32,
@@ -39,7 +39,7 @@ export const DEFAULT_TUNING: Readonly<Tuning> = {
 	maxRows: 256,
 	keepRows: 64,
 	lostRows: 16,
-	resyncRun: 12, // 8 jumped falsely on real text: garbage + "ed with " matched "delighted with " ahead
+	resyncRun: 12,
 	resyncReach: 512,
 };
 

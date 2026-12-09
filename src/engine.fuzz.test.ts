@@ -8,11 +8,10 @@ import typingMap from './typing-map.json' with { type: 'json' };
 
 const text = readFileSync(new URL('../fixtures/pride-and-prejudice.txt', import.meta.url), 'utf8');
 const ERROR_WINDOW = 16; // keys after an error during which the cursor may be off
-const MAX_SKIP_LAG = 128; // keys after skipped text until the cursor is back (measured max 114 at 10% errors)
+const MAX_SKIP_LAG = 128; // keys after skipped text until the cursor is back
 
 const runs = [
 	{ name: '3% errors', alternatives: typingMap, errorRate: 0.03 },
-	// Seed 2 at 10% made resync jump falsely 100 chars ahead (garbage + "ed with " matched "delighted with ").
 	{ name: '10% errors', alternatives: typingMap, errorRate: 0.1 },
 	{ name: '1:N stress', alternatives: { ...typingMap, w: ['vv'], '—': ['--'] }, errorRate: 0.03 },
 ];
