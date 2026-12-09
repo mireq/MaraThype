@@ -1,5 +1,6 @@
 import { Engine, OP, OP_MASK } from './engine.ts';
 import type { CleanBook } from './cleaner.ts';
+import { fromRecord, loadProgress, saveProgress, toRecord, type ProgressRecord } from './progress.ts';
 import typingMap from './typing-map.json';
 import './style.css';
 
@@ -19,13 +20,33 @@ const caret = document.querySelector<HTMLElement>('#caret')!;
 const input = document.querySelector<HTMLTextAreaElement>('#input')!;
 const status = document.querySelector<HTMLElement>('#status')!;
 let book: CleanBook;
+let bookId = '';
+let chapterIndex = 0;
 let engine: Engine;
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let paragraphs: { start: number; end: number }[] = [];
 let nodes: { start: number; end: number; node: Text }[] = [];
 let windowStart = -1;
 let windowEnd = -1;
 let loadVersion = 0;
+let openVersion = 0;
 let composing = false;
+// Epoch milliseconds keep key times ordered across reloads.
+const now = (): number => performance.timeOrigin + performance.now();
+
+function save(): void {
+	if (saveTimer === undefined) return;
+	clearTimeout(saveTimer);
+	saveTimer = undefined;
+	saveProgress(toRecord(bookId, chapterIndex, book.textHash, engine.state())).catch((error: unknown) => {
+		status.textContent = `Could not save progress: ${String(error)}`;
+	});
+}
+
+function scheduleSave(): void {
+	clearTimeout(saveTimer);
+	saveTimer = setTimeout(save, 1000);
+}
 
 async function loadBook(): Promise<void> {
 	const version = ++loadVersion;
@@ -35,18 +56,44 @@ async function loadBook(): Promise<void> {
 		if (!response.ok) throw new Error(`HTTP ${response.status}`);
 		const loaded = await response.json() as CleanBook;
 		if (version !== loadVersion) return;
-		book = loaded;
-		chapterSelect.replaceChildren(...book.chapters.map((chapter, index) => new Option(chapter.title, String(index))));
-		openChapter();
+		const id = bookSelect.value;
+		chapterSelect.replaceChildren(...loaded.chapters.map((chapter, index) => new Option(chapter.title, String(index))));
+		chapterSelect.value = localStorage.getItem(`marathype:chapter:${id}`) ?? '0';
+		if (chapterSelect.selectedIndex < 0) chapterSelect.selectedIndex = 0;
+		await openChapter(loaded, id, chapterSelect.selectedIndex);
 	}
 	catch (error) {
 		if (version === loadVersion) status.textContent = `Could not load book: ${String(error)}`;
 	}
 }
 
-function openChapter(): void {
-	const chapter = book.chapters[Number(chapterSelect.value)]!;
-	engine = new Engine(book.text, { chapter: [chapter.start, chapter.end], alternatives: typingMap });
+async function openChapter(next: CleanBook, nextId: string, index: number): Promise<void> {
+	const version = ++openVersion;
+	const chapter = next.chapters[index]!;
+	let record: ProgressRecord | undefined;
+	try {
+		record = await loadProgress(nextId, index);
+	}
+	catch (error) {
+		// Opening fresh here would overwrite the saved progress on the next save.
+		if (version === openVersion) status.textContent = `Could not load progress: ${String(error)}`;
+		return;
+	}
+	if (version !== openVersion) return;
+	save();
+	book = next;
+	bookId = nextId;
+	chapterIndex = index;
+	localStorage.setItem('marathype:book', bookId);
+	localStorage.setItem(`marathype:chapter:${bookId}`, String(chapterIndex));
+	const state = fromRecord(record, book.textHash, chapter.start, chapter.end);
+	try {
+		engine = new Engine(book.text, { chapter: [chapter.start, chapter.end], alternatives: typingMap, ...(state && { state }) });
+	}
+	catch {
+		// Saved state the engine rejects starts the chapter fresh; the next save replaces it.
+		engine = new Engine(book.text, { chapter: [chapter.start, chapter.end], alternatives: typingMap });
+	}
 	paragraphs = [];
 	let start = chapter.start;
 	while (start < chapter.end) {
@@ -162,8 +209,9 @@ function render(): void {
 }
 
 function commit(value: string): void {
-	for (let i = 0; i < value.length; i++) engine.key(value[i]!, performance.now());
+	for (let i = 0; i < value.length; i++) engine.key(value[i]!, now());
 	engine.drain();
+	scheduleSave();
 	input.value = '';
 	render();
 }
@@ -175,8 +223,9 @@ input.addEventListener('beforeinput', (event) => {
 	}
 	if (event.inputType === 'deleteContentBackward' || event.inputType === 'deleteWordBackward') {
 		event.preventDefault();
-		engine.backspace(performance.now());
+		engine.backspace(now());
 		engine.drain();
+		scheduleSave();
 		render();
 	}
 	else if (event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak') {
@@ -194,6 +243,11 @@ reader.addEventListener('click', () => input.focus());
 input.addEventListener('focus', () => reader.classList.add('focused'));
 input.addEventListener('blur', () => reader.classList.remove('focused'));
 bookSelect.addEventListener('change', () => { void loadBook(); });
-chapterSelect.addEventListener('change', openChapter);
+// While another book loads, the list may belong to it; skip until it has opened.
+chapterSelect.addEventListener('change', () => { if (bookId === bookSelect.value) void openChapter(book, bookId, chapterSelect.selectedIndex); });
 window.addEventListener('resize', () => { if (engine) render(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
+window.addEventListener('pagehide', save);
+bookSelect.value = localStorage.getItem('marathype:book') ?? bookSelect.value;
+if (bookSelect.selectedIndex < 0) bookSelect.selectedIndex = 0;
 void loadBook();
