@@ -4,45 +4,8 @@ import { basename, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { DOMParser } from 'linkedom';
-import typingMap from './typing-map.json' with { type: 'json' };
-import { cleanEpub, type CleanBook, type CleanOptions } from './cleaner.ts';
-
-export interface UnmappedCharacter {
-	char: string;
-	codePoint: string;
-	count: number;
-	contexts: string[];
-}
-
-function findUnmapped(book: CleanBook, category: RegExp): UnmappedCharacter[] {
-	const chars = new Map<string, { count: number; contexts: string[] }>();
-	for (let i = 0; i < book.text.length;) {
-		const cp = book.text.codePointAt(i)!;
-		const char = String.fromCodePoint(cp);
-		if ((cp > 0x7f || (cp < 0x20 && cp !== 0x0a) || cp === 0x7f) && category.test(char) && !(char in typingMap)) {
-			const entry = chars.get(char) ?? { count: 0, contexts: [] };
-			entry.count++;
-			if (entry.contexts.length < 3) {
-				entry.contexts.push(book.text.slice(Math.max(0, i - 30), Math.min(book.text.length, i + char.length + 30)).replace(/\n/g, ' '));
-			}
-			chars.set(char, entry);
-		}
-		i += char.length;
-	}
-	return [...chars].sort(([a], [b]) => a.localeCompare(b)).map(([char, value]) => ({
-		char,
-		codePoint: `U+${char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`,
-		...value,
-	}));
-}
-
-export function findUnmappedSymbols(book: CleanBook): UnmappedCharacter[] {
-	return findUnmapped(book, /[\p{S}\p{P}\p{C}\p{M}]/u);
-}
-
-export function findUnmappedLetters(book: CleanBook): UnmappedCharacter[] {
-	return findUnmapped(book, /\p{L}/u);
-}
+import { cleanEpub, type CleanOptions } from './cleaner.ts';
+import { lintBook } from './lint.ts';
 
 async function main(args: string[]): Promise<void> {
 	const usage = 'Usage: node src/cleaner-cli.ts <in.epub> [--override <overrides.json>] --out <dir>';
@@ -66,10 +29,8 @@ async function main(args: string[]): Promise<void> {
 	const report = {
 		input: inputPath,
 		override: overridePath ? resolve(overridePath) : null,
-		chapters: book.chapters.length,
 		characters: book.text.length,
-		unmappedSymbols: findUnmappedSymbols(book),
-		unmappedLetters: findUnmappedLetters(book),
+		...lintBook(book),
 	};
 	await mkdir(outputDir, { recursive: true });
 	await Promise.all([
@@ -78,8 +39,10 @@ async function main(args: string[]): Promise<void> {
 	]);
 	process.stdout.write(`Wrote ${join(outputDir, `${name}.json`)}\n`);
 	process.stdout.write(`Wrote ${join(outputDir, `${name}.report.json`)}\n`);
-	if (report.unmappedSymbols.length) process.stdout.write(`Review ${report.unmappedSymbols.length} unmapped symbol(s) before release.\n`);
-	if (report.unmappedLetters.length) process.stdout.write(`Review ${report.unmappedLetters.length} unmapped non-ASCII letter(s) for the book language and keyboard.\n`);
+	process.stdout.write(`Lint: ${report.errors.length} error type(s), ${report.warnings.length} warning type(s)\n`);
+	for (const item of report.errors) process.stdout.write(`  error: ${item.rule} (${item.count})\n`);
+	// Exit code 2: files are written, but the book is not ready; agent review or an override must fix the errors.
+	if (report.errors.length) process.exitCode = 2;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

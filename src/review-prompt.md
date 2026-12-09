@@ -2,6 +2,7 @@
 
 Files in the working directory:
 - `book.epub`: the source EPUB (a zip). Unpack it into `src/` with `unzip -q book.epub -d src` and read the XHTML files in spine order (`content.opf`).
+- `book.report.json`: the lint report of the cleaned book. Fix its `errors` where the source supports a fix (for example leftover boilerplate); look at its `warnings`.
 - `review.json`: the cleaned book split by chapter. `chapters[i].text` is the cleaned text of chapter `i`. `splits` are scene-break offsets and `marks` are italic, bold or verse ranges, both relative to the chapter text.
 
 Do not edit `review.json`, `book.json` or the EPUB.

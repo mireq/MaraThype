@@ -119,6 +119,21 @@ for (const kind of ['nav', 'ncx'] as const) {
 	});
 }
 
+test('splits chapters over 60K chars at a nearby scene break, else at a paragraph end outside marks', async () => {
+	const paragraphs = (n: number) => '<p>Forty characters of plain prose text.</p>'.repeat(n);
+	const book = await cleanEpub(epub(
+		`<h2>Chapter I</h2>${paragraphs(1100)}<hr/>${paragraphs(1100)}`,
+		`<h2>Chapter II</h2>${paragraphs(1400)}<p class="poem">Line one<br/>line two</p>${paragraphs(1400)}`,
+	), parser);
+	assert.deepEqual(book.chapters.map((chapter) => chapter.title), ['Chapter I (1/2)', 'Chapter I (2/2)', 'Chapter II (1/2)', 'Chapter II (2/2)']);
+	assert.deepEqual(book.splits, []);
+	assert.ok(book.chapters.every((chapter, i) => chapter.end - chapter.start <= 60_000 && (i === 0 || (chapter.start === book.chapters[i - 1]!.end + 1 && book.text[chapter.start - 1] === '\n'))));
+	const verse = book.marks.find((mark) => mark.type === 'verse')!;
+	assert.equal(book.text.slice(verse.start, verse.end), 'Line one\nline two');
+	assert.ok(book.chapters.some((chapter) => chapter.start <= verse.start && verse.end <= chapter.end));
+	assert.equal(book.chapters[3]!.start, book.chapters[2]!.end + 1);
+});
+
 test('drops a transcriber notes block', async () => {
 	const book = await cleanEpub(epub('<h2>Chapter I</h2><p>After.</p><div><div><b>Transcriber’s Notes</b></div><p>Cover art.</p></div>'), parser);
 	assert.equal(book.text, 'Chapter I\nAfter.');

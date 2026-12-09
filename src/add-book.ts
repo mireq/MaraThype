@@ -27,7 +27,13 @@ const epub = join(dir, 'book.epub');
 copyFileSync(input, epub);
 const run = (script: string, ...args: string[]) => execFileSync(process.execPath, [join(root, 'src', script), ...args], { stdio: 'inherit' });
 const override = join(root, 'overrides', `${id}.json`);
-run('cleaner-cli.ts', epub, ...(existsSync(override) ? ['--override', override] : []), '--out', dir);
+try {
+	run('cleaner-cli.ts', epub, ...(existsSync(override) ? ['--override', override] : []), '--out', dir);
+}
+catch (error) {
+	// Exit code 2 means lint errors in a written book; agent review gets the chance to fix them, and `apply` lints again.
+	if ((error as { status?: number }).status !== 2) throw error;
+}
 run('refine.ts', 'export', join(dir, 'book.json'), epub, join(dir, 'review.json'));
 
 const review = JSON.parse(readFileSync(join(dir, 'review.json'), 'utf8')) as Review;
@@ -49,10 +55,17 @@ execFileSync('codex', ['exec', '--skip-git-repo-check', '-s', 'workspace-write',
 const accepted = readdirSync(join(dir, 'accepted')).filter((name) => name.endsWith('.json'));
 if (accepted.length !== review.chapters.length) throw new Error(`Expected ${review.chapters.length} accepted proposal files, found ${accepted.length}; see ${dir}`);
 run('refine.ts', 'merge', join(dir, 'review.json'), join(dir, 'accepted'), join(dir, 'review-merged.json'));
-run('refine.ts', 'apply', join(dir, 'book.json'), join(dir, 'review-merged.json'), join(dir, `${id}.json`));
 const issues = accepted.flatMap((name) => {
 	const proposal = JSON.parse(readFileSync(join(dir, 'accepted', name), 'utf8')) as { index: number; issues?: object[] };
 	return (proposal.issues ?? []).map((issue) => ({ chapter: proposal.index, ...issue }));
 });
 writeFileSync(join(dir, 'issues.json'), `${JSON.stringify(issues, null, 2)}\n`);
+try {
+	run('refine.ts', 'apply', join(dir, 'book.json'), join(dir, 'review-merged.json'), join(dir, `${id}.json`));
+}
+catch {
+	// `apply` already printed the reason (lint or validation errors).
+	process.stderr.write(`Not ready: fix the errors above with an override or edits, then rerun with a new --id. Work files: ${dir}\n`);
+	process.exit(1);
+}
 process.stdout.write(`Result: ${join(dir, `${id}.json`)}\nOpen issues: ${issues.length} in ${join(dir, 'issues.json')}\n`);

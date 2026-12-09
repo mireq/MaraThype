@@ -3,7 +3,7 @@ import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CleanBook } from './cleaner.ts';
-import { findUnmappedSymbols } from './cleaner-cli.ts';
+import { lintBook } from './lint.ts';
 
 interface ChapterReview {
 	index: number;
@@ -171,8 +171,9 @@ async function main(args: string[]): Promise<void> {
 	await writeFile(outputPath, `${JSON.stringify(output, null, 2)}\n`, { flag: 'wx' });
 	process.stdout.write(`Wrote ${outputPath}\n`);
 	if (command === 'apply') {
-		const symbols = findUnmappedSymbols(output as CleanBook);
-		if (symbols.length) process.stdout.write(`Review unmapped characters: ${JSON.stringify(symbols)}\n`);
+		const { errors } = lintBook(output as CleanBook);
+		for (const item of errors) process.stdout.write(`Lint error: ${item.rule} (${item.count}): ${JSON.stringify(item.contexts)}\n`);
+		if (errors.length) throw new Error(`${errors.length} lint error type(s); ${outputPath} is not ready`);
 	}
 }
 

@@ -110,6 +110,41 @@ function blockText(node: Element): { text: string; marks: CleanBook['marks']; br
 	return { text, marks: marks.filter((mark) => mark.start < text.length).map((mark) => ({ ...mark, end: Math.min(mark.end, text.length) })), breaks: breaks.filter((at) => at < text.length) };
 }
 
+const maxChapter = 60_000;
+
+/** B5.4: a chapter over `maxChapter` chars becomes near-equal parts cut at a scene break near the ideal point, else at a paragraph end. */
+function splitLongChapters(book: Omit<CleanBook, 'textHash'>): void {
+	const chapters: CleanBook['chapters'] = [];
+	const cuts = new Set<number>();
+	// A cut is a paragraph-ending "\n" that no mark spans, so stanzas and italics stay in one chapter.
+	const free = (pos: number) => !book.marks.some((mark) => mark.start <= pos && mark.end > pos);
+	for (const chapter of book.chapters) {
+		const length = chapter.end - chapter.start;
+		const parts = Math.ceil(length / maxChapter);
+		const pieces: [number, number][] = [];
+		let start = chapter.start;
+		if (parts > 1) {
+			const scenes = book.splits.filter((pos) => pos > chapter.start && pos < chapter.end && free(pos));
+			const lines: number[] = [];
+			for (let pos = book.text.indexOf('\n', chapter.start); pos >= 0 && pos < chapter.end; pos = book.text.indexOf('\n', pos + 1)) if (free(pos)) lines.push(pos);
+			for (let k = 1; k < parts; k++) {
+				const target = chapter.start + (k * length) / parts;
+				const nearest = (list: number[]) => list.filter((pos) => pos > start).reduce<number | undefined>((best, pos) => (best === undefined || Math.abs(pos - target) < Math.abs(best - target) ? pos : best), undefined);
+				const scene = nearest(scenes);
+				const cut = scene !== undefined && Math.abs(scene - target) <= length / parts / 4 ? scene : nearest(lines);
+				if (cut === undefined) break;
+				pieces.push([start, cut]);
+				cuts.add(cut);
+				start = cut + 1;
+			}
+		}
+		pieces.push([start, chapter.end]);
+		chapters.push(...pieces.map(([from, to], i) => ({ title: pieces.length > 1 ? `${chapter.title} (${i + 1}/${pieces.length})` : chapter.title, start: from, end: to })));
+	}
+	book.chapters = chapters;
+	book.splits = book.splits.filter((pos) => !cuts.has(pos));
+}
+
 async function sha256(text: string): Promise<string> {
 	const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
 	return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -348,5 +383,6 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 	if (!book.chapters.length) book = collect('headings');
 	if (!book.chapters.length) book = collect('files');
 	if (!book.chapters.length) throw new Error('No readable text found');
+	splitLongChapters(book);
 	return { ...book, textHash: await sha256(book.text) };
 }
