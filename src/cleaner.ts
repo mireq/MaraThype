@@ -145,7 +145,7 @@ function splitLongChapters(book: Omit<CleanBook, 'textHash'>): void {
 	book.splits = book.splits.filter((pos) => !cuts.has(pos));
 }
 
-async function sha256(text: string): Promise<string> {
+export async function sha256(text: string): Promise<string> {
 	const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
 	return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }

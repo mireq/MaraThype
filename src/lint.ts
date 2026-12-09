@@ -1,5 +1,5 @@
 import typingMap from './typing-map.json' with { type: 'json' };
-import type { CleanBook } from './cleaner.ts';
+import { sha256, type CleanBook } from './cleaner.ts';
 
 export interface UnmappedCharacter {
 	char: string;
@@ -74,7 +74,25 @@ const warningRules: [string, RegExp][] = [
 	['paragraph under 3 chars', /^.{1,2}$/gm],
 ];
 
-export function lintBook(book: CleanBook): LintReport {
+/** B3.4 model invariants; each list holds a description of every broken item. */
+async function invariants(book: CleanBook): Promise<[string, string[]][]> {
+	const { text, chapters } = book;
+	const hash = await sha256(text) === book.textHash ? [] : [`textHash ${book.textHash} does not match the text`];
+	const ranges = chapters.length ? [] : ['no chapters'];
+	chapters.forEach((chapter, i) => {
+		const start = i ? chapters[i - 1]!.end + 1 : 0;
+		if (chapter.start !== start || chapter.end <= chapter.start || (i && text[chapter.start - 1] !== '\n')) ranges.push(`${chapter.title} [${chapter.start}, ${chapter.end})`);
+	});
+	if (chapters.length && chapters.at(-1)!.end !== text.length) ranges.push(`last chapter ends at ${chapters.at(-1)!.end}, text at ${text.length}`);
+	const splits = book.splits.filter((pos, i) => !Number.isInteger(pos) || pos <= 0 || pos > text.length || (pos < text.length && text[pos] !== '\n') || (i && pos <= book.splits[i - 1]!))
+		.map((pos) => `split at ${pos}`);
+	const marks = book.marks.filter((mark) => !['italic', 'bold', 'verse'].includes(mark.type) || !(mark.start < mark.end)
+		|| !chapters.some((chapter) => chapter.start <= mark.start && mark.end <= chapter.end))
+		.map((mark) => `${mark.type} [${mark.start}, ${mark.end})`);
+	return [['invariant: textHash', hash], ['invariant: chapter ranges', ranges], ['invariant: split position', splits], ['invariant: mark range', marks]];
+}
+
+export async function lintBook(book: CleanBook): Promise<LintReport> {
 	const { text } = book;
 	const issue = (rule: string, hits: { index: number; length: number }[]): LintIssue[] => (hits.length
 		? [{ rule, count: hits.length, contexts: hits.slice(0, 3).map((hit) => context(text, hit.index, hit.length)) }]
@@ -92,7 +110,11 @@ export function lintBook(book: CleanBook): LintReport {
 	const histogram = new Map<string, number>();
 	for (const char of text) histogram.set(char, (histogram.get(char) ?? 0) + 1);
 	return {
-		errors: [...run(errorRules), ...unmapped('unmapped symbol', findUnmappedSymbols(book))],
+		errors: [
+			...(await invariants(book)).flatMap(([rule, broken]) => (broken.length ? [{ rule, count: broken.length, contexts: broken.slice(0, 3) }] : [])),
+			...run(errorRules),
+			...unmapped('unmapped symbol', findUnmappedSymbols(book)),
+		],
 		warnings: [
 			...run(warningRules),
 			...quotes(/"/g, /[“”]/, 'straight double quote in a book with curly quotes'),

@@ -18,8 +18,8 @@ const update = process.argv.includes('--update-golden');
 const parser = new DOMParser() as unknown as globalThis.DOMParser;
 
 /** What a golden file freezes: metadata, structure, lint summary and text samples; `textHash` catches any other text change. */
-export function snapshot(book: CleanBook) {
-	const lint = lintBook(book);
+export async function snapshot(book: CleanBook) {
+	const lint = await lintBook(book);
 	const count = (list: { rule: string; count: number }[]) => Object.fromEntries(list.map((item) => [item.rule, item.count]));
 	return {
 		title: book.title,
@@ -45,7 +45,7 @@ for (const name of books) {
 	test(`golden ${name}`, async () => {
 		const overridePath = join(root, 'overrides', `${name}.json`);
 		const options = existsSync(overridePath) ? JSON.parse(readFileSync(overridePath, 'utf8')) as CleanOptions : {};
-		const actual = snapshot(await cleanEpub(new Uint8Array(readFileSync(join(corpus, `${name}.epub`))), parser, options));
+		const actual = await snapshot(await cleanEpub(new Uint8Array(readFileSync(join(corpus, `${name}.epub`))), parser, options));
 		const goldenPath = join(goldenDir, `${name}.json`);
 		if (update) {
 			writeFileSync(goldenPath, `${JSON.stringify(actual, null, '\t')}\n`);

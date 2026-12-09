@@ -30,7 +30,7 @@ async function main(args: string[]): Promise<void> {
 		input: inputPath,
 		override: overridePath ? resolve(overridePath) : null,
 		characters: book.text.length,
-		...lintBook(book),
+		...await lintBook(book),
 	};
 	await mkdir(outputDir, { recursive: true });
 	await Promise.all([

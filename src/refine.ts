@@ -171,7 +171,7 @@ async function main(args: string[]): Promise<void> {
 	await writeFile(outputPath, `${JSON.stringify(output, null, 2)}\n`, { flag: 'wx' });
 	process.stdout.write(`Wrote ${outputPath}\n`);
 	if (command === 'apply') {
-		const { errors } = lintBook(output as CleanBook);
+		const { errors } = await lintBook(output as CleanBook);
 		for (const item of errors) process.stdout.write(`Lint error: ${item.rule} (${item.count}): ${JSON.stringify(item.contexts)}\n`);
 		if (errors.length) throw new Error(`${errors.length} lint error type(s); ${outputPath} is not ready`);
 	}
