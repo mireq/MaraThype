@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { readFile, stat, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CleanBook } from './cleaner.ts';
 import { findUnmappedSymbols } from './cleaner-cli.ts';
@@ -89,8 +89,81 @@ export function applyReview(book: CleanBook, review: Review): CleanBook {
 	return result;
 }
 
+/** An agent's proposed changes to one chapter; every item is located by an exact unique substring. */
+export interface Proposal {
+	index: number;
+	edits?: { find: string; replace: string }[];
+	marks?: { text: string; context?: string; type: CleanBook['marks'][number]['type'] }[];
+	splits?: { before: string }[];
+}
+
+/** Apply a proposal to a chapter; items that are not unique or would cut a mark or split are logged and skipped. */
+export function mergeProposal(chapter: ChapterReview, proposal: Proposal, log: (line: string) => void): ChapterReview {
+	const once = (text: string, part: unknown): number => {
+		if (typeof part !== 'string' || !part) return -1;
+		const at = text.indexOf(part);
+		return at >= 0 && text.indexOf(part, at + 1) < 0 ? at : -1;
+	};
+	let { text } = chapter;
+	let splits = [...chapter.splits];
+	let marks = chapter.marks.map((mark) => ({ ...mark }));
+	for (const edit of proposal.edits ?? []) {
+		let at = once(text, edit.find);
+		if (at < 0 || typeof edit.replace !== 'string') { log(`skip edit, not found once: ${JSON.stringify(String(edit.find).slice(0, 60))}`); continue; }
+		// Narrow the edit to the part that changes, so context the agent repeated keeps its marks.
+		let end = at + edit.find.length;
+		let replace = edit.replace;
+		while (at < end && replace && text[at] === replace[0]) { at++; replace = replace.slice(1); }
+		while (at < end && replace && text[end - 1] === replace.at(-1)) { end--; replace = replace.slice(0, -1); }
+		const inside = (offset: number) => offset > at && offset < end;
+		// Marks and splits wholly inside the replaced text go with it (deleted adverts); a mark crossing its edge blocks the edit.
+		const within = (mark: CleanBook['marks'][number]) => mark.start >= at && mark.end <= end && (mark.start > at || mark.end < end || !replace);
+		if (marks.some((mark) => !within(mark) && (inside(mark.start) || inside(mark.end)))) { log(`skip edit, cuts a mark: ${JSON.stringify(edit.find.slice(0, 60))}`); continue; }
+		const dropped = marks.filter(within).length + splits.filter(inside).length;
+		if (dropped) log(`edit drops ${dropped} mark(s) or split(s) inside: ${JSON.stringify(edit.find.slice(0, 60))}`);
+		const move = (offset: number) => (offset >= end ? offset + replace.length - (end - at) : offset);
+		text = text.slice(0, at) + replace + text.slice(end);
+		splits = splits.filter((pos) => !inside(pos)).map(move);
+		marks = marks.filter((mark) => !within(mark)).map((mark) => ({ ...mark, start: move(mark.start), end: move(mark.end) }));
+	}
+	for (const add of proposal.marks ?? []) {
+		// `context` is a unique longer substring that holds a repeated `text` exactly once.
+		const around = add.context === undefined ? 0 : once(text, add.context);
+		const local = around < 0 ? -1 : once(add.context ?? text, add.text);
+		const at = local < 0 ? -1 : around + local;
+		if (at < 0 || !['italic', 'bold', 'verse'].includes(add.type)) { log(`skip mark, not found once: ${JSON.stringify(String(add.text).slice(0, 60))}`); continue; }
+		if (!marks.some((mark) => mark.type === add.type && mark.start === at && mark.end === at + add.text.length)) marks.push({ start: at, end: at + add.text.length, type: add.type });
+	}
+	for (const add of proposal.splits ?? []) {
+		const at = once(text, add.before);
+		if (at < 1 || text[at - 1] !== '\n') { log(`skip split, not found once at a paragraph start: ${JSON.stringify(String(add.before).slice(0, 60))}`); continue; }
+		splits.push(at - 1);
+	}
+	splits = [...new Set(splits)].sort((a, b) => a - b);
+	marks.sort((a, b) => a.start - b.start || a.end - b.end);
+	return {
+		...chapter, text, splits, marks,
+		splitContexts: splits.map((pos) => splitContext(text, pos)),
+		markTexts: marks.map((mark) => text.slice(mark.start, mark.end)),
+		markContexts: marks.map((mark) => markContext(text, mark.start, mark.end)),
+	};
+}
+
 async function main(args: string[]): Promise<void> {
-	if (args.length !== 4 || !['export', 'apply'].includes(args[0]!)) throw new Error('Usage: node src/refine.ts export <book.json> <source.epub> <review.json> | apply <book.json> <review.json> <output.json>');
+	if (args.length !== 4 || !['export', 'apply', 'merge'].includes(args[0]!)) throw new Error('Usage: node src/refine.ts export <book.json> <source.epub> <review.json> | apply <book.json> <review.json> <output.json> | merge <review.json> <proposals dir> <output review.json>');
+	if (args[0] === 'merge') {
+		const [, reviewPath, dir, outputPath] = args as [string, string, string, string];
+		const review = JSON.parse(await readFile(reviewPath, 'utf8')) as Review;
+		for (const file of (await readdir(dir)).filter((name) => name.endsWith('.json')).sort()) {
+			const proposal = JSON.parse(await readFile(join(dir, file), 'utf8')) as Proposal;
+			const i = review.chapters.findIndex((chapter) => chapter.index === proposal.index);
+			if (i < 0) throw new Error(`${file}: no chapter ${proposal.index}`);
+			review.chapters[i] = mergeProposal(review.chapters[i]!, proposal, (line) => process.stdout.write(`${file}: ${line}\n`));
+		}
+		await writeFile(outputPath, `${JSON.stringify(review, null, 2)}\n`, { flag: 'wx' });
+		process.stdout.write(`Wrote ${outputPath}\n`);
+		return;
+	}
 	const [command, bookPath, inputPath, outputPath] = args as [string, string, string, string];
 	const book = JSON.parse(await readFile(bookPath, 'utf8')) as CleanBook;
 	if (command === 'export' && !(await stat(inputPath)).isFile()) throw new Error('Source EPUB must be a file');

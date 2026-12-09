@@ -23,11 +23,15 @@ const maxUnpackedSize = 128 * 1024 * 1024;
 const binaryFile = /\.(?:jpe?g|png|gif|webp|svg|bmp|tiff?|ico|ttf|otf|woff2?|eot|mp3|mp4|m4a|ogg|oga|wav|webm|pdf)$/i;
 const fontObfuscation = new Set(['http://www.idpf.org/2008/embedding', 'http://ns.adobe.com/pdf/enc#RC']);
 // A bare numeral ("XII", "3.") or numeral with a title after a period ("I. The Start"); "I Sing" stays a plain heading.
-const chapterHeading = /^(?:(?:chapter|book|part|volume)(?:\s+\S|[ivxlcdm\d]+\b)|(?:prologue|epilogue|preface|foreword|introduction|afterword|appendix)\b|(?:(?=[ivxlcdm])m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})|\d+)(?:\.?$|\.\s))/i;
+const numeral = String.raw`(?:(?=[ivxlcdm])m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})|\d+)`;
+const chapterHeading = new RegExp(String.raw`^(?:(?:chapter|book|part|volume)(?:\s+\S|[ivxlcdm\d]+\b)|(?:prologue|epilogue|preface|foreword|introduction|afterword|appendix)\b|${numeral}(?:\.?$|\.\s))`, 'i');
+const bareNumeral = new RegExp(String.raw`^${numeral}\.?$`, 'i');
 const gluedHeading = /^(chapter|book|part|volume)(?=[ivxlcdm\d]+\.?$)/i;
-const contentsHeading = /^(?:(?:table of )?contents|list of illustrations)\.?$/i;
+const contentsHeading = /^(?:(?:table of )?contents|list of illustrations|footnotes|transcriber[’']?s notes?)\.?$/i;
 // `l` and `lg` are TEI line and line group classes used by older Gutenberg books.
 const verseClass = /(?:^|\s)(?:poem\S*|poetry\S*|stanza|lg|l)(?=\s|$)/i;
+// Notes and publisher pages (Standard Ebooks marks them), never typed.
+const skippedTypes = ['footnote', 'endnote', 'footnotes', 'endnotes', 'rearnotes', 'titlepage', 'halftitlepage', 'imprint', 'colophon', 'copyright-page', 'toc', 'loi', 'landmarks'];
 const verseTypes = ['z3998:poem', 'z3998:verse', 'z3998:song', 'z3998:hymn', 'z3998:stanza'];
 const xmlEntity =/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);)[a-z][a-z\d]*;/i;
 
@@ -61,12 +65,24 @@ function blockText(node: Element): { text: string; marks: CleanBook['marks']; br
 	let text = '';
 	const marks: CleanBook['marks'] = [];
 	const breaks: number[] = [];
+	const lineBreak = () => {
+		const blank = text.endsWith('\n');
+		text = text.trimEnd();
+		if (text) text += '\n';
+		if (text && blank && breaks.at(-1) !== text.length) breaks.push(text.length);
+	};
+	// `<pre>` newlines are source line breaks and stay typed; the cleaner never guesses wrapped lines (user, 2026-12-09).
+	const pre = node.localName === 'pre';
 	const visit = (child: Node, styles: ('italic' | 'bold')[]) => {
 		if (child.nodeType === 3) {
 			const value = (child.textContent ?? '').normalize('NFC').replace(/[­​-‍﻿]/g, '')
 				.replace(/[ﬀ-ﬆ]/g, (ligature) => ligature.normalize('NFKC')).replace(/(?<!-)--(?!-)/g, '—');
 			for (const char of value) {
 				const start = text.length;
+				if (pre && char === '\n') {
+					lineBreak();
+					continue;
+				}
 				if (/\s/u.test(char)) {
 					if (text && !/[ \n]$/.test(text)) text += ' ';
 				}
@@ -83,11 +99,8 @@ function blockText(node: Element): { text: string; marks: CleanBook['marks']; br
 		if (child.nodeType !== 1) return;
 		const element = child as Element;
 		const tag = element.localName.toLowerCase();
-		if (tag === 'br' && /^(?:p|div)$/i.test(node.localName)) {
-			const blank = text.endsWith('\n');
-			text = text.trimEnd();
-			if (text) text += '\n';
-			if (text && blank && breaks.at(-1) !== text.length) breaks.push(text.length);
+		if (tag === 'br' && /^(?:p|div|pre)$/i.test(node.localName)) {
+			lineBreak();
 			return;
 		}
 		const type = tag === 'i' || tag === 'em' ? 'italic' : tag === 'b' || tag === 'strong' ? 'bold' : null;
@@ -150,6 +163,8 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 	});
 	if (!spine.length) throw new Error('Empty EPUB spine');
 	const docs = spine.map(content);
+	// Gutenberg HTML marks note bodies with class `footnote`; links to ids inside them are note references.
+	const noteIds = new Set(docs.flatMap((doc) => Array.from(doc.querySelectorAll('.footnote[id], .footnote [id]')).map((element) => element.id)));
 	const skip = options.skip?.join(', ');
 
 	// byFile: fallback for books without chapter headings; each spine file becomes a chapter.
@@ -158,6 +173,8 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 		let active = false;
 		let prose = false;
 		let chapterStart = -1;
+		// The last titled chapter heading; deeper bare numerals ("II.") are its sections and carry its title.
+		let parent: { level: number; title: string } | null = null;
 		// The verse mark of the last appended block, extended while lines of the same stanza follow.
 		let stanza: { group: Element; mark: CleanBook['marks'][number] } | null = null;
 		const startChapter = (title: string) => {
@@ -178,16 +195,17 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 				active = true;
 				chapterStart = -1;
 			}
-			for (const node of Array.from(doc.querySelectorAll('p, h1, h2, h3, h4, h5, h6, hr, div'))) {
-				if (node.closest('.pg-boilerplate, .caption, .figcenter, .x-ebookmaker-pageno, .toc, nav, aside')) continue;
+			for (const node of Array.from(doc.querySelectorAll('p, h1, h2, h3, h4, h5, h6, hr, div, pre'))) {
+				if (node.closest('.pg-boilerplate, .caption, .figcenter, .x-ebookmaker-pageno, .toc, .footnote, nav, aside')) continue;
 				if (skip && node.closest(skip)) continue;
 				// Only leaf divs hold paragraph text; wrapper divs are visited through their children.
-				if (node.localName === 'div' && node.querySelector('p, div, h1, h2, h3, h4, h5, h6, hr, blockquote, ul, ol, table')) continue;
+				if (node.localName === 'div' && node.querySelector('p, div, h1, h2, h3, h4, h5, h6, hr, blockquote, ul, ol, table, pre')) continue;
 				let ancestor: Element | null = node;
-				while (ancestor && !epubType(ancestor, 'footnote') && !epubType(ancestor, 'endnote')) ancestor = ancestor.parentElement;
+				while (ancestor && !skippedTypes.some((type) => epubType(ancestor!, type))) ancestor = ancestor.parentElement;
 				if (ancestor) continue;
 				for (const unwanted of Array.from(node.querySelectorAll('.caption, .x-ebookmaker-pageno, img, a'))) {
-					if (unwanted.localName !== 'a' || epubType(unwanted, 'noteref')) unwanted.remove();
+					const target = decodeURIComponent(unwanted.getAttribute('href')?.split('#')[1] ?? '');
+					if (unwanted.localName !== 'a' || epubType(unwanted, 'noteref') || noteIds.has(target)) unwanted.remove();
 				}
 				if (skip) for (const unwanted of Array.from(node.querySelectorAll(skip))) unwanted.remove();
 				const { text: raw, marks, breaks } = blockText(node);
@@ -211,24 +229,28 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 				if (/^\*{3}\s*END OF (?:THE|THIS) PROJECT GUTENBERG/i.test(value)) break documents;
 				if (heading && !byFile && chapterHeading.test(value)) {
 					const current = book.chapters.at(-1);
+					const level = Number(node.localName[1]);
+					const section = bareNumeral.test(value) && parent !== null && level > parent.level;
 					// A heading-only chapter (a part title) merges into the chapter that follows it.
 					if (current && !prose) {
 						current.title += `, ${value}`;
 						append(value, marks, '\n');
 					}
 					else {
-						startChapter(value);
+						startChapter(section ? `${parent!.title}, ${value}` : value);
 						append(value, marks, '');
 					}
+					if (!section) parent = bareNumeral.test(value) ? null : { level, title: value };
 					active = true;
 					continue;
 				}
-				if (heading && contentsHeading.test(value)) {
+				// Gutenberg titles some of these sections with a bold div, not a heading.
+				if (contentsHeading.test(value)) {
 					active = false;
 					continue;
 				}
 				if (!active) continue;
-				if (node.localName === 'hr' || /^\s*\*(?:\s*\*){2,}\s*$/.test(value)) {
+				if (node.localName === 'hr' || /^\s*([*.])(?:\s*\1){2,}\s*$/.test(value)) {
 					if (prose && book.splits.at(-1) !== book.text.length) book.splits.push(book.text.length);
 					stanza = null;
 					continue;
@@ -240,11 +262,12 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 					&& book.splits.at(-1) !== book.text.length && /[\p{L}\p{N},—-]$/u.test(book.text) && /^\p{Ll}/u.test(value);
 				append(value, marks, book.text.length === chapterStart ? '' : continuation ? ' ' : '\n');
 				if (!heading) prose = true;
-				const lines = value.split('\n');
 				let verseAncestor: Element | null = node;
 				while (verseAncestor && !isVerse(verseAncestor)) verseAncestor = verseAncestor.parentElement;
-				// shortcut: unmarked blocks of 4+ short lines count as verse, so a long postal address may too; add a lint flag if that shows up.
-				if (heading || continuation || (!verseAncestor && (lines.length < 4 || lines.some((line) => line.length > 80)))) {
+				// Verse comes only from explicit source markup, never from guessing line shapes (user, 2026-12-09).
+				// `<pre>` is verse only when centered.
+				// shortcut: no CSS check, because no corpus `<pre>` is centered; add one when a centered `<pre>` appears.
+				if (heading || continuation || node.localName === 'pre' || !verseAncestor) {
 					stanza = null;
 					continue;
 				}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import type { CleanBook } from './cleaner.ts';
-import { applyReview, exportReview } from './refine.ts';
+import { applyReview, exportReview, mergeProposal } from './refine.ts';
 
 const book: CleanBook = {
 	title: 'Book', author: 'Author', language: 'en', text: 'First\nHello world\nSecond\nGoodbye',
@@ -68,4 +68,35 @@ test('rejects stale marks when identical text was inserted before them', () => {
 	review.chapters[0]!.splits[0] = review.chapters[0]!.text.length;
 	review.chapters[0]!.splitContexts[0] = review.chapters[0]!.text.slice(-12);
 	assert.throws(() => applyReview(book, review), /Stale mark context/);
+});
+
+test('merges proposals, moves offsets, and skips ambiguous or mark-cutting items', () => {
+	const review = exportReview(book, 'book.epub');
+	const skipped: string[] = [];
+	review.chapters[1] = mergeProposal(review.chapters[1]!, {
+		index: 1,
+		edits: [{ find: 'Second', replace: 'Second' }, { find: 'Goodbye', replace: 'Bye' }, { find: 'e', replace: '3' }],
+		marks: [{ text: 'Second', type: 'bold' }],
+		splits: [{ before: 'Bye' }],
+	}, (line) => skipped.push(line));
+	review.chapters[0] = mergeProposal(review.chapters[0]!, { index: 0, edits: [{ find: 'world', replace: 'big world' }, { find: 'llo wo', replace: 'LLO WO' }] }, (line) => skipped.push(line));
+	assert.equal(skipped.length, 2);
+	const result = applyReview(book, review);
+	assert.equal(result.text, 'First\nHello big world\nSecond\nBye');
+	assert.deepEqual(result.marks.map((mark) => result.text.slice(mark.start, mark.end)), ['Hello', 'Second', 'Bye']);
+	assert.deepEqual(result.splits, [21, 28]);
+});
+
+test('merges a deletion that holds whole marks and splits and keeps marks in repeated context', () => {
+	const review = exportReview(book, 'book.epub');
+	const skipped: string[] = [];
+	review.chapters[0] = mergeProposal(review.chapters[0]!, { index: 0, edits: [{ find: 'First\nHello world', replace: 'First\nHello' }] }, (line) => skipped.push(line));
+	review.chapters[1] = mergeProposal(review.chapters[1]!, {
+		index: 1, edits: [{ find: 'Second\nGoodbye', replace: 'Second' }], marks: [{ text: 'c', context: 'econ', type: 'italic' }, { text: 'e', context: 'Se', type: 'bold' }],
+	}, (line) => skipped.push(line));
+	const result = applyReview(book, review);
+	assert.equal(result.text, 'First\nHello\nSecond');
+	assert.deepEqual(result.marks.map((mark) => [mark.start, mark.end]), [[6, 11], [13, 14], [14, 15]]);
+	assert.deepEqual(result.splits, [11]);
+	assert.equal(skipped.length, 1);
 });

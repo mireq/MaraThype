@@ -41,14 +41,14 @@ test('joins interrupted sentences and preserves line breaks in letters', async (
 	assert.equal(book.text.slice(book.marks[0]!.start, book.marks[0]!.end), 'Jane');
 });
 
-test('marks verse stanzas from br blocks, line divs and unmarked short-line blocks', async () => {
+test('marks verse stanzas from marked br blocks and line divs, not from unmarked short lines', async () => {
 	const book = await cleanEpub(epub(
 		'<h2>CHAPTER I.</h2><p>She said:</p><p class="poem">One<br/>  Two<br/><br/>Three<br/>Four</p>'
 		+ '<div class="fit"><div class="l">Five</div><div class="l">Six</div></div><p>Prose.</p>'
 		+ '<p>A<br/>B<br/>C<br/>D</p><p>Yours,<br/>Jane</p>',
 	), parser);
 	assert.equal(book.text, 'CHAPTER I.\nShe said:\nOne\nTwo\nThree\nFour\nFive\nSix\nProse.\nA\nB\nC\nD\nYours,\nJane');
-	assert.deepEqual(book.marks.map((mark) => book.text.slice(mark.start, mark.end)), ['One\nTwo', 'Three\nFour', 'Five\nSix', 'A\nB\nC\nD']);
+	assert.deepEqual(book.marks.map((mark) => book.text.slice(mark.start, mark.end)), ['One\nTwo', 'Three\nFour', 'Five\nSix']);
 });
 
 test('joins figure interruptions across spine files without joining finished paragraphs', async () => {
@@ -73,6 +73,31 @@ test('preserves contiguous inline formatting across spaces', async () => {
 test('removes EPUB footnote references and bodies but keeps ordinary links', async () => {
 	const book = await cleanEpub(epub('<h2>Chapter I</h2><p>Text<a type="image/png" epub:type="noteref">1</a> <a type="noteref" href="x">link</a>.</p><section epub:type="footnote"><p>Note</p></section>'), parser);
 	assert.equal(book.text, 'Chapter I\nText link.');
+});
+
+test('skips publisher pages and endnote sections marked by epub:type', async () => {
+	const book = await cleanEpub(epub(
+		'<section epub:type="imprint frontmatter"><h2>Imprint</h2><p>Produced by volunteers.</p></section>',
+		'<section epub:type="chapter"><h2>Tamerlane</h2><p>Kind solace.</p></section>',
+		'<section epub:type="endnotes footnotes"><h2>Endnotes</h2><ol><li epub:type="endnote"><p>Note.</p></li></ol></section>',
+		'<section epub:type="colophon backmatter"><h2>Colophon</h2><p>Typeset.</p></section>',
+	), parser);
+	assert.deepEqual(book.chapters.map((chapter) => chapter.title), ['Tamerlane']);
+	assert.equal(book.text, 'Tamerlane\nKind solace.');
+});
+
+test('removes Gutenberg HTML footnotes, their references and the footnotes section', async () => {
+	const book = await cleanEpub(epub(
+		'<h2>Chapter I</h2><p>Lodovico<a href="p1.xhtml#fn-1" id="fnref-1"><sup>[1]</sup></a> rose, see <a href="#other">this</a>.</p><p id="other">Kept.</p>',
+		'<p class="footnote"><a id="fn-1"/> <a href="p0.xhtml#fnref-1">[1]</a> Duke Lodovico.</p><h3>Footnotes</h3><p>[2] Old note.</p><h2>Chapter II</h2><p>Next.</p>',
+	), parser);
+	assert.equal(book.text, 'Chapter I\nLodovico rose, see this.\nKept.\nChapter II\nNext.');
+});
+
+test('turns dot rows into splits and drops a transcriber notes block', async () => {
+	const book = await cleanEpub(epub('<h2>Chapter I</h2><p>Before.</p><p class="cb">. . . . .\n. . . . .</p><p>After.</p><div><div><b>Transcriber’s Notes</b></div><p>Cover art.</p></div>'), parser);
+	assert.equal(book.text, 'Chapter I\nBefore.\nAfter.');
+	assert.deepEqual(book.splits, [book.text.indexOf('\nAfter.')]);
 });
 
 test('recognizes alternative EPUB namespace prefixes', async () => {
@@ -109,10 +134,23 @@ test('detects bare numeral chapter headings but not headings starting with the p
 	assert.deepEqual(book.chapters.map((chapter) => chapter.title), ['I.', 'XII', '3. Three']);
 });
 
+test('titles numbered story sections with the story title', async () => {
+	const book = await cleanEpub(epub('<h2>I. A SCANDAL</h2><h3>I.</h3><p>One.</p><h3>II.</h3><p>Two.</p><h2>II. THE LEAGUE</h2><p>Three.</p><h2>III.</h2><p>Four.</p>'), parser);
+	assert.deepEqual(book.chapters.map((chapter) => chapter.title), ['I. A SCANDAL, I.', 'I. A SCANDAL, II.', 'II. THE LEAGUE', 'III.']);
+	assert.equal(book.text.slice(book.chapters[1]!.start, book.chapters[1]!.end), 'II.\nTwo.');
+});
+
 test('uses per-file chapters when chapter headings would skip much text', async () => {
 	const poem = '<p>A long opening poem without any numbered section heading.</p>'.repeat(100);
 	const book = await cleanEpub(epub(`<h2>Tamerlane</h2>${poem}`, '<h2>Song</h2><h3>I</h3><p>Short.</p>'), parser);
 	assert.deepEqual(book.chapters.map((chapter) => chapter.title), ['Tamerlane', 'Song']);
+});
+
+test('reads pre as lines, keeps every source line break and does not mark it as verse', async () => {
+	const long = 'Not physiognomy alone nor brain alone is worthy for the Muse, I say';
+	const book = await cleanEpub(epub(`<h2>Chapter I</h2><div><pre>\n  One’s-self I <i>sing</i>,\n  ${long}\n      the Form complete, the Form complete is worthier far, and\n      more.\n\n  Of Life immense,\n   indented short line.\n</pre></div>`), parser);
+	assert.equal(book.text, `Chapter I\nOne’s-self I sing,\n${long}\nthe Form complete, the Form complete is worthier far, and\nmore.\nOf Life immense,\nindented short line.`);
+	assert.deepEqual(book.marks.map((mark) => [book.text.slice(mark.start, mark.end), mark.type]), [['sing', 'italic']]);
 });
 
 test('keeps an appendix as a separate chapter', async () => {
