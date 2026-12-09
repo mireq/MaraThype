@@ -11,7 +11,12 @@
 		"build": "tsc && vite build",
 		"preview": "vite preview",
 		"typecheck": "tsc",
-		"test": "node --test"
+		"test": "node --test",
+		"bench": "node src/engine.bench.ts"
+	},
+	"dependencies": {
+		"fflate": "^0.8.2",
+		"linkedom": "^0.18.12"
 	},
 	"devDependencies": {
 		"@types/node": "^26.6.11",

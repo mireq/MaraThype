@@ -68,6 +68,21 @@ for (const [text, typed, cursor, ops] of cases) {
 	});
 }
 
+// Cursor after each key: the cursor never freezes, jumps happen where the spec says.
+const traces: [string, string, string][] = [
+	['hello world', 'helloworld', '1,2,3,4,5,6,8,9,10,11'], // jumps 6 to 8 at "w"
+	['hello world', 'helo ', '1,2,3,4,6'],
+	['the quick brown fox', 'the brown fox', '1,2,3,4,5,6,7,8,9,10,11,18,19'], // jump at "w"
+	['the quick brown fox', 'the asdfghjkl brown fox', '1,2,3,4,5,6,7,8,9,10,11,9,10,10,11,12,13,14,15,16,17,18,19'], // snaps back at "brown"
+];
+
+for (const [text, typed, trace] of traces) {
+	test(`cursor trace of ${JSON.stringify(typed)}`, () => {
+		const e = new Engine(text, { chapter: [0, text.length] });
+		assert.equal(Array.from(typed, (ch, k) => e.key(ch, k).cursor).join(','), trace);
+	});
+}
+
 test('resync marks the jumped text as skipped', () => {
 	const r = run(`${dickens}, it was the epoch of belief`, 'It was the best of times, it was the epoch of belief');
 	// Keys typed before lost detection fires stay committed as substitutions (prototype behavior, E3.5).

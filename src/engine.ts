@@ -38,7 +38,7 @@ export const DEFAULT_TUNING: Readonly<Tuning> = {
 	maxRows: 256,
 	keepRows: 64,
 	lostRows: 16,
-	resyncRun: 8,
+	resyncRun: 12, // 8 jumped falsely on real text: garbage + "ed with " matched "delighted with " ahead (P2 fuzz)
 	resyncReach: 512,
 };
 
