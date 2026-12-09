@@ -94,6 +94,16 @@ test('detects part, prologue, and titled chapter headings and merges heading-onl
 	]);
 });
 
+test('keeps an appendix as a separate chapter', async () => {
+	const book = await cleanEpub(epub('<h2>Chapter 1</h2><p>Story.</p><h2>APPENDIX.</h2><h3>Notes</h3><p>Details.</p>'), parser);
+	assert.deepEqual(book.chapters.map((chapter) => book.text.slice(chapter.start, chapter.end)), ['Chapter 1\nStory.', 'APPENDIX.\nNotes\nDetails.']);
+});
+
+test('preserves lower-level headings within chapters', async () => {
+	const book = await cleanEpub(epub('<h2>Chapter 1</h2><h4>Section</h4><p>Story.</p><h5>The end</h5><h6>Note</h6>'), parser);
+	assert.equal(book.text, 'Chapter 1\nSection\nStory.\nThe end\nNote');
+});
+
 test('drops book-specific content selected by overrides', async () => {
 	const book = await cleanEpub(epub('<h2>Chapter I</h2><p>Kept <span class="note">[sic]</span>text.</p><p class="press">PRINTED BY X</p>'), parser, { skip: ['.press', '.note'] });
 	assert.equal(book.text, 'Chapter I\nKept text.');

@@ -21,7 +21,7 @@ export interface CleanOptions {
 const maxUnpackedSize = 128 * 1024 * 1024;
 const binaryFile = /\.(?:jpe?g|png|gif|webp|svg|bmp|tiff?|ico|ttf|otf|woff2?|eot|mp3|mp4|m4a|ogg|oga|wav|webm|pdf)$/i;
 const fontObfuscation = new Set(['http://www.idpf.org/2008/embedding', 'http://ns.adobe.com/pdf/enc#RC']);
-const chapterHeading = /^(?:(?:chapter|book|part|volume)(?:\s+\S|[ivxlcdm\d]+\b)|(?:prologue|epilogue|preface|foreword|introduction|afterword)\b)/i;
+const chapterHeading = /^(?:(?:chapter|book|part|volume)(?:\s+\S|[ivxlcdm\d]+\b)|(?:prologue|epilogue|preface|foreword|introduction|afterword|appendix)\b)/i;
 const gluedHeading = /^(chapter|book|part|volume)(?=[ivxlcdm\d]+\.?$)/i;
 const contentsHeading = /^(?:(?:table of )?contents|list of illustrations)\.?$/i;
 const xmlEntity = /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);)[a-z][a-z\d]*;/i;
@@ -162,7 +162,7 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 				active = true;
 				chapterStart = -1;
 			}
-			for (const node of Array.from(doc.querySelectorAll('p, h1, h2, h3, hr, div'))) {
+			for (const node of Array.from(doc.querySelectorAll('p, h1, h2, h3, h4, h5, h6, hr, div'))) {
 				if (node.closest('.pg-boilerplate, .caption, .figcenter, .x-ebookmaker-pageno, .toc, nav, aside')) continue;
 				if (skip && node.closest(skip)) continue;
 				// Only leaf divs hold paragraph text; wrapper divs are visited through their children.
@@ -176,7 +176,7 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 				if (skip) for (const unwanted of Array.from(node.querySelectorAll(skip))) unwanted.remove();
 				const { text: raw, marks } = blockText(node);
 				let value = raw;
-				const heading = /^h[1-3]$/i.test(node.localName);
+				const heading = /^h[1-6]$/i.test(node.localName);
 				const glued = heading ? gluedHeading.exec(value) : null;
 				if (glued) {
 					const at = glued[1]!.length;
