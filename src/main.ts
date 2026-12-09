@@ -1,5 +1,199 @@
+import { Engine, OP, OP_MASK } from './engine.ts';
+import type { CleanBook } from './cleaner.ts';
+import typingMap from './typing-map.json';
+import './style.css';
+
 const app = document.querySelector<HTMLElement>('#app');
-if (!app) {
-	throw new Error('Missing #app element');
+if (!app) throw new Error('Missing #app element');
+app.innerHTML = `<header><h1>Marathype</h1><div class="selectors">
+<label>Book <select id="book"><option value="pride-and-prejudice">Pride and Prejudice</option><option value="alice-in-wonderland">Alice's Adventures in Wonderland</option><option value="1984">Nineteen Eighty-Four</option></select></label>
+<label>Chapter <select id="chapter"></select></label></div></header>
+<main><p id="status" role="status">Loading book…</p><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div><p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p></main>`;
+
+const bookSelect = document.querySelector<HTMLSelectElement>('#book')!;
+const chapterSelect = document.querySelector<HTMLSelectElement>('#chapter')!;
+const reader = document.querySelector<HTMLElement>('#reader')!;
+const text = document.querySelector<HTMLElement>('#text')!;
+const overlay = document.querySelector<HTMLElement>('#overlay')!;
+const caret = document.querySelector<HTMLElement>('#caret')!;
+const input = document.querySelector<HTMLTextAreaElement>('#input')!;
+const status = document.querySelector<HTMLElement>('#status')!;
+let book: CleanBook;
+let engine: Engine;
+let paragraphs: { start: number; end: number }[] = [];
+let nodes: { start: number; end: number; node: Text }[] = [];
+let windowStart = -1;
+let windowEnd = -1;
+let loadVersion = 0;
+let composing = false;
+
+async function loadBook(): Promise<void> {
+	const version = ++loadVersion;
+	status.textContent = 'Loading book…';
+	try {
+		const response = await fetch(`${import.meta.env.BASE_URL}books/${bookSelect.value}.json`);
+		if (!response.ok) throw new Error(`HTTP ${response.status}`);
+		const loaded = await response.json() as CleanBook;
+		if (version !== loadVersion) return;
+		book = loaded;
+		chapterSelect.replaceChildren(...book.chapters.map((chapter, index) => new Option(chapter.title, String(index))));
+		openChapter();
+	}
+	catch (error) {
+		if (version === loadVersion) status.textContent = `Could not load book: ${String(error)}`;
+	}
 }
-app.textContent = 'Marathype';
+
+function openChapter(): void {
+	const chapter = book.chapters[Number(chapterSelect.value)]!;
+	engine = new Engine(book.text, { chapter: [chapter.start, chapter.end], alternatives: typingMap });
+	paragraphs = [];
+	let start = chapter.start;
+	while (start < chapter.end) {
+		const newline = book.text.indexOf('\n', start);
+		const end = newline < 0 || newline >= chapter.end ? chapter.end : newline;
+		paragraphs.push({ start, end });
+		start = end + 1;
+	}
+	windowStart = -1;
+	windowEnd = -1;
+	status.textContent = `${book.title} · ${book.author}`;
+	render();
+	input.focus();
+}
+
+function point(pos: number): DOMRect | null {
+	const item = nodes.find((node, i) => pos >= node.start && (pos <= node.end || i === nodes.length - 1));
+	if (!item) return null;
+	const range = document.createRange();
+	range.setStart(item.node, Math.min(Math.max(pos - item.start, 0), item.node.length));
+	range.collapse(true);
+	return range.getBoundingClientRect();
+}
+
+function render(): void {
+	const cursor = engine.cursor();
+	let current = paragraphs.findIndex((paragraph) => cursor <= paragraph.end);
+	if (current < 0) current = paragraphs.length - 1;
+	const first = Math.max(0, current - 3);
+	const last = Math.min(paragraphs.length, current + 7);
+	if (first !== windowStart || last !== windowEnd) {
+		const previousTop = point(cursor)?.top;
+		windowStart = first;
+		windowEnd = last;
+		nodes = [];
+		text.replaceChildren();
+		for (const paragraph of paragraphs.slice(first, last)) {
+			if (book.splits.includes(paragraph.start - 1)) {
+				const divider = document.createElement('hr');
+				divider.setAttribute('aria-label', 'Section break');
+				text.append(divider);
+			}
+			const element = document.createElement('p');
+			const marks = book.marks.filter((mark) => mark.start < paragraph.end && mark.end > paragraph.start);
+			const boundaries = [...new Set([paragraph.start, paragraph.end, ...marks.flatMap((mark) => [Math.max(mark.start, paragraph.start), Math.min(mark.end, paragraph.end)])])].sort((a, b) => a - b);
+			for (let i = 0; i < boundaries.length - 1; i++) {
+				const start = boundaries[i]!;
+				const end = boundaries[i + 1]!;
+				const node = document.createTextNode(book.text.slice(start, end));
+				let parent: HTMLElement = element;
+				for (const mark of marks) {
+					if (mark.start <= start && mark.end >= end) {
+						const wrapper = document.createElement(mark.type === 'italic' ? 'em' : 'strong');
+						parent.append(wrapper);
+						parent = wrapper;
+					}
+				}
+				parent.append(node);
+				nodes.push({ start, end, node });
+			}
+			text.append(element);
+		}
+		const nextTop = point(cursor)?.top;
+		if (previousTop !== undefined && nextTop !== undefined) window.scrollBy(0, nextTop - previousTop);
+	}
+	const firstNode = nodes[0];
+	const lastNode = nodes.at(-1);
+	if (!firstNode || !lastNode) return;
+	const view = engine.view(firstNode.start, lastNode.end);
+	const correct = new Highlight();
+	const errors = new Highlight();
+	const skipped = new Highlight();
+	for (const item of nodes) {
+		let offset = 0;
+		while (offset < item.node.length) {
+			const op = view.ops[item.start + offset - view.from]! & OP_MASK;
+			let end = offset + 1;
+			while (end < item.node.length && (view.ops[item.start + end - view.from]! & OP_MASK) === op) end++;
+			const target = op === OP.MATCH || op === OP.ALT ? correct : op === OP.SKIP ? skipped : op === OP.NONE ? null : errors;
+			if (target) {
+				const range = document.createRange();
+				range.setStart(item.node, offset);
+				range.setEnd(item.node, end);
+				target.add(range);
+			}
+			offset = end;
+		}
+	}
+	CSS.highlights.set('correct', correct);
+	CSS.highlights.set('errors', errors);
+	CSS.highlights.set('skipped', skipped);
+	overlay.querySelectorAll('.extra').forEach((element) => element.remove());
+	const bounds = reader.getBoundingClientRect();
+	for (const extra of view.extras) {
+		const rect = point(extra.pos);
+		if (!rect) continue;
+		const element = document.createElement('span');
+		element.className = 'extra';
+		element.textContent = extra.text;
+		element.style.left = `${rect.left - bounds.left}px`;
+		element.style.top = `${rect.top - bounds.top}px`;
+		overlay.append(element);
+	}
+	const rect = point(cursor);
+	if (rect) {
+		const left = rect.left - bounds.left;
+		const top = rect.top - bounds.top;
+		caret.style.transform = `translate(${left}px, ${top}px)`;
+		caret.style.height = `${rect.height}px`;
+		input.style.transform = `translate(${left}px, ${top}px)`;
+		if (rect.top < 120 || rect.bottom > innerHeight - 100) caret.scrollIntoView({ block: 'center', behavior: 'smooth' });
+	}
+}
+
+function commit(value: string): void {
+	for (let i = 0; i < value.length; i++) engine.key(value[i]!, performance.now());
+	engine.drain();
+	input.value = '';
+	render();
+}
+input.addEventListener('beforeinput', (event) => {
+	if (event.isComposing || composing) return;
+	if (['insertFromPaste', 'insertFromDrop', 'insertReplacementText', 'insertFromYank'].includes(event.inputType)) {
+		event.preventDefault();
+		return;
+	}
+	if (event.inputType === 'deleteContentBackward' || event.inputType === 'deleteWordBackward') {
+		event.preventDefault();
+		engine.backspace(performance.now());
+		engine.drain();
+		render();
+	}
+	else if (event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak') {
+		event.preventDefault();
+		commit('\n');
+	}
+	else if (event.inputType === 'insertText' && event.data) {
+		event.preventDefault();
+		commit(event.data);
+	}
+});
+input.addEventListener('compositionstart', () => { composing = true; });
+input.addEventListener('compositionend', (event) => { composing = false; if (event.data) commit(event.data); else input.value = ''; });
+reader.addEventListener('click', () => input.focus());
+input.addEventListener('focus', () => reader.classList.add('focused'));
+input.addEventListener('blur', () => reader.classList.remove('focused'));
+bookSelect.addEventListener('change', () => { void loadBook(); });
+chapterSelect.addEventListener('change', openChapter);
+window.addEventListener('resize', () => { if (engine) render(); });
+void loadBook();

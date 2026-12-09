@@ -4,6 +4,7 @@
 /coverage/
 /fixtures/
 /overrides/
+/public/books/
 *.tsbuildinfo
 
 # Logs
