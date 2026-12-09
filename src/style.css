@@ -10,6 +10,8 @@ main { max-width: 54rem; margin: 0 auto; padding: 3rem 2rem; }
 #status, .hint { color: #929b94; font-size: .85rem; }
 #reader { position: relative; margin-top: 3rem; font: 1.35rem/1.9 Georgia, serif; color: #818a82; cursor: text; }
 #text p { margin: 0 0 1.3em; white-space: pre-wrap; }
+#text p.verse { margin: 0; text-align: center; }
+#text p.stanza-end { margin-bottom: 1.3em; }
 #text hr { width: 3rem; margin: 2em auto; border: 0; border-top: 1px solid #59625d; }
 #overlay { position: absolute; inset: 0; pointer-events: none; }
 #caret { position: absolute; left: 0; top: 0; width: 2px; background: #dfb46f; opacity: .35; transition: transform 70ms; }

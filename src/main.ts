@@ -137,7 +137,9 @@ function render(): void {
 				text.append(divider);
 			}
 			const element = document.createElement('p');
-			const marks = book.marks.filter((mark) => mark.start < paragraph.end && mark.end > paragraph.start);
+			const verse = book.marks.find((mark) => mark.type === 'verse' && mark.start <= paragraph.start && mark.end >= paragraph.end);
+			if (verse) element.className = paragraph.end < verse.end ? 'verse' : 'verse stanza-end';
+			const marks = book.marks.filter((mark) => mark.type !== 'verse' && mark.start < paragraph.end && mark.end > paragraph.start);
 			const boundaries = [...new Set([paragraph.start, paragraph.end, ...marks.flatMap((mark) => [Math.max(mark.start, paragraph.start), Math.min(mark.end, paragraph.end)])])].sort((a, b) => a - b);
 			for (let i = 0; i < boundaries.length - 1; i++) {
 				const start = boundaries[i]!;

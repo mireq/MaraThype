@@ -41,6 +41,16 @@ test('joins interrupted sentences and preserves line breaks in letters', async (
 	assert.equal(book.text.slice(book.marks[0]!.start, book.marks[0]!.end), 'Jane');
 });
 
+test('marks verse stanzas from br blocks, line divs and unmarked short-line blocks', async () => {
+	const book = await cleanEpub(epub(
+		'<h2>CHAPTER I.</h2><p>She said:</p><p class="poem">One<br/>  Two<br/><br/>Three<br/>Four</p>'
+		+ '<div class="fit"><div class="l">Five</div><div class="l">Six</div></div><p>Prose.</p>'
+		+ '<p>A<br/>B<br/>C<br/>D</p><p>Yours,<br/>Jane</p>',
+	), parser);
+	assert.equal(book.text, 'CHAPTER I.\nShe said:\nOne\nTwo\nThree\nFour\nFive\nSix\nProse.\nA\nB\nC\nD\nYours,\nJane');
+	assert.deepEqual(book.marks.map((mark) => book.text.slice(mark.start, mark.end)), ['One\nTwo', 'Three\nFour', 'Five\nSix', 'A\nB\nC\nD']);
+});
+
 test('joins figure interruptions across spine files without joining finished paragraphs', async () => {
 	const book = await cleanEpub(epub(
 		'<h2>Chapter I</h2><p>An interrupted</p>',

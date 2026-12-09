@@ -9,7 +9,8 @@ export interface CleanBook {
 	textHash: string;
 	chapters: { title: string; start: number; end: number }[];
 	splits: number[];
-	marks: { start: number; end: number; type: 'italic' | 'bold' }[];
+	/** `verse` spans one stanza; its lines are the "\n"-separated paragraphs inside it. */
+	marks: { start: number; end: number; type: 'italic' | 'bold' | 'verse' }[];
 }
 
 export interface CleanOptions {
@@ -24,7 +25,10 @@ const fontObfuscation = new Set(['http://www.idpf.org/2008/embedding', 'http://n
 const chapterHeading = /^(?:(?:chapter|book|part|volume)(?:\s+\S|[ivxlcdm\d]+\b)|(?:prologue|epilogue|preface|foreword|introduction|afterword|appendix)\b)/i;
 const gluedHeading = /^(chapter|book|part|volume)(?=[ivxlcdm\d]+\.?$)/i;
 const contentsHeading = /^(?:(?:table of )?contents|list of illustrations)\.?$/i;
-const xmlEntity = /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);)[a-z][a-z\d]*;/i;
+// `l` and `lg` are TEI line and line group classes used by older Gutenberg books.
+const verseClass = /(?:^|\s)(?:poem\S*|poetry\S*|stanza|lg|l)(?=\s|$)/i;
+const verseTypes = ['z3998:poem', 'z3998:verse', 'z3998:song', 'z3998:hymn', 'z3998:stanza'];
+const xmlEntity =/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);)[a-z][a-z\d]*;/i;
 
 // Paths in EPUB manifests are relative to the package document.
 function resolve(base: string, href: string): string {
@@ -47,9 +51,15 @@ function epubType(element: Element, type: string): boolean {
 	return value.split(/\s+/).includes(type);
 }
 
-function blockText(node: Element): { text: string; marks: CleanBook['marks'] } {
+function isVerse(element: Element): boolean {
+	return verseClass.test(element.getAttribute('class') ?? '') || verseTypes.some((type) => epubType(element, type));
+}
+
+/** `breaks` are offsets of lines that follow a blank line (`<br><br>`), i.e. stanza starts. */
+function blockText(node: Element): { text: string; marks: CleanBook['marks']; breaks: number[] } {
 	let text = '';
 	const marks: CleanBook['marks'] = [];
+	const breaks: number[] = [];
 	const visit = (child: Node, styles: ('italic' | 'bold')[]) => {
 		if (child.nodeType === 3) {
 			const value = (child.textContent ?? '').normalize('NFC').replace(/[­​-‍﻿]/g, '')
@@ -73,8 +83,10 @@ function blockText(node: Element): { text: string; marks: CleanBook['marks'] } {
 		const element = child as Element;
 		const tag = element.localName.toLowerCase();
 		if (tag === 'br' && /^(?:p|div)$/i.test(node.localName)) {
+			const blank = text.endsWith('\n');
 			text = text.trimEnd();
 			if (text) text += '\n';
+			if (text && blank && breaks.at(-1) !== text.length) breaks.push(text.length);
 			return;
 		}
 		const type = tag === 'i' || tag === 'em' ? 'italic' : tag === 'b' || tag === 'strong' ? 'bold' : null;
@@ -82,7 +94,7 @@ function blockText(node: Element): { text: string; marks: CleanBook['marks'] } {
 	};
 	visit(node, []);
 	text = text.trimEnd();
-	return { text, marks: marks.filter((mark) => mark.start < text.length).map((mark) => ({ ...mark, end: Math.min(mark.end, text.length) })) };
+	return { text, marks: marks.filter((mark) => mark.start < text.length).map((mark) => ({ ...mark, end: Math.min(mark.end, text.length) })), breaks: breaks.filter((at) => at < text.length) };
 }
 
 async function sha256(text: string): Promise<string> {
@@ -145,7 +157,10 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 		let active = false;
 		let prose = false;
 		let chapterStart = -1;
+		// The verse mark of the last appended block, extended while lines of the same stanza follow.
+		let stanza: { group: Element; mark: CleanBook['marks'][number] } | null = null;
 		const startChapter = (title: string) => {
+			stanza = null;
 			if (book.chapters.length) book.chapters[book.chapters.length - 1]!.end = book.text.length;
 			if (book.text) book.text += '\n';
 			chapterStart = book.text.length;
@@ -174,7 +189,7 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 					if (unwanted.localName !== 'a' || epubType(unwanted, 'noteref')) unwanted.remove();
 				}
 				if (skip) for (const unwanted of Array.from(node.querySelectorAll(skip))) unwanted.remove();
-				const { text: raw, marks } = blockText(node);
+				const { text: raw, marks, breaks } = blockText(node);
 				let value = raw;
 				const heading = /^h[1-6]$/i.test(node.localName);
 				const glued = heading ? gluedHeading.exec(value) : null;
@@ -214,6 +229,7 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 				if (!active) continue;
 				if (node.localName === 'hr' || /^\s*\*(?:\s*\*){2,}\s*$/.test(value)) {
 					if (prose && book.splits.at(-1) !== book.text.length) book.splits.push(book.text.length);
+					stanza = null;
 					continue;
 				}
 				if (!value) continue;
@@ -223,6 +239,25 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 					&& book.splits.at(-1) !== book.text.length && /[\p{L}\p{N},—-]$/u.test(book.text) && /^\p{Ll}/u.test(value);
 				append(value, marks, book.text.length === chapterStart ? '' : continuation ? ' ' : '\n');
 				if (!heading) prose = true;
+				const lines = value.split('\n');
+				let verseAncestor: Element | null = node;
+				while (verseAncestor && !isVerse(verseAncestor)) verseAncestor = verseAncestor.parentElement;
+				// shortcut: unmarked blocks of 4+ short lines count as verse, so a long postal address may too; add a lint flag if that shows up.
+				if (heading || continuation || (!verseAncestor && (lines.length < 4 || lines.some((line) => line.length > 80)))) {
+					stanza = null;
+					continue;
+				}
+				// Line-per-div books group lines by their parent; `<br>` blocks are one stanza each.
+				const group = node.closest('.stanza, .lg') ?? (node.querySelector('br') ? node : node.parentElement ?? node);
+				const start = book.text.length - value.length;
+				[0, ...breaks].forEach((at, i) => {
+					const end = start + (i < breaks.length ? breaks[i]! - 1 : value.length);
+					if (i === 0 && stanza?.group === group && stanza.mark.end === start - 1) stanza.mark.end = end;
+					else {
+						stanza = { group, mark: { start: start + at, end, type: 'verse' } };
+						book.marks.push(stanza.mark);
+					}
+				});
 			}
 		}
 		if (book.chapters.length) book.chapters[book.chapters.length - 1]!.end = book.text.length;
