@@ -104,6 +104,17 @@ test('detects part, prologue, and titled chapter headings and merges heading-onl
 	]);
 });
 
+test('detects bare numeral chapter headings but not headings starting with the pronoun I', async () => {
+	const book = await cleanEpub(epub('<h2>I.</h2><p>One.</p><h2>XII</h2><p>Two.</p><h2>3. Three</h2><h3>I Hear America Singing</h3><p>Song.</p><h2>Mill</h2><p>Still three.</p>'), parser);
+	assert.deepEqual(book.chapters.map((chapter) => chapter.title), ['I.', 'XII', '3. Three']);
+});
+
+test('uses per-file chapters when chapter headings would skip much text', async () => {
+	const poem = '<p>A long opening poem without any numbered section heading.</p>'.repeat(100);
+	const book = await cleanEpub(epub(`<h2>Tamerlane</h2>${poem}`, '<h2>Song</h2><h3>I</h3><p>Short.</p>'), parser);
+	assert.deepEqual(book.chapters.map((chapter) => chapter.title), ['Tamerlane', 'Song']);
+});
+
 test('keeps an appendix as a separate chapter', async () => {
 	const book = await cleanEpub(epub('<h2>Chapter 1</h2><p>Story.</p><h2>APPENDIX.</h2><h3>Notes</h3><p>Details.</p>'), parser);
 	assert.deepEqual(book.chapters.map((chapter) => book.text.slice(chapter.start, chapter.end)), ['Chapter 1\nStory.', 'APPENDIX.\nNotes\nDetails.']);

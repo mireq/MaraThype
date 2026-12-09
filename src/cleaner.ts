@@ -22,7 +22,8 @@ export interface CleanOptions {
 const maxUnpackedSize = 128 * 1024 * 1024;
 const binaryFile = /\.(?:jpe?g|png|gif|webp|svg|bmp|tiff?|ico|ttf|otf|woff2?|eot|mp3|mp4|m4a|ogg|oga|wav|webm|pdf)$/i;
 const fontObfuscation = new Set(['http://www.idpf.org/2008/embedding', 'http://ns.adobe.com/pdf/enc#RC']);
-const chapterHeading = /^(?:(?:chapter|book|part|volume)(?:\s+\S|[ivxlcdm\d]+\b)|(?:prologue|epilogue|preface|foreword|introduction|afterword|appendix)\b)/i;
+// A bare numeral ("XII", "3.") or numeral with a title after a period ("I. The Start"); "I Sing" stays a plain heading.
+const chapterHeading = /^(?:(?:chapter|book|part|volume)(?:\s+\S|[ivxlcdm\d]+\b)|(?:prologue|epilogue|preface|foreword|introduction|afterword|appendix)\b|(?:(?=[ivxlcdm])m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})|\d+)(?:\.?$|\.\s))/i;
 const gluedHeading = /^(chapter|book|part|volume)(?=[ivxlcdm\d]+\.?$)/i;
 const contentsHeading = /^(?:(?:table of )?contents|list of illustrations)\.?$/i;
 // `l` and `lg` are TEI line and line group classes used by older Gutenberg books.
@@ -264,7 +265,10 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 		return book;
 	};
 	let book = collect(false);
-	if (!book.chapters.length) book = collect(true);
+	const byFile = collect(true);
+	// Headings that skip much text (numbered poem sections, unlabelled chapters before the first heading) lose to per-file chapters.
+	// The 5000-char floor keeps heading mode when only a title page or imprint is skipped.
+	if (!book.chapters.length || byFile.text.length - book.text.length > Math.max(5000, byFile.text.length * 0.1)) book = byFile;
 	if (!book.chapters.length) throw new Error('No readable text found');
 	return { ...book, textHash: await sha256(book.text) };
 }
