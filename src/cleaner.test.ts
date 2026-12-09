@@ -94,10 +94,34 @@ test('removes Gutenberg HTML footnotes, their references and the footnotes secti
 	assert.equal(book.text, 'Chapter I\nLodovico rose, see this.\nKept.\nChapter II\nNext.');
 });
 
-test('turns dot rows into splits and drops a transcriber notes block', async () => {
-	const book = await cleanEpub(epub('<h2>Chapter I</h2><p>Before.</p><p class="cb">. . . . .\n. . . . .</p><p>After.</p><div><div><b>Transcriber’s Notes</b></div><p>Cover art.</p></div>'), parser);
-	assert.equal(book.text, 'Chapter I\nBefore.\nAfter.');
-	assert.deepEqual(book.splits, [book.text.indexOf('\nAfter.')]);
+function tocEpub(kind: 'nav' | 'ncx', pages: string[], entries: [string, string][]): Uint8Array {
+	const files = epubFiles(...pages);
+	const item = kind === 'nav' ? '<item id="toc" href="toc.xhtml" properties="nav"/>' : '<item id="toc" href="toc.ncx" media-type="application/x-dtbncx+xml"/>';
+	files['book/content.opf'] = strToU8(strFromU8(files['book/content.opf']!).replace('<manifest>', `<manifest>${item}`));
+	files[kind === 'nav' ? 'book/toc.xhtml' : 'book/toc.ncx'] = strToU8(kind === 'nav'
+		? `<html xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol>${entries.map(([href, title]) => `<li><a href="${href}">${title}</a><ol><li><a href="${href}">Nested</a></li></ol></li>`).join('')}</ol></nav></body></html>`
+		: `<ncx><navMap>${entries.map(([href, title]) => `<navPoint><navLabel><text>${title}</text></navLabel><content src="${href}"/></navPoint>`).join('')}</navMap></ncx>`);
+	return zipSync(files);
+}
+
+for (const kind of ['nav', 'ncx'] as const) {
+	test(`starts chapters at top-level ${kind} entries and merges short ones into the next`, async () => {
+		const long = '<p>Long enough text for a whole chapter of the book.</p>'.repeat(12);
+		const book = await cleanEpub(tocEpub(kind, [
+			`<div><p>Title page</p><h2 id="c1">The Start</h2>${long}<div><a id="c2"/></div><p>Second begins without a heading.</p>${long}</div>`,
+			'<h2>Contents</h2><p>The Start</p>',
+			'<h3>Poem</h3><p>Verse.</p>',
+		], [['p0.xhtml', 'Cover'], ['p0.xhtml#c1', 'Nav start'], ['p0.xhtml#c2', 'Second'], ['p1.xhtml', 'Contents'], ['p2.xhtml', 'Last']]), parser);
+		assert.deepEqual(book.chapters.map((chapter) => chapter.title), ['Cover, The Start', 'Second', 'Poem']);
+		assert.equal(book.text.slice(book.chapters[1]!.start, book.chapters[1]!.start + 15), 'Second begins w');
+		assert.equal(book.text.slice(book.chapters[2]!.start), 'Poem\nVerse.');
+		assert.ok(book.text.startsWith('Title page\nThe Start\nLong'));
+	});
+}
+
+test('drops a transcriber notes block', async () => {
+	const book = await cleanEpub(epub('<h2>Chapter I</h2><p>After.</p><div><div><b>Transcriber’s Notes</b></div><p>Cover art.</p></div>'), parser);
+	assert.equal(book.text, 'Chapter I\nAfter.');
 });
 
 test('recognizes alternative EPUB namespace prefixes', async () => {
@@ -132,18 +156,6 @@ test('detects part, prologue, and titled chapter headings and merges heading-onl
 test('detects bare numeral chapter headings but not headings starting with the pronoun I', async () => {
 	const book = await cleanEpub(epub('<h2>I.</h2><p>One.</p><h2>XII</h2><p>Two.</p><h2>3. Three</h2><h3>I Hear America Singing</h3><p>Song.</p><h2>Mill</h2><p>Still three.</p>'), parser);
 	assert.deepEqual(book.chapters.map((chapter) => chapter.title), ['I.', 'XII', '3. Three']);
-});
-
-test('titles numbered story sections with the story title', async () => {
-	const book = await cleanEpub(epub('<h2>I. A SCANDAL</h2><h3>I.</h3><p>One.</p><h3>II.</h3><p>Two.</p><h2>II. THE LEAGUE</h2><p>Three.</p><h2>III.</h2><p>Four.</p>'), parser);
-	assert.deepEqual(book.chapters.map((chapter) => chapter.title), ['I. A SCANDAL, I.', 'I. A SCANDAL, II.', 'II. THE LEAGUE', 'III.']);
-	assert.equal(book.text.slice(book.chapters[1]!.start, book.chapters[1]!.end), 'II.\nTwo.');
-});
-
-test('uses per-file chapters when chapter headings would skip much text', async () => {
-	const poem = '<p>A long opening poem without any numbered section heading.</p>'.repeat(100);
-	const book = await cleanEpub(epub(`<h2>Tamerlane</h2>${poem}`, '<h2>Song</h2><h3>I</h3><p>Short.</p>'), parser);
-	assert.deepEqual(book.chapters.map((chapter) => chapter.title), ['Tamerlane', 'Song']);
 });
 
 test('reads pre as lines, keeps every source line break and does not mark it as verse', async () => {

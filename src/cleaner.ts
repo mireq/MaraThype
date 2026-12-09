@@ -25,7 +25,6 @@ const fontObfuscation = new Set(['http://www.idpf.org/2008/embedding', 'http://n
 // A bare numeral ("XII", "3.") or numeral with a title after a period ("I. The Start"); "I Sing" stays a plain heading.
 const numeral = String.raw`(?:(?=[ivxlcdm])m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})|\d+)`;
 const chapterHeading = new RegExp(String.raw`^(?:(?:chapter|book|part|volume)(?:\s+\S|[ivxlcdm\d]+\b)|(?:prologue|epilogue|preface|foreword|introduction|afterword|appendix)\b|${numeral}(?:\.?$|\.\s))`, 'i');
-const bareNumeral = new RegExp(String.raw`^${numeral}\.?$`, 'i');
 const gluedHeading = /^(chapter|book|part|volume)(?=[ivxlcdm\d]+\.?$)/i;
 const contentsHeading = /^(?:(?:table of )?contents|list of illustrations|footnotes|transcriber[’']?s notes?)\.?$/i;
 // `l` and `lg` are TEI line and line group classes used by older Gutenberg books.
@@ -166,19 +165,65 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 	// Gutenberg HTML marks note bodies with class `footnote`; links to ids inside them are note references.
 	const noteIds = new Set(docs.flatMap((doc) => Array.from(doc.querySelectorAll('.footnote[id], .footnote [id]')).map((element) => element.id)));
 	const skip = options.skip?.join(', ');
+	const toc = tocEntries();
 
-	// byFile: fallback for books without chapter headings; each spine file becomes a chapter.
-	const collect = (byFile: boolean): Omit<CleanBook, 'textHash'> => {
+	// Top-level table of contents entries (EPUB 3 nav, else EPUB 2 NCX) mapped to spine documents and target ids.
+	function tocEntries(): { doc: number; id: string; title: string }[] {
+		const items = Array.from(opf.querySelectorAll('manifest > item'));
+		const navHref = items.find((item) => /(?:^|\s)nav(?:\s|$)/.test(item.getAttribute('properties') ?? ''))?.getAttribute('href');
+		const ncxHref = items.find((item) => item.getAttribute('media-type') === 'application/x-dtbncx+xml')?.getAttribute('href');
+		let links: [string, string][] = [];
+		let tocPath = '';
+		// The table of contents is optional; a broken one falls back to heading detection.
+		try {
+			if (navHref) {
+				tocPath = resolve(packagePath!, navHref);
+				const navs = Array.from(content(tocPath).querySelectorAll('nav'));
+				const list = Array.from((navs.find((nav) => epubType(nav, 'toc')) ?? navs[0])?.children ?? []).find((child) => child.localName === 'ol');
+				links = Array.from(list?.children ?? []).flatMap((item) => {
+					const link = item.querySelector('a');
+					return link ? [[link.getAttribute('href') ?? '', link.textContent ?? ''] as [string, string]] : [];
+				});
+			}
+			else if (ncxHref) {
+				tocPath = resolve(packagePath!, ncxHref);
+				const map = Array.from(xml(tocPath).querySelectorAll('*')).find((element) => element.localName === 'navMap');
+				links = Array.from(map?.children ?? []).filter((child) => child.localName === 'navPoint').map((point) => [
+					Array.from(point.children).find((child) => child.localName === 'content')?.getAttribute('src') ?? '',
+					point.querySelector('text')?.textContent ?? '',
+				]);
+			}
+		}
+		catch {
+			return [];
+		}
+		return links.flatMap(([href, title]) => {
+			const [file = '', id = ''] = href.split('#');
+			const doc = spine.indexOf(file ? resolve(tocPath, file) : tocPath);
+			return doc < 0 ? [] : [{ doc, id: decodeURIComponent(id), title: title.replace(/\s+/g, ' ').trim() }];
+		});
+	}
+
+	// `toc` starts chapters at table of contents targets, `headings` at chapter-like headings, `files` at each spine file.
+	const collect = (mode: 'toc' | 'headings' | 'files'): Omit<CleanBook, 'textHash'> => {
+		const byFile = mode === 'files';
 		const book = { title: metadata('title'), author: metadata('creator'), language: metadata('language'), text: '', chapters: [] as CleanBook['chapters'], splits: [] as number[], marks: [] as CleanBook['marks'] };
 		let active = false;
 		let prose = false;
 		let chapterStart = -1;
-		// The last titled chapter heading; deeper bare numerals ("II.") are its sections and carry its title.
-		let parent: { level: number; title: string } | null = null;
 		// The verse mark of the last appended block, extended while lines of the same stanza follow.
 		let stanza: { group: Element; mark: CleanBook['marks'][number] } | null = null;
+		// Title of the table of contents entry whose first text block is still to come.
+		let pending: string | null = null;
 		const startChapter = (title: string) => {
 			stanza = null;
+			const current = book.chapters.at(-1);
+			// B5.4: a short table of contents chapter (title page, part title) merges into the chapter that follows it.
+			if (mode === 'toc' && current && book.text.length - current.start < 500) {
+				current.title += `, ${title}`;
+				prose = false;
+				return;
+			}
 			if (book.chapters.length) book.chapters[book.chapters.length - 1]!.end = book.text.length;
 			if (book.text) book.text += '\n';
 			chapterStart = book.text.length;
@@ -190,16 +235,27 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 			book.text += `${separator}${value}`;
 			for (const mark of marks) book.marks.push({ ...mark, start: start + mark.start, end: start + mark.end });
 		};
-		documents: for (const doc of docs) {
+		documents: for (const [docIndex, doc] of docs.entries()) {
 			if (byFile) {
 				active = true;
 				chapterStart = -1;
 			}
+			// Document order by index: linkedom's compareDocumentPosition reverses sibling order.
+			const order = new Map(Array.from(doc.querySelectorAll('*')).map((element, i) => [element, i]));
+			const targets = mode === 'toc' ? toc.filter((entry) => entry.doc === docIndex).flatMap((entry) => {
+				const element = entry.id ? Array.from(doc.querySelectorAll('[id]')).find((candidate) => candidate.id === entry.id) : null;
+				return element === undefined ? [] : [{ element, title: entry.title }];
+			}) : [];
 			for (const node of Array.from(doc.querySelectorAll('p, h1, h2, h3, h4, h5, h6, hr, div, pre'))) {
-				if (node.closest('.pg-boilerplate, .caption, .figcenter, .x-ebookmaker-pageno, .toc, .footnote, nav, aside')) continue;
-				if (skip && node.closest(skip)) continue;
 				// Only leaf divs hold paragraph text; wrapper divs are visited through their children.
 				if (node.localName === 'div' && node.querySelector('p, div, h1, h2, h3, h4, h5, h6, hr, blockquote, ul, ol, table, pre')) continue;
+				// A target starts its chapter at the first text block that is, holds, or follows it.
+				while (targets[0] && (!targets[0].element || node.contains(targets[0].element) || order.get(targets[0].element)! <= order.get(node)!)) {
+					pending = targets.shift()!.title;
+					active = true;
+				}
+				if (node.closest('.pg-boilerplate, .caption, .figcenter, .x-ebookmaker-pageno, .toc, .footnote, nav, aside')) continue;
+				if (skip && node.closest(skip)) continue;
 				let ancestor: Element | null = node;
 				while (ancestor && !skippedTypes.some((type) => epubType(ancestor!, type))) ancestor = ancestor.parentElement;
 				if (ancestor) continue;
@@ -227,20 +283,17 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 					continue;
 				}
 				if (/^\*{3}\s*END OF (?:THE|THIS) PROJECT GUTENBERG/i.test(value)) break documents;
-				if (heading && !byFile && chapterHeading.test(value)) {
+				if (heading && mode === 'headings' && chapterHeading.test(value)) {
 					const current = book.chapters.at(-1);
-					const level = Number(node.localName[1]);
-					const section = bareNumeral.test(value) && parent !== null && level > parent.level;
 					// A heading-only chapter (a part title) merges into the chapter that follows it.
 					if (current && !prose) {
 						current.title += `, ${value}`;
 						append(value, marks, '\n');
 					}
 					else {
-						startChapter(section ? `${parent!.title}, ${value}` : value);
+						startChapter(value);
 						append(value, marks, '');
 					}
-					if (!section) parent = bareNumeral.test(value) ? null : { level, title: value };
 					active = true;
 					continue;
 				}
@@ -250,13 +303,17 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 					continue;
 				}
 				if (!active) continue;
-				if (node.localName === 'hr' || /^\s*([*.])(?:\s*\1){2,}\s*$/.test(value)) {
+				if (node.localName === 'hr' || /^\s*\*(?:\s*\*){2,}\s*$/.test(value)) {
 					if (prose && book.splits.at(-1) !== book.text.length) book.splits.push(book.text.length);
 					stanza = null;
 					continue;
 				}
 				if (!value) continue;
 				if (byFile && chapterStart < 0) startChapter(heading ? value : `Section ${book.chapters.length + 1}`);
+				if (pending !== null) {
+					startChapter(heading ? value : pending || `Section ${book.chapters.length + 1}`);
+					pending = null;
+				}
 				if (!book.chapters.length) continue;
 				const continuation = book.text.length > chapterStart && node.classList.contains('nind') && node.previousElementSibling?.classList.contains('figcenter')
 					&& book.splits.at(-1) !== book.text.length && /[\p{L}\p{N},—-]$/u.test(book.text) && /^\p{Ll}/u.test(value);
@@ -287,11 +344,9 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 		if (book.chapters.length) book.chapters[book.chapters.length - 1]!.end = book.text.length;
 		return book;
 	};
-	let book = collect(false);
-	const byFile = collect(true);
-	// Headings that skip much text (numbered poem sections, unlabelled chapters before the first heading) lose to per-file chapters.
-	// The 5000-char floor keeps heading mode when only a title page or imprint is skipped.
-	if (!book.chapters.length || byFile.text.length - book.text.length > Math.max(5000, byFile.text.length * 0.1)) book = byFile;
+	let book = collect(toc.length > 1 ? 'toc' : 'headings');
+	if (!book.chapters.length) book = collect('headings');
+	if (!book.chapters.length) book = collect('files');
 	if (!book.chapters.length) throw new Error('No readable text found');
 	return { ...book, textHash: await sha256(book.text) };
 }
