@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createHash } from 'node:crypto';
+import { strFromU8, strToU8, zipSync } from 'fflate';
+import { DOMParser } from 'linkedom';
+import { cleanEpub } from './cleaner.ts';
+
+const parser = new DOMParser() as unknown as globalThis.DOMParser;
+
+function epub(...pages: string[]): Uint8Array {
+	return zipSync(epubFiles(...pages));
+}
+
+function epubFiles(...pages: string[]): Record<string, Uint8Array> {
+	const files: Record<string, Uint8Array> = {
+		'META-INF/container.xml': strToU8('<container><rootfile full-path="book/content.opf"/></container>'),
+		'book/content.opf': strToU8(`<package xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata><dc:title>Book</dc:title><dc:creator>Author</dc:creator><dc:language>en</dc:language></metadata><manifest>${pages.map((_, i) => `<item id="p${i}" href="p${i}.xhtml"/>`).join('')}</manifest><spine>${pages.map((_, i) => `<itemref idref="p${i}"/>`).join('')}</spine></package>`),
+	};
+	pages.forEach((page, i) => { files[`book/p${i}.xhtml`] = strToU8(`<html xmlns:epub="http://www.idpf.org/2007/ops"><body>${page}</body></html>`); });
+	return files;
+}
+
+test('cleans spine in order and preserves chapter offsets, marks, and semantic splits', async () => {
+	const book = await cleanEpub(epub(
+		'<p>Front matter</p><h2>Chapter I.</h2><p>Hello <i>dear</i> <b>friend</b>.<span class="x-ebookmaker-pageno">12</span></p><hr/>',
+		'<p>Continued  text.</p><h2><span class="caption">Caption</span>CHAPTERII.</h2><p>Second chapter.</p><div class="pg-boilerplate"><p>Licence</p></div>',
+	), parser);
+	assert.deepEqual([book.title, book.author, book.language], ['Book', 'Author', 'en']);
+	assert.equal(book.chapters.length, 2);
+	assert.equal(book.text.slice(book.chapters[1]!.start, book.chapters[1]!.end), 'CHAPTER II.\nSecond chapter.');
+	assert.equal(book.text.slice(0, book.chapters[0]!.end), 'Chapter I.\nHello dear friend.\nContinued text.');
+	assert.equal(book.splits[0], book.text.indexOf('\nContinued'));
+	assert.deepEqual(book.marks.map((mark) => [book.text.slice(mark.start, mark.end), mark.type]), [['dear', 'italic'], ['friend', 'bold']]);
+});
+
+test('joins interrupted sentences and preserves line breaks in letters', async () => {
+	const book = await cleanEpub(epub(
+		'<h2>CHAPTER I.</h2><p>It continued</p><div class="figcenter"><p class="caption">Picture</p></div><p class="nind">after the picture.</p><p>Yours,<br/><br/><i>Jane</i>.<br/></p>',
+	), parser);
+	assert.equal(book.text, 'CHAPTER I.\nIt continued after the picture.\nYours,\nJane.');
+	assert.equal(book.text.slice(book.marks[0]!.start, book.marks[0]!.end), 'Jane');
+});
+
+test('joins figure interruptions across spine files without joining finished paragraphs', async () => {
+	const book = await cleanEpub(epub(
+		'<h2>Chapter I</h2><p>An interrupted</p>',
+		'<div class="figcenter"><p>Caption</p></div><p class="nind">sentence.</p><div class="figcenter"><p>Caption</p></div><p class="nind">another paragraph.</p>',
+	), parser);
+	assert.equal(book.text, 'Chapter I\nAn interrupted sentence.\nanother paragraph.');
+});
+
+test('deduplicates splits and does not join prose across them', async () => {
+	const book = await cleanEpub(epub('<h2>Chapter I</h2><p>Interrupted</p><hr/><p>* * *</p><div class="figcenter"/><p class="nind">continuation.</p>'), parser);
+	assert.equal(book.text, 'Chapter I\nInterrupted\ncontinuation.');
+	assert.deepEqual(book.splits, [book.text.indexOf('\ncontinuation')]);
+});
+
+test('preserves contiguous inline formatting across spaces', async () => {
+	const book = await cleanEpub(epub('<h2>Chapter I</h2><p>It was <i>very important</i>.</p>'), parser);
+	assert.deepEqual(book.marks.map((mark) => book.text.slice(mark.start, mark.end)), ['very important']);
+});
+
+test('removes EPUB footnote references and bodies but keeps ordinary links', async () => {
+	const book = await cleanEpub(epub('<h2>Chapter I</h2><p>Text<a type="image/png" epub:type="noteref">1</a> <a type="noteref" href="x">link</a>.</p><section epub:type="footnote"><p>Note</p></section>'), parser);
+	assert.equal(book.text, 'Chapter I\nText link.');
+});
+
+test('recognizes alternative EPUB namespace prefixes', async () => {
+	const book = await cleanEpub(epub('<h2>Chapter I</h2><p xmlns:ops="http://www.idpf.org/2007/ops">Text<a ops:type="noteref">1</a>.</p>'), parser);
+	assert.equal(book.text, 'Chapter I\nText.');
+});
+
+test('rejects parser errors instead of returning a truncated book', async () => {
+	const brokenParser = { parseFromString: () => parser.parseFromString('<parsererror>Invalid XML</parsererror>', 'application/xml') } as globalThis.DOMParser;
+	await assert.rejects(cleanEpub(epub('<h2>Chapter I</h2>'), brokenParser), /Invalid EPUB XML/);
+});
+
+test('falls back to one chapter per spine file without chapter headings', async () => {
+	const book = await cleanEpub(epub('<p>Opening.</p><hr/><p>More.</p>', '<h1>The Storm</h1><p>Rain.</p>', '<p> </p>'), parser);
+	assert.equal(book.text, 'Opening.\nMore.\nThe Storm\nRain.');
+	assert.deepEqual(book.chapters.map((chapter) => [chapter.title, book.text.slice(chapter.start, chapter.end)]), [['Section 1', 'Opening.\nMore.'], ['The Storm', 'The Storm\nRain.']]);
+	assert.deepEqual(book.splits, [book.text.indexOf('\nMore')]);
+});
+
+test('rejects EPUB without readable text', async () => {
+	await assert.rejects(cleanEpub(epub('<div><img src="a.png"/></div>'), parser), /No readable text/);
+});
+
+test('detects part, prologue, and titled chapter headings and merges heading-only parts', async () => {
+	const book = await cleanEpub(epub('<h1>Title page</h1><h2>Prologue</h2><p>Before.</p><h1>PART ONE</h1><h2>Chapter 1: The Start</h2><h3>Morning</h3><p>Text.</p><h2>Contents</h2><p>Chapter 2</p>'), parser);
+	assert.deepEqual(book.chapters.map((chapter) => [chapter.title, book.text.slice(chapter.start, chapter.end)]), [
+		['Prologue', 'Prologue\nBefore.'],
+		['PART ONE, Chapter 1: The Start', 'PART ONE\nChapter 1: The Start\nMorning\nText.'],
+	]);
+});
+
+test('drops book-specific content selected by overrides', async () => {
+	const book = await cleanEpub(epub('<h2>Chapter I</h2><p>Kept <span class="note">[sic]</span>text.</p><p class="press">PRINTED BY X</p>'), parser, { skip: ['.press', '.note'] });
+	assert.equal(book.text, 'Chapter I\nKept text.');
+});
+
+test('parses content documents with HTML entities', async () => {
+	const book = await cleanEpub(epub('<h2>Chapter&nbsp;I</h2><p>A&nbsp;b &amp; c&mdash;d<a epub:type="noteref">1</a>.</p>'), parser);
+	assert.equal(book.text, 'Chapter I\nA b & c—d.');
+});
+
+test('normalizes ligatures and double hyphens and reads leaf divs with line breaks', async () => {
+	const book = await cleanEpub(epub('<h2>Chapter I</h2><p>ﬁne -- done --- ok</p><div class="poem"><div class="stanza"><span>Roses red,<br/></span><span>violets blue.</span></div></div>'), parser);
+	assert.equal(book.text, 'Chapter I\nfine — done --- ok\nRoses red,\nviolets blue.');
+});
+
+test('skips non-linear spine items and text after the Project Gutenberg end marker', async () => {
+	const files = epubFiles('<p>Cover notes</p>', '<p>*** START OF THE PROJECT GUTENBERG EBOOK X ***</p><h2>Chapter I</h2><p>Story.</p><p>*** END OF THE PROJECT GUTENBERG EBOOK X ***</p><p>Licence.</p>');
+	files['book/content.opf'] = strToU8(strFromU8(files['book/content.opf']!).replace('<itemref idref="p0"/>', '<itemref idref="p0" linear="no"/>'));
+	const book = await cleanEpub(zipSync(files), parser);
+	assert.equal(book.text, 'Chapter I\nStory.');
+	assert.equal(book.textHash, createHash('sha256').update(book.text).digest('hex'));
+});
+
+test('rejects DRM but accepts font obfuscation', async () => {
+	const encryption = (algorithm: string) => strToU8(`<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#"><enc:EncryptedData><enc:EncryptionMethod Algorithm="${algorithm}"/></enc:EncryptedData></encryption>`);
+	const files = epubFiles('<h2>Chapter I</h2><p>Story.</p>');
+	await assert.rejects(cleanEpub(zipSync({ ...files, 'META-INF/encryption.xml': encryption('http://www.w3.org/2001/04/xmlenc#aes128-cbc') }), parser), /DRM/);
+	const book = await cleanEpub(zipSync({ ...files, 'META-INF/encryption.xml': encryption('http://www.idpf.org/2008/embedding') }), parser);
+	assert.equal(book.text, 'Chapter I\nStory.');
+});

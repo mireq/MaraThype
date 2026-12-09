@@ -1,0 +1,235 @@
+import { strFromU8, unzipSync } from 'fflate';
+
+export interface CleanBook {
+	title: string;
+	author: string;
+	language: string;
+	text: string;
+	/** SHA-256 hex of `text` (UTF-8); identifies the exact typed text for progress. */
+	textHash: string;
+	chapters: { title: string; start: number; end: number }[];
+	splits: number[];
+	marks: { start: number; end: number; type: 'italic' | 'bold' }[];
+}
+
+export interface CleanOptions {
+	/** CSS selectors of book-specific content to drop, kept in `overrides/<book>.json`. */
+	skip?: string[];
+}
+
+// shortcut: sizes come from the zip directory, which a crafted file can fake; inflate in chunks with a running limit if uploads hit memory problems.
+const maxUnpackedSize = 128 * 1024 * 1024;
+const binaryFile = /\.(?:jpe?g|png|gif|webp|svg|bmp|tiff?|ico|ttf|otf|woff2?|eot|mp3|mp4|m4a|ogg|oga|wav|webm|pdf)$/i;
+const fontObfuscation = new Set(['http://www.idpf.org/2008/embedding', 'http://ns.adobe.com/pdf/enc#RC']);
+const chapterHeading = /^(?:(?:chapter|book|part|volume)(?:\s+\S|[ivxlcdm\d]+\b)|(?:prologue|epilogue|preface|foreword|introduction|afterword)\b)/i;
+const gluedHeading = /^(chapter|book|part|volume)(?=[ivxlcdm\d]+\.?$)/i;
+const contentsHeading = /^(?:(?:table of )?contents|list of illustrations)\.?$/i;
+const xmlEntity = /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);)[a-z][a-z\d]*;/i;
+
+// Paths in EPUB manifests are relative to the package document.
+function resolve(base: string, href: string): string {
+	return decodeURIComponent(new URL(href, `https://epub.invalid/${base}`).pathname.slice(1));
+}
+
+function epubType(element: Element, type: string): boolean {
+	const namespace = 'http://www.idpf.org/2007/ops';
+	let value = typeof element.lookupNamespaceURI === 'function' ? element.getAttributeNS(namespace, 'type') ?? '' : '';
+	// HTML parsers and linkedom keep prefixed attributes as plain names.
+	if (!value) {
+		for (const attribute of Array.from(element.attributes)) {
+			const match = /^([^:]+):type$/.exec(attribute.name);
+			if (!match) continue;
+			let ancestor: Element | null = element;
+			while (ancestor && !ancestor.hasAttribute(`xmlns:${match[1]}`)) ancestor = ancestor.parentElement;
+			if (ancestor?.getAttribute(`xmlns:${match[1]}`) === namespace || (!ancestor && match[1] === 'epub')) value = attribute.value;
+		}
+	}
+	return value.split(/\s+/).includes(type);
+}
+
+function blockText(node: Element): { text: string; marks: CleanBook['marks'] } {
+	let text = '';
+	const marks: CleanBook['marks'] = [];
+	const visit = (child: Node, styles: ('italic' | 'bold')[]) => {
+		if (child.nodeType === 3) {
+			const value = (child.textContent ?? '').normalize('NFC').replace(/[­​-‍﻿]/g, '')
+				.replace(/[ﬀ-ﬆ]/g, (ligature) => ligature.normalize('NFKC')).replace(/(?<!-)--(?!-)/g, '—');
+			for (const char of value) {
+				const start = text.length;
+				if (/\s/u.test(char)) {
+					if (text && !/[ \n]$/.test(text)) text += ' ';
+				}
+				else text += char;
+				if (text.length === start) continue;
+				for (const type of styles) {
+					const previous = marks.findLast((mark) => mark.type === type);
+					if (previous && previous.end === start) previous.end = text.length;
+					else marks.push({ start, end: text.length, type });
+				}
+			}
+			return;
+		}
+		if (child.nodeType !== 1) return;
+		const element = child as Element;
+		const tag = element.localName.toLowerCase();
+		if (tag === 'br' && /^(?:p|div)$/i.test(node.localName)) {
+			text = text.trimEnd();
+			if (text) text += '\n';
+			return;
+		}
+		const type = tag === 'i' || tag === 'em' ? 'italic' : tag === 'b' || tag === 'strong' ? 'bold' : null;
+		for (const nested of Array.from(child.childNodes)) visit(nested, type && !styles.includes(type) ? [...styles, type] : styles);
+	};
+	visit(node, []);
+	text = text.trimEnd();
+	return { text, marks: marks.filter((mark) => mark.start < text.length).map((mark) => ({ ...mark, end: Math.min(mark.end, text.length) })) };
+}
+
+async function sha256(text: string): Promise<string> {
+	const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+	return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOptions = {}): Promise<CleanBook> {
+	let unpacked = 0;
+	const files = unzipSync(bytes, {
+		filter: (file) => {
+			if (binaryFile.test(file.name)) return false;
+			unpacked += file.originalSize;
+			if (unpacked > maxUnpackedSize) throw new Error('EPUB text is too large');
+			return true;
+		},
+	});
+	const read = (path: string): string => {
+		const file = files[path];
+		if (!file) throw new Error(`Missing EPUB file: ${path}`);
+		return strFromU8(file);
+	};
+	const xml = (path: string): Document => {
+		const doc = parser.parseFromString(read(path), 'application/xml');
+		if (doc.querySelector('parsererror')) throw new Error(`Invalid EPUB XML: ${path}`);
+		return doc;
+	};
+	// Many EPUB 2 files use HTML entities such as &nbsp;, which XML parsers reject or keep as text.
+	const content = (path: string): Document => {
+		const source = read(path);
+		if (!xmlEntity.test(source)) {
+			const doc = parser.parseFromString(source, 'application/xml');
+			if (!doc.querySelector('parsererror')) return doc;
+		}
+		return parser.parseFromString(source, 'text/html');
+	};
+	if (files['META-INF/encryption.xml']) {
+		const algorithms = Array.from(xml('META-INF/encryption.xml').querySelectorAll('*'))
+			.filter((element) => element.localName.split(':').at(-1) === 'EncryptionMethod').map((element) => element.getAttribute('Algorithm') ?? '');
+		if (algorithms.some((algorithm) => !fontObfuscation.has(algorithm))) throw new Error('DRM-protected EPUB is not supported');
+	}
+	const packagePath = xml('META-INF/container.xml').querySelector('rootfile')?.getAttribute('full-path');
+	if (!packagePath) throw new Error('Missing EPUB package');
+	const opf = xml(packagePath);
+	const metadata = (name: string): string => Array.from(opf.querySelectorAll('*'))
+		.find((element) => element.localName.split(':').at(-1) === name)?.textContent?.trim() ?? '';
+	const manifest = new Map(Array.from(opf.querySelectorAll('manifest > item')).map((item) => [item.getAttribute('id'), item.getAttribute('href')]));
+	const spine = Array.from(opf.querySelectorAll('spine > itemref')).filter((item) => item.getAttribute('linear') !== 'no').map((item) => {
+		const href = manifest.get(item.getAttribute('idref'));
+		if (!href) throw new Error('Missing spine item');
+		return resolve(packagePath, href);
+	});
+	if (!spine.length) throw new Error('Empty EPUB spine');
+	const docs = spine.map(content);
+	const skip = options.skip?.join(', ');
+
+	// byFile: fallback for books without chapter headings; each spine file becomes a chapter.
+	const collect = (byFile: boolean): Omit<CleanBook, 'textHash'> => {
+		const book = { title: metadata('title'), author: metadata('creator'), language: metadata('language'), text: '', chapters: [] as CleanBook['chapters'], splits: [] as number[], marks: [] as CleanBook['marks'] };
+		let active = false;
+		let prose = false;
+		let chapterStart = -1;
+		const startChapter = (title: string) => {
+			if (book.chapters.length) book.chapters[book.chapters.length - 1]!.end = book.text.length;
+			if (book.text) book.text += '\n';
+			chapterStart = book.text.length;
+			book.chapters.push({ title, start: chapterStart, end: 0 });
+			prose = false;
+		};
+		const append = (value: string, marks: CleanBook['marks'], separator: string) => {
+			const start = book.text.length + separator.length;
+			book.text += `${separator}${value}`;
+			for (const mark of marks) book.marks.push({ ...mark, start: start + mark.start, end: start + mark.end });
+		};
+		documents: for (const doc of docs) {
+			if (byFile) {
+				active = true;
+				chapterStart = -1;
+			}
+			for (const node of Array.from(doc.querySelectorAll('p, h1, h2, h3, hr, div'))) {
+				if (node.closest('.pg-boilerplate, .caption, .figcenter, .x-ebookmaker-pageno, .toc, nav, aside')) continue;
+				if (skip && node.closest(skip)) continue;
+				// Only leaf divs hold paragraph text; wrapper divs are visited through their children.
+				if (node.localName === 'div' && node.querySelector('p, div, h1, h2, h3, h4, h5, h6, hr, blockquote, ul, ol, table')) continue;
+				let ancestor: Element | null = node;
+				while (ancestor && !epubType(ancestor, 'footnote') && !epubType(ancestor, 'endnote')) ancestor = ancestor.parentElement;
+				if (ancestor) continue;
+				for (const unwanted of Array.from(node.querySelectorAll('.caption, .x-ebookmaker-pageno, img, a'))) {
+					if (unwanted.localName !== 'a' || epubType(unwanted, 'noteref')) unwanted.remove();
+				}
+				if (skip) for (const unwanted of Array.from(node.querySelectorAll(skip))) unwanted.remove();
+				const { text: raw, marks } = blockText(node);
+				let value = raw;
+				const heading = /^h[1-3]$/i.test(node.localName);
+				const glued = heading ? gluedHeading.exec(value) : null;
+				if (glued) {
+					const at = glued[1]!.length;
+					value = `${value.slice(0, at)} ${value.slice(at)}`;
+					for (const mark of marks) {
+						if (mark.start >= at) mark.start++;
+						if (mark.end > at) mark.end++;
+					}
+				}
+				if (/^\*{3}\s*START OF (?:THE|THIS) PROJECT GUTENBERG/i.test(value)) {
+					Object.assign(book, { text: '', chapters: [], splits: [], marks: [] });
+					active = byFile;
+					chapterStart = -1;
+					continue;
+				}
+				if (/^\*{3}\s*END OF (?:THE|THIS) PROJECT GUTENBERG/i.test(value)) break documents;
+				if (heading && !byFile && chapterHeading.test(value)) {
+					const current = book.chapters.at(-1);
+					// A heading-only chapter (a part title) merges into the chapter that follows it.
+					if (current && !prose) {
+						current.title += `, ${value}`;
+						append(value, marks, '\n');
+					}
+					else {
+						startChapter(value);
+						append(value, marks, '');
+					}
+					active = true;
+					continue;
+				}
+				if (heading && contentsHeading.test(value)) {
+					active = false;
+					continue;
+				}
+				if (!active) continue;
+				if (node.localName === 'hr' || /^\s*\*(?:\s*\*){2,}\s*$/.test(value)) {
+					if (prose && book.splits.at(-1) !== book.text.length) book.splits.push(book.text.length);
+					continue;
+				}
+				if (!value) continue;
+				if (byFile && chapterStart < 0) startChapter(heading ? value : `Section ${book.chapters.length + 1}`);
+				if (!book.chapters.length) continue;
+				const continuation = book.text.length > chapterStart && node.classList.contains('nind') && node.previousElementSibling?.classList.contains('figcenter')
+					&& book.splits.at(-1) !== book.text.length && /[\p{L}\p{N},—-]$/u.test(book.text) && /^\p{Ll}/u.test(value);
+				append(value, marks, book.text.length === chapterStart ? '' : continuation ? ' ' : '\n');
+				if (!heading) prose = true;
+			}
+		}
+		if (book.chapters.length) book.chapters[book.chapters.length - 1]!.end = book.text.length;
+		return book;
+	};
+	let book = collect(false);
+	if (!book.chapters.length) book = collect(true);
+	if (!book.chapters.length) throw new Error('No readable text found');
+	return { ...book, textHash: await sha256(book.text) };
+}
