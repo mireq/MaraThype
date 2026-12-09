@@ -68,7 +68,7 @@ for (const [text, typed, cursor, ops] of cases) {
 	});
 }
 
-// Cursor after each key: the cursor never freezes, jumps happen where the spec says.
+// Cursor after each key, including jumps over missing text.
 const traces: [string, string, string][] = [
 	['hello world', 'helloworld', '1,2,3,4,5,6,8,9,10,11'], // jumps 6 to 8 at "w"
 	['hello world', 'helo ', '1,2,3,4,6'],
@@ -85,7 +85,7 @@ for (const [text, typed, trace] of traces) {
 
 test('resync marks the jumped text as skipped', () => {
 	const r = run(`${dickens}, it was the epoch of belief`, 'It was the best of times, it was the epoch of belief');
-	// Keys typed before lost detection fires stay committed as substitutions (prototype behavior, E3.5).
+	// Keys typed before lost detection fires stay committed as substitutions.
 	assert.match(r.ops, /^\.+s{0,8}>{60,}\.+$/);
 });
 

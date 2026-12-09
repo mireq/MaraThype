@@ -1,5 +1,5 @@
 // Per-keystroke engine timing on real book text. Run: npm run bench [-- keys]
-// Fails (exit 1) when key p99 >= 10 us (E4.5) or key + view p99.9 >= 100 us (E5.4).
+// Fails (exit 1) when key p99 >= 10 us or key + view p99.9 >= 100 us.
 import { readFileSync } from 'node:fs';
 import { Engine } from './engine.ts';
 import { typist } from './typist.ts';
