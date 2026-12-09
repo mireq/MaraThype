@@ -1,0 +1,21 @@
+{
+	"name": "marathype",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Calm typing trainer: type real books in the browser",
+	"license": "MIT",
+	"author": "Miroslav Bendík <miroslav.bendik@gmail.com> (https://github.com/mireq/)",
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "tsc && vite build",
+		"preview": "vite preview",
+		"typecheck": "tsc",
+		"test": "node --test"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.11",
+		"typescript": "^7.0.2",
+		"vite": "^8.4.2"
+	}
+}

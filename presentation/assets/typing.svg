@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" role="img" aria-labelledby="title desc">
+  <title id="title">Marathype typing session demonstration</title>
+  <desc id="desc">Conceptual preview of a calm book typing session, with forgiving character feedback and chapter progress.</desc>
+  <defs>
+    <linearGradient id="desk" x2="1" y2="1"><stop stop-color="#e8d8c2"/><stop offset="1" stop-color="#c6a889"/></linearGradient>
+    <linearGradient id="screen" x2="0" y2="1"><stop stop-color="#fffdf8"/><stop offset="1" stop-color="#f7f1e7"/></linearGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#302820" flood-opacity=".16"/></filter>
+  </defs>
+  <rect width="1440" height="900" fill="url(#desk)"/>
+  <circle cx="1280" cy="110" r="190" fill="#f2e7d5" opacity=".55"/>
+  <rect x="90" y="58" width="1260" height="784" rx="24" fill="#f8f3e9" filter="url(#shadow)"/>
+  <path d="M114 58h250v784H114a24 24 0 0 1-24-24V82a24 24 0 0 1 24-24Z" fill="#315441"/>
+  <circle cx="143" cy="104" r="17" fill="#d9c7aa"/>
+  <path d="M137 96h12v17h-12z" fill="#315441"/><path d="M139 93h8v4h-8z" fill="#315441"/>
+  <text x="171" y="111" fill="#fffaf0" font-family="Arial,sans-serif" font-size="25" font-weight="700">Marathype</text>
+  <text x="126" y="180" fill="#d8e1d8" font-family="Arial,sans-serif" font-size="13" letter-spacing="1.6">YOUR READING DESK</text>
+  <rect x="116" y="203" width="220" height="48" rx="9" fill="#496b57"/>
+  <text x="145" y="233" fill="#fffaf0" font-family="Arial,sans-serif" font-size="16" font-weight="700">Now reading</text>
+  <text x="145" y="293" fill="#e8eee8" font-family="Arial,sans-serif" font-size="16">Your library</text>
+  <text x="145" y="340" fill="#e8eee8" font-family="Arial,sans-serif" font-size="16">Read without typing</text>
+  <line x1="126" y1="390" x2="338" y2="390" stroke="#6b8573" opacity=".65"/>
+  <text x="126" y="431" fill="#d8e1d8" font-family="Arial,sans-serif" font-size="13" letter-spacing="1.4">TODAY, AT YOUR PACE</text>
+  <text x="126" y="477" fill="#fffaf0" font-family="Georgia,serif" font-size="20">A few pages</text>
+  <text x="126" y="507" fill="#d8e1d8" font-family="Arial,sans-serif" font-size="14">is enough.</text>
+
+  <text x="410" y="112" fill="#66594c" font-family="Arial,sans-serif" font-size="15">Library  /  Pride and Prejudice</text>
+  <rect x="1114" y="84" width="194" height="38" rx="19" fill="#f1e8da"/>
+  <circle cx="1135" cy="103" r="5" fill="#a45d45"/>
+  <text x="1150" y="108" fill="#66594c" font-family="Arial,sans-serif" font-size="13">Conceptual demo</text>
+  <text x="410" y="175" fill="#302820" font-family="Georgia,serif" font-size="38">A quieter way to practice</text>
+  <text x="410" y="205" fill="#66594c" font-family="Arial,sans-serif" font-size="16">Pick up where you left the story. The page waits while you find your rhythm.</text>
+
+  <rect x="410" y="244" width="898" height="500" rx="15" fill="url(#screen)" stroke="#d8cbb9"/>
+  <text x="454" y="289" fill="#66594c" font-family="Arial,sans-serif" font-size="14">PRIDE AND PREJUDICE</text>
+  <text x="454" y="319" fill="#302820" font-family="Georgia,serif" font-size="20">Chapter 1</text>
+  <text x="1256" y="304" fill="#66594c" font-family="Arial,sans-serif" font-size="13" text-anchor="end">Chapter 1 of 61</text>
+  <rect x="454" y="337" width="810" height="4" rx="2" fill="#e5dbcc"/>
+  <rect x="454" y="337" width="246" height="4" rx="2" fill="#315441"/>
+
+  <text x="454" y="409" fill="#315441" font-family="Georgia,serif" font-size="27">It is a truth universally acknowledged,</text>
+  <text x="454" y="450" fill="#315441" font-family="Georgia,serif" font-size="27">that a single man in possession of a</text>
+  <text x="454" y="491" fill="#302820" font-family="Georgia,serif" font-size="27">good fortune, must be in want of a</text>
+  <text x="454" y="532" fill="#302820" font-family="Georgia,serif" font-size="27">wife. However little known the feelings</text>
+  <text x="454" y="573" fill="#302820" font-family="Georgia,serif" font-size="27">or views of such a man may be on his</text>
+  <text x="454" y="614" fill="#302820" font-family="Georgia,serif" font-size="27">first entering a neighbourhood, this</text>
+  <text x="454" y="655" fill="#302820" font-family="Georgia,serif" font-size="27">truth is so well fixed in the minds of</text>
+  <rect x="1028" y="470" width="3" height="31" rx="1.5" fill="#315441"/>
+  <path d="M772 499q5 4 10 0" fill="none" stroke="#a45d45" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="454" y="694" width="810" height="1" fill="#e7ddcf"/>
+  <text x="454" y="721" fill="#66594c" font-family="Arial,sans-serif" font-size="13">No rush. Your place stays saved for next time.</text>
+  <text x="1264" y="721" fill="#66594c" font-family="Arial,sans-serif" font-size="13" text-anchor="end">Hide the interface  Esc</text>
+</svg>

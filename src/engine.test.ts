@@ -1,0 +1,134 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Engine, ERASED, OP, OP_MASK, type OpEvent } from './engine.ts';
+import typingMap from './typing-map.json' with { type: 'json' };
+
+// Op chars by op: none, match, sub, extra, missing, transposition, skip, alternative.
+const OPCH = ' .s+-t>a';
+
+// Type `typed` ('\b' = backspace) into chapter [start, end) of text; ops string covers chapter start to cursor.
+function run(text: string, typed: string, chapter: [number, number] = [0, text.length]) {
+	const e = new Engine(text, { chapter, alternatives: typingMap });
+	for (const ch of typed) {
+		if (ch === '\b') {
+			e.backspace(0);
+		}
+		else {
+			e.key(ch, 0);
+		}
+	}
+	const v = e.view(chapter[0], e.cursor());
+	let ops = '';
+	let x = 0;
+	for (let p = v.from; p < v.from + v.ops.length; p++) {
+		while (v.extras[x]?.pos === p) {
+			ops += '+'.repeat(v.extras[x++]!.text.length);
+		}
+		ops += OPCH[v.ops[p - v.from]! & OP_MASK];
+	}
+	return { e, cursor: e.cursor(), ops, view: v };
+}
+
+const dickens = 'It was the best of times, it was the worst of times, it was the age of wisdom, it was the age of foolishness';
+
+// [text, typed, cursor, ops or null]
+const cases: [string, string, number, string | null][] = [
+	['hello world', 'helo', 4, '...s'],
+	['hello world', 'helo ', 6, '..-...'],
+	['hello world', 'helloworld', 11, '.....-.....'],
+	['hello world', 'hellowworld', 11, '.....s.....'],
+	['hello world', 'hello  world', 11, '.....+......'],
+	['hello world', 'helllo world', 11, '..+.........'],
+	['hello world', 'hello wrold', 11, '.......tt..'],
+	['the cat sat', 'teh cat sat', 11, '.tt........'],
+	['the quick brown fox', 'the xxxxx brown fox', 19, '....sssss..........'],
+	['the quick brown fox', 'the asdfghjkl brown fox', 19, null],
+	['the quick brown fox', 'the brown fox', 19, '...------..........'],
+	['the quick brown fox', 'the quixk\b\bck brown fox', 19, '...................'],
+	['keyboard layout', 'keybard layout', 15, '....-..........'],
+	// Enter matches only "\n"; a space there is a substitution, the cursor moves on.
+	['one two\nthree', 'one two three', 13, '.......s.....'],
+	['one two three', 'one two\nthree', 13, '.......s.....'],
+	// Case-sensitive, no accent folding.
+	['The cafe', 'the café', 8, 's......s'],
+	// 1:1 and 1:N alternatives.
+	['Cæsar said „hi“ … £5', 'Caesar said "hi" ... GBP5', 20, '.a..............a.a.'],
+	['£5 and £6', 'L5 and £6', 9, '.........'],
+	[dickens, dickens.replace('the worst of times, it was ', ''), 108, null],
+	[`${dickens}, it was the epoch of belief`, 'It was the best of times, it was the epoch of belief', 136, null],
+];
+
+for (const [text, typed, cursor, ops] of cases) {
+	test(`${JSON.stringify(text)} typed ${JSON.stringify(typed)}`, () => {
+		const r = run(text, typed);
+		assert.equal(r.cursor, cursor);
+		if (ops !== null) {
+			assert.equal(r.ops, ops);
+		}
+	});
+}
+
+test('resync marks the jumped text as skipped', () => {
+	const r = run(`${dickens}, it was the epoch of belief`, 'It was the best of times, it was the epoch of belief');
+	// Keys typed before lost detection fires stay committed as substitutions (prototype behavior, E3.5).
+	assert.match(r.ops, /^\.+s{0,8}>{60,}\.+$/);
+});
+
+test('erased wrong key leaves one error mark on its position', () => {
+	const r = run('the quick brown fox', 'the quixk\b\bck brown fox');
+	assert.equal(r.view.ops[7]! & ERASED, ERASED);
+	assert.equal(r.view.ops[8]! & ERASED, 0);
+});
+
+test('backspace wipes to the chapter start, then retyped ops are flagged', () => {
+	const text = 'Intro\nIt was the best of times, it was the worst of times.\nNext';
+	const chapter: [number, number] = [6, 59];
+	const body = text.slice(...chapter);
+	const e = new Engine(text, { chapter, alternatives: typingMap });
+	for (const ch of body) {
+		e.key(ch, 0);
+	}
+	assert.equal(e.cursor(), 59);
+	const first = e.drain().ops;
+	assert.ok(first.length > 30 && first.every((x) => x.type === 'op' && !x.retype));
+	let presses = 0;
+	while (e.backspace(0)) {
+		presses++;
+	}
+	assert.equal(presses, body.length);
+	assert.equal(e.cursor(), 6);
+	assert.ok(e.view(6, 59).ops.every((x) => x === OP.NONE));
+	assert.deepEqual(e.drain().ops, [{ type: 'rewind', pos: 6 }]);
+	for (const ch of body) {
+		e.key(ch, 0);
+	}
+	const again = e.drain().ops.filter((x): x is Extract<OpEvent, { type: 'op' }> => x.type === 'op');
+	assert.ok(again.length > 30 && again.every((x) => x.retype && x.op === OP.MATCH));
+});
+
+test('backspace into committed transposition and alternative restores the open keys', () => {
+	const text = 'Cæsar teh great came, saw and conquered all of Gaul.';
+	const e = new Engine(text, { chapter: [0, text.length], alternatives: typingMap });
+	const typed = 'Caesar the great came, saw and conquered all of Gaul.';
+	for (const ch of typed) {
+		e.key(ch, 0);
+	}
+	assert.equal(e.cursor(), text.length);
+	for (let k = 0; k < typed.length; k++) {
+		assert.ok(e.backspace(0));
+	}
+	assert.equal(e.backspace(0), false);
+	assert.equal(e.cursor(), 0);
+});
+
+test('resume from chapter state keeps cursor and display', () => {
+	const text = 'It was the best of times, it was the worst of times.';
+	const a = new Engine(text, { chapter: [0, text.length] });
+	for (const ch of 'It was teh best of tmes, it') {
+		a.key(ch, 0);
+	}
+	const b = new Engine(text, { chapter: [0, text.length], state: a.state() });
+	assert.equal(b.cursor(), a.cursor());
+	assert.deepEqual(b.view(0, text.length), a.view(0, text.length));
+	assert.throws(() => new Engine(text, { chapter: [1, text.length], state: a.state() }), RangeError);
+});
