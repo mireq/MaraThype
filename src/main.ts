@@ -1,5 +1,6 @@
 import { Engine, OP, OP_MASK } from './engine.ts';
 import type { CleanBook } from './cleaner.ts';
+import type { LintIssue, LintReport } from './lint.ts';
 import { fromRecord, listStoredBooks, loadProgress, loadStoredBook, saveProgress, saveStoredBook, toRecord, type ProgressRecord } from './progress.ts';
 import typingMap from './typing-map.json';
 import './style.css';
@@ -10,11 +11,16 @@ app.innerHTML = `<header><h1>Marathype</h1><div class="selectors">
 <label>Book <select id="book"><option value="pride-and-prejudice">Pride and Prejudice</option><option value="alice-in-wonderland">Alice's Adventures in Wonderland</option><option value="1984">Nineteen Eighty-Four</option></select></label>
 <label>Chapter <select id="chapter"></select></label>
 <label class="upload">Open EPUB <input id="upload" type="file" accept=".epub,application/epub+zip"></label></div></header>
+<dialog id="review" aria-labelledby="review-title"><h2 id="review-title"></h2><div id="review-body"></div>
+<form method="dialog"><button value="cancel">Cancel</button><button value="accept">Add book</button></form></dialog>
 <main><p id="status" role="status">Loading book…</p><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div><p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p></main>`;
 
 const bookSelect = document.querySelector<HTMLSelectElement>('#book')!;
 const chapterSelect = document.querySelector<HTMLSelectElement>('#chapter')!;
 const upload = document.querySelector<HTMLInputElement>('#upload')!;
+const reviewDialog = document.querySelector<HTMLDialogElement>('#review')!;
+const reviewTitle = document.querySelector<HTMLElement>('#review-title')!;
+const reviewBody = document.querySelector<HTMLElement>('#review-body')!;
 const reader = document.querySelector<HTMLElement>('#reader')!;
 const text = document.querySelector<HTMLElement>('#text')!;
 const overlay = document.querySelector<HTMLElement>('#overlay')!;
@@ -80,9 +86,16 @@ async function uploadBook(file: File): Promise<void> {
 	status.textContent = `Cleaning ${file.name}…`;
 	try {
 		// The cleaner and its zip library load only when a user opens a file.
-		const { cleanEpub } = await import('./cleaner.ts');
+		const [{ cleanEpub }, { lintBook }] = await Promise.all([import('./cleaner.ts'), import('./lint.ts')]);
 		const cleaned = await cleanEpub(new Uint8Array(await file.arrayBuffer()), new DOMParser());
 		if (!cleaned.text) throw new Error('No text found');
+		const report = await lintBook(cleaned);
+		if (version !== loadVersion) return;
+		status.textContent = `Reviewing ${file.name}…`;
+		if (!await review(file, cleaned, report)) {
+			if (version === loadVersion) status.textContent = `Did not add ${file.name}.`;
+			return;
+		}
 		// The same text reuses its id, so saved progress still applies after a re-upload.
 		const id = `${uploadPrefix}${cleaned.textHash}`;
 		await saveStoredBook(id, cleaned);
@@ -94,6 +107,35 @@ async function uploadBook(file: File): Promise<void> {
 	catch (error) {
 		if (version === loadVersion) status.textContent = `Could not open ${file.name}: ${String(error)}`;
 	}
+}
+
+/** Shows the lint report of a cleaned upload; resolves true when the user adds the book. */
+function review(file: File, cleaned: CleanBook, report: LintReport): Promise<boolean> {
+	// Book text is untrusted, so the report is built with textContent only.
+	const element = (tag: string, text: string, ...children: Node[]): HTMLElement => {
+		const node = document.createElement(tag);
+		node.textContent = text;
+		node.append(...children);
+		return node;
+	};
+	const section = (title: string, items: HTMLElement[]): HTMLElement[] => (items.length ? [element('h3', `${title} (${items.length})`), element('ul', '', ...items)] : []);
+	const issues = (list: LintIssue[]): HTMLElement[] => list.map((issue) => element('li', `${issue.rule} ×${issue.count}`,
+		element('ul', '', ...issue.contexts.map((context) => element('li', context.replace(/\n/g, ' ¶ '))))));
+	const alternatives: Record<string, string[]> = typingMap;
+	const replaced = report.histogram.filter(([char]) => Object.hasOwn(alternatives, char))
+		.map(([char, count]) => element('li', `${char} ×${count} typed as ${alternatives[char]!.join(' or ')}`));
+	reviewTitle.textContent = [cleaned.title || file.name, cleaned.author].filter(Boolean).join(' · ');
+	reviewBody.replaceChildren(
+		element('p', `${cleaned.chapters.length} chapters, ${cleaned.text.length.toLocaleString()} characters. Review the report, then add the book or cancel.`),
+		...section('Errors', issues(report.errors)),
+		...section('Warnings', issues(report.warnings)),
+		...section('Typed with alternatives', replaced),
+		...section('Chapters', report.chapters.map((chapter) => element('li', `${chapter.title} · ${chapter.chars.toLocaleString()} characters`))),
+	);
+	// Escape closes without a button value, which counts as cancel.
+	reviewDialog.returnValue = '';
+	reviewDialog.showModal();
+	return new Promise((resolve) => reviewDialog.addEventListener('close', () => resolve(reviewDialog.returnValue === 'accept'), { once: true }));
 }
 
 async function openChapter(next: CleanBook, nextId: string, index: number): Promise<void> {
