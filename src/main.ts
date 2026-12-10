@@ -103,7 +103,7 @@ async function uploadBook(file: File): Promise<void> {
 		await loadBook();
 	}
 	catch (error) {
-		if (version === loadVersion) status.textContent = `Could not open ${file.name}: ${String(error)}`;
+		if (version === loadVersion) status.textContent = `Could not open ${file.name}: ${error instanceof Error ? error.message : String(error)}`;
 	}
 }
 

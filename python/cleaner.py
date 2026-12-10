@@ -333,7 +333,7 @@ def clean_epub(path, options=None, sources=None):
 	if 'META-INF/encryption.xml' in files:
 		allowed = {'http://www.idpf.org/2008/embedding', 'http://ns.adobe.com/pdf/enc#RC'}
 		if any(node.get('Algorithm', '') not in allowed for node in xml('META-INF/encryption.xml').iter() if local(node) == 'EncryptionMethod'):
-			raise ValueError('DRM-protected EPUB is not supported')
+			raise ValueError('This EPUB is DRM-protected. Only DRM-free EPUBs can be opened.')
 	container = xml('META-INF/container.xml')
 	package_path = next((node.get('full-path') for node in container.iter() if local(node) == 'rootfile'), None)
 	if not package_path:

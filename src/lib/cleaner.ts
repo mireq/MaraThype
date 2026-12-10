@@ -412,7 +412,7 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 	if (files['META-INF/encryption.xml']) {
 		const algorithms = Array.from(xml('META-INF/encryption.xml').querySelectorAll('*'))
 			.filter((element) => element.localName.split(':').at(-1) === 'EncryptionMethod').map((element) => element.getAttribute('Algorithm') ?? '');
-		if (algorithms.some((algorithm) => !fontObfuscation.has(algorithm))) throw new Error('DRM-protected EPUB is not supported');
+		if (algorithms.some((algorithm) => !fontObfuscation.has(algorithm))) throw new Error('This EPUB is DRM-protected. Only DRM-free EPUBs can be opened.');
 	}
 	const packagePath = xml('META-INF/container.xml').querySelector('rootfile')?.getAttribute('full-path');
 	if (!packagePath) throw new Error('Missing EPUB package');
