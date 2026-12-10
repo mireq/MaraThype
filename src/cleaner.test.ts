@@ -220,3 +220,31 @@ test('rejects DRM but accepts font obfuscation', async () => {
 	const book = await cleanEpub(zipSync({ ...files, 'META-INF/encryption.xml': encryption('http://www.idpf.org/2008/embedding') }), parser);
 	assert.equal(book.text, 'Chapter I\nStory.');
 });
+
+async function chapterSources(head: string, ...pages: string[]): Promise<string[]> {
+	const files = epubFiles(...pages);
+	pages.forEach((page, i) => { files[`book/p${i}.xhtml`] = strToU8(`<html xmlns:epub="http://www.idpf.org/2007/ops"><head>${head}</head><body>${page}</body></html>`); });
+	const sources: string[] = [];
+	await cleanEpub(zipSync(files), parser, {}, sources);
+	return sources;
+}
+
+test('cuts chapter source markup across spine files', async () => {
+	assert.deepEqual(await chapterSources('', '<p>Cover.</p><div><h2>Chapter I</h2><p>A <i>b</i>.</p></div><p>B &amp; C.</p>', '<div><p>C.</p><img src="x.png"/><h2>Chapter II</h2><p>D.</p></div>'), [
+		'<body>\n<!-- book/p0.xhtml -->\n<div><h2>Chapter I</h2><p>A <i>b</i>.</p></div><p>B &amp; C.</p>\n<!-- book/p1.xhtml -->\n<div><p>C.</p><img src="x.png" /></div>\n</body>\n',
+		'<body>\n<!-- book/p1.xhtml -->\n<div><h2>Chapter II</h2><p>D.</p></div>\n</body>\n',
+	]);
+});
+
+test('forgets source blocks of discarded text', async () => {
+	// The start marker is the cleaner's existing trigger that discards the text collected so far.
+	assert.deepEqual(await chapterSources('', '<h2>Chapter 1</h2><p>Front.</p><p>*** START OF THE PROJECT GUTENBERG EBOOK X ***</p><h2>Chapter I</h2><p>A.</p>'), ['<body>\n<!-- book/p0.xhtml -->\n<h2>Chapter I</h2><p>A.</p>\n</body>\n']);
+});
+
+test('rewrites source CSS as element rules and utility classes', async () => {
+	const css = '/* note */ @import url(x.css); .c, .unused { text-align: center } a:hover { color: red } h2, p { margin-left: 0 } .poem { margin: 0 0 0 20%; font-style: italic } .poem i { font-style: normal } div i { font-style: oblique } .poem p { font-style: italic } p::first-letter { font-size: 200% } .x { display: none } .m { margin: 1em auto; margin-left: 0 } p { text-indent: 1em } article { color: red }';
+	const [source] = await chapterSources(`<style>${css}</style>`, '<h2>Chapter I</h2><p class="c">A <i>b</i>.</p><div class="poem"><p>One <i>two</i></p></div><p style="font-weight: 700">C<span class="x">D</span>.</p><p class="m">E.</p>');
+	// Bare element rules stay for tags present (no article); classes repeat nothing they, inheritance or browser defaults give.
+	// .poem i beats div i on specificity; margin-left 0 after the .m shorthand stays; shorthands come first among classes.
+	assert.equal(source, '<body>\n<style>\nh2 { margin-left: 0 }\np { margin-left: 0; text-indent: 1em }\n.margin-0-0-0-20pct { margin: 0 0 0 20% }\n.hidden { display: none }\n.margin-1em-auto { margin: 1em auto }\n.center { text-align: center }\n.first-letter-font-size-200pct::first-letter { font-size: 200% }\n.italic { font-style: italic }\n.upright { font-style: normal }\n.font-weight-700 { font-weight: 700 }\n.margin-left-0 { margin-left: 0 }\n</style>\n<!-- book/p0.xhtml -->\n<h2>Chapter I</h2><p class="center first-letter-font-size-200pct">A <i>b</i>.</p><div class="margin-0-0-0-20pct italic"><p class="first-letter-font-size-200pct">One <i class="upright">two</i></p></div><p class="font-weight-700 first-letter-font-size-200pct">C<span class="hidden">D</span>.</p><p class="margin-1em-auto margin-left-0 first-letter-font-size-200pct">E.</p>\n</body>\n');
+});

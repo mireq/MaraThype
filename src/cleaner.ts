@@ -145,12 +145,217 @@ function splitLongChapters(book: Omit<CleanBook, 'textHash'>): void {
 	book.splits = book.splits.filter((pos) => !cuts.has(pos));
 }
 
+type Declarations = [string, string][];
+type CssRule = { selectors: string[]; values: Declarations };
+type Utility = { pseudo: string | null; name: string; value: string; className: string };
+
+// Short utility class names for common declarations; others get a name built from property and value.
+const utilityNames = new Map([['font-style:italic', 'italic'], ['font-style:normal', 'upright'], ['font-weight:bold', 'bold'], ['font-weight:normal', 'not-bold'], ['font-variant:small-caps', 'small-caps'], ['text-transform:uppercase', 'uppercase'], ['text-align:center', 'center'], ['text-align:right', 'right'], ['text-align:left', 'left'], ['text-align:justify', 'justify'], ['display:none', 'hidden'], ['display:block', 'block']]);
+// Browser defaults (HTML user-agent stylesheet), used to drop declarations that change nothing.
+const inheritedRoot: Record<string, string | null> = { 'font-style': 'normal', 'font-weight': 'normal', 'font-variant': 'normal', 'text-align': 'left', 'text-indent': '0', 'text-transform': 'none', 'white-space': 'normal', 'letter-spacing': 'normal', 'word-spacing': 'normal', 'line-height': 'normal', 'visibility': 'visible', 'font-size': null, 'color': null, 'font-family': null };
+const tagInherited: Record<string, Record<string, string>> = {
+	...Object.fromEntries(['i', 'em', 'cite', 'var', 'dfn', 'address'].map((tag) => [tag, { 'font-style': 'italic' }])),
+	...Object.fromEntries(['b', 'strong'].map((tag) => [tag, { 'font-weight': 'bold' }])),
+	th: { 'font-weight': 'bold', 'text-align': 'center' }, center: { 'text-align': 'center' }, pre: { 'white-space': 'pre' },
+	...Object.fromEntries(['small', 'sub', 'sup'].map((tag) => [tag, { 'font-size': 'smaller' }])), big: { 'font-size': 'larger' },
+	...Object.fromEntries(['2em', '1.5em', '1.17em', '1em', '0.83em', '0.67em'].map((size, i) => [`h${i + 1}`, { 'font-weight': 'bold', 'font-size': size }])),
+};
+const tagDisplay: Record<string, string> = { ...Object.fromEntries('address article aside blockquote body center dd div dl dt figcaption figure footer form h1 h2 h3 h4 h5 h6 header hr main nav ol p pre section ul'.split(' ').map((tag) => [tag, 'block'])), li: 'list-item', table: 'table', tr: 'table-row', td: 'table-cell', th: 'table-cell' };
+const tagMargin: Record<string, string> = { ...Object.fromEntries(['p', 'pre', 'dl', 'ul', 'ol', 'h3'].map((tag) => [tag, '1em 0'])), blockquote: '1em 40px', figure: '1em 40px', h1: '0.67em 0', h2: '0.83em 0', h4: '1.33em 0', h5: '1.67em 0', h6: '2.33em 0', body: '8px', hr: '0.5em auto', dd: '0 0 0 40px' };
+const tagPadding: Record<string, string> = { ul: '0 0 0 40px', ol: '0 0 0 40px' };
+const initialValues: [RegExp, Set<string>][] = [[/^border/, new Set(['0', 'none', '0 none', 'none 0'])], [/^(?:clear|float)$/, new Set(['none'])], [/^(?:width|height)$/, new Set(['auto'])], [/^max-/, new Set(['none'])], [/^min-/, new Set(['0', 'auto'])], [/^background/, new Set(['none', 'transparent', 'initial'])], [/^(?:page-)?break-/, new Set(['auto'])], [/^vertical-align$/, new Set(['baseline'])], [/^position$/, new Set(['static'])], [/^text-decoration/, new Set(['none'])], [/^overflow/, new Set(['visible'])]];
+const boxSides = ['top', 'right', 'bottom', 'left'];
+
+function declarations(text: string): Declarations {
+	return text.split(';').flatMap((item): Declarations => {
+		const at = item.indexOf(':');
+		const name = item.slice(0, at).trim().toLowerCase();
+		const value = item.slice(at + 1).split(/\s+/).filter(Boolean).join(' ');
+		return at >= 0 && name && value ? [[name, value]] : [];
+	});
+}
+
+function cssRules(css: string): CssRule[] {
+	const plain = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@[^{};]*;/g, '');
+	// shortcut: regex parser, rules inside @media count as unconditional; upgrade to a CSS parser if sheets need it.
+	return Array.from(plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)).flatMap(([, selectors, body]) => {
+		const values = declarations(body!);
+		return values.length ? [{ selectors: selectors!.split(',').map((selector) => selector.trim()), values }] : [];
+	});
+}
+
+function cascade(resolved: Map<string, string>, values: Declarations): void {
+	for (const [name, value] of values) {
+		// A shorthand resets its longhands set before it, as in the cascade.
+		for (const key of Array.from(resolved.keys())) if (key.startsWith(`${name}-`)) resolved.delete(key);
+		resolved.set(name, value);
+	}
+}
+
+function normal(name: string, value: string): string {
+	const result = value.toLowerCase().replace(/(?<![\w.])0*\.?0+(?:%|px|r?em|pt)?(?![\w.%])/g, '0').split(/\s+/).filter(Boolean).join(' ');
+	if (name === 'font-weight') return ({ 400: 'normal', 700: 'bold' } as Record<string, string>)[result] ?? result;
+	return name === 'text-align' && result === 'start' ? 'left' : result;
+}
+
+function sides(value: string): string[] {
+	const parts = value.split(/\s+/).filter(Boolean);
+	const pick = [[0, 0, 0, 0], [0, 1, 0, 1], [0, 1, 2, 1], [0, 1, 2, 3]][parts.length - 1];
+	return pick ? pick.map((i) => parts[i]!) : parts;
+}
+
+// True when the declaration gives the same result as leaving it out; `tagRule` holds the bare element rule kept in the style block.
+function noEffect(tag: string, name: string, value: string, resolved: Map<string, string>, parent: Record<string, string | null>, tagRule: Map<string, string>): boolean {
+	if (Array.from(resolved.keys()).some((key) => name.startsWith(`${key}-`))) return false;
+	if (tagRule.has(name)) return normal(name, value) === normal(name, tagRule.get(name)!);
+	if (Array.from(tagRule.keys()).some((key) => key.startsWith(`${name}-`))) return false;
+	const plain = normal(name, value);
+	if (name in inheritedRoot) {
+		const own = tagInherited[tag]?.[name];
+		if (own !== undefined) return plain === normal(name, own);
+		// shortcut: em lengths compare as text, although they scale with the element's font size.
+		return plain === 'inherit' || (name === 'font-size' ? plain === '100%' || plain === '1em' : plain === parent[name]);
+	}
+	const box = /^(margin|padding)(?:-(top|right|bottom|left))?$/.exec(name);
+	if (box) {
+		const fallback = sides((box[1] === 'margin' ? tagMargin : tagPadding)[tag] ?? '0');
+		return box[2] ? plain === fallback[boxSides.indexOf(box[2])] : sides(plain).join(' ') === fallback.join(' ');
+	}
+	if (name === 'display') return plain === (tagDisplay[tag] ?? 'inline');
+	return initialValues.some(([pattern, values]) => pattern.test(name) && values.has(plain));
+}
+
+// Splits off a trailing pseudo-element and computes the (id, class, type) specificity.
+function parseSelector(selector: string): { base: string; pseudo: string | null; specificity: number[] } {
+	const match = /(?:::([\w-]+)|:(before|after|first-letter|first-line))$/i.exec(selector);
+	const pseudo = match ? (match[1] ?? match[2])!.toLowerCase() : null;
+	let base = match ? selector.slice(0, match.index) : selector;
+	if (!base.trim() || /[\s>+~]$/.test(base)) base += '*';
+	const plain = base.replace(/"[^"]*"|'[^']*'/g, '').replace(/\[[^\]]*\]/g, '[]');
+	const count = (pattern: RegExp) => plain.match(pattern)?.length ?? 0;
+	return { base, pseudo, specificity: [count(/#[\w-]+/g), count(/\.[\w-]+|\[\]|:(?!not\()[\w-]+/g), count(/(?:^|[\s>+~(])[a-zA-Z][\w-]*/g) + (pseudo ? 1 : 0)] };
+}
+
+// Replaces class and style attributes with one utility class per resolved declaration that bare element rules do not give.
+// `utilities` maps (pseudo, property, value) to class names; `tagRules` gets the bare element rules of tags present in `body`.
+function writeUtilities(rules: CssRule[], body: Element, utilities: Map<string, Utility>, tagRules: Map<string, Map<string, string>>): void {
+	const matched = new Map<Element, { specificity: number[]; order: number; pseudo: string | null; values: Declarations }[]>();
+	const bare = new Map<string, Map<string, string>>();
+	rules.forEach(({ selectors, values }, order) => {
+		for (const selector of selectors) {
+			if (/^[a-zA-Z][\w-]*$/.test(selector)) {
+				const tag = selector.toLowerCase();
+				if (!bare.has(tag)) bare.set(tag, new Map());
+				cascade(bare.get(tag)!, values);
+			}
+			const { base, pseudo, specificity } = parseSelector(selector);
+			let nodes: Element[];
+			try {
+				// :link matches links with href as a browser shows them; :hover, :visited and similar states never match.
+				nodes = [...(body.matches(base) ? [body] : []), ...Array.from(body.querySelectorAll(base))];
+			}
+			catch {
+				continue;
+			}
+			for (const node of nodes) {
+				if (!matched.has(node)) matched.set(node, []);
+				matched.get(node)!.push({ specificity, order, pseudo, values });
+			}
+		}
+	});
+	const compare = (a: number[], b: number[]) => {
+		const at = a.findIndex((value, i) => value !== b[i]);
+		return at < 0 ? 0 : a[at]! - b[at]!;
+	};
+	const visit = (node: Element, parent: Record<string, string | null>) => {
+		const tag = node.localName.toLowerCase();
+		// shortcut: !important is not ranked above other declarations; upgrade if a book depends on it.
+		const own = new Map<string | null, Map<string, string>>();
+		const entries = (matched.get(node) ?? []).slice().sort((a, b) => compare(a.specificity, b.specificity) || a.order - b.order);
+		for (const { pseudo, values } of [...entries, { pseudo: null, values: declarations(node.getAttribute('style') ?? '') }]) {
+			if (!own.has(pseudo)) own.set(pseudo, new Map());
+			cascade(own.get(pseudo)!, values);
+		}
+		const element = own.get(null) ?? new Map<string, string>();
+		const computed: Record<string, string | null> = {};
+		for (const name of Object.keys(inheritedRoot)) {
+			let value: string | null = element.has(name) ? normal(name, element.get(name)!) : 'inherit';
+			const tagValue = tagInherited[tag]?.[name];
+			if (value === 'inherit' && tagValue !== undefined) value = normal(name, tagValue);
+			// Relative font sizes compound, so a changed size is unknown.
+			if (value === 'inherit' || (name === 'font-size' && (value === '100%' || value === '1em'))) value = parent[name]!;
+			else if (name === 'font-size') value = null;
+			computed[name] = value;
+		}
+		const classes: string[] = [];
+		for (const [pseudo, resolved] of own) {
+			for (const [name, value] of resolved) {
+				if (pseudo === null && noEffect(tag, name, value, resolved, parent, bare.get(tag) ?? new Map())) continue;
+				const key = JSON.stringify([pseudo, name, value]);
+				if (!utilities.has(key)) {
+					const base = (pseudo ? `${pseudo}-` : '') + (utilityNames.get(`${name}:${value.toLowerCase()}`) ?? `${name}-${value}`.toLowerCase().replaceAll('%', 'pct').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''));
+					const taken = new Set(Array.from(utilities.values(), (utility) => utility.className));
+					let n = 0;
+					while (taken.has(n ? `${base}-${n}` : base)) n++;
+					utilities.set(key, { pseudo, name, value, className: n ? `${base}-${n}` : base });
+				}
+				classes.push(utilities.get(key)!.className);
+			}
+		}
+		node.removeAttribute('style');
+		node.removeAttribute('class');
+		if (classes.length) node.setAttribute('class', classes.join(' '));
+		for (const child of Array.from(node.children)) visit(child, computed);
+	};
+	visit(body, inheritedRoot);
+	for (const node of [body, ...Array.from(body.querySelectorAll('*'))]) {
+		const tag = node.localName.toLowerCase();
+		// shortcut: when spine files define the same tag differently, the first file's rule wins.
+		if (bare.has(tag) && !tagRules.has(tag)) tagRules.set(tag, bare.get(tag)!);
+	}
+}
+
+function utilityCss(utilities: Map<string, Utility>, tagRules: Map<string, Map<string, string>>): string {
+	// Element rules first; utility classes override them by specificity.
+	// Shorthands (fewer dashes) come first, so a longhand that won the cascade also wins here.
+	return Array.from(tagRules, ([tag, values]) => `${tag} { ${Array.from(values, ([name, value]) => `${name}: ${value}`).join('; ')} }\n`).join('')
+		+ Array.from(utilities.values()).sort((a, b) => a.name.split('-').length - b.name.split('-').length)
+			.map(({ pseudo, name, value, className }) => `.${className}${pseudo ? `::${pseudo}` : ''} { ${name}: ${value} }\n`).join('');
+}
+
+function keepFrom(node: Node, body: Node): void {
+	for (let current = node; current !== body; current = current.parentNode!) {
+		while (current.previousSibling) (current.previousSibling as ChildNode).remove();
+	}
+}
+
+function dropFrom(node: Node, body: Node): void {
+	for (let current = node; current !== body;) {
+		const parent = current.parentNode!;
+		while (current.nextSibling) (current.nextSibling as ChildNode).remove();
+		if (current === node) (current as ChildNode).remove();
+		current = parent;
+	}
+}
+
+function bisect(values: number[], target: number, right: boolean): number {
+	let low = 0;
+	let high = values.length;
+	while (low < high) {
+		const middle = (low + high) >> 1;
+		if (right ? values[middle]! <= target : values[middle]! < target) low = middle + 1;
+		else high = middle;
+	}
+	return low;
+}
+
 export async function sha256(text: string): Promise<string> {
 	const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
 	return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOptions = {}): Promise<CleanBook> {
+// A `sources` array gets one source HTML fragment per chapter: the EPUB markup from the chapter's first block up to the next chapter, with CSS as utility classes.
+export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOptions = {}, sources?: string[]): Promise<CleanBook> {
 	let unpacked = 0;
 	const files = unzipSync(bytes, {
 		filter: (file) => {
@@ -197,6 +402,14 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 	});
 	if (!spine.length) throw new Error('Empty EPUB spine');
 	const docs = spine.map(content);
+	// collect() removes nodes from docs, so record child index paths before it runs.
+	const paths = new Map<Element, number[]>();
+	const walk = (element: Element, path: number[]): void => Array.from(element.children).forEach((child, i) => {
+		paths.set(child, [...path, i]);
+		walk(child, [...path, i]);
+	});
+	if (sources) for (const doc of docs) walk(doc.documentElement, []);
+	const blocks: { start: number; doc: number; node: Element }[] = [];
 	// Gutenberg HTML marks note bodies with class `footnote`; links to ids inside them are note references.
 	const noteIds = new Set(docs.flatMap((doc) => Array.from(doc.querySelectorAll('.footnote[id], .footnote [id]')).map((element) => element.id)));
 	const skip = options.skip?.join(', ');
@@ -250,6 +463,9 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 		let stanza: { group: Element; mark: CleanBook['marks'][number] } | null = null;
 		// Title of the table of contents entry whose first text block is still to come.
 		let pending: string | null = null;
+		// The source block being read, recorded with each appended text.
+		let current: { doc: number; node: Element } | null = null;
+		blocks.length = 0;
 		const startChapter = (title: string) => {
 			stanza = null;
 			const current = book.chapters.at(-1);
@@ -267,6 +483,9 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 		};
 		const append = (value: string, marks: CleanBook['marks'], separator: string) => {
 			const start = book.text.length + separator.length;
+			// Text that was discarded and restarted leaves blocks at or after the new start; forget them.
+			while (blocks.length && blocks.at(-1)!.start >= start) blocks.pop();
+			blocks.push({ start, ...current! });
 			book.text += `${separator}${value}`;
 			for (const mark of marks) book.marks.push({ ...mark, start: start + mark.start, end: start + mark.end });
 		};
@@ -282,6 +501,7 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 				return element === undefined ? [] : [{ element, title: entry.title }];
 			}) : [];
 			for (const node of Array.from(doc.querySelectorAll('p, h1, h2, h3, h4, h5, h6, hr, div, pre'))) {
+				current = { doc: docIndex, node };
 				// Only leaf divs hold paragraph text; wrapper divs are visited through their children.
 				if (node.localName === 'div' && node.querySelector('p, div, h1, h2, h3, h4, h5, h6, hr, blockquote, ul, ol, table, pre')) continue;
 				// A target starts its chapter at the first text block that is, holds, or follows it.
@@ -384,5 +604,40 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 	if (!book.chapters.length) book = collect('files');
 	if (!book.chapters.length) throw new Error('No readable text found');
 	splitLongChapters(book);
+	if (sources) {
+		const starts = blocks.map((block) => block.start);
+		const sheets = new Map<string, CssRule[]>();
+		for (const chapter of book.chapters) {
+			// From the block holding the chapter start up to the first block after the chapter, or the book end.
+			const first = blocks[bisect(starts, chapter.start, true) - 1]!;
+			const last = blocks[bisect(starts, chapter.end, false)];
+			const parts: string[] = [];
+			const utilities = new Map<string, Utility>();
+			const tagRules = new Map<string, Map<string, string>>();
+			let bodyClass: string | null = null;
+			for (let index = first.doc; index <= (last ? last.doc : docs.length - 1); index++) {
+				const doc = content(spine[index]!);
+				const rules: CssRule[] = [];
+				for (const node of Array.from(doc.querySelectorAll('link, style'))) {
+					if (node.localName === 'style') rules.push(...cssRules(node.textContent ?? ''));
+					else if ((node.getAttribute('rel') ?? '').toLowerCase().split(/\s+/).includes('stylesheet')) {
+						const name = resolve(spine[index]!, node.getAttribute('href') ?? '');
+						if (!sheets.has(name)) sheets.set(name, cssRules(files[name] ? strFromU8(files[name]) : ''));
+						rules.push(...sheets.get(name)!);
+					}
+				}
+				const body = doc.querySelector('body') ?? doc.documentElement;
+				const find = (node: Element) => paths.get(node)!.reduce<Element>((element, i) => element.children[i]!, doc.documentElement);
+				if (last && index === last.doc) dropFrom(find(last.node), body);
+				if (index === first.doc) keepFrom(find(first.node), body);
+				writeUtilities(rules, body, utilities, tagRules);
+				// shortcut: the wrapper takes the body style of the first file only; upgrade if spine files style body differently.
+				if (index === first.doc) bodyClass = body.getAttribute('class');
+				parts.push(`<!-- ${spine[index]} -->\n${Array.from(body.childNodes, (node) => node.toString()).join('')}`);
+			}
+			const style = utilityCss(utilities, tagRules);
+			sources.push(`${bodyClass ? `<body class="${bodyClass}">` : '<body>'}\n${style ? `<style>\n${style}</style>\n` : ''}${parts.join('\n')}\n</body>\n`);
+		}
+	}
 	return { ...book, textHash: await sha256(book.text) };
 }

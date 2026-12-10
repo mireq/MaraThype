@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Convert EPUB books to the reader's cleaned JSON format."""
 
+from bisect import bisect_left, bisect_right
 import hashlib
 import math
 import re
@@ -8,6 +9,7 @@ import unicodedata
 from urllib.parse import unquote, urljoin, urlsplit
 from zipfile import ZipFile
 
+from cssselect import HTMLTranslator, SelectorError, parse as parse_css
 from lxml import etree, html
 
 
@@ -21,6 +23,16 @@ VERSE = re.compile(r'(?:^|\s)(?:poem\S*|poetry\S*|stanza|lg|l)(?=\s|$)', re.I)
 SKIPPED = set('footnote endnote footnotes endnotes rearnotes titlepage halftitlepage imprint colophon copyright-page toc loi landmarks'.split())
 VERSE_TYPES = {'z3998:poem', 'z3998:verse', 'z3998:song', 'z3998:hymn', 'z3998:stanza'}
 OPS = 'http://www.idpf.org/2007/ops'
+# Short utility class names for common declarations; others get a name built from property and value.
+UTILITY_NAMES = {('font-style', 'italic'): 'italic', ('font-style', 'normal'): 'upright', ('font-weight', 'bold'): 'bold', ('font-weight', 'normal'): 'not-bold', ('font-variant', 'small-caps'): 'small-caps', ('text-transform', 'uppercase'): 'uppercase', ('text-align', 'center'): 'center', ('text-align', 'right'): 'right', ('text-align', 'left'): 'left', ('text-align', 'justify'): 'justify', ('display', 'none'): 'hidden', ('display', 'block'): 'block'}
+# Browser defaults (HTML user-agent stylesheet), used to drop declarations that change nothing.
+INHERITED_ROOT = {'font-style': 'normal', 'font-weight': 'normal', 'font-variant': 'normal', 'text-align': 'left', 'text-indent': '0', 'text-transform': 'none', 'white-space': 'normal', 'letter-spacing': 'normal', 'word-spacing': 'normal', 'line-height': 'normal', 'visibility': 'visible', 'font-size': None, 'color': None, 'font-family': None}
+TAG_INHERITED = {**dict.fromkeys(('i', 'em', 'cite', 'var', 'dfn', 'address'), {'font-style': 'italic'}), **dict.fromkeys(('b', 'strong'), {'font-weight': 'bold'}), 'th': {'font-weight': 'bold', 'text-align': 'center'}, 'center': {'text-align': 'center'}, 'pre': {'white-space': 'pre'}, **dict.fromkeys(('small', 'sub', 'sup'), {'font-size': 'smaller'}), 'big': {'font-size': 'larger'}, **{f'h{n}': {'font-weight': 'bold', 'font-size': size} for n, size in zip(range(1, 7), ('2em', '1.5em', '1.17em', '1em', '0.83em', '0.67em'))}}
+TAG_DISPLAY = {**dict.fromkeys('address article aside blockquote body center dd div dl dt figcaption figure footer form h1 h2 h3 h4 h5 h6 header hr main nav ol p pre section ul'.split(), 'block'), 'li': 'list-item', 'table': 'table', 'tr': 'table-row', 'td': 'table-cell', 'th': 'table-cell'}
+TAG_MARGIN = {**dict.fromkeys(('p', 'pre', 'dl', 'ul', 'ol', 'h3'), '1em 0'), **dict.fromkeys(('blockquote', 'figure'), '1em 40px'), 'h1': '0.67em 0', 'h2': '0.83em 0', 'h4': '1.33em 0', 'h5': '1.67em 0', 'h6': '2.33em 0', 'body': '8px', 'hr': '0.5em auto', 'dd': '0 0 0 40px'}
+TAG_PADDING = dict.fromkeys(('ul', 'ol'), '0 0 0 40px')
+INITIAL = [(re.compile(r'border'), {'0', 'none', '0 none', 'none 0'}), (re.compile(r'(?:clear|float)$'), {'none'}), (re.compile(r'(?:width|height)$'), {'auto'}), (re.compile(r'max-'), {'none'}), (re.compile(r'min-'), {'0', 'auto'}), (re.compile(r'background'), {'none', 'transparent', 'initial'}), (re.compile(r'(?:page-)?break-'), {'auto'}), (re.compile(r'vertical-align$'), {'baseline'}), (re.compile(r'position$'), {'static'}), (re.compile(r'text-decoration'), {'none'}), (re.compile(r'overflow'), {'visible'})]
+SIDES = ('top', 'right', 'bottom', 'left')
 
 
 def length(text):
@@ -109,7 +121,157 @@ def block_text(node):
 	return text, [{**mark, 'end': min(mark['end'], end)} for mark in marks if mark['start'] < end], [at for at in breaks if at < end]
 
 
-def clean_epub(path, options=None):
+def css_rules(css):
+	css = re.sub(r'@[^{};]*;', '', re.sub(r'/\*.*?\*/', '', css, flags=re.S))
+	rules = []
+	# shortcut: regex parser, rules inside @media count as unconditional; upgrade to tinycss2 if sheets need it.
+	for selectors, body in re.findall(r'([^{}]+)\{([^{}]*)\}', css):
+		if declarations(body):
+			rules.append(([selector.strip() for selector in selectors.split(',')], declarations(body)))
+	return rules
+
+
+def declarations(text):
+	return [(name.strip().lower(), ' '.join(value.split())) for name, _, value in (item.partition(':') for item in text.split(';')) if name.strip() and value.strip()]
+
+
+def normal(name, value):
+	value = ' '.join(re.sub(r'(?<![\w.])0*\.?0+(?:%|px|r?em|pt)?(?![\w.%])', '0', value.lower()).split())
+	if name == 'font-weight':
+		return {'400': 'normal', '700': 'bold'}.get(value, value)
+	return {'start': 'left'}.get(value, value) if name == 'text-align' else value
+
+
+def sides(value):
+	parts = value.split()
+	return [parts[i] for i in ((0, 0, 0, 0), (0, 1, 0, 1), (0, 1, 2, 1), (0, 1, 2, 3))[len(parts) - 1]] if 0 < len(parts) <= 4 else parts
+
+
+def cascade(resolved, values):
+	for name, value in values:
+		# A shorthand resets its longhands set before it, as in the cascade.
+		for longhand in [key for key in resolved if key.startswith(name + '-')]:
+			del resolved[longhand]
+		resolved[name] = value
+
+
+def no_effect(tag, name, value, resolved, parent, tag_rule):
+	"""True when the declaration gives the same result as leaving it out; `tag_rule` holds the bare element rule kept in the style block."""
+	if any(name.startswith(key + '-') for key in resolved):
+		return False
+	if name in tag_rule:
+		return normal(name, value) == normal(name, tag_rule[name])
+	if any(key.startswith(name + '-') for key in tag_rule):
+		return False
+	value = normal(name, value)
+	if name in INHERITED_ROOT:
+		if name in TAG_INHERITED.get(tag, {}):
+			return value == normal(name, TAG_INHERITED[tag][name])
+		# shortcut: em lengths compare as text, although they scale with the element's font size.
+		return value == 'inherit' or (value in ('100%', '1em') if name == 'font-size' else value == parent[name])
+	box = re.fullmatch(r'(margin|padding)(?:-(top|right|bottom|left))?', name)
+	if box:
+		default = sides((TAG_MARGIN if box[1] == 'margin' else TAG_PADDING).get(tag, '0'))
+		return (value == default[SIDES.index(box[2])]) if box[2] else sides(value) == default
+	if name == 'display':
+		return value == TAG_DISPLAY.get(tag, 'inline')
+	return any(pattern.match(name) and value in values for pattern, values in INITIAL)
+
+
+def write_utilities(rules, body, utilities, tag_rules):
+	"""Replace class and style attributes with one utility class per resolved declaration that bare element rules do not give.
+
+	`utilities` maps (pseudo, property, value) to class names; `tag_rules` gets the bare element rules of tags present in `body`.
+	"""
+	# HTML rules: :link matches unvisited links as a browser shows them; case stays exact for XHTML.
+	translator = HTMLTranslator(xhtml=True)
+	matched = {}
+	bare = {}
+	for order, (selectors, values) in enumerate(rules):
+		for selector in selectors:
+			if re.fullmatch(r'[a-zA-Z][\w-]*', selector):
+				cascade(bare.setdefault(selector.lower(), {}), values)
+			try:
+				# :hover, :visited and similar states translate to conditions that never match.
+				for item in parse_css(selector):
+					if item.pseudo_element is None or isinstance(item.pseudo_element, str):
+						for node in body.xpath(translator.selector_to_xpath(item)):
+							matched.setdefault(node, []).append(((0, *item.specificity()), order, item.pseudo_element, values))
+			except SelectorError:
+				continue
+	def visit(node, parent):
+		tag = node.tag.lower()
+		# shortcut: !important is not ranked above other declarations; upgrade if a book depends on it.
+		own = {}
+		for _, _, pseudo, values in sorted(matched.get(node, []), key=lambda match: match[:2]) + [((1, 0, 0, 0), math.inf, None, declarations(node.get('style') or ''))]:
+			cascade(own.setdefault(pseudo, {}), values)
+		element = own.get(None, {})
+		computed = {}
+		for name in INHERITED_ROOT:
+			value = normal(name, element[name]) if name in element else 'inherit'
+			if value == 'inherit' and name in TAG_INHERITED.get(tag, {}):
+				value = normal(name, TAG_INHERITED[tag][name])
+			if value == 'inherit' or (name == 'font-size' and value in ('100%', '1em')):
+				value = parent[name]
+			elif name == 'font-size':
+				# Relative font sizes compound, so a changed size is unknown.
+				value = None
+			computed[name] = value
+		classes = []
+		for pseudo, resolved in own.items():
+			for name, value in resolved.items():
+				if pseudo is None and no_effect(tag, name, value, resolved, parent, bare.get(tag, {})):
+					continue
+				if (pseudo, name, value) not in utilities:
+					base = (f'{pseudo}-' if pseudo else '') + UTILITY_NAMES.get((name, value.lower()), re.sub(r'[^a-z0-9]+', '-', f'{name}-{value}'.lower().replace('%', 'pct')).strip('-'))
+					taken = set(utilities.values())
+					utilities[pseudo, name, value] = next(f'{base}-{n}' if n else base for n in range(len(taken) + 1) if (f'{base}-{n}' if n else base) not in taken)
+				classes.append(utilities[pseudo, name, value])
+		node.attrib.pop('style', None)
+		node.attrib.pop('class', None)
+		if classes:
+			node.set('class', ' '.join(classes))
+		for child in node:
+			if isinstance(child.tag, str):
+				visit(child, computed)
+
+	visit(body, INHERITED_ROOT)
+	for node in body.iter():
+		if isinstance(node.tag, str) and node.tag.lower() in bare:
+			# shortcut: when spine files define the same tag differently, the first file's rule wins.
+			tag_rules.setdefault(node.tag.lower(), bare[node.tag.lower()])
+
+
+def utility_css(utilities, tag_rules):
+	# Element rules first; utility classes override them by specificity.
+	# Shorthands (fewer dashes) come first, so a longhand that won the cascade also wins here.
+	return ''.join(f"{tag} {{ {'; '.join(f'{name}: {value}' for name, value in values.items())} }}\n" for tag, values in tag_rules.items()) + ''.join(f".{name}{'::' + pseudo if pseudo else ''} {{ {prop}: {value} }}\n" for (pseudo, prop, value), name in sorted(utilities.items(), key=lambda item: item[0][1].count('-')))
+
+
+def keep_from(node, body):
+	while node is not body:
+		parent = node.getparent()
+		parent.text = None
+		for sibling in list(node.itersiblings(preceding=True)):
+			parent.remove(sibling)
+		node = parent
+
+
+def drop_from(node, body):
+	first = node
+	while node is not body:
+		parent = node.getparent()
+		for sibling in list(node.itersiblings()):
+			parent.remove(sibling)
+		if node is first:
+			parent.remove(node)
+		else:
+			node.tail = None
+		node = parent
+
+
+def clean_epub(path, options=None, sources=None):
+	"""Return the cleaned book. A `sources` list gets one source HTML fragment per chapter."""
 	options = options or {}
 	with ZipFile(path) as archive:
 		infos = [info for info in archive.infolist() if not BINARY.search(info.filename)]
@@ -160,6 +322,9 @@ def clean_epub(path, options=None):
 	if not spine:
 		raise ValueError('Empty EPUB spine')
 	docs = [content(name) for name in spine]
+	# collect() removes nodes from docs, so record paths before it runs.
+	paths = {node: doc.getroottree().getpath(node) for doc in docs for node in doc.iter()} if sources is not None else {}
+	blocks = []
 	note_ids = {node.get('id') for doc in docs for node in doc.iter() if node.get('id') and closest(node, lambda n: 'footnote' in (n.get('class') or '').split()) is not None}
 	skip = ', '.join(options.get('skip', []))
 
@@ -198,6 +363,7 @@ def clean_epub(path, options=None):
 		chapter_start = -1
 		pending = None
 		stanza = None
+		blocks.clear()
 
 		def start_chapter(title):
 			nonlocal chapter_start, prose, stanza
@@ -217,6 +383,11 @@ def clean_epub(path, options=None):
 
 		def append(value, marks, separator):
 			start = length(book['text']) + length(separator)
+			# Text that was discarded and restarted leaves blocks at or after the new start; forget them.
+			while blocks and blocks[-1][0] >= start:
+				blocks.pop()
+			# index and node are the loop variables of the current block.
+			blocks.append((start, index, node))
 			book['text'] += separator + value
 			book['marks'].extend({**mark, 'start': start + mark['start'], 'end': start + mark['end']} for mark in marks)
 
@@ -334,6 +505,47 @@ def clean_epub(path, options=None):
 	if not book['chapters']:
 		raise ValueError('No readable text found')
 	split_long_chapters(book)
+	if sources is not None:
+		starts = [block[0] for block in blocks]
+		sheets = {}
+		for chapter in book['chapters']:
+			# From the block holding the chapter start up to the first block after the chapter, or the book end.
+			first = blocks[bisect_right(starts, chapter['start']) - 1]
+			after = bisect_left(starts, chapter['end'])
+			last = blocks[after] if after < len(blocks) else None
+			parts = []
+			used = {}
+			tag_rules = {}
+			for index in range(first[1], (last[1] if last else len(docs) - 1) + 1):
+				doc = content(spine[index])
+				rules = []
+				for node in doc.iter():
+					if local(node) == 'link' and 'stylesheet' in (node.get('rel') or '').lower().split():
+						name = resolve(spine[index], node.get('href', ''))
+						if name not in sheets:
+							sheets[name] = css_rules(files.get(name, ''))
+						rules += sheets[name]
+					elif local(node) == 'style':
+						rules += css_rules(node.text or '')
+				body = next((node for node in doc.iter() if local(node) == 'body'), doc)
+				if last and index == last[1]:
+					drop_from(doc.xpath(paths[last[2]])[0], body)
+				if index == first[1]:
+					keep_from(doc.xpath(paths[first[2]])[0], body)
+				for node in body.iter():
+					if isinstance(node.tag, str):
+						node.tag = local(node)
+				write_utilities(rules, body, used, tag_rules)
+				if index == first[1]:
+					# shortcut: the wrapper takes the body style of the first file only; upgrade if spine files style body differently.
+					body_class = body.get('class')
+				# A new root drops the XHTML namespace that every serialized child would repeat.
+				bare = etree.Element('body')
+				bare.extend(body)
+				etree.cleanup_namespaces(bare)
+				parts.append(f'<!-- {spine[index]} -->\n' + (body.text or '') + ''.join(etree.tostring(node, encoding='unicode') for node in bare))
+			style = utility_css(used, tag_rules)
+			sources.append((f'<body class="{body_class}">\n' if body_class else '<body>\n') + (f'<style>\n{style}</style>\n' if style else '') + '\n'.join(parts) + '\n</body>\n')
 	book['textHash'] = hashlib.sha256(book['text'].encode()).hexdigest()
 	return book
 

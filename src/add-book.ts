@@ -7,6 +7,8 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFi
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { DOMParser } from 'linkedom';
+import { cleanEpub, type CleanOptions } from './cleaner.ts';
 import type { Review } from './refine.ts';
 
 // One subagent reviews whole chapters up to about this many chars; a longer chapter gets its own subagent.
@@ -35,6 +37,11 @@ catch (error) {
 	if ((error as { status?: number }).status !== 2) throw error;
 }
 run('refine.ts', 'export', join(dir, 'book.json'), epub, join(dir, 'review.json'));
+// cleaner-cli validated the override already; the second run only collects the chapter source markup.
+const sources: string[] = [];
+await cleanEpub(new Uint8Array(readFileSync(epub)), new DOMParser() as unknown as globalThis.DOMParser, existsSync(override) ? JSON.parse(readFileSync(override, 'utf8')) as CleanOptions : {}, sources);
+mkdirSync(join(dir, 'chapters'));
+sources.forEach((source, index) => writeFileSync(join(dir, 'chapters', `chapter-${index}.html`), source));
 
 const review = JSON.parse(readFileSync(join(dir, 'review.json'), 'utf8')) as Review;
 const groups: number[][] = [];

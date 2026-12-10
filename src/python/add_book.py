@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import sys
 
-from cleaner import length
+from cleaner import clean_epub, length
 from cleaner_cli import clean
 from refine import apply_review, check_lint, export_review, merge_review, read_json, write_json
 
@@ -39,6 +39,12 @@ def main():
 	review = export_review(book, str(epub))
 	write_json(directory / 'review.json', review)
 	print(f"Wrote {directory / 'review.json'}")
+	sources = []
+	# clean() validated the override already; the second run only collects the chapter source markup.
+	clean_epub(epub, json.loads(override.read_text()) if override.exists() else {}, sources)
+	(directory / 'chapters').mkdir()
+	for index, source in enumerate(sources):
+		(directory / 'chapters' / f'chapter-{index}.html').write_text(source, encoding='utf-8')
 	groups = []
 	size = GROUP_CHARS + 1
 	for chapter in review['chapters']:
