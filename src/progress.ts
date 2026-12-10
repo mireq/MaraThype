@@ -53,11 +53,13 @@ let database: Promise<IDBDatabase> | undefined;
 
 function db(): Promise<IDBDatabase> {
 	database ??= new Promise<IDBDatabase>((resolve, reject) => {
-		const request = indexedDB.open('marathype', 2);
+		const request = indexedDB.open('marathype', 3);
 		request.onupgradeneeded = (event) => {
 			if (event.oldVersion < 1) request.result.createObjectStore('progress', { keyPath: ['bookId', 'chapter'] });
 			// Uploaded books, cleaned on the device; the key is the app's book id.
 			if (event.oldVersion < 2) request.result.createObjectStore('books');
+			// Resized JPEG covers of uploaded books as Blobs, apart from `books` so listing books never reads images.
+			if (event.oldVersion < 3) request.result.createObjectStore('covers');
 		};
 		request.onsuccess = () => resolve(request.result);
 		request.onerror = () => reject(request.error);
@@ -103,6 +105,10 @@ export async function listStoredBooks(): Promise<{ id: string; title: string }[]
 
 export async function saveStoredBook(id: string, book: CleanBook): Promise<void> {
 	return put('books', book, id);
+}
+
+export async function saveStoredCover(id: string, cover: Blob): Promise<void> {
+	return put('covers', cover, id);
 }
 
 async function put(name: string, value: unknown, key?: IDBValidKey): Promise<void> {

@@ -9,15 +9,11 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { DOMParser } from 'linkedom';
 import sharp from 'sharp';
-import { cleanEpub, epubCover, type CleanOptions } from './cleaner.ts';
+import { cleanEpub, coverQuality, coverSize, epubCover, type CleanOptions } from './cleaner.ts';
 import type { Review } from './refine.ts';
 
 // One subagent reviews whole chapters up to about this many chars; a longer chapter gets its own subagent.
 const groupChars = 100_000;
-// Library thumbnail bounds; `src/python/add_book.py` uses the same values.
-const coverSize = { width: 400, height: 600 };
-const coverQuality = 85;
-
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { id: { type: 'string' } } });
 const input = positionals[0];

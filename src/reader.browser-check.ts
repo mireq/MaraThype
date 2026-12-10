@@ -12,10 +12,11 @@ const loaded = async (): Promise<void> => {
 
 /** Runs `action` on the app's progress store; the schema matches `src/progress.ts`. */
 const progressStore = (mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest | void): Promise<unknown> => new Promise((resolve, reject) => {
-	const open = indexedDB.open('marathype', 2);
+	const open = indexedDB.open('marathype', 3);
 	open.onupgradeneeded = (event) => {
 		if (event.oldVersion < 1) open.result.createObjectStore('progress', { keyPath: ['bookId', 'chapter'] });
 		if (event.oldVersion < 2) open.result.createObjectStore('books');
+		if (event.oldVersion < 3) open.result.createObjectStore('covers');
 	};
 	open.onerror = () => reject(open.error);
 	open.onsuccess = () => {

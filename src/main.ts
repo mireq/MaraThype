@@ -1,7 +1,7 @@
 import { Engine, OP, OP_MASK } from './engine.ts';
 import type { CleanBook } from './cleaner.ts';
 import type { LintIssue, LintReport } from './lint.ts';
-import { fromRecord, listStoredBooks, loadProgress, loadStoredBook, saveProgress, saveStoredBook, toRecord, type ProgressRecord } from './progress.ts';
+import { fromRecord, listStoredBooks, loadProgress, loadStoredBook, saveProgress, saveStoredBook, saveStoredCover, toRecord, type ProgressRecord } from './progress.ts';
 import typingMap from './typing-map.json';
 import './style.css';
 
@@ -86,8 +86,9 @@ async function uploadBook(file: File): Promise<void> {
 	status.textContent = `Cleaning ${file.name}…`;
 	try {
 		// The cleaner and its zip library load only when a user opens a file.
-		const [{ cleanEpub }, { lintBook }] = await Promise.all([import('./cleaner.ts'), import('./lint.ts')]);
-		const cleaned = await cleanEpub(new Uint8Array(await file.arrayBuffer()), new DOMParser());
+		const [{ cleanEpub, coverQuality, coverSize, epubCover }, { lintBook }] = await Promise.all([import('./cleaner.ts'), import('./lint.ts')]);
+		const bytes = new Uint8Array(await file.arrayBuffer());
+		const cleaned = await cleanEpub(bytes, new DOMParser());
 		if (!cleaned.text) throw new Error('No text found');
 		const report = await lintBook(cleaned);
 		if (version !== loadVersion) return;
@@ -98,6 +99,9 @@ async function uploadBook(file: File): Promise<void> {
 		}
 		// The same text reuses its id, so saved progress still applies after a re-upload.
 		const id = `${uploadPrefix}${cleaned.textHash}`;
+		const cover = await resizeCover(epubCover(bytes, new DOMParser()), coverSize, coverQuality);
+		// Cover first: a failed book save leaves only an unused cover, never a book that lost its cover.
+		if (cover) await saveStoredCover(id, cover);
 		await saveStoredBook(id, cleaned);
 		if (version !== loadVersion) return;
 		if (!bookSelect.querySelector(`option[value="${id}"]`)) bookSelect.add(new Option(cleaned.title || file.name, id));
@@ -107,6 +111,29 @@ async function uploadBook(file: File): Promise<void> {
 	catch (error) {
 		if (version === loadVersion) status.textContent = `Could not open ${file.name}: ${String(error)}`;
 	}
+}
+
+/** JPEG of the EPUB cover within `size`, never enlarged; undefined without a cover the browser can decode. */
+async function resizeCover(cover: { type: string; bytes: Uint8Array } | undefined, size: { width: number; height: number }, quality: number): Promise<Blob | undefined> {
+	if (!cover) return undefined;
+	let bitmap: ImageBitmap;
+	try {
+		bitmap = await createImageBitmap(new Blob([cover.bytes as Uint8Array<ArrayBuffer>], { type: cover.type }));
+	}
+	catch {
+		// SVG or a broken image: the library falls back to a generated cover.
+		return undefined;
+	}
+	const scale = Math.min(1, size.width / bitmap.width, size.height / bitmap.height);
+	const canvas = new OffscreenCanvas(Math.max(1, Math.round(bitmap.width * scale)), Math.max(1, Math.round(bitmap.height * scale)));
+	const context = canvas.getContext('2d')!;
+	// JPEG has no alpha; transparent areas become white.
+	context.fillStyle = '#fff';
+	context.fillRect(0, 0, canvas.width, canvas.height);
+	context.imageSmoothingQuality = 'high';
+	context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+	bitmap.close();
+	return canvas.convertToBlob({ type: 'image/jpeg', quality: quality / 100 });
 }
 
 /** Shows the lint report of a cleaned upload; resolves true when the user adds the book. */

@@ -354,6 +354,10 @@ export async function sha256(text: string): Promise<string> {
 	return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+// Covers are stored as JPEG within these bounds, never enlarged; `src/python/add_book.py` uses the same values.
+export const coverSize = { width: 400, height: 600 };
+export const coverQuality = 85;
+
 // Cover image declared in the package: EPUB 3 `cover-image` property, else EPUB 2 `<meta name="cover">`.
 export function epubCover(bytes: Uint8Array, parser: DOMParser): { type: string; bytes: Uint8Array } | undefined {
 	const unzip = (wanted: (name: string) => boolean) => unzipSync(bytes, {

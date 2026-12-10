@@ -17,7 +17,7 @@ from refine import apply_review, check_lint, export_review, merge_review, read_j
 
 ROOT = Path(__file__).resolve().parents[2]
 GROUP_CHARS = 100_000
-# Library thumbnail bounds; `src/add-book.ts` uses the same values.
+# Library thumbnail bounds; `coverSize` and `coverQuality` in `src/cleaner.ts` hold the same values.
 COVER_SIZE = (400, 600)
 COVER_QUALITY = 85
 
