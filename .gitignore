@@ -5,6 +5,7 @@
 /fixtures/
 /overrides/
 /public/books/
+/venv/
 *.tsbuildinfo
 
 # Logs

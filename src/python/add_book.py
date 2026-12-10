@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+import argparse
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+
+from cleaner import length
+from cleaner_cli import clean
+from refine import apply_review, check_lint, export_review, merge_review, read_json, write_json
+
+
+ROOT = Path(__file__).resolve().parents[2]
+GROUP_CHARS = 100_000
+
+
+def main():
+	parser = argparse.ArgumentParser()
+	parser.add_argument('input')
+	parser.add_argument('--id')
+	args = parser.parse_args()
+	book_id = args.id if args.id is not None else Path(args.input).stem
+	if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', book_id):
+		raise ValueError('Book id must be lowercase letters, digits and dashes')
+	directory = ROOT / 'fixtures' / 'books' / book_id
+	if directory.exists():
+		raise ValueError(f'{directory} exists; remove it or pass another --id')
+	(directory / 'proposals').mkdir(parents=True)
+	(directory / 'accepted').mkdir()
+	epub = directory / 'book.epub'
+	shutil.copyfile(args.input, epub)
+
+	override = ROOT / 'overrides' / f'{book_id}.json'
+	# Review can fix cleaner lint errors; the final book is linted again.
+	clean(epub, directory, override if override.exists() else None)
+	book = read_json(directory / 'book.json')
+	review = export_review(book, str(epub))
+	write_json(directory / 'review.json', review)
+	print(f"Wrote {directory / 'review.json'}")
+	groups = []
+	size = GROUP_CHARS + 1
+	for chapter in review['chapters']:
+		if size + length(chapter['text']) > GROUP_CHARS:
+			groups.append([])
+			size = 0
+		groups[-1].append(chapter['index'])
+		size += length(chapter['text'])
+	prompt = (ROOT / 'src' / 'review-prompt.md').read_text(encoding='utf-8')
+	prompt = prompt.replace('{{groups}}', ', '.join(json.dumps(group) for group in groups)).replace('{{count}}', str(len(review['chapters'])))
+	(directory / 'PROMPT.md').write_text(prompt, encoding='utf-8')
+	subprocess.run(['codex', 'exec', '--skip-git-repo-check', '-s', 'workspace-write', '-C', str(directory), 'Read PROMPT.md in the working directory and do the task it describes.'], stdin=subprocess.DEVNULL, check=True)
+	accepted = list((directory / 'accepted').glob('*.json'))
+	if len(accepted) != len(review['chapters']):
+		raise ValueError(f"Expected {len(review['chapters'])} accepted proposal files, found {len(accepted)}; see {directory}")
+	proposals = [json.loads(path.read_text(encoding='utf-8')) for path in accepted]
+	indexes = [proposal.get('index') for proposal in proposals]
+	if any(type(index) is not int for index in indexes) or sorted(indexes) != list(range(len(review['chapters']))):
+		raise ValueError(f'Accepted proposals must cover every chapter exactly once; see {directory}')
+	merged = merge_review(review, directory / 'accepted')
+	write_json(directory / 'review-merged.json', merged)
+	print(f"Wrote {directory / 'review-merged.json'}")
+	issues = []
+	for proposal in proposals:
+		issues.extend({'chapter': proposal['index'], **issue} for issue in proposal.get('issues', []))
+	(directory / 'issues.json').write_text(json.dumps(issues, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+	try:
+		output = apply_review(book, merged)
+		output_path = directory / f'{book_id}.json'
+		write_json(output_path, output)
+		print(f'Wrote {output_path}')
+		check_lint(output, output_path)
+	except Exception as error:
+		print(error, file=sys.stderr)
+		print(f'Not ready: fix the errors above with an override or edits, then rerun with a new --id. Work files: {directory}', file=sys.stderr)
+		return 1
+	print(f'Result: {directory / (book_id + ".json")}')
+	print(f"Open issues: {len(issues)} in {directory / 'issues.json'}")
+	return 0
+
+
+if __name__ == '__main__':
+	try:
+		sys.exit(main())
+	except (OSError, ValueError, subprocess.CalledProcessError) as error:
+		print(error, file=sys.stderr)
+		sys.exit(1)
