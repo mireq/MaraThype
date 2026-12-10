@@ -1,3 +1,4 @@
+import type { CleanBook } from './cleaner.ts';
 import type { ChapterState } from './engine.ts';
 
 /** Stored progress of one chapter; the store key is [bookId, chapter]. Key logs are binary to keep about 15 bytes per key. */
@@ -52,8 +53,12 @@ let database: Promise<IDBDatabase> | undefined;
 
 function db(): Promise<IDBDatabase> {
 	database ??= new Promise<IDBDatabase>((resolve, reject) => {
-		const request = indexedDB.open('marathype', 1);
-		request.onupgradeneeded = () => request.result.createObjectStore('progress', { keyPath: ['bookId', 'chapter'] });
+		const request = indexedDB.open('marathype', 2);
+		request.onupgradeneeded = (event) => {
+			if (event.oldVersion < 1) request.result.createObjectStore('progress', { keyPath: ['bookId', 'chapter'] });
+			// Uploaded books, cleaned on the device; the key is the app's book id.
+			if (event.oldVersion < 2) request.result.createObjectStore('books');
+		};
 		request.onsuccess = () => resolve(request.result);
 		request.onerror = () => reject(request.error);
 	}).catch((error: unknown) => {
@@ -72,8 +77,37 @@ export async function loadProgress(bookId: string, chapter: number): Promise<Pro
 }
 
 export async function saveProgress(record: ProgressRecord): Promise<void> {
-	const transaction = (await db()).transaction('progress', 'readwrite');
-	transaction.objectStore('progress').put(record);
+	return put('progress', record);
+}
+
+export async function loadStoredBook(id: string): Promise<CleanBook | undefined> {
+	const request = (await db()).transaction('books').objectStore('books').get(id);
+	return new Promise((resolve, reject) => {
+		request.onsuccess = () => resolve(request.result as CleanBook | undefined);
+		request.onerror = () => reject(request.error);
+	});
+}
+
+/** Ids and titles of uploaded books. */
+export async function listStoredBooks(): Promise<{ id: string; title: string }[]> {
+	// shortcut: reads every stored book text to list titles; keep a separate index store once the library (B4.3) lists many books.
+	const store = (await db()).transaction('books').objectStore('books');
+	const keys = store.getAllKeys();
+	const values = store.getAll();
+	return new Promise((resolve, reject) => {
+		values.onsuccess = () => resolve((values.result as CleanBook[]).map((book, i) => ({ id: String(keys.result[i]), title: book.title })));
+		values.onerror = () => reject(values.error);
+		keys.onerror = () => reject(keys.error);
+	});
+}
+
+export async function saveStoredBook(id: string, book: CleanBook): Promise<void> {
+	return put('books', book, id);
+}
+
+async function put(name: string, value: unknown, key?: IDBValidKey): Promise<void> {
+	const transaction = (await db()).transaction(name, 'readwrite');
+	transaction.objectStore(name).put(value, key);
 	transaction.commit();
 	return new Promise((resolve, reject) => {
 		transaction.oncomplete = () => resolve();

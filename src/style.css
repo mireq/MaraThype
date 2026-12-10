@@ -6,6 +6,8 @@ h1 { margin: 0; color: #eee8d8; font-size: 1.15rem; letter-spacing: .04em; }
 .selectors { display: flex; gap: 1rem; flex-wrap: wrap; }
 label { display: flex; align-items: center; gap: .5rem; color: #a7aaa1; font-size: .85rem; }
 select { max-width: 20rem; padding: .5rem; border: 1px solid #46504d; border-radius: .3rem; background: #222929; color: #eee8d8; }
+input[type="file"] { max-width: 20rem; color: #a7aaa1; font: inherit; }
+input[type="file"]::file-selector-button { margin-right: .5rem; padding: .5rem; border: 1px solid #46504d; border-radius: .3rem; background: #222929; color: #eee8d8; font: inherit; cursor: pointer; }
 main { max-width: 54rem; margin: 0 auto; padding: 3rem 2rem; }
 #status, .hint { color: #929b94; font-size: .85rem; }
 #reader { position: relative; margin-top: 3rem; font: 1.35rem/1.9 Georgia, serif; color: #818a82; cursor: text; }

@@ -1,6 +1,6 @@
 import { Engine, OP, OP_MASK } from './engine.ts';
 import type { CleanBook } from './cleaner.ts';
-import { fromRecord, loadProgress, saveProgress, toRecord, type ProgressRecord } from './progress.ts';
+import { fromRecord, listStoredBooks, loadProgress, loadStoredBook, saveProgress, saveStoredBook, toRecord, type ProgressRecord } from './progress.ts';
 import typingMap from './typing-map.json';
 import './style.css';
 
@@ -8,11 +8,13 @@ const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Missing #app element');
 app.innerHTML = `<header><h1>Marathype</h1><div class="selectors">
 <label>Book <select id="book"><option value="pride-and-prejudice">Pride and Prejudice</option><option value="alice-in-wonderland">Alice's Adventures in Wonderland</option><option value="1984">Nineteen Eighty-Four</option></select></label>
-<label>Chapter <select id="chapter"></select></label></div></header>
+<label>Chapter <select id="chapter"></select></label>
+<label class="upload">Open EPUB <input id="upload" type="file" accept=".epub,application/epub+zip"></label></div></header>
 <main><p id="status" role="status">Loading book…</p><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div><p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p></main>`;
 
 const bookSelect = document.querySelector<HTMLSelectElement>('#book')!;
 const chapterSelect = document.querySelector<HTMLSelectElement>('#chapter')!;
+const upload = document.querySelector<HTMLInputElement>('#upload')!;
 const reader = document.querySelector<HTMLElement>('#reader')!;
 const text = document.querySelector<HTMLElement>('#text')!;
 const overlay = document.querySelector<HTMLElement>('#overlay')!;
@@ -31,6 +33,7 @@ let windowEnd = -1;
 let loadVersion = 0;
 let openVersion = 0;
 let composing = false;
+const uploadPrefix = 'upload:';
 // Epoch milliseconds keep key times ordered across reloads.
 const now = (): number => performance.timeOrigin + performance.now();
 
@@ -52,11 +55,16 @@ async function loadBook(): Promise<void> {
 	const version = ++loadVersion;
 	status.textContent = 'Loading book…';
 	try {
-		const response = await fetch(`${import.meta.env.BASE_URL}books/${bookSelect.value}.json`);
-		if (!response.ok) throw new Error(`HTTP ${response.status}`);
-		const loaded = await response.json() as CleanBook;
-		if (version !== loadVersion) return;
 		const id = bookSelect.value;
+		let loaded: CleanBook | undefined;
+		if (id.startsWith(uploadPrefix)) loaded = await loadStoredBook(id);
+		else {
+			const response = await fetch(`${import.meta.env.BASE_URL}books/${id}.json`);
+			if (!response.ok) throw new Error(`HTTP ${response.status}`);
+			loaded = await response.json() as CleanBook;
+		}
+		if (!loaded) throw new Error('Book is not stored');
+		if (version !== loadVersion) return;
 		chapterSelect.replaceChildren(...loaded.chapters.map((chapter, index) => new Option(chapter.title, String(index))));
 		chapterSelect.value = localStorage.getItem(`marathype:chapter:${id}`) ?? '0';
 		if (chapterSelect.selectedIndex < 0) chapterSelect.selectedIndex = 0;
@@ -64,6 +72,27 @@ async function loadBook(): Promise<void> {
 	}
 	catch (error) {
 		if (version === loadVersion) status.textContent = `Could not load book: ${String(error)}`;
+	}
+}
+
+async function uploadBook(file: File): Promise<void> {
+	const version = ++loadVersion;
+	status.textContent = `Cleaning ${file.name}…`;
+	try {
+		// The cleaner and its zip library load only when a user opens a file.
+		const { cleanEpub } = await import('./cleaner.ts');
+		const cleaned = await cleanEpub(new Uint8Array(await file.arrayBuffer()), new DOMParser());
+		if (!cleaned.text) throw new Error('No text found');
+		// The same text reuses its id, so saved progress still applies after a re-upload.
+		const id = `${uploadPrefix}${cleaned.textHash}`;
+		await saveStoredBook(id, cleaned);
+		if (version !== loadVersion) return;
+		if (!bookSelect.querySelector(`option[value="${id}"]`)) bookSelect.add(new Option(cleaned.title || file.name, id));
+		bookSelect.value = id;
+		await loadBook();
+	}
+	catch (error) {
+		if (version === loadVersion) status.textContent = `Could not open ${file.name}: ${String(error)}`;
 	}
 }
 
@@ -250,6 +279,18 @@ chapterSelect.addEventListener('change', () => { if (bookId === bookSelect.value
 window.addEventListener('resize', () => { if (engine) render(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
 window.addEventListener('pagehide', save);
+upload.addEventListener('change', () => {
+	const file = upload.files?.[0];
+	upload.value = '';
+	if (file) void uploadBook(file);
+});
+try {
+	for (const stored of await listStoredBooks()) bookSelect.add(new Option(stored.title, stored.id));
+}
+catch (error) {
+	// Prebuilt books still work without storage.
+	console.error(error);
+}
 bookSelect.value = localStorage.getItem('marathype:book') ?? bookSelect.value;
 if (bookSelect.selectedIndex < 0) bookSelect.selectedIndex = 0;
 void loadBook();
