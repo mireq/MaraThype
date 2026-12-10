@@ -11,7 +11,7 @@ import regex
 from cleaner import length
 
 
-TYPING_MAP = json.loads((Path(__file__).parent.parent / 'typing-map.json').read_text())
+TYPING_MAP = json.loads((Path(__file__).parent.parent / 'src' / 'lib' / 'typing-map.json').read_text())
 COLLATOR = icu.Collator.createInstance(icu.Locale('en_US'))
 ERRORS = [
 	('astral character', r'[\U00010000-\U0010ffff]'),

@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { CleanBook } from './cleaner.ts';
-import { lintBook } from './lint.ts';
+import type { CleanBook } from '../src/lib/cleaner.ts';
+import { lintBook } from '../src/lib/lint.ts';
 
 interface ChapterReview {
 	index: number;
@@ -151,7 +151,7 @@ export function mergeProposal(chapter: ChapterReview, proposal: Proposal, log: (
 }
 
 async function main(args: string[]): Promise<void> {
-	if (args.length !== 4 || !['export', 'apply', 'merge'].includes(args[0]!)) throw new Error('Usage: node src/refine.ts export <book.json> <source.epub> <review.json> | apply <book.json> <review.json> <output.json> | merge <review.json> <proposals dir> <output review.json>');
+	if (args.length !== 4 || !['export', 'apply', 'merge'].includes(args[0]!)) throw new Error('Usage: node scripts/refine.ts export <book.json> <source.epub> <review.json> | apply <book.json> <review.json> <output.json> | merge <review.json> <proposals dir> <output review.json>');
 	if (args[0] === 'merge') {
 		const [, reviewPath, dir, outputPath] = args as [string, string, string, string];
 		const review = JSON.parse(await readFile(reviewPath, 'utf8')) as Review;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine, ERASED } from './engine.ts';
-import { fromRecord, toRecord } from './progress.ts';
+import { fromRecord, toRecord } from './storage.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times.\nNext';
 const chapter = [6, 59] as const;

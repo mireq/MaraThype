@@ -1,9 +1,10 @@
-import { Engine, OP, OP_MASK } from './engine.ts';
-import type { CleanBook } from './cleaner.ts';
-import { coverQuality, coverSize } from './cover.ts';
-import type { LintIssue, LintReport } from './lint.ts';
-import { fromRecord, listStoredBooks, loadProgress, loadStoredBook, saveProgress, saveStoredBook, saveStoredCover, toRecord, type ProgressRecord } from './progress.ts';
-import typingMap from './typing-map.json';
+import { loadBook as fetchBook, uploadPrefix } from './lib/books.ts';
+import { Engine, OP, OP_MASK } from './lib/engine.ts';
+import type { CleanBook } from './lib/cleaner.ts';
+import { coverQuality, coverSize } from './lib/cover.ts';
+import type { LintIssue, LintReport } from './lib/lint.ts';
+import { fromRecord, listStoredBooks, loadProgress, saveProgress, saveStoredBook, saveStoredCover, toRecord, type ProgressRecord } from './lib/storage.ts';
+import typingMap from './lib/typing-map.json';
 import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app');
@@ -40,7 +41,6 @@ let windowEnd = -1;
 let loadVersion = 0;
 let openVersion = 0;
 let composing = false;
-const uploadPrefix = 'upload:';
 // Epoch milliseconds keep key times ordered across reloads.
 const now = (): number => performance.timeOrigin + performance.now();
 
@@ -63,14 +63,7 @@ async function loadBook(): Promise<void> {
 	status.textContent = 'Loading book…';
 	try {
 		const id = bookSelect.value;
-		let loaded: CleanBook | undefined;
-		if (id.startsWith(uploadPrefix)) loaded = await loadStoredBook(id);
-		else {
-			const response = await fetch(`${import.meta.env.BASE_URL}books/${id}.json`);
-			if (!response.ok) throw new Error(`HTTP ${response.status}`);
-			loaded = await response.json() as CleanBook;
-		}
-		if (!loaded) throw new Error('Book is not stored');
+		const loaded = await fetchBook(id);
 		if (version !== loadVersion) return;
 		chapterSelect.replaceChildren(...loaded.chapters.map((chapter, index) => new Option(chapter.title, String(index))));
 		chapterSelect.value = localStorage.getItem(`marathype:chapter:${id}`) ?? '0';
@@ -87,7 +80,7 @@ async function uploadBook(file: File): Promise<void> {
 	status.textContent = `Cleaning ${file.name}…`;
 	try {
 		// The cleaner and its zip library load only when a user opens a file.
-		const [{ cleanEpub, epubCover }, { lintBook }] = await Promise.all([import('./cleaner.ts'), import('./lint.ts')]);
+		const [{ cleanEpub, epubCover }, { lintBook }] = await Promise.all([import('./lib/cleaner.ts'), import('./lib/lint.ts')]);
 		const bytes = new Uint8Array(await file.arrayBuffer());
 		const cleaned = await cleanEpub(bytes, new DOMParser());
 		if (!cleaned.text) throw new Error('No text found');

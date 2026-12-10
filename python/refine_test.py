@@ -13,7 +13,7 @@ import add_book
 from refine import apply_review, export_review, merge_proposal
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 TEXT = 'First\nHello world\nSecond\nGoodbye'
 BOOK = {
 	'title': 'Book', 'author': 'Author', 'language': 'en', 'text': TEXT,
@@ -33,7 +33,7 @@ class RefineTest(unittest.TestCase):
 			(root / 'source.epub').touch()
 			(root / 'proposals').mkdir()
 			(root / 'proposals' / 'chapter-0.json').write_text(json.dumps({'index': 0, 'title': 'Preface', 'edits': [{'find': 'Title\n', 'replace': ''}]}))
-			for executable, script, name in [('node', 'src/refine.ts', 'node'), (sys.executable, 'src/python/refine.py', 'python')]:
+			for executable, script, name in [('node', 'scripts/refine.ts', 'node'), (sys.executable, 'python/refine.py', 'python')]:
 				for command, source, argument, output in [('export', 'book.json', 'source.epub', f'{name}-review.json'), ('merge', f'{name}-review.json', 'proposals', f'{name}-merged.json'), ('apply', 'book.json', f'{name}-merged.json', f'{name}-book.json')]:
 					result = subprocess.run([executable, str(ROOT / script), command, str(root / source), str(root / argument), str(root / output)], capture_output=True, text=True)
 					self.assertEqual(result.returncode, 0, result.stderr)
@@ -50,7 +50,7 @@ class RefineTest(unittest.TestCase):
 			(root / 'proposals').mkdir()
 			(root / 'proposals' / 'chapter-0.json').write_text(json.dumps({'index': 0, 'edits': [{'find': 'world', 'replace': 'big world'}, {'find': 'llo wo', 'replace': 'LLO WO'}]}))
 			(root / 'proposals' / 'chapter-1.json').write_text(json.dumps({'index': 1, 'edits': [{'find': 'Goodbye', 'replace': 'Bye'}, {'find': 'e', 'replace': '3'}], 'marks': [{'text': 'Second', 'type': 'bold'}], 'splits': [{'before': 'Bye'}]}))
-			for executable, script, name in [('node', 'src/refine.ts', 'node'), (sys.executable, 'src/python/refine.py', 'python')]:
+			for executable, script, name in [('node', 'scripts/refine.ts', 'node'), (sys.executable, 'python/refine.py', 'python')]:
 				for command, source, argument, output in [('export', 'book.json', 'source.epub', f'{name}-review.json'), ('merge', f'{name}-review.json', 'proposals', f'{name}-merged.json'), ('apply', 'book.json', f'{name}-merged.json', f'{name}-book.json')]:
 					result = subprocess.run([executable, str(ROOT / script), command, str(root / source), str(root / argument), str(root / output)], capture_output=True, text=True)
 					self.assertEqual(result.returncode, 0, result.stderr)
@@ -92,7 +92,7 @@ class RefineTest(unittest.TestCase):
 			review = export_review(BOOK, 'source.epub')
 			review['chapters'][0] = merge_proposal(review['chapters'][0], {'edits': [{'find': 'world', 'replace': 'Gutenberg'}]}, lambda _: None)
 			(root / 'review.json').write_text(json.dumps(review))
-			command = [sys.executable, str(ROOT / 'src/python/refine.py'), 'apply', str(root / 'book.json'), str(root / 'review.json'), str(root / 'output.json')]
+			command = [sys.executable, str(ROOT / 'python/refine.py'), 'apply', str(root / 'book.json'), str(root / 'review.json'), str(root / 'output.json')]
 			result = subprocess.run(command, capture_output=True, text=True)
 			self.assertNotEqual(result.returncode, 0)
 			self.assertIn('leftover boilerplate', result.stdout)
@@ -105,10 +105,11 @@ class RefineTest(unittest.TestCase):
 	def test_workflow_with_mock_codex(self):
 		with tempfile.TemporaryDirectory() as directory:
 			root = Path(directory)
-			(root / 'src').mkdir()
-			(root / 'src' / 'python').symlink_to(ROOT / 'src' / 'python')
-			(root / 'src' / 'typing-map.json').symlink_to(ROOT / 'src' / 'typing-map.json')
-			(root / 'src' / 'review-prompt.md').symlink_to(ROOT / 'src' / 'review-prompt.md')
+			(root / 'src' / 'lib').mkdir(parents=True)
+			(root / 'scripts').mkdir()
+			(root / 'python').symlink_to(ROOT / 'python')
+			(root / 'src' / 'lib' / 'typing-map.json').symlink_to(ROOT / 'src' / 'lib' / 'typing-map.json')
+			(root / 'scripts' / 'review-prompt.md').symlink_to(ROOT / 'scripts' / 'review-prompt.md')
 			epub = root / 'source.epub'
 			with ZipFile(epub, 'w') as archive:
 				archive.writestr('META-INF/container.xml', '<container><rootfile full-path="book.opf"/></container>')

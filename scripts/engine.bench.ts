@@ -1,9 +1,9 @@
 // Per-keystroke engine timing on real book text. Run: npm run bench [-- keys]
 // Fails (exit 1) when key p99 >= 10 us or key + view p99.9 >= 100 us.
 import { readFileSync } from 'node:fs';
-import { Engine } from './engine.ts';
-import { typist } from './typist.ts';
-import typingMap from './typing-map.json' with { type: 'json' };
+import { Engine } from '../src/lib/engine.ts';
+import { typist } from '../src/lib/typist.ts';
+import typingMap from '../src/lib/typing-map.json' with { type: 'json' };
 
 const KEY_P99_US = 10;
 const FRAME_P999_US = 100;

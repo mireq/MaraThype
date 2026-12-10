@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Prebuilt book in one command: shared cleaner, codex agent review against the EPUB, merge accepted proposals, validate.
-// Usage: node src/add-book.ts <book.epub> [--id <id>]
+// Usage: node scripts/add-book.ts <book.epub> [--id <id>]
 // Work files and the result go to fixtures/books/<id>/; publishing to public/books/ stays manual after reading issues.json.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { DOMParser } from 'linkedom';
 import sharp from 'sharp';
-import { cleanEpub, epubCover, type CleanOptions } from './cleaner.ts';
-import { coverQuality, coverSize } from './cover.ts';
+import { cleanEpub, epubCover, type CleanOptions } from '../src/lib/cleaner.ts';
+import { coverQuality, coverSize } from '../src/lib/cover.ts';
 import type { Review } from './refine.ts';
 
 // One subagent reviews whole chapters up to about this many chars; a longer chapter gets its own subagent.
@@ -18,7 +18,7 @@ const groupChars = 100_000;
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { id: { type: 'string' } } });
 const input = positionals[0];
-if (!input || positionals.length > 1) throw new Error('Usage: node src/add-book.ts <book.epub> [--id <id>]');
+if (!input || positionals.length > 1) throw new Error('Usage: node scripts/add-book.ts <book.epub> [--id <id>]');
 const id = values.id ?? basename(input, extname(input));
 if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) throw new Error('Book id must be lowercase letters, digits and dashes');
 const dir = join(root, 'fixtures', 'books', id);
@@ -39,7 +39,7 @@ catch {
 	// No cover or an unreadable one: the library falls back to a generated cover.
 	coverFile = undefined;
 }
-const run = (script: string, ...args: string[]) => execFileSync(process.execPath, [join(root, 'src', script), ...args], { stdio: 'inherit' });
+const run = (script: string, ...args: string[]) => execFileSync(process.execPath, [join(root, 'scripts', script), ...args], { stdio: 'inherit' });
 const override = join(root, 'overrides', `${id}.json`);
 try {
 	run('cleaner-cli.ts', epub, ...(existsSync(override) ? ['--override', override] : []), '--out', dir);
@@ -66,7 +66,7 @@ for (const chapter of review.chapters) {
 	groups.at(-1)!.push(chapter.index);
 	size += chapter.text.length;
 }
-writeFileSync(join(dir, 'PROMPT.md'), readFileSync(join(root, 'src', 'review-prompt.md'), 'utf8')
+writeFileSync(join(dir, 'PROMPT.md'), readFileSync(join(root, 'scripts', 'review-prompt.md'), 'utf8')
 	.replace('{{groups}}', groups.map((group) => `[${group.join(', ')}]`).join(', '))
 	.replace('{{count}}', String(review.chapters.length)));
 execFileSync('codex', ['exec', '--skip-git-repo-check', '-s', 'workspace-write', '-C', dir, 'Read PROMPT.md in the working directory and do the task it describes.'], { stdio: ['ignore', 'inherit', 'inherit'] });

@@ -1,4 +1,4 @@
-// Covers are stored as JPEG within these bounds, never enlarged; `src/python/add_book.py` uses the same values.
+// Covers are stored as JPEG within these bounds, never enlarged; `python/add_book.py` uses the same values.
 export const coverSize = { width: 400, height: 600 };
 export const coverQuality = 85;
 

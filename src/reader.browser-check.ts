@@ -10,7 +10,7 @@ const loaded = async (): Promise<void> => {
 	await until(() => frame.contentDocument!.querySelector('#chapter option'));
 };
 
-/** Runs `action` on the app's progress store; the schema matches `src/progress.ts`. */
+/** Runs `action` on the app's progress store; the schema matches `src/lib/storage.ts`. */
 const progressStore = (mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest | void): Promise<unknown> => new Promise((resolve, reject) => {
 	const open = indexedDB.open('marathype', 3);
 	open.onupgradeneeded = (event) => {

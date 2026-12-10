@@ -6,7 +6,7 @@ import { Engine, ERASED, OP } from './engine.ts';
 import { typist } from './typist.ts';
 import typingMap from './typing-map.json' with { type: 'json' };
 
-const text = readFileSync(new URL('../fixtures/pride-and-prejudice.txt', import.meta.url), 'utf8');
+const text = readFileSync(new URL('../../fixtures/pride-and-prejudice.txt', import.meta.url), 'utf8');
 const ERROR_WINDOW = 16; // keys after an error during which the cursor may be off
 const MAX_SKIP_LAG = 128; // keys after skipped text until the cursor is back
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Golden tests: clean every corpus EPUB and compare a snapshot with golden/<book>.json.
-// Usage: node src/corpus-golden.ts [--update-golden]
+// Usage: node scripts/corpus-golden.ts [--update-golden]
 // EPUBs come from $EPUB_CORPUS or fixtures/corpus/; overrides/<book>.json applies when present. Without a corpus the tests skip.
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -8,8 +8,8 @@ import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { DOMParser } from 'linkedom';
-import { cleanEpub, type CleanBook, type CleanOptions } from './cleaner.ts';
-import { lintBook } from './lint.ts';
+import { cleanEpub, type CleanBook, type CleanOptions } from '../src/lib/cleaner.ts';
+import { lintBook } from '../src/lib/lint.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const corpus = resolve(process.env.EPUB_CORPUS ?? join(root, 'fixtures', 'corpus'));

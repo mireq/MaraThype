@@ -3,15 +3,15 @@
 Run the shared cleaner locally with Node:
 
 ```sh
-node src/cleaner-cli.ts path/to/book.epub [--override overrides/book.json] --out path/to/output
+node scripts/cleaner-cli.ts path/to/book.epub [--override overrides/book.json] --out path/to/output
 ```
 
 The Python version writes the same book and report:
 
 ```sh
 ./venv/bin/python -m pip install lxml cssselect regex PyICU pillow
-./venv/bin/python src/python/cleaner_cli.py path/to/book.epub [--override overrides/book.json] --out path/to/output
-./venv/bin/python -m unittest discover -s src/python -p '*_test.py'
+./venv/bin/python python/cleaner_cli.py path/to/book.epub [--override overrides/book.json] --out path/to/output
+./venv/bin/python -m unittest discover -s python -p '*_test.py'
 ```
 
 An override file holds book-specific fixes as `{"skip": ["<CSS selector>", ...]}`; matching blocks and inline elements are dropped. Keep one file per book in `overrides/` and never put book-specific rules into the shared cleaner.
@@ -24,7 +24,7 @@ Without at least two usable table of contents entries, chapters start at body he
 
 Notes and publisher pages are never typed: EPUB footnotes and endnotes, Gutenberg `.footnote` blocks and links pointing into them, and sections with the `epub:type` titlepage, halftitlepage, imprint, colophon, copyright-page, toc, loi or landmarks. `<hr>` and rows of three or more `*` become split offsets. `<pre>` text keeps every source line break as a typed newline.
 
-The output JSON stores metadata, one UTF-16 text string, its SHA-256 `textHash`, chapter ranges, semantic split offsets, and italic or bold ranges. Chapter and mark ranges are half-open. Splits are display-only and do not add characters to the text. The adjacent `.report.json` is the lint report from `src/lint.ts`: `errors`, `warnings` (each a rule, a count and up to 3 contexts), a character `histogram` and chapter sizes. Errors: broken model invariants (`textHash` is not the SHA-256 of the text; chapters do not cover the text in order, one "\n" apart, each starting after a newline; a split not on a paragraph-ending "\n" or the text end, or out of order; a mark with an unknown type, empty, or crossing a chapter boundary), astral characters, empty paragraphs, double spaces, spaces next to a newline or at the text edges, leftover `Gutenberg`, `*** START`, `*** END`, `eBook` or `http`, and unmapped non-letter characters. Warnings: markup-like characters, number-only paragraphs, all-caps runs of 4+ words, a hyphen before a space, straight quotes in a book with curly ones, paragraphs over 5,000 or under 3 characters, chapters under 500 or over 60,000 characters, and unmapped letters. The CLI writes the book and report and exits with code 2 when there are errors. Preserve accented letters; typing settings will control accent matching. Review unmapped non-text characters before publishing; do not silently remove them.
+The output JSON stores metadata, one UTF-16 text string, its SHA-256 `textHash`, chapter ranges, semantic split offsets, and italic or bold ranges. Chapter and mark ranges are half-open. Splits are display-only and do not add characters to the text. The adjacent `.report.json` is the lint report from `src/lib/lint.ts`: `errors`, `warnings` (each a rule, a count and up to 3 contexts), a character `histogram` and chapter sizes. Errors: broken model invariants (`textHash` is not the SHA-256 of the text; chapters do not cover the text in order, one "\n" apart, each starting after a newline; a split not on a paragraph-ending "\n" or the text end, or out of order; a mark with an unknown type, empty, or crossing a chapter boundary), astral characters, empty paragraphs, double spaces, spaces next to a newline or at the text edges, leftover `Gutenberg`, `*** START`, `*** END`, `eBook` or `http`, and unmapped non-letter characters. Warnings: markup-like characters, number-only paragraphs, all-caps runs of 4+ words, a hyphen before a space, straight quotes in a book with curly ones, paragraphs over 5,000 or under 3 characters, chapters under 500 or over 60,000 characters, and unmapped letters. The CLI writes the book and report and exits with code 2 when there are errors. Preserve accented letters; typing settings will control accent matching. Review unmapped non-text characters before publishing; do not silently remove them.
 
 ## Golden tests
 
@@ -33,30 +33,30 @@ npm run golden                      # compare
 npm run golden -- --update-golden   # accept the current output
 ```
 
-`src/corpus-golden.ts` cleans every EPUB in `$EPUB_CORPUS` or `fixtures/corpus/` (applying `overrides/<book>.json` when present) and compares a snapshot with `golden/<book>.json`: metadata, `textHash`, length, chapter ranges, split and mark counts, lint error and warning counts, and the first and last 300 characters. Any text change shows up as a different `textHash`; the samples and counts show where. Without a corpus the tests skip. After an intended cleaner change, review the diff, then update the golden files. The test is not part of `npm test` because it cleans the whole corpus.
+`scripts/corpus-golden.ts` cleans every EPUB in `$EPUB_CORPUS` or `fixtures/corpus/` (applying `overrides/<book>.json` when present) and compares a snapshot with `golden/<book>.json`: metadata, `textHash`, length, chapter ranges, split and mark counts, lint error and warning counts, and the first and last 300 characters. Any text change shows up as a different `textHash`; the samples and counts show where. Without a corpus the tests skip. After an intended cleaner change, review the diff, then update the golden files. The test is not part of `npm test` because it cleans the whole corpus.
 
 ## One-command prebuilt book
 
 ```sh
-node src/add-book.ts path/to/book.epub [--id book-id]
+node scripts/add-book.ts path/to/book.epub [--id book-id]
 ```
 
-The command runs the shared cleaner (with `overrides/<id>.json` when present) and exports the review. It then runs one `codex exec` process with `src/review-prompt.md`. Codex spawns one subagent per group of chapters (about 100K characters each); subagents write proposals, and the main codex agent checks them against the source and writes the accepted ones to `accepted/`. The command merges accepted proposals with `refine.ts merge`, validates them with `refine.ts apply`, and collects open issues. Everything goes to `fixtures/books/<id>/`, which must not exist yet. Read `issues.json` and the skipped-item lines in the output, fix what needs a per-book override, and rerun with a new directory. Copy `<id>.json` to `public/books/` and add it to the book list only after that review. The command also writes the EPUB cover as `<id>.jpg`, resized to fit 400x600 and never enlarged; copy it to `public/books/` with the book. Without a readable cover in the EPUB, no image is written.
+The command runs the shared cleaner (with `overrides/<id>.json` when present) and exports the review. It then runs one `codex exec` process with `scripts/review-prompt.md`. Codex spawns one subagent per group of chapters (about 100K characters each); subagents write proposals, and the main codex agent checks them against the source and writes the accepted ones to `accepted/`. The command merges accepted proposals with `refine.ts merge`, validates them with `refine.ts apply`, and collects open issues. Everything goes to `fixtures/books/<id>/`, which must not exist yet. Read `issues.json` and the skipped-item lines in the output, fix what needs a per-book override, and rerun with a new directory. Copy `<id>.json` to `public/books/` and add it to the book list only after that review. The command also writes the EPUB cover as `<id>.jpg`, resized to fit 400x600 and never enlarged; copy it to `public/books/` with the book. Without a readable cover in the EPUB, no image is written.
 
 The Python version runs the same workflow using the Python cleaner and review tools. It requires the `codex` command and a configured Codex session:
 
 ```sh
-./venv/bin/python src/python/add_book.py path/to/book.epub --id book-id
+./venv/bin/python python/add_book.py path/to/book.epub --id book-id
 ```
 
-For manual review, Python also provides `src/python/refine.py` with the same `export`, `merge`, and `apply` arguments as `src/refine.ts`.
+For manual review, Python also provides `python/refine.py` with the same `export`, `merge`, and `apply` arguments as `scripts/refine.ts`.
 
 ## Agent review loop
 
 1. Run the shared cleaner and inspect the report and chapter list. Export chapter review chunks:
 
    ```sh
-   node src/refine.ts export path/to/book.json path/to/book.epub path/to/review.json
+   node scripts/refine.ts export path/to/book.json path/to/book.epub path/to/review.json
    ```
 
    Assign chapter ranges from `review.json` to reviewers. The `source` field identifies the original EPUB; verify that it is the edition used to create the book. Use neighboring chapters when a boundary is ambiguous. Export rejects non-BMP characters because the typing engine currently accepts one UTF-16 code unit per key.
@@ -68,7 +68,7 @@ For manual review, Python also provides `src/python/refine.py` with the same `ex
 7. Reassemble and validate against the exact input book:
 
    ```sh
-   node src/refine.ts apply path/to/book.json path/to/review.json path/to/refined.json
+   node scripts/refine.ts apply path/to/book.json path/to/review.json path/to/refined.json
    ```
 
    Both commands refuse to overwrite output files. Apply checks chapter identity, text and offset invariants, then lints the result: it prints each lint error and exits with an error, leaving the written file for inspection. It cannot verify whether an agent's prose or formatting changes match the EPUB; review those changes against the source. Repeat until outstanding issues are resolved or recorded.

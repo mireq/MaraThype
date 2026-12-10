@@ -15,9 +15,9 @@ from cleaner_cli import clean
 from refine import apply_review, check_lint, export_review, merge_review, read_json, write_json
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 GROUP_CHARS = 100_000
-# Library thumbnail bounds; `coverSize` and `coverQuality` in `src/cover.ts` hold the same values.
+# Library thumbnail bounds; `coverSize` and `coverQuality` in `src/lib/cover.ts` hold the same values.
 COVER_SIZE = (400, 600)
 COVER_QUALITY = 85
 
@@ -81,7 +81,7 @@ def main():
 			size = 0
 		groups[-1].append(chapter['index'])
 		size += length(chapter['text'])
-	prompt = (ROOT / 'src' / 'review-prompt.md').read_text(encoding='utf-8')
+	prompt = (ROOT / 'scripts' / 'review-prompt.md').read_text(encoding='utf-8')
 	prompt = prompt.replace('{{groups}}', ', '.join(json.dumps(group) for group in groups)).replace('{{count}}', str(len(review['chapters'])))
 	(directory / 'PROMPT.md').write_text(prompt, encoding='utf-8')
 	subprocess.run(['codex', 'exec', '--skip-git-repo-check', '-s', 'workspace-write', '-C', str(directory), 'Read PROMPT.md in the working directory and do the task it describes.'], stdin=subprocess.DEVNULL, check=True)

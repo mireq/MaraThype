@@ -8,7 +8,7 @@ from zipfile import ZipFile
 from cleaner import clean_epub, epub_cover
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def write_epub(book, pages, toc=None, head=''):
@@ -87,7 +87,7 @@ class CleanerParityTest(unittest.TestCase):
 				path = root / 'override.json'
 				path.write_text(json.dumps(override))
 				options = ['--override', str(path)]
-			for executable, script, name in [('node', 'src/cleaner-cli.ts', 'node'), (str(ROOT / 'venv/bin/python'), 'src/python/cleaner_cli.py', 'python')]:
+			for executable, script, name in [('node', 'scripts/cleaner-cli.ts', 'node'), (str(ROOT / 'venv/bin/python'), 'python/cleaner_cli.py', 'python')]:
 				result = subprocess.run([executable, str(ROOT / script), str(book), *options, '--out', str(root / name)], capture_output=True, text=True)
 				self.assertIn(result.returncode, (0, 2), result.stderr)
 			for name in ('book.json', 'book.report.json'):
