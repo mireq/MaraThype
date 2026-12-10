@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createHash } from 'node:crypto';
 import { strFromU8, strToU8, zipSync } from 'fflate';
 import { DOMParser } from 'linkedom';
-import { cleanEpub } from './cleaner.ts';
+import { cleanEpub, epubCover } from './cleaner.ts';
 
 const parser = new DOMParser() as unknown as globalThis.DOMParser;
 
@@ -219,6 +219,18 @@ test('rejects DRM but accepts font obfuscation', async () => {
 	await assert.rejects(cleanEpub(zipSync({ ...files, 'META-INF/encryption.xml': encryption('http://www.w3.org/2001/04/xmlenc#aes128-cbc') }), parser), /DRM/);
 	const book = await cleanEpub(zipSync({ ...files, 'META-INF/encryption.xml': encryption('http://www.idpf.org/2008/embedding') }), parser);
 	assert.equal(book.text, 'Chapter I\nStory.');
+});
+
+test('finds the cover image from the EPUB 3 property or the EPUB 2 meta', () => {
+	const image = new Uint8Array([1, 2, 3]);
+	const withCover = (item: string, meta = '') => {
+		const files = epubFiles('<p>Story.</p>');
+		files['book/content.opf'] = strToU8(strFromU8(files['book/content.opf']!).replace('<manifest>', `<manifest>${item}`).replace('</metadata>', `${meta}</metadata>`));
+		return zipSync({ ...files, 'book/images/cover.jpg': image });
+	};
+	assert.deepEqual(epubCover(withCover('<item id="c" href="images/cover.jpg" media-type="image/jpeg" properties="cover-image"/>'), parser), { type: 'image/jpeg', bytes: image });
+	assert.deepEqual(epubCover(withCover('<item id="c" href="images/cover.jpg" media-type="image/jpeg"/>', '<meta name="cover" content="c"/>'), parser), { type: 'image/jpeg', bytes: image });
+	assert.equal(epubCover(withCover('<item id="c" href="images/cover.jpg" media-type="image/jpeg"/>'), parser), undefined);
 });
 
 async function chapterSources(head: string, ...pages: string[]): Promise<string[]> {

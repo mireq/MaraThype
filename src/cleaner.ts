@@ -354,7 +354,32 @@ export async function sha256(text: string): Promise<string> {
 	return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-// A `sources` array gets one source HTML fragment per chapter: the EPUB markup from the chapter's first block up to the next chapter, with CSS as utility classes.
+// Cover image declared in the package: EPUB 3 `cover-image` property, else EPUB 2 `<meta name="cover">`.
+export function epubCover(bytes: Uint8Array, parser: DOMParser): { type: string; bytes: Uint8Array } | undefined {
+	const unzip = (wanted: (name: string) => boolean) => unzipSync(bytes, {
+		filter: (file) => {
+			if (!wanted(file.name)) return false;
+			if (file.originalSize > maxUnpackedSize) throw new Error('EPUB file is too large');
+			return true;
+		},
+	});
+	const xml = (file: Uint8Array | undefined): Document | undefined => file && parser.parseFromString(strFromU8(file), 'application/xml');
+	const packagePath = xml(unzip((name) => name === 'META-INF/container.xml')['META-INF/container.xml'])?.querySelector('rootfile')?.getAttribute('full-path');
+	if (!packagePath) return undefined;
+	const opf = xml(unzip((name) => name === packagePath)[packagePath]);
+	const items = Array.from(opf?.querySelectorAll('manifest > item') ?? []);
+	const coverId = opf?.querySelector('meta[name="cover"]')?.getAttribute('content');
+	const item = items.find((candidate) => /(?:^|\s)cover-image(?:\s|$)/.test(candidate.getAttribute('properties') ?? ''))
+		?? items.find((candidate) => coverId && candidate.getAttribute('id') === coverId);
+	const href = item?.getAttribute('href');
+	const type = item?.getAttribute('media-type') ?? '';
+	if (!href || !type.startsWith('image/')) return undefined;
+	const path = resolve(packagePath, href);
+	const file = unzip((name) => name === path)[path];
+	return file && { type, bytes: file };
+}
+
+// A `sources` array gets one source HTML fragment per chapter:the EPUB markup from the chapter's first block up to the next chapter, with CSS as utility classes.
 export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOptions = {}, sources?: string[]): Promise<CleanBook> {
 	let unpacked = 0;
 	const files = unzipSync(bytes, {

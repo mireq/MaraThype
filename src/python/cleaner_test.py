@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from zipfile import ZipFile
 
-from cleaner import clean_epub
+from cleaner import clean_epub, epub_cover
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -23,6 +23,23 @@ def write_epub(book, pages, toc=None, head=''):
 			archive.writestr(f'book/p{i}.xhtml', f'<html xmlns:epub="http://www.idpf.org/2007/ops"><head>{head}</head><body>{page}</body></html>')
 		if toc:
 			archive.writestr('book/nav.xhtml', f'<html xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol>{toc}</ol></nav></body></html>')
+
+
+class EpubCoverTest(unittest.TestCase):
+	def test_property_meta_and_missing(self):
+		cases = [
+			('<item id="c" href="images/cover.jpg" media-type="image/jpeg" properties="cover-image"/>', '', b'jpg'),
+			('<item id="c" href="images/cover.jpg" media-type="image/jpeg"/>', '<meta name="cover" content="c"/>', b'jpg'),
+			('<item id="c" href="images/cover.jpg" media-type="image/jpeg"/>', '', None),
+		]
+		for item, meta, expected in cases:
+			with tempfile.TemporaryDirectory() as directory:
+				book = Path(directory) / 'book.epub'
+				with ZipFile(book, 'w') as archive:
+					archive.writestr('META-INF/container.xml', '<container><rootfile full-path="book/content.opf"/></container>')
+					archive.writestr('book/content.opf', f'<package><metadata>{meta}</metadata><manifest>{item}</manifest><spine/></package>')
+					archive.writestr('book/images/cover.jpg', b'jpg')
+				self.assertEqual(epub_cover(book), expected)
 
 
 class CleanerSourcesTest(unittest.TestCase):

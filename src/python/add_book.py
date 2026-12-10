@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import io
 import json
 from pathlib import Path
 import re
@@ -7,13 +8,37 @@ import shutil
 import subprocess
 import sys
 
-from cleaner import clean_epub, length
+from PIL import Image
+
+from cleaner import clean_epub, epub_cover, length
 from cleaner_cli import clean
 from refine import apply_review, check_lint, export_review, merge_review, read_json, write_json
 
 
 ROOT = Path(__file__).resolve().parents[2]
 GROUP_CHARS = 100_000
+# Library thumbnail bounds; `src/add-book.ts` uses the same values.
+COVER_SIZE = (400, 600)
+COVER_QUALITY = 85
+
+
+def write_cover(epub, output):
+	"""Write the EPUB cover as a JPEG within COVER_SIZE; return False when the EPUB has no readable raster cover."""
+	data = epub_cover(epub)
+	if data is None:
+		return False
+	try:
+		image = Image.open(io.BytesIO(data))
+		image.thumbnail(COVER_SIZE)
+	except OSError:
+		# Unknown format (such as SVG) or a broken file: the library falls back to a generated cover.
+		return False
+	# JPEG has no alpha; transparent areas become white.
+	flat = Image.new('RGB', image.size, 'white')
+	image = image.convert('RGBA')
+	flat.paste(image, mask=image)
+	flat.save(output, 'JPEG', quality=COVER_QUALITY)
+	return True
 
 
 def main():
@@ -31,6 +56,9 @@ def main():
 	(directory / 'accepted').mkdir()
 	epub = directory / 'book.epub'
 	shutil.copyfile(args.input, epub)
+	# Published next to the book as public/books/<id>.jpg.
+	cover = directory / f'{book_id}.jpg'
+	has_cover = write_cover(epub, cover)
 
 	override = ROOT / 'overrides' / f'{book_id}.json'
 	# Review can fix cleaner lint errors; the final book is linted again.
@@ -82,6 +110,7 @@ def main():
 		print(f'Not ready: fix the errors above with an override or edits, then rerun with a new --id. Work files: {directory}', file=sys.stderr)
 		return 1
 	print(f'Result: {directory / (book_id + ".json")}')
+	print(f'Cover: {cover if has_cover else "none in the EPUB"}')
 	print(f"Open issues: {len(issues)} in {directory / 'issues.json'}")
 	return 0
 

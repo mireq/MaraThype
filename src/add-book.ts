@@ -8,11 +8,15 @@ import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { DOMParser } from 'linkedom';
-import { cleanEpub, type CleanOptions } from './cleaner.ts';
+import sharp from 'sharp';
+import { cleanEpub, epubCover, type CleanOptions } from './cleaner.ts';
 import type { Review } from './refine.ts';
 
 // One subagent reviews whole chapters up to about this many chars; a longer chapter gets its own subagent.
 const groupChars = 100_000;
+// Library thumbnail bounds; `src/python/add_book.py` uses the same values.
+const coverSize = { width: 400, height: 600 };
+const coverQuality = 85;
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { id: { type: 'string' } } });
@@ -27,6 +31,17 @@ mkdirSync(join(dir, 'accepted'));
 
 const epub = join(dir, 'book.epub');
 copyFileSync(input, epub);
+const cover = epubCover(new Uint8Array(readFileSync(epub)), new DOMParser() as unknown as globalThis.DOMParser);
+// Published next to the book as public/books/<id>.jpg.
+let coverFile: string | undefined = join(dir, `${id}.jpg`);
+try {
+	if (!cover) throw new Error('No cover');
+	await sharp(cover.bytes).resize({ ...coverSize, fit: 'inside', withoutEnlargement: true }).flatten({ background: '#fff' }).jpeg({ quality: coverQuality }).toFile(coverFile);
+}
+catch {
+	// No cover or an unreadable one: the library falls back to a generated cover.
+	coverFile = undefined;
+}
 const run = (script: string, ...args: string[]) => execFileSync(process.execPath, [join(root, 'src', script), ...args], { stdio: 'inherit' });
 const override = join(root, 'overrides', `${id}.json`);
 try {
@@ -75,4 +90,4 @@ catch {
 	process.stderr.write(`Not ready: fix the errors above with an override or edits, then rerun with a new --id. Work files: ${dir}\n`);
 	process.exit(1);
 }
-process.stdout.write(`Result: ${join(dir, `${id}.json`)}\nOpen issues: ${issues.length} in ${join(dir, 'issues.json')}\n`);
+process.stdout.write(`Result: ${join(dir, `${id}.json`)}\nCover: ${coverFile ?? 'none in the EPUB'}\nOpen issues: ${issues.length} in ${join(dir, 'issues.json')}\n`);

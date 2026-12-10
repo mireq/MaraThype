@@ -270,6 +270,36 @@ def drop_from(node, body):
 		node = parent
 
 
+def epub_cover(path):
+	"""Return the cover image bytes declared in the package (EPUB 3 `cover-image` property, else EPUB 2 `<meta name="cover">`), or None."""
+	parser = etree.XMLParser(resolve_entities=False, no_network=True)
+	with ZipFile(path) as archive:
+		names = set(archive.namelist())
+
+		def read(name):
+			if name not in names:
+				return None
+			if archive.getinfo(name).file_size > MAX_UNPACKED:
+				raise ValueError('EPUB file is too large')
+			return archive.read(name)
+
+		container = read('META-INF/container.xml')
+		package_path = container and next((node.get('full-path') for node in etree.fromstring(container, parser).iter() if local(node) == 'rootfile'), None)
+		opf = package_path and read(package_path)
+		if not opf:
+			return None
+		nodes = list(etree.fromstring(opf, parser).iter())
+		items = [node for node in nodes if local(node) == 'item' and local(node.getparent()) == 'manifest']
+		cover_id = next((node.get('content') for node in nodes if local(node) == 'meta' and node.get('name') == 'cover'), None)
+		# lxml elements without children are falsy, so `or` cannot pick between the two matches.
+		item = next((node for node in items if 'cover-image' in (node.get('properties') or '').split()), None)
+		if item is None:
+			item = next((node for node in items if cover_id and node.get('id') == cover_id), None)
+		if item is None or not item.get('href') or not (item.get('media-type') or '').startswith('image/'):
+			return None
+		return read(unquote(urlsplit(urljoin('https://epub.invalid/' + package_path, item.get('href'))).path.lstrip('/')))
+
+
 def clean_epub(path, options=None, sources=None):
 	"""Return the cleaned book. A `sources` list gets one source HTML fragment per chapter."""
 	options = options or {}
