@@ -85,6 +85,9 @@ class CleanerParityTest(unittest.TestCase):
 	def test_interrupted_prose_and_pre(self):
 		self.compare(['<h2>Chapter I</h2><p>It continued</p><div class="figcenter"><p>Caption</p></div><p class="nind">afterward.</p><pre>One\nTwo\n\nThree</pre>'])
 
+	def test_dash_normalization(self):
+		self.compare(['<h2>Chapter I</h2><p>One--two. Three---four. Five----six.</p>'])
+
 	def test_html_empty_attributes(self):
 		self.compare(['<h2>Chapter&nbsp;I</h2><p>Text <span class>more</span> <a href>link</a>.</p>'])
 

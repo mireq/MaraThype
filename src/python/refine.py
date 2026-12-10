@@ -66,7 +66,7 @@ def apply_review(book, review):
 			raise ValueError(f'Invalid title in chapter {number}')
 		if not isinstance(text, str) or not text or text != unicodedata.normalize('NFC', text):
 			raise ValueError(f'Invalid text in chapter {number}')
-		if original_text.split('\n')[0] == original['title'] and text.split('\n')[0] != title:
+		if original_text.split('\n')[0] == original['title'] and text.split('\n')[0] != title and (original['title'] in text.split('\n') or title not in text.split('\n')):
 			raise ValueError(f'Heading and title differ in chapter {number}')
 		if regex.search(r'\n\n|  | \n|\n |[^\S \n]', text) or regex.search(r'[\p{Cc}\p{Cf}\p{Cs}\ufe00-\ufe0f\U00010000-\U0010ffff]', text.replace('\n', '')) or text.strip() != text:
 			raise ValueError(f'Invalid whitespace or characters in chapter {number}')
@@ -152,7 +152,7 @@ def merge_proposal(chapter, proposal, log):
 		splits.append(at - 1)
 	splits = sorted(set(splits))
 	marks.sort(key=lambda mark: (mark['start'], mark['end']))
-	return {**chapter, 'text': text, 'splits': splits, 'marks': marks, 'splitContexts': [split_context(text, pos) for pos in splits], 'markTexts': [text[mark['start']:mark['end']] for mark in marks], 'markContexts': [mark_context(text, mark['start'], mark['end']) for mark in marks]}
+	return {**chapter, 'title': proposal.get('title', chapter['title']), 'text': text, 'splits': splits, 'marks': marks, 'splitContexts': [split_context(text, pos) for pos in splits], 'markTexts': [text[mark['start']:mark['end']] for mark in marks], 'markContexts': [mark_context(text, mark['start'], mark['end']) for mark in marks]}
 
 
 def read_json(path):

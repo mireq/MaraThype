@@ -31,6 +31,12 @@ function run(text: string, typed: string, chapter: [number, number] = [0, text.l
 
 const dickens = 'It was the best of times, it was the worst of times, it was the age of wisdom, it was the age of foolishness';
 
+test('types long dashes with a hyphen', () => {
+	const result = run('—–⸺⸻', '----');
+	assert.equal(result.cursor, 4);
+	assert.equal(result.ops, '....');
+});
+
 // [text, typed, cursor, ops or null]
 const cases: [string, string, number, string | null][] = [
 	['hello world', 'helo', 4, '...s'],

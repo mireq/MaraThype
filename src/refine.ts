@@ -69,7 +69,7 @@ export function applyReview(book: CleanBook, review: Review): CleanBook {
 		if (typeof chapter.text !== 'string' || !chapter.text || chapter.text !== chapter.text.normalize('NFC')) {
 			throw new Error(`Invalid text in chapter ${index + 1}`);
 		}
-		if (book.text.slice(original.start, original.end).split('\n')[0] === original.title && chapter.text.split('\n')[0] !== chapter.title) throw new Error(`Heading and title differ in chapter ${index + 1}`);
+		if (book.text.slice(original.start, original.end).split('\n')[0] === original.title && chapter.text.split('\n')[0] !== chapter.title && (chapter.text.split('\n').includes(original.title) || !chapter.text.split('\n').includes(chapter.title))) throw new Error(`Heading and title differ in chapter ${index + 1}`);
 		if (/\n\n|  | \n|\n |[^\S \n]/u.test(chapter.text) || /[\p{Cc}\p{Cf}\p{Cs}\u{fe00}-\u{fe0f}\u{10000}-\u{10ffff}]/u.test(chapter.text.replace(/\n/g, '')) || chapter.text.trim() !== chapter.text) throw new Error(`Invalid whitespace or characters in chapter ${index + 1}`);
 		if (!Array.isArray(chapter.splits) || !Array.isArray(chapter.splitContexts) || !Array.isArray(chapter.marks) || !Array.isArray(chapter.markTexts) || !Array.isArray(chapter.markContexts)) throw new Error(`Invalid annotations in chapter ${index + 1}`);
 		if (chapter.splits.some((pos, i) => !Number.isInteger(pos) || pos < 0 || pos > chapter.text.length || (i > 0 && pos <= chapter.splits[i - 1]!) || (pos < chapter.text.length && chapter.text[pos] !== '\n'))) throw new Error(`Invalid split in chapter ${index + 1}`);
@@ -92,6 +92,7 @@ export function applyReview(book: CleanBook, review: Review): CleanBook {
 /** An agent's proposed changes to one chapter; every item is located by an exact unique substring. */
 export interface Proposal {
 	index: number;
+	title?: string;
 	edits?: { find: string; replace: string }[];
 	marks?: { text: string; context?: string; type: CleanBook['marks'][number]['type'] }[];
 	splits?: { before: string }[];
@@ -142,7 +143,7 @@ export function mergeProposal(chapter: ChapterReview, proposal: Proposal, log: (
 	splits = [...new Set(splits)].sort((a, b) => a - b);
 	marks.sort((a, b) => a.start - b.start || a.end - b.end);
 	return {
-		...chapter, text, splits, marks,
+		...chapter, title: proposal.title === undefined ? chapter.title : proposal.title, text, splits, marks,
 		splitContexts: splits.map((pos) => splitContext(text, pos)),
 		markTexts: marks.map((mark) => text.slice(mark.start, mark.end)),
 		markContexts: marks.map((mark) => markContext(text, mark.start, mark.end)),

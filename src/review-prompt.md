@@ -20,7 +20,8 @@ Do not edit `review.json`, `book.json` or the EPUB.
 - Exactly the book's prose from the source, in source order. No added, missing or repeated text.
 - Exactly one "\n" between paragraphs and between verse lines. No empty lines, no repeated spaces, no spaces at line starts or ends.
 - No page numbers, running headers or footers, illustration captions, footnote markers or footnote bodies, publisher or distributor notes, licenses and boilerplate (for example Project Gutenberg headers and footers), transcriber notes, title pages or tables of contents.
-- Keep spelling, punctuation, quotes, dashes and accented letters exactly as in the source. Keep heading capitalization.
+- Remove title-page credits from chapter text and chapter titles. Preserve dedications and prefaces. Set `title` to the remaining chapter heading when a title-page heading is removed; the heading may follow a dedication.
+- Keep spelling, punctuation, quotes, dashes and accented letters as in the source, except preserve the cleaner's conversion of two hyphens to an em dash. Interpret longer hyphen runs from context; distinguish interruptions from censored text. Keep heading capitalization.
 - Scene breaks are `splits` offsets, never typed decoration such as `* * *`.
 - Italic and bold in the source should have matching `marks`. Poems, songs and inscriptions should have one `verse` mark per stanza; prose, letters and addresses should not.
 
@@ -32,6 +33,7 @@ Only propose a change the source supports. If something looks wrong but the sour
 {
   "index": 0,
   "coverage": "whole chapter compared with <source file names>",
+  "title": "optional replacement chapter title",
   "edits": [
     {"find": "exact substring that occurs once in the chapter text", "replace": "corrected substring", "reason": "short reason", "source": "exact source snippet that supports the edit"}
   ],
@@ -47,4 +49,4 @@ Only propose a change the source supports. If something looks wrong but the sour
 }
 ```
 
-Edits apply in order, each to the text after the previous edit. An edit must not cut through an existing mark or split; widen `find` to cover the whole mark instead. `marks` and `splits` list only missing ones: compare with the chapter's existing `marks`, `markTexts` and `splits` first. Use empty arrays when there is nothing to report.
+Omit `title` when the chapter title needs no change. Edits apply in order, each to the text after the previous edit. An edit must not cut through an existing mark or split; widen `find` to cover the whole mark instead. `marks` and `splits` list only missing ones: compare with the chapter's existing `marks`, `markTexts` and `splits` first. Use empty arrays when there is nothing to report.

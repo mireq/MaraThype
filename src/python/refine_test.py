@@ -24,6 +24,24 @@ BOOK = {
 
 
 class RefineTest(unittest.TestCase):
+	def test_title_proposal_matches_typescript(self):
+		text = 'Title\nDedication\nPreface\nStory'
+		book = {**BOOK, 'text': text, 'chapters': [{'title': 'Title', 'start': 0, 'end': len(text)}], 'splits': [], 'marks': []}
+		with tempfile.TemporaryDirectory() as directory:
+			root = Path(directory)
+			(root / 'book.json').write_text(json.dumps(book))
+			(root / 'source.epub').touch()
+			(root / 'proposals').mkdir()
+			(root / 'proposals' / 'chapter-0.json').write_text(json.dumps({'index': 0, 'title': 'Preface', 'edits': [{'find': 'Title\n', 'replace': ''}]}))
+			for executable, script, name in [('node', 'src/refine.ts', 'node'), (sys.executable, 'src/python/refine.py', 'python')]:
+				for command, source, argument, output in [('export', 'book.json', 'source.epub', f'{name}-review.json'), ('merge', f'{name}-review.json', 'proposals', f'{name}-merged.json'), ('apply', 'book.json', f'{name}-merged.json', f'{name}-book.json')]:
+					result = subprocess.run([executable, str(ROOT / script), command, str(root / source), str(root / argument), str(root / output)], capture_output=True, text=True)
+					self.assertEqual(result.returncode, 0, result.stderr)
+			self.assertEqual(json.loads((root / 'node-book.json').read_text()), json.loads((root / 'python-book.json').read_text()))
+			result = json.loads((root / 'python-book.json').read_text())
+			self.assertEqual(result['chapters'][0]['title'], 'Preface')
+			self.assertEqual(result['text'], 'Dedication\nPreface\nStory')
+
 	def test_export_merge_apply_matches_typescript(self):
 		with tempfile.TemporaryDirectory() as directory:
 			root = Path(directory)

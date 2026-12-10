@@ -70,6 +70,18 @@ test('rejects stale marks when identical text was inserted before them', () => {
 	assert.throws(() => applyReview(book, review), /Stale mark context/);
 });
 
+test('removes title credits while preserving a dedication before the new heading', () => {
+	const text = 'Title\nDedication\nPreface\nStory';
+	const source = { ...book, text, chapters: [{ title: 'Title', start: 0, end: text.length }], splits: [], marks: [] };
+	const review = exportReview(source, 'book.epub');
+	review.chapters[0] = mergeProposal(review.chapters[0]!, { index: 0, title: 'Preface', edits: [{ find: 'Title\n', replace: '' }] }, () => {});
+	const result = applyReview(source, review);
+	assert.equal(result.text, 'Dedication\nPreface\nStory');
+	assert.equal(result.chapters[0]!.title, 'Preface');
+	review.chapters[0]!.title = 'Wrong';
+	assert.throws(() => applyReview(source, review), /Heading and title differ/);
+});
+
 test('merges proposals, moves offsets, and skips ambiguous or mark-cutting items', () => {
 	const review = exportReview(book, 'book.epub');
 	const skipped: string[] = [];
