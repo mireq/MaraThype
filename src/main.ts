@@ -3,7 +3,7 @@ import { Engine, OP, OP_MASK } from './lib/engine.ts';
 import type { CleanBook } from './lib/cleaner.ts';
 import { coverQuality, coverSize } from './lib/cover.ts';
 import type { LintIssue, LintReport } from './lib/lint.ts';
-import { fromRecord, listStoredBooks, loadProgress, saveProgress, saveStoredBook, saveStoredCover, toRecord, type ProgressRecord } from './lib/storage.ts';
+import { databaseEvents, fromRecord, listStoredBooks, loadProgress, saveProgress, saveStoredBook, saveStoredCover, toRecord, type ProgressRecord } from './lib/storage.ts';
 import typingMap from './lib/typing-map.json';
 import './style.css';
 
@@ -15,7 +15,7 @@ app.innerHTML = `<header><h1>Marathype</h1><div class="selectors">
 <label class="upload">Open EPUB <input id="upload" type="file" accept=".epub,application/epub+zip"></label></div></header>
 <dialog id="review" aria-labelledby="review-title"><h2 id="review-title"></h2><div id="review-body"></div>
 <form method="dialog"><button value="cancel">Cancel</button><button value="accept">Add book</button></form></dialog>
-<main><p id="status" role="status">Loading book…</p><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div><p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p></main>`;
+<main><p id="status" role="status">Loading book…</p><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Marathype was updated in another tab. <button id="reload" type="button">Reload</button></p><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div><p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p></main>`;
 
 const bookSelect = document.querySelector<HTMLSelectElement>('#book')!;
 const chapterSelect = document.querySelector<HTMLSelectElement>('#chapter')!;
@@ -31,6 +31,8 @@ const input = document.querySelector<HTMLTextAreaElement>('#input')!;
 const status = document.querySelector<HTMLElement>('#status')!;
 const readonlyNotice = document.querySelector<HTMLElement>('#readonly')!;
 const takeover = document.querySelector<HTMLButtonElement>('#takeover')!;
+const outdatedNotice = document.querySelector<HTMLElement>('#outdated')!;
+let outdated = false;
 let book: CleanBook;
 let bookId = '';
 let chapterIndex = 0;
@@ -64,8 +66,9 @@ function scheduleSave(): void {
 function setWriter(value: boolean): void {
 	// A tab that lost the lock saves its pending progress once before going read-only.
 	if (!value) save();
-	input.readOnly = !value;
-	readonlyNotice.hidden = value;
+	// An outdated tab runs the old schema and stays read-only until reloaded.
+	input.readOnly = !value || outdated;
+	readonlyNotice.hidden = value || outdated;
 }
 
 /** Requests the writer lock and holds it until the page closes or another tab steals it; resolves whether this tab got it. */
@@ -373,6 +376,16 @@ takeover.addEventListener('click', async () => {
 	// shortcut: the old writer's last unsaved second may land after this reload and be lost; confirm the handoff over BroadcastChannel in S2.8.
 	if (engine) await openChapter(book, bookId, chapterIndex);
 });
+databaseEvents.addEventListener('versionchange', () => {
+	outdated = true;
+	// Saves pending progress before storage closes the connection.
+	setWriter(false);
+	outdatedNotice.hidden = false;
+});
+databaseEvents.addEventListener('blocked', () => {
+	status.textContent = 'Close other Marathype tabs to finish the update.';
+});
+document.querySelector<HTMLButtonElement>('#reload')!.addEventListener('click', () => location.reload());
 upload.addEventListener('change', () => {
 	const file = upload.files?.[0];
 	upload.value = '';

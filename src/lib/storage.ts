@@ -94,11 +94,22 @@ export function upgrade(request: IDBOpenDBRequest, oldVersion: number): void {
 
 let database: Promise<IDBDatabase> | undefined;
 
+/** Fires `versionchange` when a newer tab upgrades the schema (this tab must stop writing and reload), and `blocked` when an older tab holds up this tab's upgrade. */
+export const databaseEvents = new EventTarget();
+
 function db(): Promise<IDBDatabase> {
 	database ??= new Promise<IDBDatabase>((resolve, reject) => {
 		const request = indexedDB.open('marathype', DB_VERSION);
 		request.onupgradeneeded = (event) => upgrade(request, event.oldVersion);
-		request.onsuccess = () => resolve(request.result);
+		request.onblocked = () => databaseEvents.dispatchEvent(new Event('blocked'));
+		request.onsuccess = () => {
+			request.result.onversionchange = () => {
+				databaseEvents.dispatchEvent(new Event('versionchange'));
+				// Close in a later task, so a save started by the listener still opens its transaction; close() lets it finish.
+				setTimeout(() => request.result.close());
+			};
+			resolve(request.result);
+		};
 		request.onerror = () => reject(request.error);
 	}).catch((error: unknown) => {
 		database = undefined;

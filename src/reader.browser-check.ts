@@ -122,6 +122,18 @@ async function check(): Promise<void> {
 	assert(doc.querySelector<HTMLTextAreaElement>('#input')!.readOnly && !doc.querySelector<HTMLElement>('#readonly')!.hidden, 'Old tab did not go read-only after takeover');
 	assert(!doc3.querySelector<HTMLTextAreaElement>('#input')!.readOnly && doc3.querySelector<HTMLElement>('#readonly')!.hidden, 'Takeover did not make the second tab the writer');
 	assert(ranges3('correct') === preface, 'Takeover lost the saved progress');
+
+	// A newer schema in another tab: both app tabs must close their connection and go read-only. Aborting the upgrade keeps the real DB version.
+	await new Promise<void>((resolve, reject) => {
+		const open = indexedDB.open('marathype', DB_VERSION + 1);
+		open.onupgradeneeded = () => open.transaction!.abort();
+		open.onsuccess = () => reject(new Error('Aborted upgrade succeeded'));
+		open.onerror = () => resolve();
+	});
+	for (const page of [doc, doc3]) {
+		assert(!page.querySelector<HTMLElement>('#outdated')!.hidden, 'Outdated notice not shown');
+		assert(page.querySelector<HTMLTextAreaElement>('#input')!.readOnly && page.querySelector<HTMLElement>('#readonly')!.hidden, 'Outdated tab is not read-only');
+	}
 	result.textContent = 'Reader tests passed';
 }
 

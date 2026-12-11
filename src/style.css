@@ -19,7 +19,7 @@ dialog form { display: flex; justify-content: flex-end; gap: .8rem; margin-top: 
 dialog button, #takeover { padding: .5rem 1rem; border: 1px solid #46504d; border-radius: .3rem; background: #222929; color: #eee8d8; font: inherit; cursor: pointer; }
 dialog button[value="accept"] { border-color: #dfb46f; }
 main { max-width: 54rem; margin: 0 auto; padding: 3rem 2rem; }
-#status, #readonly, .hint { color: #929b94; font-size: .85rem; }
+#status, #readonly, #outdated, .hint { color: #929b94; font-size: .85rem; }
 #reader { position: relative; margin-top: 3rem; font: 1.35rem/1.9 Georgia, serif; color: #818a82; cursor: text; }
 #text p { margin: 0 0 1.3em; white-space: pre-wrap; }
 #text p.verse { margin: 0; text-align: center; }
