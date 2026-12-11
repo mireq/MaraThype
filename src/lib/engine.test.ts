@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Engine, ERASED, OP, OP_MASK, type OpEvent } from './engine.ts';
+import { BACKSPACE, Engine, ERASED, OP, OP_MASK, type OpEvent } from './engine.ts';
 import typingMap from './typing-map.json' with { type: 'json' };
 
 // Op chars by op: none, match, sub, extra, missing, transposition, skip, alternative.
@@ -125,6 +125,49 @@ test('backspace wipes to the chapter start, then retyped ops are flagged', () =>
 	}
 	const again = e.drain().ops.filter((x): x is Extract<OpEvent, { type: 'op' }> => x.type === 'op');
 	assert.ok(again.length > 30 && again.every((x) => x.retype && x.op === OP.MATCH));
+});
+
+test('drain reports key log and committed op fields; partial rewind flags only re-emitted positions', () => {
+	const text = 'the quick brown fox jumps over the lazy dog';
+	const e = new Engine(text, { chapter: [0, text.length] });
+	let t = 0;
+	const type = (keys: string): void => {
+		for (const ch of keys) {
+			t += 100;
+			if (ch === '\b') {
+				e.backspace(t);
+			}
+			else {
+				e.key(ch, t);
+			}
+		}
+	};
+	type('the quixk\b\bck brown fox jumps over');
+	const { ops, keys } = e.drain();
+	assert.deepEqual(keys.slice(7, 11), [
+		{ t: 800, key: 'x', pos: 8, verdict: OP.SUB },
+		{ t: 900, key: 'k', pos: 9, verdict: OP.MATCH },
+		{ t: 1000, key: BACKSPACE, pos: 8, verdict: OP.NONE },
+		{ t: 1100, key: BACKSPACE, pos: 7, verdict: OP.NONE },
+	]);
+	assert.deepEqual(ops.map((x) => x.type === 'op' && x.pos), Array.from(ops, (_, i) => i));
+	assert.deepEqual(ops[7], { type: 'op', op: OP.MATCH, pos: 7, expected: 'c', typed: 'c', t: 1200, erased: true, retype: false });
+	const emittedEnd = ops.length;
+	// Wipe back past the emitted point, then retype further than before.
+	let presses = 0;
+	while (e.cursor() > emittedEnd - 4) {
+		e.backspace((t += 100));
+		presses++;
+	}
+	const rewindPos = e.cursor();
+	type(text.slice(rewindPos));
+	const again = e.drain();
+	assert.equal(again.keys.length, presses + text.length - rewindPos);
+	assert.deepEqual(again.ops[0], { type: 'rewind', pos: rewindPos });
+	const retyped = again.ops.slice(1).filter((x): x is Extract<OpEvent, { type: 'op' }> => x.type === 'op');
+	assert.equal(retyped[0]!.pos, rewindPos);
+	assert.ok(retyped.every((x) => x.retype === x.pos < emittedEnd));
+	assert.ok(retyped.some((x) => !x.retype));
 });
 
 test('backspace into committed transposition and alternative restores the open keys', () => {
