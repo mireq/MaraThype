@@ -36,6 +36,7 @@ async function run(): Promise<void> {
 	}
 	finally {
 		// Unload first, so the app's last save lands before the restore.
+		document.querySelectorAll('iframe')[1]?.remove();
 		await new Promise((resolve) => { frame.addEventListener('load', resolve, { once: true }); frame.src = 'about:blank'; });
 		for (const key of Object.keys(localStorage)) if (key.startsWith('marathype:')) localStorage.removeItem(key);
 		for (const [key, value] of backup) localStorage.setItem(key, value);
@@ -103,6 +104,24 @@ async function check(): Promise<void> {
 	chapter2.dispatchEvent(new win.Event('change'));
 	await until(() => ranges('correct') === preface);
 	assert(ranges('correct') === preface, 'Other chapter did not resume its own progress');
+	const second = document.createElement('iframe');
+	second.width = '900';
+	second.height = '600';
+	const secondLoaded = new Promise((resolve) => second.addEventListener('load', resolve, { once: true }));
+	second.src = './';
+	document.body.append(second);
+	await secondLoaded;
+	const doc3 = second.contentDocument!;
+	const win3 = second.contentWindow! as Window & typeof globalThis;
+	const ranges3 = (name: string): string => [...win3.CSS.highlights.get(name) ?? []].map((range) => range.toString()).join('');
+	await until(() => ranges3('correct') === preface);
+	assert(doc3.querySelector<HTMLTextAreaElement>('#input')!.readOnly && !doc3.querySelector<HTMLElement>('#readonly')!.hidden, 'Second tab is not read-only');
+	assert(!doc.querySelector<HTMLTextAreaElement>('#input')!.readOnly, 'First tab lost the writer lock');
+	doc3.querySelector<HTMLButtonElement>('#takeover')!.click();
+	await until(() => doc.querySelector<HTMLTextAreaElement>('#input')!.readOnly);
+	assert(doc.querySelector<HTMLTextAreaElement>('#input')!.readOnly && !doc.querySelector<HTMLElement>('#readonly')!.hidden, 'Old tab did not go read-only after takeover');
+	assert(!doc3.querySelector<HTMLTextAreaElement>('#input')!.readOnly && doc3.querySelector<HTMLElement>('#readonly')!.hidden, 'Takeover did not make the second tab the writer');
+	assert(ranges3('correct') === preface, 'Takeover lost the saved progress');
 	result.textContent = 'Reader tests passed';
 }
 

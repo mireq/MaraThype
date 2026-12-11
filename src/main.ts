@@ -15,7 +15,7 @@ app.innerHTML = `<header><h1>Marathype</h1><div class="selectors">
 <label class="upload">Open EPUB <input id="upload" type="file" accept=".epub,application/epub+zip"></label></div></header>
 <dialog id="review" aria-labelledby="review-title"><h2 id="review-title"></h2><div id="review-body"></div>
 <form method="dialog"><button value="cancel">Cancel</button><button value="accept">Add book</button></form></dialog>
-<main><p id="status" role="status">Loading book…</p><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div><p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p></main>`;
+<main><p id="status" role="status">Loading book…</p><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div><p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p></main>`;
 
 const bookSelect = document.querySelector<HTMLSelectElement>('#book')!;
 const chapterSelect = document.querySelector<HTMLSelectElement>('#chapter')!;
@@ -29,6 +29,8 @@ const overlay = document.querySelector<HTMLElement>('#overlay')!;
 const caret = document.querySelector<HTMLElement>('#caret')!;
 const input = document.querySelector<HTMLTextAreaElement>('#input')!;
 const status = document.querySelector<HTMLElement>('#status')!;
+const readonlyNotice = document.querySelector<HTMLElement>('#readonly')!;
+const takeover = document.querySelector<HTMLButtonElement>('#takeover')!;
 let book: CleanBook;
 let bookId = '';
 let chapterIndex = 0;
@@ -56,6 +58,27 @@ function save(): void {
 function scheduleSave(): void {
 	clearTimeout(saveTimer);
 	saveTimer = setTimeout(save, 1000);
+}
+
+/** Only the tab holding the writer lock types and saves; other tabs are read-only. */
+function setWriter(value: boolean): void {
+	// A tab that lost the lock saves its pending progress once before going read-only.
+	if (!value) save();
+	input.readOnly = !value;
+	readonlyNotice.hidden = value;
+}
+
+/** Requests the writer lock and holds it until the page closes or another tab steals it; resolves whether this tab got it. */
+function claimWriter(steal: boolean): Promise<boolean> {
+	return new Promise((resolve) => {
+		navigator.locks.request('marathype-writer', steal ? { steal } : { ifAvailable: true }, (lock) => {
+			resolve(lock !== null);
+			return lock && new Promise(() => {});
+		}).catch(() => {
+			// The held request rejects with AbortError when another tab steals the lock.
+			setWriter(false);
+		});
+	});
 }
 
 async function loadBook(): Promise<void> {
@@ -342,6 +365,14 @@ chapterSelect.addEventListener('change', () => { if (bookId === bookSelect.value
 window.addEventListener('resize', () => { if (engine) render(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
 window.addEventListener('pagehide', save);
+// Switching to another window saves first, so a takeover there finds current progress.
+window.addEventListener('blur', save);
+takeover.addEventListener('click', async () => {
+	if (!await claimWriter(true)) return;
+	setWriter(true);
+	// shortcut: the old writer's last unsaved second may land after this reload and be lost; confirm the handoff over BroadcastChannel in S2.8.
+	if (engine) await openChapter(book, bookId, chapterIndex);
+});
 upload.addEventListener('change', () => {
 	const file = upload.files?.[0];
 	upload.value = '';
@@ -354,6 +385,8 @@ catch (error) {
 	// Prebuilt books still work without storage.
 	console.error(error);
 }
+// Web Locks exist only in secure contexts; without them every tab writes, as before.
+setWriter(!('locks' in navigator) || await claimWriter(false));
 bookSelect.value = localStorage.getItem('marathype:book') ?? bookSelect.value;
 if (bookSelect.selectedIndex < 0) bookSelect.selectedIndex = 0;
 void loadBook();
