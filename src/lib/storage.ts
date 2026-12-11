@@ -49,18 +49,39 @@ export function fromRecord(record: ProgressRecord | undefined, textHash: string,
 	};
 }
 
+export const DB_VERSION = 4;
+
+/** Creates the stores missing in `oldVersion`; runs inside `onupgradeneeded`. */
+export function upgrade(request: IDBOpenDBRequest, oldVersion: number): void {
+	const db = request.result;
+	if (oldVersion < 1) db.createObjectStore('progress', { keyPath: ['bookId', 'chapter'] });
+	// Uploaded books, cleaned on the device; the key is the app's book id.
+	if (oldVersion < 2) db.createObjectStore('books');
+	// Resized JPEG covers of uploaded books as Blobs, apart from `books` so listing books never reads images.
+	if (oldVersion < 3) db.createObjectStore('covers');
+	// Statistics stores per the IndexedDB schema in the statistics spec.
+	if (oldVersion < 4) {
+		request.transaction!.objectStore('progress').createIndex('bookId', 'bookId');
+		db.createObjectStore('meta', { keyPath: 'name' });
+		db.createObjectStore('chapters', { keyPath: ['bookId', 'chapter'] }).createIndex('bookId', 'bookId');
+		db.createObjectStore('dayUnits', { keyPath: ['day', 'order', 'gram'] }).createIndex('day', 'day');
+		const sessions = db.createObjectStore('sessions', { keyPath: 'sessionId' });
+		sessions.createIndex('bookStarted', ['bookId', 'startedAt']);
+		sessions.createIndex('day', 'day');
+		db.createObjectStore('rawChunks', { keyPath: ['sessionId', 'seq'] }).createIndex('day', 'day');
+		db.createObjectStore('daily', { keyPath: ['day', 'deviceId'] }).createIndex('day', 'day');
+		db.createObjectStore('units', { keyPath: ['order', 'gram'] });
+		db.createObjectStore('confusion', { keyPath: ['expected', 'typed'] }).createIndex('expected', 'expected');
+		db.createObjectStore('physKeys', { keyPath: 'code' });
+	}
+}
+
 let database: Promise<IDBDatabase> | undefined;
 
 function db(): Promise<IDBDatabase> {
 	database ??= new Promise<IDBDatabase>((resolve, reject) => {
-		const request = indexedDB.open('marathype', 3);
-		request.onupgradeneeded = (event) => {
-			if (event.oldVersion < 1) request.result.createObjectStore('progress', { keyPath: ['bookId', 'chapter'] });
-			// Uploaded books, cleaned on the device; the key is the app's book id.
-			if (event.oldVersion < 2) request.result.createObjectStore('books');
-			// Resized JPEG covers of uploaded books as Blobs, apart from `books` so listing books never reads images.
-			if (event.oldVersion < 3) request.result.createObjectStore('covers');
-		};
+		const request = indexedDB.open('marathype', DB_VERSION);
+		request.onupgradeneeded = (event) => upgrade(request, event.oldVersion);
 		request.onsuccess = () => resolve(request.result);
 		request.onerror = () => reject(request.error);
 	}).catch((error: unknown) => {

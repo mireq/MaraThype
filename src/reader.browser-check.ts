@@ -1,3 +1,5 @@
+import { DB_VERSION, upgrade } from './lib/storage.ts';
+
 const frame = document.querySelector<HTMLIFrameElement>('iframe')!;
 const result = document.querySelector<HTMLElement>('#result')!;
 const assert = (condition: unknown, message: string): void => { if (!condition) throw new Error(message); };
@@ -10,14 +12,10 @@ const loaded = async (): Promise<void> => {
 	await until(() => frame.contentDocument!.querySelector('#chapter option'));
 };
 
-/** Runs `action` on the app's progress store; the schema matches `src/lib/storage.ts`. */
+/** Runs `action` on the app's progress store, opened with the app's own schema. */
 const progressStore = (mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest | void): Promise<unknown> => new Promise((resolve, reject) => {
-	const open = indexedDB.open('marathype', 3);
-	open.onupgradeneeded = (event) => {
-		if (event.oldVersion < 1) open.result.createObjectStore('progress', { keyPath: ['bookId', 'chapter'] });
-		if (event.oldVersion < 2) open.result.createObjectStore('books');
-		if (event.oldVersion < 3) open.result.createObjectStore('covers');
-	};
+	const open = indexedDB.open('marathype', DB_VERSION);
+	open.onupgradeneeded = (event) => upgrade(open, event.oldVersion);
 	open.onerror = () => reject(open.error);
 	open.onsuccess = () => {
 		const transaction = open.result.transaction('progress', mode);
