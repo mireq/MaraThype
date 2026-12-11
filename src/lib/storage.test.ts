@@ -39,6 +39,7 @@ function upgradeFrom(oldVersion: number, existing: string[]): Map<string, string
 }
 
 test('upgrade builds the same schema from scratch and from version 3', () => {
+	assert.equal(DB_VERSION, 4);
 	const fresh = upgradeFrom(0, []);
 	assert.deepEqual(upgradeFrom(3, ['progress', 'books', 'covers']), fresh);
 	assert.deepEqual([...fresh.keys()].sort(), ['books', 'chapters', 'confusion', 'covers', 'daily', 'dayUnits', 'meta', 'physKeys', 'progress', 'rawChunks', 'sessions', 'units']);

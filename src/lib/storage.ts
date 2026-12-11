@@ -49,19 +49,28 @@ export function fromRecord(record: ProgressRecord | undefined, textHash: string,
 	};
 }
 
-export const DB_VERSION = 4;
+type Migration = (db: IDBDatabase, transaction: IDBTransaction) => void;
 
-/** Creates the stores missing in `oldVersion`; runs inside `onupgradeneeded`. */
-export function upgrade(request: IDBOpenDBRequest, oldVersion: number): void {
-	const db = request.result;
-	if (oldVersion < 1) db.createObjectStore('progress', { keyPath: ['bookId', 'chapter'] });
-	// Uploaded books, cleaned on the device; the key is the app's book id.
-	if (oldVersion < 2) db.createObjectStore('books');
-	// Resized JPEG covers of uploaded books as Blobs, apart from `books` so listing books never reads images.
-	if (oldVersion < 3) db.createObjectStore('covers');
-	// Statistics stores per the IndexedDB schema in the statistics spec.
-	if (oldVersion < 4) {
-		request.transaction!.objectStore('progress').createIndex('bookId', 'bookId');
+/**
+ * Schema changes in order: the step at index N upgrades the database from version N to N + 1.
+ * Append new steps at the end; never change a step that has shipped.
+ */
+const migrations: Migration[] = [
+	// Version 1: reading progress per chapter.
+	(db) => {
+		db.createObjectStore('progress', { keyPath: ['bookId', 'chapter'] });
+	},
+	// Version 2: uploaded books, cleaned on the device; the key is the app's book id.
+	(db) => {
+		db.createObjectStore('books');
+	},
+	// Version 3: resized JPEG covers of uploaded books as Blobs, apart from `books` so listing books never reads images.
+	(db) => {
+		db.createObjectStore('covers');
+	},
+	// Version 4: statistics stores per the IndexedDB schema in the statistics spec.
+	(db, transaction) => {
+		transaction.objectStore('progress').createIndex('bookId', 'bookId');
 		db.createObjectStore('meta', { keyPath: 'name' });
 		db.createObjectStore('chapters', { keyPath: ['bookId', 'chapter'] }).createIndex('bookId', 'bookId');
 		db.createObjectStore('dayUnits', { keyPath: ['day', 'order', 'gram'] }).createIndex('day', 'day');
@@ -73,7 +82,14 @@ export function upgrade(request: IDBOpenDBRequest, oldVersion: number): void {
 		db.createObjectStore('units', { keyPath: ['order', 'gram'] });
 		db.createObjectStore('confusion', { keyPath: ['expected', 'typed'] }).createIndex('expected', 'expected');
 		db.createObjectStore('physKeys', { keyPath: 'code' });
-	}
+	},
+];
+
+export const DB_VERSION = migrations.length;
+
+/** Runs every step newer than `oldVersion`, oldest first; runs inside `onupgradeneeded`. */
+export function upgrade(request: IDBOpenDBRequest, oldVersion: number): void {
+	for (const migrate of migrations.slice(oldVersion)) migrate(request.result, request.transaction!);
 }
 
 let database: Promise<IDBDatabase> | undefined;
