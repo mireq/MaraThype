@@ -2,6 +2,9 @@
 // Record layout: header byte (kind in bits 0-2, mods or pause reason in bits 3-5, bits 6-7 zero),
 // then varint dt, varint key codepoint, uint8 code index, zigzag varint offset delta.
 // Persisted format: never reorder KIND, MOD, PAUSE_REASON or KEY_CODES; only append.
+// Commit op records (encodeOps) store engine OP values, so those are persisted too.
+
+import { OP, type Op } from './engine.ts';
 
 export const KIND = {
 	CHAR: 0,
@@ -98,6 +101,91 @@ export function decodeKeys(bytes: Uint8Array, startOffset: number): KeyRecord[] 
 		records.push({ dt, kind: kind as Kind, key, code, mods: (header >> 3) & 7, offset });
 	}
 	return records;
+}
+
+/** Op slot of a rewind record (engine OP.NONE is never emitted). */
+export const REWIND = OP.NONE;
+
+/**
+ * One commit op record, or a rewind to `pos` (S1.8). Op records are sequential from the chunk firstOffset;
+ * INS sits before `pos` and does not advance it. Only the record order is stored, never `pos` itself.
+ */
+export interface OpRecord {
+	op: Op; // engine OP; REWIND for a rewind
+	pos: number; // reference position; for a rewind the position typing restarts from
+	retype: boolean; // position typed again after a rewind
+	corrected: boolean; // engine `erased`: a mistake here was fixed by backspace, still an error
+	ksIdx: number; // keystroke that produced the op; ops without a key repeat the previous index; unchanged by a rewind
+	typed: number; // codepoint for SUB and INS, else 0
+}
+
+/**
+ * Packs op records. Layout: header byte (op in bits 0-2, retype bit 3, corrected bit 4, bits 5-7 zero),
+ * then for a rewind a zigzag varint pos delta, else a zigzag varint ksIdx delta and, for SUB and INS, a varint typed codepoint.
+ * Throws when an op record is not at the next sequential position.
+ */
+export function encodeOps(records: readonly OpRecord[], startOffset: number, startKsIdx: number): Uint8Array {
+	const out: number[] = [];
+	let pos = startOffset;
+	let ksIdx = startKsIdx;
+	for (const r of records) {
+		out.push(r.op | (r.retype ? 8 : 0) | (r.corrected ? 16 : 0));
+		if (r.op === REWIND) {
+			writeZigzag(out, r.pos - pos);
+			pos = r.pos;
+			continue;
+		}
+		if (r.pos !== pos) {
+			throw new Error(`Op record at ${r.pos}, expected ${pos}`);
+		}
+		writeZigzag(out, r.ksIdx - ksIdx);
+		ksIdx = r.ksIdx;
+		if (r.op === OP.SUB || r.op === OP.INS) {
+			writeVarint(out, r.typed);
+		}
+		if (r.op !== OP.INS) {
+			pos++;
+		}
+	}
+	return Uint8Array.from(out);
+}
+
+/** Unpacks a chunk from encodeOps. Throws on truncated or malformed bytes. */
+export function decodeOps(bytes: Uint8Array, startOffset: number, startKsIdx: number): OpRecord[] {
+	const records: OpRecord[] = [];
+	const at = { i: 0 };
+	let pos = startOffset;
+	let ksIdx = startKsIdx;
+	while (at.i < bytes.length) {
+		const header = bytes[at.i++]!;
+		if (header >> 5) {
+			throw new Error(`Bad op record header ${header} at byte ${at.i - 1}`);
+		}
+		const op = (header & 7) as Op;
+		const retype = (header & 8) !== 0;
+		const corrected = (header & 16) !== 0;
+		if (op === REWIND) {
+			pos += readZigzag(bytes, at);
+			records.push({ op, pos, retype, corrected, ksIdx, typed: 0 });
+			continue;
+		}
+		ksIdx += readZigzag(bytes, at);
+		const typed = op === OP.SUB || op === OP.INS ? readVarint(bytes, at) : 0;
+		records.push({ op, pos, retype, corrected, ksIdx, typed });
+		if (op !== OP.INS) {
+			pos++;
+		}
+	}
+	return records;
+}
+
+function writeZigzag(out: number[], value: number): void {
+	writeVarint(out, value >= 0 ? value * 2 : -value * 2 - 1);
+}
+
+function readZigzag(bytes: Uint8Array, at: { i: number }): number {
+	const zigzag = readVarint(bytes, at);
+	return zigzag % 2 ? -(zigzag + 1) / 2 : zigzag / 2;
 }
 
 function writeVarint(out: number[], value: number): void {

@@ -3,6 +3,7 @@
 // A cell at (i, j) is the minimum cost of aligning typed[0..i) with text[anchor..j).
 // When costs tie, the cursor stays closest to its predicted position.
 
+// Persisted in raw op records (rawlog.ts): never renumber; values must stay below 8.
 export const OP = {
 	NONE: 0, // not typed yet
 	MATCH: 1,

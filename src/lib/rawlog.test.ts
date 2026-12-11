@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { codeIndex, decodeKeys, DT_CAP, encodeKeys, KEY_CODES, KIND, type KeyRecord, MOD, PAUSE_REASON, UNKNOWN_CODE } from './rawlog.ts';
+import { OP } from './engine.ts';
+import { codeIndex, decodeKeys, decodeOps, DT_CAP, encodeKeys, encodeOps, KEY_CODES, KIND, type KeyRecord, MOD, type OpRecord, PAUSE_REASON, REWIND, UNKNOWN_CODE } from './rawlog.ts';
 
 test('key records round-trip through the packed encoding', () => {
 	const records: KeyRecord[] = [
@@ -33,4 +34,33 @@ test('code table fits a byte and has unique entries', () => {
 	assert.ok(KEY_CODES.length < UNKNOWN_CODE);
 	assert.equal(new Set(KEY_CODES).size, KEY_CODES.length);
 	assert.equal(codeIndex('NoSuchKey'), UNKNOWN_CODE);
+});
+
+test('op records round-trip with implicit positions, rewinds and retypes', () => {
+	const op = (o: Partial<OpRecord> & Pick<OpRecord, 'op' | 'pos' | 'ksIdx'>): OpRecord => ({ retype: false, corrected: false, typed: 0, ...o });
+	const records: OpRecord[] = [
+		op({ op: OP.MATCH, pos: 500, ksIdx: 40 }),
+		op({ op: OP.SUB, pos: 501, ksIdx: 41, typed: 'ž'.codePointAt(0)!, corrected: true }),
+		op({ op: OP.INS, pos: 502, ksIdx: 42, typed: ' '.codePointAt(0)! }),
+		op({ op: OP.DEL, pos: 502, ksIdx: 42 }),
+		op({ op: OP.TRANS, pos: 503, ksIdx: 43 }),
+		op({ op: OP.TRANS, pos: 504, ksIdx: 44 }),
+		op({ op: OP.ALT, pos: 505, ksIdx: 46 }),
+		op({ op: OP.SKIP, pos: 506, ksIdx: 46 }),
+		op({ op: REWIND, pos: 501, ksIdx: 46 }),
+		op({ op: OP.MATCH, pos: 501, ksIdx: 52, retype: true, corrected: true }),
+		op({ op: OP.INS, pos: 502, ksIdx: 53, typed: '😀'.codePointAt(0)!, retype: true }),
+	];
+	const bytes = encodeOps(records, 500, 40);
+	assert.deepEqual(decodeOps(bytes, 500, 40), records);
+	assert.ok(bytes.length < records.length * 3, `${bytes.length} bytes`);
+	assert.throws(() => encodeOps([op({ op: OP.MATCH, pos: 501, ksIdx: 0 })], 500, 0), /expected 500/);
+});
+
+test('op decoder rejects truncated and malformed chunks', () => {
+	const bytes = encodeOps([{ op: OP.SUB, pos: 0, retype: false, corrected: false, ksIdx: 300, typed: 0x10ffff }], 0, 0);
+	for (let n = 1; n < bytes.length; n++) {
+		assert.throws(() => decodeOps(bytes.subarray(0, n), 0, 0));
+	}
+	assert.throws(() => decodeOps(Uint8Array.of(0x20, 0), 0, 0));
 });
