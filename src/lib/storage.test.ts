@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Engine, ERASED } from './engine.ts';
-import { DB_VERSION, fromRecord, toRecord, upgrade } from './storage.ts';
+import { Engine, ERASED, OP, type KeyEvent, type OpEvent } from './engine.ts';
+import { DB_VERSION, fromRecord, toRecord, upgrade, WriteBuffer, type Batch } from './storage.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times.\nNext';
 const chapter = [6, 59] as const;
@@ -46,4 +46,45 @@ test('upgrade builds the same schema from scratch and from version 3', () => {
 	assert.deepEqual(fresh.get('progress'), ['bookId']);
 	assert.deepEqual(fresh.get('sessions'), ['bookStarted', 'day']);
 	assert.deepEqual(upgradeFrom(DB_VERSION, ['progress']), new Map([['progress', []]]));
+});
+
+test('write buffer flushes at the commit limit, after idle, on demand, and retries failed events', async (t) => {
+	t.mock.timers.enable({ apis: ['setTimeout'] });
+	const written: Batch[] = [];
+	let fail = false;
+	const errors: unknown[] = [];
+	const buffer = new WriteBuffer(async (batch) => {
+		if (fail) throw new Error('quota');
+		written.push(batch);
+	}, (error) => errors.push(error), 3, 5000);
+	const op = (pos: number): OpEvent => ({ type: 'op', op: OP.MATCH, pos, expected: 'a', typed: null, t: pos, erased: false, retype: false });
+	const key = (pos: number): KeyEvent => ({ t: pos, key: 'a', pos, verdict: OP.MATCH });
+
+	buffer.add({ ops: [op(0), { type: 'rewind', pos: 0 }], keys: [key(1)] });
+	buffer.add({ ops: [op(0), op(1)], keys: [key(2)] });
+	assert.equal(written.length, 1, 'third op commit flushes; rewind does not count');
+	assert.equal(written[0]!.ops.length, 4);
+
+	buffer.add({ ops: [], keys: [key(3)] });
+	t.mock.timers.tick(4999);
+	buffer.add({ ops: [], keys: [key(4)] });
+	t.mock.timers.tick(4999);
+	assert.equal(written.length, 1, 'input restarts the idle timer');
+	t.mock.timers.tick(1);
+	assert.deepEqual(written[1]!.keys.map((k) => k.pos), [3, 4]);
+
+	buffer.flush();
+	assert.equal(written.length, 2, 'empty buffer writes nothing');
+
+	fail = true;
+	buffer.add({ ops: [op(2)], keys: [key(5)] });
+	buffer.flush();
+	await Promise.resolve();
+	await Promise.resolve();
+	assert.equal(errors.length, 1);
+	fail = false;
+	buffer.add({ ops: [op(3)], keys: [key(6)] });
+	buffer.flush();
+	assert.deepEqual(written[2]!.keys.map((k) => k.pos), [5, 6], 'failed events retry first');
+	assert.deepEqual(written[2]!.ops.map((o) => o.pos), [2, 3]);
 });

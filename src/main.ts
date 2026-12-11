@@ -3,7 +3,7 @@ import { Engine, OP, OP_MASK } from './lib/engine.ts';
 import type { CleanBook } from './lib/cleaner.ts';
 import { coverQuality, coverSize } from './lib/cover.ts';
 import type { LintIssue, LintReport } from './lib/lint.ts';
-import { databaseEvents, fromRecord, listStoredBooks, loadProgress, saveProgress, saveStoredBook, saveStoredCover, toRecord, type ProgressRecord } from './lib/storage.ts';
+import { databaseEvents, fromRecord, listStoredBooks, loadProgress, saveProgress, saveStoredBook, saveStoredCover, toRecord, WriteBuffer, type ProgressRecord } from './lib/storage.ts';
 import typingMap from './lib/typing-map.json';
 import './style.css';
 
@@ -37,7 +37,6 @@ let book: CleanBook;
 let bookId = '';
 let chapterIndex = 0;
 let engine: Engine;
-let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let paragraphs: { start: number; end: number }[] = [];
 let nodes: { start: number; end: number; node: Text }[] = [];
 let windowStart = -1;
@@ -48,19 +47,12 @@ let composing = false;
 // Epoch milliseconds keep key times ordered across reloads.
 const now = (): number => performance.timeOrigin + performance.now();
 
-function save(): void {
-	if (saveTimer === undefined) return;
-	clearTimeout(saveTimer);
-	saveTimer = undefined;
-	saveProgress(toRecord(bookId, chapterIndex, book.textHash, engine.state())).catch((error: unknown) => {
-		status.textContent = `Could not save progress: ${String(error)}`;
-	});
-}
-
-function scheduleSave(): void {
-	clearTimeout(saveTimer);
-	saveTimer = setTimeout(save, 1000);
-}
+// shortcut: each flush saves only the progress snapshot and drops the op and key events; write them as a raw chunk in S2.4.
+const buffer = new WriteBuffer(
+	() => saveProgress(toRecord(bookId, chapterIndex, book.textHash, engine.state())),
+	(error) => { status.textContent = `Could not save progress: ${String(error)}`; },
+);
+const save = (): void => buffer.flush();
 
 /** Only the tab holding the writer lock types and saves; other tabs are read-only. */
 function setWriter(value: boolean): void {
@@ -330,8 +322,7 @@ function render(): void {
 
 function commit(value: string): void {
 	for (let i = 0; i < value.length; i++) engine.key(value[i]!, now());
-	engine.drain();
-	scheduleSave();
+	buffer.add(engine.drain());
 	input.value = '';
 	render();
 }
@@ -344,8 +335,7 @@ input.addEventListener('beforeinput', (event) => {
 	if (event.inputType === 'deleteContentBackward' || event.inputType === 'deleteWordBackward') {
 		event.preventDefault();
 		engine.backspace(now());
-		engine.drain();
-		scheduleSave();
+		buffer.add(engine.drain());
 		render();
 	}
 	else if (event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak') {

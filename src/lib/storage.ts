@@ -1,5 +1,5 @@
 import type { CleanBook } from './cleaner.ts';
-import type { ChapterState } from './engine.ts';
+import type { ChapterState, KeyEvent, OpEvent } from './engine.ts';
 
 /** Stored progress of one chapter; the store key is [bookId, chapter]. Key logs are binary to keep about 15 bytes per key. */
 export interface ProgressRecord {
@@ -49,7 +49,61 @@ export function fromRecord(record: ProgressRecord | undefined, textHash: string,
 	};
 }
 
-type Migration = (db: IDBDatabase, transaction: IDBTransaction) => void;
+export interface Batch {
+	ops: OpEvent[];
+	keys: KeyEvent[];
+}
+
+/**
+ * Collects drained engine events and hands them to `write` after `maxCommits` committed ops,
+ * or `idleMs` after the last input. The caller also flushes on `visibilitychange` hidden and `pagehide`.
+ * `write` must read the engine snapshot synchronously, before its first await.
+ */
+export class WriteBuffer {
+	private batch: Batch = { ops: [], keys: [] };
+	private commits = 0;
+	private timer: ReturnType<typeof setTimeout> | undefined;
+	private readonly write: (batch: Batch) => Promise<void>;
+	private readonly onError: (error: unknown) => void;
+	private readonly maxCommits: number;
+	private readonly idleMs: number;
+
+	constructor(write: (batch: Batch) => Promise<void>, onError: (error: unknown) => void, maxCommits = 200, idleMs = 5000) {
+		this.write = write;
+		this.onError = onError;
+		this.maxCommits = maxCommits;
+		this.idleMs = idleMs;
+	}
+
+	add({ ops, keys }: Batch): void {
+		if (!ops.length && !keys.length) return;
+		this.batch.ops.push(...ops);
+		this.batch.keys.push(...keys);
+		this.commits += ops.filter((event) => event.type === 'op').length;
+		clearTimeout(this.timer);
+		// Backspace-only input commits nothing but changes the snapshot, so any input restarts the idle timer.
+		if (this.commits >= this.maxCommits) this.flush();
+		else this.timer = setTimeout(() => this.flush(), this.idleMs);
+	}
+
+	flush(): void {
+		clearTimeout(this.timer);
+		this.timer = undefined;
+		const batch = this.batch;
+		if (!batch.ops.length && !batch.keys.length) return;
+		this.batch = { ops: [], keys: [] };
+		this.commits = 0;
+		this.write(batch).catch((error: unknown) => {
+			// Failed events go back in front of newer ones, so the next flush retries them in order.
+			this.batch.ops.unshift(...batch.ops);
+			this.batch.keys.unshift(...batch.keys);
+			this.commits += batch.ops.filter((event) => event.type === 'op').length;
+			this.onError(error);
+		});
+	}
+}
+
+type Migration =(db: IDBDatabase, transaction: IDBTransaction) => void;
 
 /**
  * Schema changes in order: the step at index N upgrades the database from version N to N + 1.
