@@ -1,9 +1,9 @@
 import { loadBook as fetchBook, uploadPrefix } from './lib/books.ts';
-import { Engine, OP, OP_MASK } from './lib/engine.ts';
+import { Engine, ENGINE_VERSION, OP, OP_MASK } from './lib/engine.ts';
 import type { CleanBook } from './lib/cleaner.ts';
 import { coverQuality, coverSize } from './lib/cover.ts';
 import type { LintIssue, LintReport } from './lib/lint.ts';
-import { databaseEvents, fromRecord, listStoredBooks, loadProgress, saveProgress, saveStoredBook, saveStoredCover, toRecord, WriteBuffer, type ProgressRecord } from './lib/storage.ts';
+import { databaseEvents, fromRecord, listStoredBooks, loadProgress, saveProgress, saveSession, saveStoredBook, saveStoredCover, SessionClock, toRecord, WriteBuffer, type ProgressRecord } from './lib/storage.ts';
 import typingMap from './lib/typing-map.json';
 import './style.css';
 
@@ -53,6 +53,17 @@ const buffer = new WriteBuffer(
 	(error) => { status.textContent = `Could not save progress: ${String(error)}`; },
 );
 const save = (): void => buffer.flush();
+const sessions = new SessionClock();
+
+/** Call before each input; saves the header when the input starts a session. */
+function touchSession(): void {
+	const header = sessions.input(now(), bookId, book.textHash, engine.cursor(), ENGINE_VERSION);
+	// shortcut: the header has its own transaction; move it into the flush transaction in S2.4.
+	if (!header) return;
+	saveSession(header).catch((error: unknown) => {
+		status.textContent = `Could not save session: ${String(error)}`;
+	});
+}
 
 /** Only the tab holding the writer lock types and saves; other tabs are read-only. */
 function setWriter(value: boolean): void {
@@ -321,6 +332,7 @@ function render(): void {
 }
 
 function commit(value: string): void {
+	touchSession();
 	for (let i = 0; i < value.length; i++) engine.key(value[i]!, now());
 	buffer.add(engine.drain());
 	input.value = '';
@@ -334,6 +346,7 @@ input.addEventListener('beforeinput', (event) => {
 	}
 	if (event.inputType === 'deleteContentBackward' || event.inputType === 'deleteWordBackward') {
 		event.preventDefault();
+		touchSession();
 		engine.backspace(now());
 		buffer.add(engine.drain());
 		render();

@@ -103,6 +103,51 @@ export class WriteBuffer {
 	}
 }
 
+/** Input after this gap starts a new session. */
+export const SESSION_IDLE_MS = 30 * 60_000;
+
+/** Session header in the `sessions` store; S3 adds the summary fields. */
+export interface SessionHeader {
+	sessionId: string; // ULID, sorts by start time
+	bookId: string;
+	contentHash: string;
+	startedAt: number; // epoch ms of the first input
+	day: string; // local date YYYY-MM-DD of startedAt
+	startOffset: number; // book offset of the cursor before the first input
+	engineVersion: number;
+}
+
+/** Starts a session at the first input after page load, after a book change, or after SESSION_IDLE_MS without input. */
+export class SessionClock {
+	current: SessionHeader | undefined;
+	private last = 0;
+
+	/** Records input at epoch ms `t`; returns the new header when this input starts a session. */
+	input(t: number, bookId: string, contentHash: string, offset: number, engineVersion: number): SessionHeader | undefined {
+		const fresh = !this.current || this.current.bookId !== bookId || t - this.last > SESSION_IDLE_MS;
+		this.last = t;
+		if (!fresh) return undefined;
+		const date = new Date(t);
+		const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+		this.current = { sessionId: ulid(t), bookId, contentHash, startedAt: t, day, startOffset: offset, engineVersion };
+		return this.current;
+	}
+}
+
+const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+/** 26-char ULID: 48-bit ms time then 80 random bits, Crockford base32. */
+export function ulid(t: number): string {
+	let time = '';
+	for (let i = 0, rest = Math.floor(t); i < 10; i++, rest = Math.floor(rest / 32)) time = CROCKFORD[rest % 32]! + time;
+	// Each byte gives one char of 5 bits: 16 chars = 80 random bits.
+	return time + Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => CROCKFORD[byte % 32]).join('');
+}
+
+export async function saveSession(header: SessionHeader): Promise<void> {
+	return put('sessions', header);
+}
+
 type Migration =(db: IDBDatabase, transaction: IDBTransaction) => void;
 
 /**

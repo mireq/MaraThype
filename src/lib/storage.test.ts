@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine, ERASED, OP, type KeyEvent, type OpEvent } from './engine.ts';
-import { DB_VERSION, fromRecord, toRecord, upgrade, WriteBuffer, type Batch } from './storage.ts';
+import { DB_VERSION, fromRecord, SESSION_IDLE_MS, SessionClock, toRecord, ulid, upgrade, WriteBuffer, type Batch } from './storage.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times.\nNext';
 const chapter = [6, 59] as const;
@@ -87,4 +87,30 @@ test('write buffer flushes at the commit limit, after idle, on demand, and retri
 	buffer.flush();
 	assert.deepEqual(written[2]!.keys.map((k) => k.pos), [5, 6], 'failed events retry first');
 	assert.deepEqual(written[2]!.ops.map((o) => o.pos), [2, 3]);
+});
+
+test('session starts at first input, after a book change and after a long idle gap', () => {
+	const clock = new SessionClock();
+	const t0 = new Date(2026, 11, 11, 23, 59).getTime();
+	const first = clock.input(t0, 'a', 'hash', 100, 1);
+	assert.ok(first);
+	assert.equal(first.day, '2026-12-11');
+	assert.equal(first.startOffset, 100);
+	assert.equal(clock.input(t0 + SESSION_IDLE_MS, 'a', 'hash', 105, 1), undefined, 'gap of exactly the limit continues');
+	assert.equal(clock.input(t0 + 2 * SESSION_IDLE_MS, 'a', 'hash', 110, 1), undefined, 'gaps are measured from the last input');
+	const idle = clock.input(t0 + 3 * SESSION_IDLE_MS + 1, 'a', 'hash', 120, 1);
+	assert.equal(idle?.day, '2026-12-12');
+	assert.notEqual(idle.sessionId, first.sessionId);
+	const switched = clock.input(t0 + 3 * SESSION_IDLE_MS + 2, 'b', 'other', 0, 1);
+	assert.equal(switched?.bookId, 'b');
+	assert.equal(clock.current, switched);
+});
+
+test('ulid sorts by time and has 26 Crockford chars', () => {
+	const a = ulid(1_700_000_000_000);
+	const b = ulid(1_700_000_000_001);
+	assert.match(a, /^[0-9A-HJKMNP-TV-Z]{26}$/);
+	assert.ok(a.slice(0, 10) < b.slice(0, 10));
+	assert.equal(ulid(0).slice(0, 10), '0000000000');
+	assert.equal(ulid(2 ** 48 - 1).slice(0, 10), '7ZZZZZZZZZ');
 });
