@@ -45,7 +45,9 @@ let loadVersion = 0;
 let openVersion = 0;
 let composing = false;
 // Epoch milliseconds keep key times ordered across reloads.
-const now = (): number => performance.timeOrigin + performance.now();
+let lastTime = 0;
+// Strictly increasing, so an op's `t` names exactly one keystroke (recorder); coarse browser timers repeat values.
+const now = (): number => (lastTime = Math.max(performance.timeOrigin + performance.now(), lastTime + 0.001));
 
 // shortcut: each flush saves only the progress snapshot and drops the op and key events; write them as a raw chunk in S2.4.
 const buffer = new WriteBuffer(

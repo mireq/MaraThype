@@ -115,13 +115,14 @@ export interface OpRecord {
 	pos: number; // reference position; for a rewind the position typing restarts from
 	retype: boolean; // position typed again after a rewind
 	corrected: boolean; // engine `erased`: a mistake here was fixed by backspace, still an error
-	ksIdx: number; // keystroke that produced the op; ops without a key repeat the previous index; unchanged by a rewind
+	ksIdx: number | null; // session keystroke index that produced the op; null without a key in this session (DEL, SKIP, resumed keys) and for a rewind
 	typed: number; // codepoint for SUB and INS, else 0
 }
 
 /**
- * Packs op records. Layout: header byte (op in bits 0-2, retype bit 3, corrected bit 4, bits 5-7 zero),
- * then for a rewind a zigzag varint pos delta, else a zigzag varint ksIdx delta and, for SUB and INS, a varint typed codepoint.
+ * Packs op records. Layout: header byte (op in bits 0-2, retype bit 3, corrected bit 4, no-key bit 5, bits 6-7 zero),
+ * then for a rewind a zigzag varint pos delta; else a zigzag varint ksIdx delta from the last stored ksIdx (absent with no-key)
+ * and, for SUB and INS, a varint typed codepoint.
  * Throws when an op record is not at the next sequential position.
  */
 export function encodeOps(records: readonly OpRecord[], startOffset: number, startKsIdx: number): Uint8Array {
@@ -129,7 +130,8 @@ export function encodeOps(records: readonly OpRecord[], startOffset: number, sta
 	let pos = startOffset;
 	let ksIdx = startKsIdx;
 	for (const r of records) {
-		out.push(r.op | (r.retype ? 8 : 0) | (r.corrected ? 16 : 0));
+		const noKey = r.op !== REWIND && r.ksIdx === null;
+		out.push(r.op | (r.retype ? 8 : 0) | (r.corrected ? 16 : 0) | (noKey ? 32 : 0));
 		if (r.op === REWIND) {
 			writeZigzag(out, r.pos - pos);
 			pos = r.pos;
@@ -138,8 +140,10 @@ export function encodeOps(records: readonly OpRecord[], startOffset: number, sta
 		if (r.pos !== pos) {
 			throw new Error(`Op record at ${r.pos}, expected ${pos}`);
 		}
-		writeZigzag(out, r.ksIdx - ksIdx);
-		ksIdx = r.ksIdx;
+		if (r.ksIdx !== null) {
+			writeZigzag(out, r.ksIdx - ksIdx);
+			ksIdx = r.ksIdx;
+		}
 		if (r.op === OP.SUB || r.op === OP.INS) {
 			writeVarint(out, r.typed);
 		}
@@ -158,20 +162,22 @@ export function decodeOps(bytes: Uint8Array, startOffset: number, startKsIdx: nu
 	let ksIdx = startKsIdx;
 	while (at.i < bytes.length) {
 		const header = bytes[at.i++]!;
-		if (header >> 5) {
+		const op = (header & 7) as Op;
+		if (header >> 6 || (op === REWIND && header & 32)) {
 			throw new Error(`Bad op record header ${header} at byte ${at.i - 1}`);
 		}
-		const op = (header & 7) as Op;
 		const retype = (header & 8) !== 0;
 		const corrected = (header & 16) !== 0;
 		if (op === REWIND) {
 			pos += readZigzag(bytes, at);
-			records.push({ op, pos, retype, corrected, ksIdx, typed: 0 });
+			records.push({ op, pos, retype, corrected, ksIdx: null, typed: 0 });
 			continue;
 		}
-		ksIdx += readZigzag(bytes, at);
+		if (!(header & 32)) {
+			ksIdx += readZigzag(bytes, at);
+		}
 		const typed = op === OP.SUB || op === OP.INS ? readVarint(bytes, at) : 0;
-		records.push({ op, pos, retype, corrected, ksIdx, typed });
+		records.push({ op, pos, retype, corrected, ksIdx: header & 32 ? null : ksIdx, typed });
 		if (op !== OP.INS) {
 			pos++;
 		}

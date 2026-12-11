@@ -42,14 +42,15 @@ test('op records round-trip with implicit positions, rewinds and retypes', () =>
 		op({ op: OP.MATCH, pos: 500, ksIdx: 40 }),
 		op({ op: OP.SUB, pos: 501, ksIdx: 41, typed: 'ž'.codePointAt(0)!, corrected: true }),
 		op({ op: OP.INS, pos: 502, ksIdx: 42, typed: ' '.codePointAt(0)! }),
-		op({ op: OP.DEL, pos: 502, ksIdx: 42 }),
+		op({ op: OP.DEL, pos: 502, ksIdx: null }),
 		op({ op: OP.TRANS, pos: 503, ksIdx: 43 }),
 		op({ op: OP.TRANS, pos: 504, ksIdx: 44 }),
 		op({ op: OP.ALT, pos: 505, ksIdx: 46 }),
-		op({ op: OP.SKIP, pos: 506, ksIdx: 46 }),
-		op({ op: REWIND, pos: 501, ksIdx: 46 }),
-		op({ op: OP.MATCH, pos: 501, ksIdx: 52, retype: true, corrected: true }),
-		op({ op: OP.INS, pos: 502, ksIdx: 53, typed: '😀'.codePointAt(0)!, retype: true }),
+		op({ op: OP.SKIP, pos: 506, ksIdx: null }),
+		op({ op: REWIND, pos: 501, ksIdx: null }),
+		op({ op: OP.MATCH, pos: 501, ksIdx: null, retype: true, corrected: true }),
+		op({ op: OP.MATCH, pos: 502, ksIdx: 52, retype: true }),
+		op({ op: OP.INS, pos: 503, ksIdx: 53, typed: '😀'.codePointAt(0)!, retype: true }),
 	];
 	const bytes = encodeOps(records, 500, 40);
 	assert.deepEqual(decodeOps(bytes, 500, 40), records);
@@ -62,5 +63,6 @@ test('op decoder rejects truncated and malformed chunks', () => {
 	for (let n = 1; n < bytes.length; n++) {
 		assert.throws(() => decodeOps(bytes.subarray(0, n), 0, 0));
 	}
-	assert.throws(() => decodeOps(Uint8Array.of(0x20, 0), 0, 0));
+	assert.throws(() => decodeOps(Uint8Array.of(0x20, 0), 0, 0), /Bad op/, 'rewind with no-key bit');
+	assert.throws(() => decodeOps(Uint8Array.of(0x41, 0), 0, 0), /Bad op/, 'reserved bit 6');
 });
