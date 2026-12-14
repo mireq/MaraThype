@@ -1,5 +1,6 @@
 import type { CleanBook } from './cleaner.ts';
 import type { ChapterState, KeyEvent, OpEvent } from './engine.ts';
+import type { RawChunk } from './recorder.ts';
 
 /** Stored progress of one chapter; the store key is [bookId, chapter]. Key logs are binary to keep about 15 bytes per key. */
 export interface ProgressRecord {
@@ -144,10 +145,6 @@ export function ulid(t: number): string {
 	return time + Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => CROCKFORD[byte % 32]).join('');
 }
 
-export async function saveSession(header: SessionHeader): Promise<void> {
-	return put('sessions', header);
-}
-
 type Migration =(db: IDBDatabase, transaction: IDBTransaction) => void;
 
 /**
@@ -225,8 +222,10 @@ export async function loadProgress(bookId: string, chapter: number): Promise<Pro
 	});
 }
 
-export async function saveProgress(record: ProgressRecord): Promise<void> {
-	return put('progress', record);
+/** One flush, all or nothing: chapter progress, the session header and the raw chunk of the flushed events (S2.4). */
+export async function saveFlush(progress: ProgressRecord, session: SessionHeader, chunk: RawChunk | undefined): Promise<void> {
+	// shortcut: no aggregate deltas yet; add their stores here with the aggregators (S3).
+	return put(['progress', progress], ['sessions', session], ...(chunk ? [['rawChunks', chunk] as Write] : []));
 }
 
 export async function loadStoredBook(id: string): Promise<CleanBook | undefined> {
@@ -251,16 +250,26 @@ export async function listStoredBooks(): Promise<{ id: string; title: string }[]
 }
 
 export async function saveStoredBook(id: string, book: CleanBook): Promise<void> {
-	return put('books', book, id);
+	return put(['books', book, id]);
 }
 
 export async function saveStoredCover(id: string, cover: Blob): Promise<void> {
-	return put('covers', cover, id);
+	return put(['covers', cover, id]);
 }
 
-async function put(name: string, value: unknown, key?: IDBValidKey): Promise<void> {
-	const transaction = (await db()).transaction(name, 'readwrite');
-	transaction.objectStore(name).put(value, key);
+type Write = [store: string, value: unknown, key?: IDBValidKey];
+
+/** Puts every write in one readwrite transaction; if one fails, none is stored. */
+async function put(...writes: Write[]): Promise<void> {
+	const transaction = (await db()).transaction(writes.map(([store]) => store), 'readwrite');
+	try {
+		for (const [store, value, key] of writes) transaction.objectStore(store).put(value, key);
+	}
+	catch (error) {
+		// A put that throws (bad key, uncloneable value) would otherwise let the earlier puts auto-commit.
+		transaction.abort();
+		throw error;
+	}
 	transaction.commit();
 	return new Promise((resolve, reject) => {
 		transaction.oncomplete = () => resolve();

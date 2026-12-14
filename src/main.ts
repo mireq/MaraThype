@@ -3,7 +3,8 @@ import { Engine, ENGINE_VERSION, OP, OP_MASK } from './lib/engine.ts';
 import type { CleanBook } from './lib/cleaner.ts';
 import { coverQuality, coverSize } from './lib/cover.ts';
 import type { LintIssue, LintReport } from './lib/lint.ts';
-import { databaseEvents, fromRecord, listStoredBooks, loadProgress, saveProgress, saveSession, saveStoredBook, saveStoredCover, SessionClock, toRecord, WriteBuffer, type ProgressRecord } from './lib/storage.ts';
+import { databaseEvents, fromRecord, listStoredBooks, loadProgress, saveFlush, saveStoredBook, saveStoredCover, SessionClock, toRecord, WriteBuffer, type ProgressRecord } from './lib/storage.ts';
+import { Recorder } from './lib/recorder.ts';
 import typingMap from './lib/typing-map.json';
 import './style.css';
 
@@ -49,22 +50,29 @@ let lastTime = 0;
 // Strictly increasing, so an op's `t` names exactly one keystroke (recorder); coarse browser timers repeat values.
 const now = (): number => (lastTime = Math.max(performance.timeOrigin + performance.now(), lastTime + 0.001));
 
-// shortcut: each flush saves only the progress snapshot and drops the op and key events; write them as a raw chunk in S2.4.
+const sessions = new SessionClock();
+let recorder: Recorder | undefined;
+// Input always starts a session first, so a non-empty batch has a session and a recorder.
 const buffer = new WriteBuffer(
-	() => saveProgress(toRecord(bookId, chapterIndex, book.textHash, engine.state())),
+	(batch) => {
+		let chunk;
+		try {
+			chunk = recorder!.chunk(batch);
+		}
+		catch (error) {
+			// A recorder bug loses these raw events but must never block the progress save.
+			console.error(error);
+		}
+		return saveFlush(toRecord(bookId, chapterIndex, book.textHash, engine.state()), sessions.current!, chunk);
+	},
 	(error) => { status.textContent = `Could not save progress: ${String(error)}`; },
 );
 const save = (): void => buffer.flush();
-const sessions = new SessionClock();
 
-/** Call before each input; saves the header when the input starts a session. */
+/** Call before each input; starts a session and its recorder when the input opens one. */
 function touchSession(): void {
 	const header = sessions.input(now(), bookId, book.textHash, engine.cursor(), ENGINE_VERSION);
-	// shortcut: the header has its own transaction; move it into the flush transaction in S2.4.
-	if (!header) return;
-	saveSession(header).catch((error: unknown) => {
-		status.textContent = `Could not save session: ${String(error)}`;
-	});
+	if (header) recorder = new Recorder(header);
 }
 
 /** Only the tab holding the writer lock types and saves; other tabs are read-only. */
