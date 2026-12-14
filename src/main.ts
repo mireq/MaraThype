@@ -3,7 +3,7 @@ import { Engine, ENGINE_VERSION, OP, OP_MASK } from './lib/engine.ts';
 import type { CleanBook } from './lib/cleaner.ts';
 import { coverQuality, coverSize } from './lib/cover.ts';
 import type { LintIssue, LintReport } from './lib/lint.ts';
-import { databaseEvents, fromRecord, listStoredBooks, loadProgress, saveFlush, saveStoredBook, saveStoredCover, SessionClock, toRecord, WriteBuffer, type ProgressRecord } from './lib/storage.ts';
+import { databaseEvents, fromRecord, listStoredBooks, loadProgress, localDay, saveFlush, saveStoredBook, saveStoredCover, SessionClock, toRecord, WriteBuffer, type ProgressRecord } from './lib/storage.ts';
 import { Recorder } from './lib/recorder.ts';
 import { addErrorCounts, CharStats } from './lib/stats.ts';
 import typingMap from './lib/typing-map.json';
@@ -78,7 +78,7 @@ const buffer = new WriteBuffer(
 		const errorsByType = stats ? addErrorCounts({ ...session.errorsByType }, stats.errorsByType) : session.errorsByType;
 		const matchedChars = session.matchedChars + (stats?.matchedChars ?? 0);
 		const latencyHistogram = stats ? session.latencyHistogram.map((count, bucket) => count + stats.latencyHistogram[bucket]!) : session.latencyHistogram;
-		return saveFlush(toRecord(bookId, chapterIndex, book.textHash, engine.state()), { ...session, errorsByType, matchedChars, latencyHistogram }, chunk, stats)
+		return saveFlush(toRecord(bookId, chapterIndex, book.textHash, engine.state()), { ...session, errorsByType, matchedChars, latencyHistogram }, chunk, stats, localDay(now()))
 			.then(() => {
 				session.errorsByType = errorsByType;
 				session.matchedChars = matchedChars;

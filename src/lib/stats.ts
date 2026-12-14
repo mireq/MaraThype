@@ -39,6 +39,7 @@ export interface ConfusionDelta {
 
 export interface StatsDelta {
 	attempts: number; // attempts in the batch: advances the global char counter
+	errors: number; // error positions in the batch, for accuracy
 	matchedChars: number; // positions typed right at their first commit, for speed (S3.6)
 	latencyHistogram: number[]; // char latency samples of the batch, for rhythm (S3.7)
 	errorsByType: Partial<Record<ErrorType, number>>; // error-type distribution of the batch, per reference position (S3.5)
@@ -219,14 +220,16 @@ export class CharStats {
 		}
 		for (const confusion of confusions.values()) confusion.decayedCount *= scale;
 		// Single chars cover every reference position once, so their sum is the batch distribution.
+		let errors = 0;
 		const errorsByType: Partial<Record<ErrorType, number>> = {};
 		const latencyHistogram = new Array<number>(LATENCY_BUCKETS).fill(0);
 		for (const [gram, delta] of units) {
 			if (gram.length !== 1) continue;
+			errors += delta.errors;
 			addErrorCounts(errorsByType, delta.errorsByType);
 			delta.latencyHistogram.forEach((count, bucket) => { latencyHistogram[bucket]! += count; });
 		}
-		return { attempts, matchedChars, errorsByType, latencyHistogram, units, confusions };
+		return { attempts, errors, matchedChars, errorsByType, latencyHistogram, units, confusions };
 	}
 }
 
@@ -268,6 +271,35 @@ export function rhythm(latencyHistogram: readonly number[]): number | undefined 
 	// shortcut: bucket centers stand in for the samples, so the result is exact only to about half a bucket (0.06). Keep raw intervals per session if that is too coarse.
 	const medianBucket = median(latencyHistogram.map((count, bucket) => [bucket, count]));
 	return median(latencyHistogram.map((count, bucket) => [Math.abs(bucket - medianBucket), count])) * Math.log(LATENCY_BUCKET_RATIO);
+}
+
+/** Counts of one day on one device; accuracy = 1 - errors / attempts, speed via `speed()`. */
+export interface DailyCounts {
+	sessions: number; // sessions whose first save fell on this day
+	activeMs: number;
+	attempts: number; // committed chars
+	errors: number;
+	matchedChars: number;
+	errorsByType: Partial<Record<ErrorType, number>>;
+}
+
+/** Record of the `daily` store, key [day, deviceId]. */
+export interface DailyRecord extends DailyCounts {
+	day: string; // local date YYYY-MM-DD
+	deviceId: string;
+}
+
+export function mergeDaily(record: DailyRecord | undefined, day: string, deviceId: string, delta: DailyCounts): DailyRecord {
+	if (!record) return { day, deviceId, ...delta, errorsByType: { ...delta.errorsByType } };
+	return {
+		...record,
+		sessions: record.sessions + delta.sessions,
+		activeMs: record.activeMs + delta.activeMs,
+		attempts: record.attempts + delta.attempts,
+		errors: record.errors + delta.errors,
+		matchedChars: record.matchedChars + delta.matchedChars,
+		errorsByType: addErrorCounts({ ...record.errorsByType }, delta.errorsByType),
+	};
 }
 
 /** Adds `more` into `total` and returns `total`. */

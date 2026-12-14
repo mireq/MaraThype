@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine } from './engine.ts';
-import { CharStats, HALF_LIFE, LATENCY_BUCKETS, latencyBucket, mergeConfusion, mergeUnit, rhythm, speed, type StatsDelta, type UnitDelta } from './stats.ts';
+import { CharStats, HALF_LIFE, LATENCY_BUCKETS, latencyBucket, mergeConfusion, mergeDaily, mergeUnit, rhythm, speed, type StatsDelta, type UnitDelta } from './stats.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
 const chapter = [6, 88] as const;
@@ -154,6 +154,21 @@ test('rhythm is the median absolute deviation of log intervals', () => {
 	histogram[20] = 1;
 	assert.equal(rhythm(histogram), 2 * Math.log(1.125), 'median bucket 12, deviations 0, 0, 2, 2, 8');
 	assert.equal(rhythm(new Array<number>(LATENCY_BUCKETS).fill(0)), undefined);
+});
+
+test('daily counts add up per day and leave the old record alone', () => {
+	const delta = typeAndCollect('It xas the best of times, it was the worst of times,');
+	assert.equal(delta.errors, 1);
+	const counts = { sessions: 1, activeMs: 5000, attempts: delta.attempts, errors: delta.errors, matchedChars: delta.matchedChars, errorsByType: delta.errorsByType };
+	const first = mergeDaily(undefined, '2026-12-14', 'device', counts);
+	const second = mergeDaily(first, '2026-12-14', 'device', { ...counts, sessions: 0 });
+	assert.equal(second.sessions, 1);
+	assert.equal(second.activeMs, 10_000);
+	assert.equal(second.attempts, 2 * delta.attempts);
+	assert.equal(second.errorsByType.substitution, 2);
+	assert.equal(first.errorsByType.substitution, 1, 'merge does not change the old record');
+	assert.equal(delta.errorsByType.substitution, 1, 'merge does not change the batch delta');
+	assert.equal(speed([second]).cpm, 60_000 * 2 * delta.matchedChars / 10_000);
 });
 
 test('grams with digits or other symbols are not counted', () => {

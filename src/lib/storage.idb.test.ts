@@ -1,0 +1,76 @@
+import 'fake-indexeddb/auto';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Engine } from './engine.ts';
+import { CharStats, type ConfusionRecord, type DailyRecord, type UnitRecord } from './stats.ts';
+import { saveFlush, SessionClock, toRecord, type SessionHeader } from './storage.ts';
+
+const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
+const chapter = [6, 88] as const;
+const day = '2026-12-14';
+
+async function read<T>(store: string, key: IDBValidKey): Promise<T | undefined> {
+	const database = await new Promise<IDBDatabase>((resolve, reject) => {
+		const request = indexedDB.open('marathype');
+		request.onsuccess = () => resolve(request.result);
+		request.onerror = () => reject(request.error);
+	});
+	try {
+		return await new Promise<T | undefined>((resolve, reject) => {
+			const request = database.transaction(store).objectStore(store).get(key);
+			request.onsuccess = () => resolve(request.result as T | undefined);
+			request.onerror = () => reject(request.error);
+		});
+	}
+	finally {
+		database.close();
+	}
+}
+
+test('flushes merge daily, unit and confusion records once per saved batch', async () => {
+	const engine = new Engine(text, { chapter });
+	const clock = new SessionClock();
+	const stats = new CharStats();
+	let t = 1_000_000;
+	const typeKeys = (typed: string): void => {
+		for (const ch of typed) {
+			clock.input(t += 100, 'book', 'hash', engine.cursor(), 1);
+			engine.key(ch, t);
+		}
+	};
+	const flush = (session: SessionHeader, progress = toRecord('book', 0, 'hash', engine.state())): Promise<void> =>
+		saveFlush(progress, { ...session }, undefined, stats.add(engine.drain()), day);
+
+	typeKeys('It xas the best of times, ');
+	const session = clock.current!;
+	await flush(session);
+	const first = (await read<DailyRecord>('daily', [day, (await read<{ value: string }>('meta', 'deviceId'))!.value]))!;
+	assert.equal(first.sessions, 1);
+	assert.equal(first.activeMs, session.activeMs);
+	assert.equal(first.errors, 1);
+	assert.equal(first.errorsByType.substitution, 1);
+	assert.equal((await read<{ value: number }>('meta', 'globalCharCounter'))!.value, first.attempts);
+	assert.equal((await read<ConfusionRecord>('confusion', ['w', 'x']))!.count, 1);
+	assert.equal((await read<UnitRecord>('units', [1, 'w']))!.errors, 1);
+
+	// A failed write stores nothing; the retry counts the batch once.
+	typeKeys('it was the worst of times, ');
+	const batch = engine.drain();
+	const delta = stats.add(batch);
+	const badProgress = { ...toRecord('book', 0, 'hash', engine.state()), uncloneable: () => 0 };
+	await assert.rejects(saveFlush(badProgress, { ...session }, undefined, delta, day));
+	await saveFlush(toRecord('book', 0, 'hash', engine.state()), { ...session }, undefined, delta, day);
+	const deviceId = (await read<{ value: string }>('meta', 'deviceId'))!.value;
+	const second = (await read<DailyRecord>('daily', [day, deviceId]))!;
+	assert.equal(second.sessions, 1, 'a session counts once');
+	assert.equal(second.activeMs, session.activeMs);
+	assert.equal(second.attempts, first.attempts + delta.attempts);
+
+	// Active time of a batch without stats still reaches the day.
+	clock.input(t += 100, 'book', 'hash', engine.cursor(), 1);
+	await saveFlush(toRecord('book', 0, 'hash', engine.state()), { ...session }, undefined, undefined, day);
+	const third = (await read<DailyRecord>('daily', [day, deviceId]))!;
+	assert.equal(third.activeMs, session.activeMs);
+	assert.equal(third.attempts, second.attempts);
+	assert.equal((await read<{ value: string }>('meta', 'deviceId'))!.value, deviceId, 'device id is stable');
+});

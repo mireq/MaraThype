@@ -1,10 +1,11 @@
 import type { CleanBook } from './cleaner.ts';
 import type { ChapterState, KeyEvent, OpEvent } from './engine.ts';
 import type { RawChunk } from './recorder.ts';
-import { LATENCY_BUCKETS, mergeConfusion, mergeUnit, type ConfusionRecord, type ErrorType, type StatsDelta, type UnitRecord } from './stats.ts';
+import { LATENCY_BUCKETS, mergeConfusion, mergeDaily, mergeUnit, type ConfusionRecord, type DailyCounts, type DailyRecord, type ErrorType, type StatsDelta, type UnitRecord } from './stats.ts';
 
 /** `meta` record name of the global committed-char counter that drives decay. */
 const CHAR_COUNTER_NAME = 'globalCharCounter';
+const DEVICE_ID_NAME = 'deviceId';
 
 /** Stored progress of one chapter; the store key is [bookId, chapter]. Key logs are binary to keep about 15 bytes per key. */
 export interface ProgressRecord {
@@ -175,10 +176,8 @@ export class SessionClock {
 			this.current!.activeMs += active;
 			return undefined;
 		}
-		const date = new Date(t);
-		const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 		// The session timer starts at its first input.
-		this.current = { sessionId: ulid(t), bookId, contentHash, startedAt: t, day, startOffset: offset, engineVersion, activeMs: 0, errorsByType: {}, matchedChars: 0, latencyHistogram: new Array<number>(LATENCY_BUCKETS).fill(0) };
+		this.current = { sessionId: ulid(t), bookId, contentHash, startedAt: t, day: localDay(t), startOffset: offset, engineVersion, activeMs: 0, errorsByType: {}, matchedChars: 0, latencyHistogram: new Array<number>(LATENCY_BUCKETS).fill(0) };
 		return this.current;
 	}
 
@@ -188,7 +187,13 @@ export class SessionClock {
 	}
 }
 
-const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+/** Local date YYYY-MM-DD of epoch ms `t`. */
+export function localDay(t: number): string {
+	const date = new Date(t);
+	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+const CROCKFORD ='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
 /** 26-char ULID: 48-bit ms time then 80 random bits, Crockford base32. */
 export function ulid(t: number): string {
@@ -275,12 +280,37 @@ export async function loadProgress(bookId: string, chapter: number): Promise<Pro
 	});
 }
 
-/** One flush, all or nothing: chapter progress, the session header, the raw chunk and the per-char stats of the flushed events (S2.4). */
-export async function saveFlush(progress: ProgressRecord, session: SessionHeader, chunk: RawChunk | undefined, stats: StatsDelta | undefined): Promise<void> {
-	const writes: Write[] = [['progress', progress], ['sessions', session], ...(chunk ? [['rawChunks', chunk] as Write] : [])];
-	if (!stats?.units.size) return put(writes);
-	return put(writes, ['meta', 'units', 'confusion'], (transaction) => {
+/** One flush, all or nothing: chapter progress, the session header, the raw chunk, the daily counts of `day` and the per-char stats of the flushed events (S2.4). */
+export async function saveFlush(progress: ProgressRecord, session: SessionHeader, chunk: RawChunk | undefined, stats: StatsDelta | undefined, day: string): Promise<void> {
+	const writes: Write[] = [['progress', progress], ...(chunk ? [['rawChunks', chunk] as Write] : [])];
+	return put(writes, ['meta', 'sessions', 'daily', 'units', 'confusion'], (transaction) => {
 		const meta = transaction.objectStore('meta');
+		const sessions = transaction.objectStore('sessions');
+		const daily = transaction.objectStore('daily');
+		// The stored header holds the active time earlier flushes already counted; read it before the put.
+		const savedRequest = sessions.get(session.sessionId);
+		sessions.put(session);
+		const deviceRequest = meta.get(DEVICE_ID_NAME);
+		// Requests run in order, so `savedRequest` is done here.
+		deviceRequest.onsuccess = () => {
+			let deviceId = (deviceRequest.result as { value: string } | undefined)?.value;
+			if (deviceId === undefined) {
+				deviceId = crypto.randomUUID();
+				meta.put({ name: DEVICE_ID_NAME, value: deviceId });
+			}
+			const saved = savedRequest.result as SessionHeader | undefined;
+			const counts: DailyCounts = {
+				sessions: saved ? 0 : 1,
+				activeMs: session.activeMs - (saved?.activeMs ?? 0),
+				attempts: stats?.attempts ?? 0,
+				errors: stats?.errors ?? 0,
+				matchedChars: stats?.matchedChars ?? 0,
+				errorsByType: stats?.errorsByType ?? {},
+			};
+			const recordRequest = daily.get([day, deviceId]);
+			recordRequest.onsuccess = () => daily.put(mergeDaily(recordRequest.result as DailyRecord | undefined, day, deviceId, counts));
+		};
+		if (!stats?.units.size) return;
 		const units = transaction.objectStore('units');
 		const confusion = transaction.objectStore('confusion');
 		const counterRequest = meta.get(CHAR_COUNTER_NAME);
