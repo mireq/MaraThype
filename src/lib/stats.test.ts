@@ -16,11 +16,12 @@ function typeAndCollect(typed: string): StatsDelta {
 }
 
 const histogramTotal = (histogram: number[]): number => histogram.reduce((total, count) => total + count, 0);
-const latencySamples = (delta: StatsDelta): number => [...delta.units.values()].reduce((total, unit) => total + histogramTotal(unit.latencyHistogram), 0);
-const sumOverUnits = (delta: StatsDelta, field: 'attempts' | 'errors' | 'corrected'): number => [...delta.units.values()].reduce((total, unit) => total + unit[field], 0);
-const errorsByType = (delta: StatsDelta): Record<string, number> => {
+const unitsOfOrder = (delta: StatsDelta, order = 1): UnitDelta[] => [...delta.units].filter(([gram]) => gram.length === order).map(([, unit]) => unit);
+const latencySamples = (delta: StatsDelta): number => unitsOfOrder(delta).reduce((total, unit) => total + histogramTotal(unit.latencyHistogram), 0);
+const sumOverUnits = (delta: StatsDelta, field: 'attempts' | 'errors' | 'corrected', order = 1): number => unitsOfOrder(delta, order).reduce((total, unit) => total + unit[field], 0);
+const errorsByType = (delta: StatsDelta, order = 1): Record<string, number> => {
 	const total: Record<string, number> = {};
-	for (const unit of delta.units.values()) for (const [type, count] of Object.entries(unit.errorsByType)) total[type] = (total[type] ?? 0) + count;
+	for (const unit of unitsOfOrder(delta, order)) for (const [type, count] of Object.entries(unit.errorsByType)) total[type] = (total[type] ?? 0) + count;
 	return total;
 };
 
@@ -98,4 +99,40 @@ test('decayed counters weigh older chars down and merge across batches', () => {
 	assert.equal(second.errorsByType.omission, 2);
 	assert.equal(second.latencyHistogram[0], 2);
 	assert.equal(first.decayedAttempts, 1, 'merge does not change the old record');
+});
+
+test('bigrams and trigrams count at their last char, one per consecutive run', () => {
+	const delta = typeAndCollect('It was the best of times, it was the worst of times,');
+	assert.equal(sumOverUnits(delta, 'attempts', 2), delta.attempts - 1);
+	assert.equal(sumOverUnits(delta, 'attempts', 3), delta.attempts - 2);
+	assert.equal(delta.units.get('th')!.attempts, 2);
+	const he = delta.units.get('he')!;
+	assert.equal(he.latencyHistogram[latencyBucket(100)], he.attempts);
+	assert.equal(mergeUnit(undefined, 'the', delta.units.get('the')!, 0).order, 3);
+});
+
+test('gram errors follow the last char; a transposition counts on the swapped pair', () => {
+	const delta = typeAndCollect('It wsa the best of tmes, it was the');
+	assert.equal(delta.units.get('as')!.errorsByType.transposition, 1);
+	assert.equal(delta.units.get('was')!.errorsByType.transposition, 1);
+	assert.equal(delta.units.get('wa')!.errors, 0);
+	assert.equal(delta.units.get('ti')!.errorsByType.omission, 1);
+	assert.equal(sumOverUnits(delta, 'errors', 2), 2);
+	assert.equal(sumOverUnits(delta, 'errors', 3), 2);
+});
+
+test('a gram latency needs every earlier char typed right', () => {
+	const delta = typeAndCollect('It wxs the best of times,');
+	assert.equal(histogramTotal(delta.units.get('as ')!.latencyHistogram), 0);
+	assert.equal(histogramTotal(delta.units.get('s ')!.latencyHistogram), 1);
+});
+
+test('grams with digits or other symbols are not counted', () => {
+	const digitText = 'ab 1c d. It was the best of times, it was the worst of times.';
+	const engine = new Engine(digitText, { chapter: [0, digitText.length] });
+	let t = 1000;
+	for (const ch of digitText) engine.key(ch, t += 100);
+	const delta = new CharStats().add(engine.drain());
+	assert.ok(delta.units.has('ab') && delta.units.has('c d') && delta.units.has('d. '));
+	assert.deepEqual([...delta.units.keys()].filter((gram) => gram.length > 1 && gram.includes('1')), []);
 });

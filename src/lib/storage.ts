@@ -1,7 +1,7 @@
 import type { CleanBook } from './cleaner.ts';
 import type { ChapterState, KeyEvent, OpEvent } from './engine.ts';
 import type { RawChunk } from './recorder.ts';
-import { CHAR_ORDER, mergeUnit, type StatsDelta, type UnitRecord } from './stats.ts';
+import { mergeUnit, type StatsDelta, type UnitRecord } from './stats.ts';
 
 /** `meta` record name of the global committed-char counter that drives decay. */
 const CHAR_COUNTER_NAME = 'globalCharCounter';
@@ -284,7 +284,7 @@ export async function saveFlush(progress: ProgressRecord, session: SessionHeader
 			const charCounter = ((counterRequest.result as { value: number } | undefined)?.value ?? 0) + stats.attempts;
 			meta.put({ name: CHAR_COUNTER_NAME, value: charCounter });
 			for (const [gram, delta] of stats.units) {
-				const recordRequest = units.get([CHAR_ORDER, gram]);
+				const recordRequest = units.get([gram.length, gram]);
 				recordRequest.onsuccess = () => units.put(mergeUnit(recordRequest.result as UnitRecord | undefined, gram, delta, charCounter));
 			}
 		};

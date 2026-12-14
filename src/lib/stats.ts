@@ -1,4 +1,4 @@
-// Per-char statistics (S3.2). Pure: drained engine events in, deltas out; storage merges them into `units` records.
+// Per-char, bigram and trigram statistics (S3.2, S3.3). Pure: drained engine events in, deltas out; storage merges them into `units` records.
 
 import { BACKSPACE, OP } from './engine.ts';
 import { IdleDetector, type Batch } from './storage.ts';
@@ -9,8 +9,10 @@ export const HALF_LIFE = 20_000;
 export const LATENCY_BUCKETS = 40;
 const LATENCY_MIN_MS = 30;
 const LATENCY_BUCKET_RATIO = 1.125;
-/** `order` of single chars in the `units` store; bigrams and trigrams use 2 and 3. */
-export const CHAR_ORDER = 1;
+/** Longest gram: trigrams. */
+const MAX_ORDER = 3;
+/** Grams count only when made of letters, spaces and punctuation. */
+const GRAM_CHARS = /^[\p{L}\p{P} ]+$/u;
 
 export type ErrorType = 'substitution' | 'omission' | 'insertion' | 'transposition' | 'missedSpace' | 'extraSpace';
 
@@ -29,10 +31,10 @@ export interface UnitDelta {
 
 export interface StatsDelta {
 	attempts: number; // attempts in the batch: advances the global char counter
-	units: Map<string, UnitDelta>;
+	units: Map<string, UnitDelta>; // by gram: chars, bigrams and trigrams
 }
 
-/** Lifetime record of the `units` store, key [order, gram]. */
+/** Lifetime record of the `units` store, key [order, gram]. `order` is the gram length: every reference position is one UTF-16 unit. */
 export interface UnitRecord extends UnitDelta {
 	order: number;
 	gram: string;
@@ -45,8 +47,37 @@ export function latencyBucket(ms: number): number {
 
 const correct = (op: number): boolean => op === OP.MATCH || op === OP.ALT;
 
+/** Adds one committed position to a unit; `latency` is 0 when the position gives no sample. */
+function addPosition(delta: UnitDelta, retype: boolean, type: ErrorType | undefined, erased: boolean, latency: number, weight: number): void {
+	if (retype) {
+		// Counted at its first commit: a retype adds no attempt and no latency, and an error only if the position had none (S1.8).
+		// shortcut: the erased flag stands in for S1.8 `errored[pos]`; a wiped omission missed again counts twice. Use the S1.8 bitsets once they exist.
+		if (type && !erased) {
+			delta.errors++;
+			delta.errorsByType[type] = (delta.errorsByType[type] ?? 0) + 1;
+			delta.decayedErrors += weight;
+		}
+		else if (!type && erased) delta.corrected++;
+		return;
+	}
+	delta.attempts++;
+	delta.decayedAttempts += weight;
+	if (type || erased) {
+		delta.errors++;
+		delta.decayedErrors += weight;
+	}
+	if (type) delta.errorsByType[type] = (delta.errorsByType[type] ?? 0) + 1;
+	else if (erased) delta.corrected++;
+	if (latency > 0) {
+		delta.latencyHistogram[latencyBucket(latency)]!++;
+		delta.decayedLogLatencySum += weight * Math.log(latency);
+		delta.decayedLatencySamples += weight;
+	}
+}
+
 /**
- * Turns drained engine events into per-char deltas. Keep one instance for the page: keys and their ops can arrive in different batches.
+ * Turns drained engine events into per-char, bigram and trigram deltas. A gram is counted at its last position and takes that position's error and latency;
+ * a transposition ab to ba is an error of the grams ending at b. A gram latency needs every earlier position of the gram typed right. Keep one instance for the page: keys and their ops can arrive in different batches.
  * Call `pause()` after the flush that precedes a pause (page hidden or blurred), so the next key gives no latency.
  */
 export class CharStats {
@@ -58,6 +89,8 @@ export class CharStats {
 	private extra: { pos: number; space: boolean } | undefined;
 	private afterError = false;
 	private inTransposition = false;
+	// Last committed positions, consecutive, for the grams that end at the next one.
+	private recent: { pos: number; expected: string; clean: boolean }[] = [];
 
 	pause(): void {
 		this.idle.pause();
@@ -96,6 +129,8 @@ export class CharStats {
 			if (event.type === 'rewind') {
 				this.extra = undefined;
 				this.inTransposition = false;
+				// shortcut: positions before the rewind are known only if still in `recent`, so after a long wipe the first retyped grams get no error. Read them from the text if that matters.
+				this.recent = this.recent.filter(({ pos }) => pos < event.pos);
 				continue;
 			}
 			if (event.op === OP.INS) {
@@ -129,34 +164,22 @@ export class CharStats {
 			const error = type !== undefined || event.erased;
 			const afterError = this.afterError;
 			this.afterError = error || !correct(event.op);
-			const delta = unit(event.expected);
-			if (event.retype) {
-				// Counted at its first commit: a retype adds no attempt and no latency, and an error only if the position had none (S1.8).
-				// shortcut: the erased flag stands in for S1.8 `errored[pos]`; a wiped omission missed again counts twice. Use the S1.8 bitsets once they exist.
-				if (type && !event.erased) {
-					delta.errors++;
-					delta.errorsByType[type] = (delta.errorsByType[type] ?? 0) + 1;
-					delta.decayedErrors += 2 ** (attempts / HALF_LIFE);
-				}
-				else if (!type && event.erased) delta.corrected++;
-				continue;
-			}
-			attempts++;
+			if (!event.retype) attempts++;
 			// Weight relative to the batch start; scaled to the batch end below.
 			const weight = 2 ** (attempts / HALF_LIFE);
-			delta.attempts++;
-			delta.decayedAttempts += weight;
-			if (error) {
-				delta.errors++;
-				delta.decayedErrors += weight;
+			const latencySample = !event.retype && !error && !afterError && correct(event.op) ? latency : 0;
+			addPosition(unit(event.expected), event.retype, type, event.erased, latencySample, weight);
+			// A skip or a rewind breaks the run of consecutive positions.
+			if (this.recent.at(-1)?.pos !== event.pos - 1) this.recent = [];
+			const gramType = firstSwapped ? undefined : event.op === OP.TRANS ? 'transposition' : type;
+			for (let order = 2; order <= MAX_ORDER && order - 1 <= this.recent.length; order++) {
+				const earlier = this.recent.slice(1 - order);
+				const gram = earlier.map(({ expected }) => expected).join('') + event.expected;
+				if (!GRAM_CHARS.test(gram)) continue;
+				addPosition(unit(gram), event.retype, gramType, event.erased, earlier.every(({ clean }) => clean) ? latencySample : 0, weight);
 			}
-			if (type) delta.errorsByType[type] = (delta.errorsByType[type] ?? 0) + 1;
-			else if (event.erased) delta.corrected++;
-			if (latency > 0 && !error && !afterError && correct(event.op)) {
-				delta.latencyHistogram[latencyBucket(latency)]!++;
-				delta.decayedLogLatencySum += weight * Math.log(latency);
-				delta.decayedLatencySamples += weight;
-			}
+			this.recent.push({ pos: event.pos, expected: event.expected, clean: !error && correct(event.op) });
+			if (this.recent.length >= MAX_ORDER) this.recent.shift();
 		}
 		const scale = 2 ** (-attempts / HALF_LIFE);
 		for (const delta of units.values()) {
@@ -171,7 +194,7 @@ export class CharStats {
 
 /** Adds a batch delta to the stored record; `charCounter` is the global char counter after the batch. */
 export function mergeUnit(record: UnitRecord | undefined, gram: string, delta: UnitDelta, charCounter: number): UnitRecord {
-	if (!record) return { order: CHAR_ORDER, gram, ...delta, charCounterAtUpdate: charCounter };
+	if (!record) return { order: gram.length, gram, ...delta, charCounterAtUpdate: charCounter };
 	const decay = 2 ** (-(charCounter - record.charCounterAtUpdate) / HALF_LIFE);
 	const errorsByType = { ...record.errorsByType };
 	for (const [type, count] of Object.entries(delta.errorsByType) as [ErrorType, number][]) errorsByType[type] = (errorsByType[type] ?? 0) + count;
