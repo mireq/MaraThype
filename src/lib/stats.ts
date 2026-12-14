@@ -1,0 +1,191 @@
+// Per-char statistics (S3.2). Pure: drained engine events in, deltas out; storage merges them into `units` records.
+
+import { BACKSPACE, OP } from './engine.ts';
+import { IdleDetector, type Batch } from './storage.ts';
+
+/** Decay half-life in committed chars (weak-unit score). */
+export const HALF_LIFE = 20_000;
+/** Latency histogram: log buckets from 30 ms, ratio 1.125; the last bucket also holds slower keys. */
+export const LATENCY_BUCKETS = 40;
+const LATENCY_MIN_MS = 30;
+const LATENCY_BUCKET_RATIO = 1.125;
+/** `order` of single chars in the `units` store; bigrams and trigrams use 2 and 3. */
+export const CHAR_ORDER = 1;
+
+export type ErrorType = 'substitution' | 'omission' | 'insertion' | 'transposition' | 'missedSpace' | 'extraSpace';
+
+/** Counts of one unit; decayed fields are decayed to the end of their batch. */
+export interface UnitDelta {
+	attempts: number;
+	errors: number; // error positions, at most one per position
+	corrected: number; // mistakes fixed by backspace; still errors
+	errorsByType: Partial<Record<ErrorType, number>>;
+	latencyHistogram: number[]; // latency samples per bucket
+	decayedAttempts: number;
+	decayedErrors: number;
+	decayedLogLatencySum: number; // sum of ln(latency ms) over the decayed latency samples
+	decayedLatencySamples: number;
+}
+
+export interface StatsDelta {
+	attempts: number; // attempts in the batch: advances the global char counter
+	units: Map<string, UnitDelta>;
+}
+
+/** Lifetime record of the `units` store, key [order, gram]. */
+export interface UnitRecord extends UnitDelta {
+	order: number;
+	gram: string;
+	charCounterAtUpdate: number; // global char counter at the last update
+}
+
+export function latencyBucket(ms: number): number {
+	return Math.min(LATENCY_BUCKETS - 1, Math.max(0, Math.floor(Math.log(ms / LATENCY_MIN_MS) / Math.log(LATENCY_BUCKET_RATIO))));
+}
+
+const correct = (op: number): boolean => op === OP.MATCH || op === OP.ALT;
+
+/**
+ * Turns drained engine events into per-char deltas. Keep one instance for the page: keys and their ops can arrive in different batches.
+ * Call `pause()` after the flush that precedes a pause (page hidden or blurred), so the next key gives no latency.
+ */
+export class CharStats {
+	private readonly idle = new IdleDetector();
+	private lastKeyTime = -Infinity;
+	private afterBackspace = false;
+	// Latency of each committed-to-be key by its time, 0 when excluded; dropped once an op uses a key at or after it.
+	private readonly latencyByKeyTime = new Map<number, number>();
+	private extra: { pos: number; space: boolean } | undefined;
+	private afterError = false;
+	private inTransposition = false;
+
+	pause(): void {
+		this.idle.pause();
+	}
+
+	add({ ops, keys }: Batch): StatsDelta {
+		for (const key of keys) {
+			// A batch retried after a failed write comes again; its keys are already known.
+			if (key.t <= this.lastKeyTime) continue;
+			this.lastKeyTime = key.t;
+			const active = this.idle.input(key.t);
+			if (key.key !== BACKSPACE) this.latencyByKeyTime.set(key.t, this.afterBackspace ? 0 : active);
+			this.afterBackspace = key.key === BACKSPACE;
+		}
+		const units = new Map<string, UnitDelta>();
+		const unit = (gram: string): UnitDelta => {
+			let delta = units.get(gram);
+			if (!delta) {
+				delta = {
+					attempts: 0,
+					errors: 0,
+					corrected: 0,
+					errorsByType: {},
+					latencyHistogram: new Array<number>(LATENCY_BUCKETS).fill(0),
+					decayedAttempts: 0,
+					decayedErrors: 0,
+					decayedLogLatencySum: 0,
+					decayedLatencySamples: 0,
+				};
+				units.set(gram, delta);
+			}
+			return delta;
+		};
+		let attempts = 0;
+		for (const event of ops) {
+			if (event.type === 'rewind') {
+				this.extra = undefined;
+				this.inTransposition = false;
+				continue;
+			}
+			if (event.op === OP.INS) {
+				// An extra char is an error of the next reference position; past the chapter end there is none.
+				if (event.expected) this.extra = { pos: event.pos, space: event.typed === ' ' };
+				this.afterError = true;
+				continue;
+			}
+			const extra = this.extra?.pos === event.pos ? this.extra : undefined;
+			this.extra = undefined;
+			// Transposition ab to ba is one error, on a.
+			const firstSwapped = event.op === OP.TRANS && !this.inTransposition;
+			this.inTransposition = firstSwapped;
+			let latency = 0;
+			if (event.t !== null) {
+				latency = this.latencyByKeyTime.get(event.t) ?? 0;
+				for (const keyTime of this.latencyByKeyTime.keys()) {
+					if (keyTime > event.t) break;
+					this.latencyByKeyTime.delete(keyTime);
+				}
+			}
+			if (event.op === OP.SKIP) {
+				this.afterError = false;
+				continue;
+			}
+			const type: ErrorType | undefined = event.op === OP.SUB ? 'substitution'
+				: event.op === OP.DEL ? (event.expected === ' ' ? 'missedSpace' : 'omission')
+					: firstSwapped ? 'transposition'
+						: extra ? (extra.space ? 'extraSpace' : 'insertion')
+							: undefined;
+			const error = type !== undefined || event.erased;
+			const afterError = this.afterError;
+			this.afterError = error || !correct(event.op);
+			const delta = unit(event.expected);
+			if (event.retype) {
+				// Counted at its first commit: a retype adds no attempt and no latency, and an error only if the position had none (S1.8).
+				// shortcut: the erased flag stands in for S1.8 `errored[pos]`; a wiped omission missed again counts twice. Use the S1.8 bitsets once they exist.
+				if (type && !event.erased) {
+					delta.errors++;
+					delta.errorsByType[type] = (delta.errorsByType[type] ?? 0) + 1;
+					delta.decayedErrors += 2 ** (attempts / HALF_LIFE);
+				}
+				else if (!type && event.erased) delta.corrected++;
+				continue;
+			}
+			attempts++;
+			// Weight relative to the batch start; scaled to the batch end below.
+			const weight = 2 ** (attempts / HALF_LIFE);
+			delta.attempts++;
+			delta.decayedAttempts += weight;
+			if (error) {
+				delta.errors++;
+				delta.decayedErrors += weight;
+			}
+			if (type) delta.errorsByType[type] = (delta.errorsByType[type] ?? 0) + 1;
+			else if (event.erased) delta.corrected++;
+			if (latency > 0 && !error && !afterError && correct(event.op)) {
+				delta.latencyHistogram[latencyBucket(latency)]!++;
+				delta.decayedLogLatencySum += weight * Math.log(latency);
+				delta.decayedLatencySamples += weight;
+			}
+		}
+		const scale = 2 ** (-attempts / HALF_LIFE);
+		for (const delta of units.values()) {
+			delta.decayedAttempts *= scale;
+			delta.decayedErrors *= scale;
+			delta.decayedLogLatencySum *= scale;
+			delta.decayedLatencySamples *= scale;
+		}
+		return { attempts, units };
+	}
+}
+
+/** Adds a batch delta to the stored record; `charCounter` is the global char counter after the batch. */
+export function mergeUnit(record: UnitRecord | undefined, gram: string, delta: UnitDelta, charCounter: number): UnitRecord {
+	if (!record) return { order: CHAR_ORDER, gram, ...delta, charCounterAtUpdate: charCounter };
+	const decay = 2 ** (-(charCounter - record.charCounterAtUpdate) / HALF_LIFE);
+	const errorsByType = { ...record.errorsByType };
+	for (const [type, count] of Object.entries(delta.errorsByType) as [ErrorType, number][]) errorsByType[type] = (errorsByType[type] ?? 0) + count;
+	return {
+		...record,
+		attempts: record.attempts + delta.attempts,
+		errors: record.errors + delta.errors,
+		corrected: record.corrected + delta.corrected,
+		errorsByType,
+		latencyHistogram: record.latencyHistogram.map((count, i) => count + delta.latencyHistogram[i]!),
+		decayedAttempts: record.decayedAttempts * decay + delta.decayedAttempts,
+		decayedErrors: record.decayedErrors * decay + delta.decayedErrors,
+		decayedLogLatencySum: record.decayedLogLatencySum * decay + delta.decayedLogLatencySum,
+		decayedLatencySamples: record.decayedLatencySamples * decay + delta.decayedLatencySamples,
+		charCounterAtUpdate: charCounter,
+	};
+}

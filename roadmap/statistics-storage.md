@@ -55,7 +55,7 @@ Record every keystroke and every committed alignment op cheaply and durably, kee
 - [ ] S4.2 Recency decay by typed-char counter, not wall time, so breaks do not erase history.
 - [ ] S4.3 Hysteresis on the weak list so items do not flicker between sessions.
 - [ ] S4.4 "What needs training" output: top 5 chars, top 5 bigrams, top 5 trigrams, top confusion pairs, with evidence counts. Decision: bigrams and trigrams from the start (user, 2026-12-08).
-- [ ] S4.5 Unchecked: tune alpha, kappa, lambda and half-life on 4+ weeks of real data.
+- [ ] S4.5 Unchecked: tune `errorPriorWeight`, `latencyPriorWeight`, `latencyWeight` and `HALF_LIFE` on 4+ weeks of real data.
 
 ## S5. Durability and quota
 - [ ] S5.1 Call `navigator.storage.persist()` after the first session that commits 500+ chars; store the result.
@@ -124,19 +124,20 @@ Reference offset is implicit: ops are sequential from chunk `firstOffset`; extra
 - Substitution e to t: confusion[e][t] += 1, error on e. Omission: error on e; e is space gives "missed space". Extra char t: insertion error attributed to the next expected char and to bigram (prev expected, next expected); t is space gives "extra space". Transposition ab to ba: one error on bigram ab and on a.
 - Latency of char c: dt of the keystroke that produced it. Excluded if previous event was pause, backspace, or an error op; or dt > idle threshold. Bigram ab latency = latency of b when a was matched immediately before.
 - Latency stored as log-bucket histogram: 40 buckets from 30 ms to 3000 ms, ratio 1.125; mergeable, gives median and p90.
-- Idle: gap > max(2000 ms, 6 x rolling median IKI of last 50 keys), or page hidden/blurred. Idle time is excluded from active time; the next keystroke latency is excluded.
+- Idle: gap > max(2000 ms, 6 x rolling median inter-key interval of last 50 keys), or page hidden/blurred. Idle time is excluded from active time; the next keystroke latency is excluded.
 - Speed: CPM = 60000 x matched chars / active ms; WPM = CPM / 5. Shown per session, day and rolling 7 days only.
-- Rhythm: median absolute deviation of ln(IKI) over non-excluded intervals; lower is steadier.
+- Rhythm: median absolute deviation of ln(inter-key interval) over non-excluded intervals; lower is steadier.
 - Session: start/end time, active ms, start/end offset, chars committed, error counts by type, engine version, contentHash.
 - Daily: key (local date, deviceId); chars, active ms, sessions, accuracy, CPM, errors by type, book offsets reached.
 
-### Weak-unit score (char, bigram or trigram u)
-- Decayed counts: before each update, n_u and e_u are multiplied by 2^(-(N - N_u)/H), where N is the global committed-char counter, N_u the counter at the last update of u, H = 20000 chars half-life.
-- Shrunk error rate: p_u = (e_u + alpha x p0) / (n_u + alpha); p0 global decayed error rate; alpha = 30.
-- Shrunk log latency: l_u = (S_u + kappa x l0) / (W_u + kappa); S_u decayed sum of ln(latency), W_u decayed count, l0 global median ln latency, kappa = 15.
-- Weakness: W_u = log2(p_u / p0) + lambda x (l_u - l0) / ln 2, lambda = 2, so one latency doubling weighs like two error-rate doublings; tuned in S4.5.
-- Eligibility: n_u >= 20 raw attempts in the last H chars. Enter weak list at W_u > 0.6, leave at W_u < 0.3.
-- Bigrams and trigrams use their own p0 and l0 by order, so they do not dominate single chars.
+### Weak-unit score (char, bigram or trigram)
+Names below are the code names. Fields of one unit live in its `units` record.
+- Decayed counts: before each update, `decayedAttempts`, `decayedErrors`, `decayedLogLatencySum` and `decayedLatencySamples` are multiplied by 2^(-(`globalCharCounter` - `charCounterAtUpdate`) / `HALF_LIFE`). `globalCharCounter` counts committed attempts; `charCounterAtUpdate` is its value at the unit's last update; `HALF_LIFE` = 20000 chars.
+- Shrunk error rate: `shrunkErrorRate` = (`decayedErrors` + `errorPriorWeight` x `globalErrorRate`) / (`decayedAttempts` + `errorPriorWeight`); `globalErrorRate` is the decayed error rate of all units of the same order; `errorPriorWeight` = 30.
+- Shrunk log latency: `shrunkLogLatency` = (`decayedLogLatencySum` + `latencyPriorWeight` x `globalLogLatency`) / (`decayedLatencySamples` + `latencyPriorWeight`); `globalLogLatency` is the median ln(latency ms) of the same order; `latencyPriorWeight` = 15.
+- Weakness: `weakness` = log2(`shrunkErrorRate` / `globalErrorRate`) + `latencyWeight` x (`shrunkLogLatency` - `globalLogLatency`) / ln 2; `latencyWeight` = 2, so one latency doubling weighs like two error-rate doublings; tuned in S4.5.
+- Eligibility: 20+ raw attempts in the last `HALF_LIFE` chars. Enter the weak list at `weakness` > 0.6, leave it at `weakness` < 0.3.
+- Bigrams and trigrams use their own `globalErrorRate` and `globalLogLatency` by order, so they do not dominate single chars.
 
 ### IndexedDB schema (database `marathype`, version = schema version)
 | Store | Key | Indexes | Content |
@@ -147,9 +148,9 @@ Reference offset is implicit: ops are sequential from chunk `firstOffset`; extra
 | chapters | [bookId, chapter] | bookId | per-chapter aggregate (S3.12) |
 | dayUnits | [day, order, gram] | day | per-day unit counts (S3.13) |
 | sessions | sessionId (ULID) | [bookId, startedAt], day | session summary above |
-| rawChunks | [sessionId, seq] | day | firstOffset, nEvents, ks bytes, ops bytes, contentHash |
+| rawChunks | [sessionId, seq] | day | firstOffset, nEvents, `keys` bytes, `ops` bytes, contentHash |
 | daily | [day, deviceId] | day | daily aggregate above |
-| units | [order, gram] | none | lifetime counts, decayed n/e/S/W, N_u, error types, latency histogram |
+| units | [order, gram] | none | attempts, errors, corrected, errorsByType, latencyHistogram, decayedAttempts, decayedErrors, decayedLogLatencySum, decayedLatencySamples, charCounterAtUpdate |
 | confusion | [expected, typed] | expected | lifetime count, decayed count |
 | physKeys | code | none | attempts, errors, latency histogram |
 | covers | bookId (out-of-line) | none | resized JPEG Blob of an uploaded book |

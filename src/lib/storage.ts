@@ -1,6 +1,10 @@
 import type { CleanBook } from './cleaner.ts';
 import type { ChapterState, KeyEvent, OpEvent } from './engine.ts';
 import type { RawChunk } from './recorder.ts';
+import { CHAR_ORDER, mergeUnit, type StatsDelta, type UnitRecord } from './stats.ts';
+
+/** `meta` record name of the global committed-char counter that drives decay. */
+const CHAR_COUNTER_NAME = 'globalCharCounter';
 
 /** Stored progress of one chapter; the store key is [bookId, chapter]. Key logs are binary to keep about 15 bytes per key. */
 export interface ProgressRecord {
@@ -268,10 +272,23 @@ export async function loadProgress(bookId: string, chapter: number): Promise<Pro
 	});
 }
 
-/** One flush, all or nothing: chapter progress, the session header and the raw chunk of the flushed events (S2.4). */
-export async function saveFlush(progress: ProgressRecord, session: SessionHeader, chunk: RawChunk | undefined): Promise<void> {
-	// shortcut: no aggregate deltas yet; add their stores here with the aggregators (S3).
-	return put(['progress', progress], ['sessions', session], ...(chunk ? [['rawChunks', chunk] as Write] : []));
+/** One flush, all or nothing: chapter progress, the session header, the raw chunk and the per-char stats of the flushed events (S2.4). */
+export async function saveFlush(progress: ProgressRecord, session: SessionHeader, chunk: RawChunk | undefined, stats: StatsDelta | undefined): Promise<void> {
+	const writes: Write[] = [['progress', progress], ['sessions', session], ...(chunk ? [['rawChunks', chunk] as Write] : [])];
+	if (!stats?.units.size) return put(writes);
+	return put(writes, ['meta', 'units'], (transaction) => {
+		const meta = transaction.objectStore('meta');
+		const units = transaction.objectStore('units');
+		const counterRequest = meta.get(CHAR_COUNTER_NAME);
+		counterRequest.onsuccess = () => {
+			const charCounter = ((counterRequest.result as { value: number } | undefined)?.value ?? 0) + stats.attempts;
+			meta.put({ name: CHAR_COUNTER_NAME, value: charCounter });
+			for (const [gram, delta] of stats.units) {
+				const recordRequest = units.get([CHAR_ORDER, gram]);
+				recordRequest.onsuccess = () => units.put(mergeUnit(recordRequest.result as UnitRecord | undefined, gram, delta, charCounter));
+			}
+		};
+	});
 }
 
 export async function loadStoredBook(id: string): Promise<CleanBook | undefined> {
@@ -296,27 +313,29 @@ export async function listStoredBooks(): Promise<{ id: string; title: string }[]
 }
 
 export async function saveStoredBook(id: string, book: CleanBook): Promise<void> {
-	return put(['books', book, id]);
+	return put([['books', book, id]]);
 }
 
 export async function saveStoredCover(id: string, cover: Blob): Promise<void> {
-	return put(['covers', cover, id]);
+	return put([['covers', cover, id]]);
 }
 
 type Write = [store: string, value: unknown, key?: IDBValidKey];
 
-/** Puts every write in one readwrite transaction; if one fails, none is stored. */
-async function put(...writes: Write[]): Promise<void> {
-	const transaction = (await db()).transaction(writes.map(([store]) => store), 'readwrite');
+/** Puts every write in one readwrite transaction; if one fails, none is stored. `update` adds read-modify-write requests on `updateStores`. */
+async function put(writes: Write[], updateStores: string[] = [], update?: (transaction: IDBTransaction) => void): Promise<void> {
+	const transaction = (await db()).transaction([...writes.map(([store]) => store), ...updateStores], 'readwrite');
 	try {
 		for (const [store, value, key] of writes) transaction.objectStore(store).put(value, key);
+		update?.(transaction);
 	}
 	catch (error) {
 		// A put that throws (bad key, uncloneable value) would otherwise let the earlier puts auto-commit.
 		transaction.abort();
 		throw error;
 	}
-	transaction.commit();
+	// Requests made in `update` callbacks need an open transaction; then it commits on its own. A throwing callback aborts it.
+	if (!update) transaction.commit();
 	return new Promise((resolve, reject) => {
 		transaction.oncomplete = () => resolve();
 		transaction.onerror = () => reject(transaction.error);

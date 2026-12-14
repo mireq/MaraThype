@@ -5,6 +5,7 @@ import { coverQuality, coverSize } from './lib/cover.ts';
 import type { LintIssue, LintReport } from './lib/lint.ts';
 import { databaseEvents, fromRecord, listStoredBooks, loadProgress, saveFlush, saveStoredBook, saveStoredCover, SessionClock, toRecord, WriteBuffer, type ProgressRecord } from './lib/storage.ts';
 import { Recorder } from './lib/recorder.ts';
+import { CharStats } from './lib/stats.ts';
 import typingMap from './lib/typing-map.json';
 import './style.css';
 
@@ -52,6 +53,7 @@ const now = (): number => (lastTime = Math.max(performance.timeOrigin + performa
 
 const sessions = new SessionClock();
 let recorder: Recorder | undefined;
+const charStats = new CharStats();
 // Input always starts a session first, so a non-empty batch has a session and a recorder.
 const buffer = new WriteBuffer(
 	(batch) => {
@@ -63,7 +65,15 @@ const buffer = new WriteBuffer(
 			// A recorder bug loses these raw events but must never block the progress save.
 			console.error(error);
 		}
-		return saveFlush(toRecord(bookId, chapterIndex, book.textHash, engine.state()), sessions.current!, chunk);
+		let stats;
+		try {
+			stats = charStats.add(batch);
+		}
+		catch (error) {
+			// Same as the recorder: a stats bug must never block the progress save.
+			console.error(error);
+		}
+		return saveFlush(toRecord(bookId, chapterIndex, book.textHash, engine.state()), sessions.current!, chunk, stats);
 	},
 	(error) => { status.textContent = `Could not save progress: ${String(error)}`; },
 );
@@ -383,12 +393,15 @@ document.addEventListener('visibilitychange', () => {
 	if (document.visibilityState !== 'hidden') return;
 	sessions.pause();
 	save();
+	// After the flush: stats see the keys before the pause.
+	charStats.pause();
 });
 window.addEventListener('pagehide', save);
 // Switching to another window saves first, so a takeover there finds current progress.
 window.addEventListener('blur', () => {
 	sessions.pause();
 	save();
+	charStats.pause();
 });
 takeover.addEventListener('click', async () => {
 	if (!await claimWriter(true)) return;

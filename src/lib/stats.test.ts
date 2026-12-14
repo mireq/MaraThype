@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Engine } from './engine.ts';
+import { CharStats, HALF_LIFE, LATENCY_BUCKETS, latencyBucket, mergeUnit, type StatsDelta, type UnitDelta } from './stats.ts';
+
+const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
+const chapter = [6, 88] as const;
+
+/** Types `typed` at 100 ms per key and returns the stats of everything committed. */
+function typeAndCollect(typed: string): StatsDelta {
+	const engine = new Engine(text, { chapter });
+	const stats = new CharStats();
+	let t = 1000;
+	for (const ch of typed) engine.key(ch, t += 100);
+	return stats.add(engine.drain());
+}
+
+const histogramTotal = (histogram: number[]): number => histogram.reduce((total, count) => total + count, 0);
+const latencySamples = (delta: StatsDelta): number => [...delta.units.values()].reduce((total, unit) => total + histogramTotal(unit.latencyHistogram), 0);
+const sumOverUnits = (delta: StatsDelta, field: 'attempts' | 'errors' | 'corrected'): number => [...delta.units.values()].reduce((total, unit) => total + unit[field], 0);
+const errorsByType = (delta: StatsDelta): Record<string, number> => {
+	const total: Record<string, number> = {};
+	for (const unit of delta.units.values()) for (const [type, count] of Object.entries(unit.errorsByType)) total[type] = (total[type] ?? 0) + count;
+	return total;
+};
+
+test('all-match text gives attempts, no errors and one latency sample per char after the first', () => {
+	const delta = typeAndCollect('It was the best of times, it was the worst of times,');
+	assert.equal(delta.attempts, sumOverUnits(delta, 'attempts'));
+	assert.ok(delta.attempts > 30, `committed ${delta.attempts}`);
+	assert.equal(sumOverUnits(delta, 'errors'), 0);
+	const t = delta.units.get('t')!;
+	assert.equal(t.latencyHistogram[latencyBucket(100)], t.attempts);
+	assert.equal(histogramTotal(delta.units.get('I')!.latencyHistogram), 0, 'first key has no latency');
+});
+
+test('mistake types land on the expected char, one error per position', () => {
+	const delta = typeAndCollect('It wsa the bestof tmes, it xas the  worst of times, it was the age of');
+	assert.deepEqual(errorsByType(delta), { transposition: 1, missedSpace: 1, omission: 1, substitution: 1, extraSpace: 1 });
+	assert.equal(sumOverUnits(delta, 'errors'), 5);
+	assert.equal(delta.units.get('a')!.errorsByType.transposition, 1, 'transposition counts on the first char');
+	assert.equal(delta.units.get('w')!.errorsByType.substitution, 1);
+	assert.equal(delta.units.get('i')!.errorsByType.omission, 1);
+	// The engine aligns the doubled space as an extra before the reference space.
+	assert.equal(delta.units.get(' ')!.errorsByType.extraSpace, 1, 'extra space counts on the next expected char');
+});
+
+test('a mistake fixed by backspace is an error and a correction', () => {
+	const engine = new Engine(text, { chapter });
+	const stats = new CharStats();
+	let t = 1000;
+	for (const ch of 'It wx') engine.key(ch, t += 100);
+	engine.backspace(t += 100);
+	for (const ch of 'as the best of times, it was the') engine.key(ch, t += 100);
+	const delta = stats.add(engine.drain());
+	const a = delta.units.get('a')!;
+	assert.equal(a.corrected, 1);
+	assert.equal(sumOverUnits(delta, 'errors'), 1);
+	assert.equal(sumOverUnits(delta, 'corrected'), 1);
+	assert.equal(histogramTotal(a.latencyHistogram), a.attempts - 1, 'the key after a backspace has no latency');
+});
+
+test('an idle gap and a pause exclude the next latency', () => {
+	const engine = new Engine(text, { chapter });
+	const stats = new CharStats();
+	let t = 1000;
+	const type = (typed: string): void => { for (const ch of typed) engine.key(ch, t += 100); };
+	type('It was the best of ');
+	t += 10_000;
+	type('times, it was the worst of ');
+	const beforePause = stats.add(engine.drain());
+	stats.pause();
+	type('times, it was the age of wisdom.');
+	const afterPause = stats.add(engine.drain());
+	const steady = typeAndCollect('It was the best of times, it was the worst of times, it was the age of wisdom.');
+	assert.equal(beforePause.attempts + afterPause.attempts, steady.attempts);
+	assert.equal(latencySamples(beforePause) + latencySamples(afterPause), latencySamples(steady) - 2);
+	assert.equal(beforePause.units.get('t')!.latencyHistogram[latencyBucket(10_100)], 0, 'idle gap is not a sample');
+});
+
+test('decayed counters weigh older chars down and merge across batches', () => {
+	const unitDelta = (attempts: number, decayedAttempts: number): UnitDelta => ({
+		attempts,
+		errors: 0,
+		corrected: 0,
+		errorsByType: { omission: 1 },
+		latencyHistogram: new Array<number>(LATENCY_BUCKETS).fill(1),
+		decayedAttempts,
+		decayedErrors: 0,
+		decayedLogLatencySum: 0,
+		decayedLatencySamples: 0,
+	});
+	const first = mergeUnit(undefined, 'a', unitDelta(1, 1), 10);
+	assert.equal(first.charCounterAtUpdate, 10);
+	const second = mergeUnit(first, 'a', unitDelta(1, 1), 10 + HALF_LIFE);
+	assert.equal(second.attempts, 2);
+	assert.equal(second.decayedAttempts, 1.5, 'one half-life halves the old count');
+	assert.equal(second.errorsByType.omission, 2);
+	assert.equal(second.latencyHistogram[0], 2);
+	assert.equal(first.decayedAttempts, 1, 'merge does not change the old record');
+});
