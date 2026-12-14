@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine } from './engine.ts';
-import { CharStats, HALF_LIFE, LATENCY_BUCKETS, latencyBucket, mergeConfusion, mergeUnit, speed, type StatsDelta, type UnitDelta } from './stats.ts';
+import { CharStats, HALF_LIFE, LATENCY_BUCKETS, latencyBucket, mergeConfusion, mergeUnit, rhythm, speed, type StatsDelta, type UnitDelta } from './stats.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
 const chapter = [6, 88] as const;
@@ -142,6 +142,18 @@ test('speed counts matched chars over active time only', () => {
 	assert.equal(delta.matchedChars, delta.attempts - 1, 'the substitution is not a matched char');
 	assert.deepEqual(speed([{ matchedChars: 300, activeMs: 60_000 }, { matchedChars: 200, activeMs: 40_000 }]), { cpm: 300, wpm: 60 });
 	assert.deepEqual(speed([]), { cpm: 0, wpm: 0 });
+});
+
+test('rhythm is the median absolute deviation of log intervals', () => {
+	const steady = typeAndCollect('It was the best of times, it was the worst of times,');
+	assert.equal(histogramTotal(steady.latencyHistogram), latencySamples(steady));
+	assert.equal(rhythm(steady.latencyHistogram), 0, 'equal intervals');
+	const histogram = new Array<number>(LATENCY_BUCKETS).fill(0);
+	histogram[10] = 2;
+	histogram[12] = 2;
+	histogram[20] = 1;
+	assert.equal(rhythm(histogram), 2 * Math.log(1.125), 'median bucket 12, deviations 0, 0, 2, 2, 8');
+	assert.equal(rhythm(new Array<number>(LATENCY_BUCKETS).fill(0)), undefined);
 });
 
 test('grams with digits or other symbols are not counted', () => {

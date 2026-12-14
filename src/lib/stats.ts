@@ -40,6 +40,7 @@ export interface ConfusionDelta {
 export interface StatsDelta {
 	attempts: number; // attempts in the batch: advances the global char counter
 	matchedChars: number; // positions typed right at their first commit, for speed (S3.6)
+	latencyHistogram: number[]; // char latency samples of the batch, for rhythm (S3.7)
 	errorsByType: Partial<Record<ErrorType, number>>; // error-type distribution of the batch, per reference position (S3.5)
 	units: Map<string, UnitDelta>; // by gram: chars, bigrams and trigrams
 	confusions: Map<string, ConfusionDelta>; // by expected + typed
@@ -219,8 +220,13 @@ export class CharStats {
 		for (const confusion of confusions.values()) confusion.decayedCount *= scale;
 		// Single chars cover every reference position once, so their sum is the batch distribution.
 		const errorsByType: Partial<Record<ErrorType, number>> = {};
-		for (const [gram, delta] of units) if (gram.length === 1) addErrorCounts(errorsByType, delta.errorsByType);
-		return { attempts, matchedChars, errorsByType, units, confusions };
+		const latencyHistogram = new Array<number>(LATENCY_BUCKETS).fill(0);
+		for (const [gram, delta] of units) {
+			if (gram.length !== 1) continue;
+			addErrorCounts(errorsByType, delta.errorsByType);
+			delta.latencyHistogram.forEach((count, bucket) => { latencyHistogram[bucket]! += count; });
+		}
+		return { attempts, matchedChars, errorsByType, latencyHistogram, units, confusions };
 	}
 }
 
@@ -246,6 +252,22 @@ export function speed(records: readonly { matchedChars: number; activeMs: number
 	}
 	const cpm = activeMs > 0 ? 60_000 * matchedChars / activeMs : 0;
 	return { cpm, wpm: cpm / 5 };
+}
+
+/** Rhythm: median absolute deviation of ln(inter-key interval) over the latency samples; lower is steadier; undefined without samples. */
+export function rhythm(latencyHistogram: readonly number[]): number | undefined {
+	const total = latencyHistogram.reduce((sum, count) => sum + count, 0);
+	if (!total) return undefined;
+	const median = (valueCounts: [number, number][]): number => {
+		valueCounts.sort((a, b) => a[0] - b[0]);
+		let seen = 0;
+		for (const [value, count] of valueCounts) if ((seen += count) * 2 >= total) return value;
+		return valueCounts.at(-1)![0];
+	};
+	// Buckets are equal steps of ln(interval), so deviations in buckets scale to ln units.
+	// shortcut: bucket centers stand in for the samples, so the result is exact only to about half a bucket (0.06). Keep raw intervals per session if that is too coarse.
+	const medianBucket = median(latencyHistogram.map((count, bucket) => [bucket, count]));
+	return median(latencyHistogram.map((count, bucket) => [Math.abs(bucket - medianBucket), count])) * Math.log(LATENCY_BUCKET_RATIO);
 }
 
 /** Adds `more` into `total` and returns `total`. */

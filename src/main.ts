@@ -77,10 +77,12 @@ const buffer = new WriteBuffer(
 		// A failed write comes again with the same batch, so the header takes its counts only once saved.
 		const errorsByType = stats ? addErrorCounts({ ...session.errorsByType }, stats.errorsByType) : session.errorsByType;
 		const matchedChars = session.matchedChars + (stats?.matchedChars ?? 0);
-		return saveFlush(toRecord(bookId, chapterIndex, book.textHash, engine.state()), { ...session, errorsByType, matchedChars }, chunk, stats)
+		const latencyHistogram = stats ? session.latencyHistogram.map((count, bucket) => count + stats.latencyHistogram[bucket]!) : session.latencyHistogram;
+		return saveFlush(toRecord(bookId, chapterIndex, book.textHash, engine.state()), { ...session, errorsByType, matchedChars, latencyHistogram }, chunk, stats)
 			.then(() => {
 				session.errorsByType = errorsByType;
 				session.matchedChars = matchedChars;
+				session.latencyHistogram = latencyHistogram;
 			});
 	},
 	(error) => { status.textContent = `Could not save progress: ${String(error)}`; },
