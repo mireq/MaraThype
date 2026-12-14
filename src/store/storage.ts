@@ -1,6 +1,7 @@
 import type { CleanBook } from '../book/cleaner.ts';
 import type { ChapterState, KeyEvent, OpEvent } from '../engine/engine.ts';
 import type { RawChunk } from './recorder.ts';
+import { replayChunks, type RebuiltAggregates } from './rebuild.ts';
 import { LATENCY_BUCKETS, mergeConfusion, mergeDaily, mergePhysicalKey, mergeUnit, type ConfusionRecord, type DailyCounts, type DailyRecord, type ErrorType, type PhysicalKeyCounts, type StatsDelta, type UnitRecord } from './stats.ts';
 
 /** `meta` record name of the global committed-char counter that drives decay. */
@@ -332,6 +333,59 @@ export async function saveFlush(progress: ProgressRecord, session: SessionHeader
 			}
 		};
 	});
+}
+
+/**
+ * Rebuild from raw (S3.10): replaces `units`, `confusion`, `physKeys`, `daily`, the global char counter and the session summaries with a replay of `rawChunks`, in one transaction.
+ * Run it in the writer tab before typing: the open session's header in memory still holds the old summary. Returns the sessions that could not be replayed.
+ */
+export async function rebuildAggregates(loadBook: (bookId: string) => Promise<CleanBook>): Promise<{ replayed: number; skipped: RebuiltAggregates['skipped'] }> {
+	const listRequest = (await db()).transaction('sessions').objectStore('sessions').getAll();
+	const listed = await new Promise<SessionHeader[]>((resolve, reject) => {
+		listRequest.onsuccess = () => resolve(listRequest.result as SessionHeader[]);
+		listRequest.onerror = () => reject(listRequest.error);
+	});
+	// Books load before the transaction, which would commit while awaiting a fetch.
+	const books = new Map<string, CleanBook>();
+	for (const bookId of new Set(listed.map(({ bookId }) => bookId))) {
+		try {
+			books.set(bookId, await loadBook(bookId));
+		}
+		catch (error) {
+			// Its sessions come back as skipped.
+			console.error(error);
+		}
+	}
+	let result: RebuiltAggregates | undefined;
+	await put([], ['meta', 'sessions', 'rawChunks', 'daily', 'units', 'confusion', 'physKeys'], (transaction) => {
+		const meta = transaction.objectStore('meta');
+		const sessions = transaction.objectStore('sessions');
+		// Read again inside the transaction, so a flush saved after the first read is not lost.
+		const sessionsRequest = sessions.getAll();
+		const chunksRequest = transaction.objectStore('rawChunks').getAll();
+		const deviceRequest = meta.get(DEVICE_ID_NAME);
+		// Requests run in order, so the sessions and chunks are read here.
+		deviceRequest.onsuccess = () => {
+			let deviceId = (deviceRequest.result as { value: string } | undefined)?.value;
+			if (deviceId === undefined) {
+				deviceId = crypto.randomUUID();
+				meta.put({ name: DEVICE_ID_NAME, value: deviceId });
+			}
+			const bookOf = (bookId: string, contentHash: string): CleanBook | undefined => {
+				const book = books.get(bookId);
+				return book?.textHash === contentHash ? book : undefined;
+			};
+			result = replayChunks(sessionsRequest.result as SessionHeader[], chunksRequest.result as RawChunk[], bookOf, deviceId);
+			// shortcut: clears daily records of every device; keep other devices' days once S6.5 imports them.
+			for (const store of ['units', 'confusion', 'physKeys', 'daily']) transaction.objectStore(store).clear();
+			for (const store of [['units', result.units], ['confusion', result.confusions], ['physKeys', result.physicalKeys], ['daily', result.daily]] as const) {
+				for (const record of store[1].values()) transaction.objectStore(store[0]).put(record);
+			}
+			meta.put({ name: CHAR_COUNTER_NAME, value: result.charCounter });
+			for (const header of result.sessions) sessions.put(header);
+		};
+	});
+	return { replayed: result!.sessions.length, skipped: result!.skipped };
 }
 
 export async function loadStoredBook(id: string): Promise<CleanBook | undefined> {

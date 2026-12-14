@@ -1,0 +1,102 @@
+import 'fake-indexeddb/auto';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { CleanBook } from '../book/cleaner.ts';
+import { BACKSPACE, Engine } from '../engine/engine.ts';
+import { Recorder } from './recorder.ts';
+import { addErrorCounts, CharStats } from './stats.ts';
+import { localDay, rebuildAggregates, saveFlush, SessionClock, SESSION_IDLE_MS, toRecord, type SessionHeader } from './storage.ts';
+
+const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
+const book = { title: 'Book', text, chapters: [{ title: 'One', start: 6, end: 88 }], marks: [], textHash: 'hash' } as unknown as CleanBook;
+const statsStores = ['units', 'confusion', 'physKeys', 'daily', 'sessions', 'meta'];
+
+async function readAll(): Promise<Record<string, unknown[]>> {
+	const database = await new Promise<IDBDatabase>((resolve, reject) => {
+		const request = indexedDB.open('marathype');
+		request.onsuccess = () => resolve(request.result);
+		request.onerror = () => reject(request.error);
+	});
+	try {
+		const transaction = database.transaction(statsStores);
+		const entries = await Promise.all(statsStores.map((store) => new Promise<[string, unknown[]]>((resolve, reject) => {
+			const request = transaction.objectStore(store).getAll();
+			request.onsuccess = () => resolve([store, request.result]);
+			request.onerror = () => reject(request.error);
+		})));
+		return Object.fromEntries(entries);
+	}
+	finally {
+		database.close();
+	}
+}
+
+/** Types like main.ts: one CharStats per page, a Recorder per session, header counts added per saved flush. */
+async function typeTwoSessions(): Promise<void> {
+	const engine = new Engine(text, { chapter: [6, 88] });
+	const clock = new SessionClock();
+	let charStats = new CharStats();
+	let recorder: Recorder | undefined;
+	let t = new Date(2026, 11, 14, 10).getTime();
+	const typeKeys = (typed: string[], gap = 120): void => {
+		for (const key of typed) {
+			const header = clock.input(t += gap, 'book', 'hash', engine.cursor(), 1);
+			if (header) recorder = new Recorder(header);
+			const physical = { code: key === BACKSPACE ? 'Backspace' : key === ' ' ? 'Space' : key === ',' ? 'Comma' : `Key${key.toUpperCase()}`, shift: false, alt: false, repeat: false, composed: false };
+			if (key === BACKSPACE) engine.backspace(t, physical);
+			else engine.key(key, t, physical);
+		}
+	};
+	const flush = async (): Promise<void> => {
+		const batch = engine.drain();
+		const chunk = recorder!.chunk(batch);
+		const stats = charStats.add(batch);
+		const session = clock.current!;
+		session.errorsByType = addErrorCounts({ ...session.errorsByType }, stats.errorsByType);
+		session.matchedChars += stats.matchedChars;
+		session.latencyHistogram = session.latencyHistogram.map((count, bucket) => count + stats.latencyHistogram[bucket]!);
+		await saveFlush(toRecord('book', 0, 'hash', engine.state()), { ...session }, chunk, stats, localDay(t));
+	};
+	// A substitution, a fixed mistake, an extra char and a missed space, across two flushes.
+	typeKeys([...'It xas the bess', BACKSPACE, ...'t of  times,']);
+	await flush();
+	typeKeys([...'it was theworst of times, '], 180);
+	await flush();
+	// A page load after a long break: a new session and fresh stats, as main.ts starts them.
+	// Not a break on the same page: ops of the last word would then name keys of the previous session, which the raw log cannot (rebuild.ts shortcut).
+	t += SESSION_IDLE_MS + 1;
+	charStats = new CharStats();
+	typeKeys([...'it was tje age']);
+	await flush();
+}
+
+test('rebuild from raw gives the same aggregates as the live flushes', async () => {
+	await typeTwoSessions();
+	const live = await readAll();
+	assert.equal((live.sessions as SessionHeader[]).length, 2);
+	assert.ok(live.confusion!.length > 0);
+
+	// A wrong record, as an aggregator bug would leave it, is dropped by the rebuild.
+	const database = await new Promise<IDBDatabase>((resolve) => {
+		const request = indexedDB.open('marathype');
+		request.onsuccess = () => resolve(request.result);
+	});
+	await new Promise<void>((resolve) => {
+		const transaction = database.transaction('units', 'readwrite');
+		transaction.objectStore('units').put({ order: 1, gram: 'Q', attempts: 99 });
+		transaction.oncomplete = () => resolve();
+	});
+	database.close();
+
+	assert.deepEqual(await rebuildAggregates(async () => book), { replayed: 2, skipped: [] });
+	assert.deepEqual(await readAll(), live);
+});
+
+test('sessions without their book text are skipped and reported', async () => {
+	const result = await rebuildAggregates(async () => ({ ...book, textHash: 'other' }));
+	assert.equal(result.replayed, 0);
+	assert.equal(result.skipped.length, 2);
+	const after = await readAll();
+	assert.equal(after.units!.length, 0);
+	assert.equal(after.daily!.length, 0);
+});

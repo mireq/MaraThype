@@ -3,7 +3,7 @@ import { Engine, ENGINE_VERSION, OP, OP_MASK } from './engine/engine.ts';
 import type { CleanBook } from './book/cleaner.ts';
 import { coverQuality, coverSize } from './book/cover.ts';
 import type { LintIssue, LintReport } from './book/lint.ts';
-import { databaseEvents, fromRecord, listStoredBooks, loadProgress, localDay, saveFlush, saveStoredBook, saveStoredCover, SessionClock, toRecord, WriteBuffer, type ProgressRecord } from './store/storage.ts';
+import { databaseEvents, fromRecord, listStoredBooks, loadProgress, localDay, rebuildAggregates, saveFlush, saveStoredBook, saveStoredCover, SessionClock, toRecord, WriteBuffer, type ProgressRecord } from './store/storage.ts';
 import { Recorder } from './store/recorder.ts';
 import { addErrorCounts, CharStats } from './store/stats.ts';
 import typingMap from './engine/typing-map.json';
@@ -503,3 +503,12 @@ setWriter(!('locks' in navigator) || await claimWriter(false));
 bookSelect.value = localStorage.getItem('marathype:book') ?? bookSelect.value;
 if (bookSelect.selectedIndex < 0) bookSelect.selectedIndex = 0;
 void loadBook();
+// Rebuild from raw (S3.10), run from the browser console after an aggregator fix: `await marathypeRebuildStats()`.
+// shortcut: console only; add a button once the statistics screen (U12) exists.
+Object.assign(globalThis, {
+	marathypeRebuildStats: async () => {
+		if (input.readOnly) throw new Error('Only the writer tab may rebuild statistics');
+		save();
+		return rebuildAggregates(fetchBook);
+	},
+});
