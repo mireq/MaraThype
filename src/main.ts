@@ -74,10 +74,14 @@ const buffer = new WriteBuffer(
 			console.error(error);
 		}
 		const session = sessions.current!;
-		// A failed write comes again with the same batch, so the header takes its error counts only once saved.
+		// A failed write comes again with the same batch, so the header takes its counts only once saved.
 		const errorsByType = stats ? addErrorCounts({ ...session.errorsByType }, stats.errorsByType) : session.errorsByType;
-		return saveFlush(toRecord(bookId, chapterIndex, book.textHash, engine.state()), { ...session, errorsByType }, chunk, stats)
-			.then(() => { session.errorsByType = errorsByType; });
+		const matchedChars = session.matchedChars + (stats?.matchedChars ?? 0);
+		return saveFlush(toRecord(bookId, chapterIndex, book.textHash, engine.state()), { ...session, errorsByType, matchedChars }, chunk, stats)
+			.then(() => {
+				session.errorsByType = errorsByType;
+				session.matchedChars = matchedChars;
+			});
 	},
 	(error) => { status.textContent = `Could not save progress: ${String(error)}`; },
 );

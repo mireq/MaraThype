@@ -122,6 +122,7 @@ export interface SessionHeader {
 	engineVersion: number;
 	activeMs: number; // input gaps that were not idle (S3.1); 0 at the first input
 	errorsByType: Partial<Record<ErrorType, number>>; // error-type distribution of the saved flushes (S3.5)
+	matchedChars: number; // matched chars of the saved flushes; speed over activeMs (S3.6)
 }
 
 /** Shortest gap that counts as idle. */
@@ -176,7 +177,7 @@ export class SessionClock {
 		const date = new Date(t);
 		const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 		// The session timer starts at its first input.
-		this.current = { sessionId: ulid(t), bookId, contentHash, startedAt: t, day, startOffset: offset, engineVersion, activeMs: 0, errorsByType: {} };
+		this.current = { sessionId: ulid(t), bookId, contentHash, startedAt: t, day, startOffset: offset, engineVersion, activeMs: 0, errorsByType: {}, matchedChars: 0 };
 		return this.current;
 	}
 

@@ -39,6 +39,7 @@ export interface ConfusionDelta {
 
 export interface StatsDelta {
 	attempts: number; // attempts in the batch: advances the global char counter
+	matchedChars: number; // positions typed right at their first commit, for speed (S3.6)
 	errorsByType: Partial<Record<ErrorType, number>>; // error-type distribution of the batch, per reference position (S3.5)
 	units: Map<string, UnitDelta>; // by gram: chars, bigrams and trigrams
 	confusions: Map<string, ConfusionDelta>; // by expected + typed
@@ -141,6 +142,7 @@ export class CharStats {
 		};
 		const confusions = new Map<string, ConfusionDelta>();
 		let attempts = 0;
+		let matchedChars = 0;
 		for (const event of ops) {
 			if (event.type === 'rewind') {
 				this.extra = undefined;
@@ -181,6 +183,7 @@ export class CharStats {
 			const afterError = this.afterError;
 			this.afterError = error || !correct(event.op);
 			if (!event.retype) attempts++;
+			if (!event.retype && correct(event.op)) matchedChars++;
 			// Weight relative to the batch start; scaled to the batch end below.
 			const weight = 2 ** (attempts / HALF_LIFE);
 			const latencySample = !event.retype && !error && !afterError && correct(event.op) ? latency : 0;
@@ -217,7 +220,7 @@ export class CharStats {
 		// Single chars cover every reference position once, so their sum is the batch distribution.
 		const errorsByType: Partial<Record<ErrorType, number>> = {};
 		for (const [gram, delta] of units) if (gram.length === 1) addErrorCounts(errorsByType, delta.errorsByType);
-		return { attempts, errorsByType, units, confusions };
+		return { attempts, matchedChars, errorsByType, units, confusions };
 	}
 }
 
@@ -231,6 +234,18 @@ export function mergeConfusion(record: ConfusionRecord | undefined, delta: Confu
 		decayedCount: record.decayedCount * decay + delta.decayedCount,
 		charCounterAtUpdate: charCounter,
 	};
+}
+
+/** Chars per minute and words (5 chars) per minute over active time only; 0 without active time. Pass the sessions or days of the range. */
+export function speed(records: readonly { matchedChars: number; activeMs: number }[]): { cpm: number; wpm: number } {
+	let matchedChars = 0;
+	let activeMs = 0;
+	for (const record of records) {
+		matchedChars += record.matchedChars;
+		activeMs += record.activeMs;
+	}
+	const cpm = activeMs > 0 ? 60_000 * matchedChars / activeMs : 0;
+	return { cpm, wpm: cpm / 5 };
 }
 
 /** Adds `more` into `total` and returns `total`. */

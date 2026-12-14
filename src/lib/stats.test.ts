@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine } from './engine.ts';
-import { CharStats, HALF_LIFE, LATENCY_BUCKETS, latencyBucket, mergeConfusion, mergeUnit, type StatsDelta, type UnitDelta } from './stats.ts';
+import { CharStats, HALF_LIFE, LATENCY_BUCKETS, latencyBucket, mergeConfusion, mergeUnit, speed, type StatsDelta, type UnitDelta } from './stats.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
 const chapter = [6, 88] as const;
@@ -135,6 +135,13 @@ test('a committed substitution counts as a confusion pair and merges with decay'
 	const second = mergeConfusion(first, { expected: 'w', typed: 'x', count: 1, decayedCount: 1 }, 10 + HALF_LIFE);
 	assert.equal(second.count, 2);
 	assert.equal(second.decayedCount, first.decayedCount / 2 + 1, 'one half-life halves the old count');
+});
+
+test('speed counts matched chars over active time only', () => {
+	const delta = typeAndCollect('It xas the best of times, it was the worst of times,');
+	assert.equal(delta.matchedChars, delta.attempts - 1, 'the substitution is not a matched char');
+	assert.deepEqual(speed([{ matchedChars: 300, activeMs: 60_000 }, { matchedChars: 200, activeMs: 40_000 }]), { cpm: 300, wpm: 60 });
+	assert.deepEqual(speed([]), { cpm: 0, wpm: 0 });
 });
 
 test('grams with digits or other symbols are not counted', () => {
