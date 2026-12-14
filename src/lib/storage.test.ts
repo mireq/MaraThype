@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine, ERASED, OP, type KeyEvent, type OpEvent } from './engine.ts';
-import { DB_VERSION, fromRecord, SESSION_IDLE_MS, SessionClock, toRecord, ulid, upgrade, WriteBuffer, type Batch } from './storage.ts';
+import { DB_VERSION, fromRecord, IDLE_MIN_MS, IdleDetector, SESSION_IDLE_MS, SessionClock, toRecord, ulid, upgrade, WriteBuffer, type Batch } from './storage.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times.\nNext';
 const chapter = [6, 59] as const;
@@ -104,6 +104,32 @@ test('session starts at first input, after a book change and after a long idle g
 	const switched = clock.input(t0 + 3 * SESSION_IDLE_MS + 2, 'b', 'other', 0, 1);
 	assert.equal(switched?.bookId, 'b');
 	assert.equal(clock.current, switched);
+});
+
+test('active time skips idle gaps and pauses', () => {
+	const clock = new SessionClock();
+	const header = clock.input(1000, 'a', 'hash', 0, 1)!;
+	assert.equal(header.activeMs, 0, 'timer starts at the first input');
+	for (let t = 1200; t <= 3000; t += 200) clock.input(t, 'a', 'hash', 0, 1);
+	assert.equal(header.activeMs, 2000);
+	clock.input(3000 + IDLE_MIN_MS + 1, 'a', 'hash', 0, 1);
+	assert.equal(header.activeMs, 2000, 'gap over the floor is idle');
+	clock.input(5001 + 1500, 'a', 'hash', 0, 1);
+	assert.equal(header.activeMs, 3500, 'gap under the floor is active');
+	clock.pause();
+	clock.input(6501 + 100, 'a', 'hash', 0, 1);
+	assert.equal(header.activeMs, 3500, 'gap across a pause is idle');
+});
+
+test('idle threshold is 6 x median of recent active gaps', () => {
+	const idle = new IdleDetector();
+	assert.equal(idle.threshold(), IDLE_MIN_MS);
+	let t = 0;
+	idle.input(t);
+	for (let i = 0; i < 60; i++) idle.input(t += 500);
+	assert.equal(idle.threshold(), 3000);
+	assert.equal(idle.input(t += 2900), 2900);
+	assert.equal(idle.input(t += 3001), 0);
 });
 
 test('ulid sorts by time and has 26 Crockford chars', () => {

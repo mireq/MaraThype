@@ -116,22 +116,68 @@ export interface SessionHeader {
 	day: string; // local date YYYY-MM-DD of startedAt
 	startOffset: number; // book offset of the cursor before the first input
 	engineVersion: number;
+	activeMs: number; // input gaps that were not idle (S3.1); 0 at the first input
+}
+
+/** Shortest gap that counts as idle. */
+export const IDLE_MIN_MS = 2000;
+const IDLE_IKI_FACTOR = 6;
+const IKI_WINDOW = 50;
+
+/** Idle gap: longer than max(IDLE_MIN_MS, 6 x median of the last 50 active gaps), or across a pause (page hidden or blurred). */
+export class IdleDetector {
+	private last: number | undefined;
+	private readonly gaps: number[] = [];
+
+	/** Records input at epoch ms `t`; returns the active ms since the previous input, 0 when the gap was idle. */
+	input(t: number): number {
+		const gap = this.last === undefined ? undefined : t - this.last;
+		this.last = t;
+		if (gap === undefined || gap > this.threshold()) return 0;
+		this.gaps.push(gap);
+		if (this.gaps.length > IKI_WINDOW) this.gaps.shift();
+		return gap;
+	}
+
+	/** Makes the gap to the next input idle. */
+	pause(): void {
+		this.last = undefined;
+	}
+
+	threshold(): number {
+		if (!this.gaps.length) return IDLE_MIN_MS;
+		const sorted = this.gaps.toSorted((a, b) => a - b);
+		const mid = sorted.length >> 1;
+		const median = sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+		return Math.max(IDLE_MIN_MS, IDLE_IKI_FACTOR * median);
+	}
 }
 
 /** Starts a session at the first input after page load, after a book change, or after SESSION_IDLE_MS without input. */
 export class SessionClock {
 	current: SessionHeader | undefined;
 	private last = 0;
+	private readonly idle = new IdleDetector();
 
 	/** Records input at epoch ms `t`; returns the new header when this input starts a session. */
 	input(t: number, bookId: string, contentHash: string, offset: number, engineVersion: number): SessionHeader | undefined {
 		const fresh = !this.current || this.current.bookId !== bookId || t - this.last > SESSION_IDLE_MS;
 		this.last = t;
-		if (!fresh) return undefined;
+		const active = this.idle.input(t);
+		if (!fresh) {
+			this.current!.activeMs += active;
+			return undefined;
+		}
 		const date = new Date(t);
 		const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-		this.current = { sessionId: ulid(t), bookId, contentHash, startedAt: t, day, startOffset: offset, engineVersion };
+		// The session timer starts at its first input.
+		this.current = { sessionId: ulid(t), bookId, contentHash, startedAt: t, day, startOffset: offset, engineVersion, activeMs: 0 };
 		return this.current;
+	}
+
+	/** Page hidden or blurred: the timer stops until the next input. */
+	pause(): void {
+		this.idle.pause();
 	}
 }
 

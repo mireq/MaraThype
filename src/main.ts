@@ -379,10 +379,17 @@ bookSelect.addEventListener('change', () => { void loadBook(); });
 // While another book loads, the list may belong to it; skip until it has opened.
 chapterSelect.addEventListener('change', () => { if (bookId === bookSelect.value) void openChapter(book, bookId, chapterSelect.selectedIndex); });
 window.addEventListener('resize', () => { if (engine) render(); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
+document.addEventListener('visibilitychange', () => {
+	if (document.visibilityState !== 'hidden') return;
+	sessions.pause();
+	save();
+});
 window.addEventListener('pagehide', save);
 // Switching to another window saves first, so a takeover there finds current progress.
-window.addEventListener('blur', save);
+window.addEventListener('blur', () => {
+	sessions.pause();
+	save();
+});
 takeover.addEventListener('click', async () => {
 	if (!await claimWriter(true)) return;
 	setWriter(true);
