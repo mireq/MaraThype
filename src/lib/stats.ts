@@ -39,6 +39,7 @@ export interface ConfusionDelta {
 
 export interface StatsDelta {
 	attempts: number; // attempts in the batch: advances the global char counter
+	errorsByType: Partial<Record<ErrorType, number>>; // error-type distribution of the batch, per reference position (S3.5)
 	units: Map<string, UnitDelta>; // by gram: chars, bigrams and trigrams
 	confusions: Map<string, ConfusionDelta>; // by expected + typed
 }
@@ -213,7 +214,10 @@ export class CharStats {
 			delta.decayedLatencySamples *= scale;
 		}
 		for (const confusion of confusions.values()) confusion.decayedCount *= scale;
-		return { attempts, units, confusions };
+		// Single chars cover every reference position once, so their sum is the batch distribution.
+		const errorsByType: Partial<Record<ErrorType, number>> = {};
+		for (const [gram, delta] of units) if (gram.length === 1) addErrorCounts(errorsByType, delta.errorsByType);
+		return { attempts, errorsByType, units, confusions };
 	}
 }
 
@@ -229,12 +233,17 @@ export function mergeConfusion(record: ConfusionRecord | undefined, delta: Confu
 	};
 }
 
+/** Adds `more` into `total` and returns `total`. */
+export function addErrorCounts(total: Partial<Record<ErrorType, number>>, more: Partial<Record<ErrorType, number>>): Partial<Record<ErrorType, number>> {
+	for (const [type, count] of Object.entries(more) as [ErrorType, number][]) total[type] = (total[type] ?? 0) + count;
+	return total;
+}
+
 /** Adds a batch delta to the stored record; `charCounter` is the global char counter after the batch. */
 export function mergeUnit(record: UnitRecord | undefined, gram: string, delta: UnitDelta, charCounter: number): UnitRecord {
 	if (!record) return { order: gram.length, gram, ...delta, charCounterAtUpdate: charCounter };
 	const decay = 2 ** (-(charCounter - record.charCounterAtUpdate) / HALF_LIFE);
-	const errorsByType = { ...record.errorsByType };
-	for (const [type, count] of Object.entries(delta.errorsByType) as [ErrorType, number][]) errorsByType[type] = (errorsByType[type] ?? 0) + count;
+	const errorsByType = addErrorCounts({ ...record.errorsByType }, delta.errorsByType);
 	return {
 		...record,
 		attempts: record.attempts + delta.attempts,

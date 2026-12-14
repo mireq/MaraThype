@@ -38,6 +38,7 @@ test('all-match text gives attempts, no errors and one latency sample per char a
 test('mistake types land on the expected char, one error per position', () => {
 	const delta = typeAndCollect('It wsa the bestof tmes, it xas the  worst of times, it was the age of');
 	assert.deepEqual(errorsByType(delta), { transposition: 1, missedSpace: 1, omission: 1, substitution: 1, extraSpace: 1 });
+	assert.deepEqual(delta.errorsByType, errorsByType(delta), 'batch distribution counts each position once');
 	assert.equal(sumOverUnits(delta, 'errors'), 5);
 	assert.equal(delta.units.get('a')!.errorsByType.transposition, 1, 'transposition counts on the first char');
 	assert.equal(delta.units.get('w')!.errorsByType.substitution, 1);

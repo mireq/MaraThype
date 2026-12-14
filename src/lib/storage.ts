@@ -1,7 +1,7 @@
 import type { CleanBook } from './cleaner.ts';
 import type { ChapterState, KeyEvent, OpEvent } from './engine.ts';
 import type { RawChunk } from './recorder.ts';
-import { mergeConfusion, mergeUnit, type ConfusionRecord, type StatsDelta, type UnitRecord } from './stats.ts';
+import { mergeConfusion, mergeUnit, type ConfusionRecord, type ErrorType, type StatsDelta, type UnitRecord } from './stats.ts';
 
 /** `meta` record name of the global committed-char counter that drives decay. */
 const CHAR_COUNTER_NAME = 'globalCharCounter';
@@ -121,6 +121,7 @@ export interface SessionHeader {
 	startOffset: number; // book offset of the cursor before the first input
 	engineVersion: number;
 	activeMs: number; // input gaps that were not idle (S3.1); 0 at the first input
+	errorsByType: Partial<Record<ErrorType, number>>; // error-type distribution of the saved flushes (S3.5)
 }
 
 /** Shortest gap that counts as idle. */
@@ -175,7 +176,7 @@ export class SessionClock {
 		const date = new Date(t);
 		const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 		// The session timer starts at its first input.
-		this.current = { sessionId: ulid(t), bookId, contentHash, startedAt: t, day, startOffset: offset, engineVersion, activeMs: 0 };
+		this.current = { sessionId: ulid(t), bookId, contentHash, startedAt: t, day, startOffset: offset, engineVersion, activeMs: 0, errorsByType: {} };
 		return this.current;
 	}
 

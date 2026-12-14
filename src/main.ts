@@ -5,7 +5,7 @@ import { coverQuality, coverSize } from './lib/cover.ts';
 import type { LintIssue, LintReport } from './lib/lint.ts';
 import { databaseEvents, fromRecord, listStoredBooks, loadProgress, saveFlush, saveStoredBook, saveStoredCover, SessionClock, toRecord, WriteBuffer, type ProgressRecord } from './lib/storage.ts';
 import { Recorder } from './lib/recorder.ts';
-import { CharStats } from './lib/stats.ts';
+import { addErrorCounts, CharStats } from './lib/stats.ts';
 import typingMap from './lib/typing-map.json';
 import './style.css';
 
@@ -73,7 +73,11 @@ const buffer = new WriteBuffer(
 			// Same as the recorder: a stats bug must never block the progress save.
 			console.error(error);
 		}
-		return saveFlush(toRecord(bookId, chapterIndex, book.textHash, engine.state()), sessions.current!, chunk, stats);
+		const session = sessions.current!;
+		// A failed write comes again with the same batch, so the header takes its error counts only once saved.
+		const errorsByType = stats ? addErrorCounts({ ...session.errorsByType }, stats.errorsByType) : session.errorsByType;
+		return saveFlush(toRecord(bookId, chapterIndex, book.textHash, engine.state()), { ...session, errorsByType }, chunk, stats)
+			.then(() => { session.errorsByType = errorsByType; });
 	},
 	(error) => { status.textContent = `Could not save progress: ${String(error)}`; },
 );
