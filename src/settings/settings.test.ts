@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { applySetting, coerceSetting, defaultSettings, loadSettings, normalizeSettings, parseSettings, saveSettings, serializeSettings, SETTING_KEYS, SETTINGS_FORMAT_VERSION, SETTINGS_STORAGE_KEY, SettingsStore, type Settings, type SettingsStorage, type SettingsTarget } from './settings.ts';
+import { applySetting, coerceSetting, defaultSettings, loadSettings, normalizeSettings, parseSettings, saveSettings, serializeSettings, SETTING_KEYS, SETTINGS, SETTINGS_FORMAT_VERSION, SETTINGS_STORAGE_KEY, SettingsStore, type SettingDefinition, type Settings, type SettingsStorage, type SettingsTarget } from './settings.ts';
 
 const fakeTarget = (): SettingsTarget & { properties: Map<string, string> } => {
 	const properties = new Map<string, string>();
@@ -10,6 +11,15 @@ const fakeTarget = (): SettingsTarget & { properties: Map<string, string> } => {
 test('every default is a valid value of its own definition', () => {
 	const defaults = defaultSettings();
 	for (const key of SETTING_KEYS) assert.equal(coerceSetting(key, defaults[key]), defaults[key], key);
+});
+
+test('every palette variable of a theme has a color setting, so a custom theme can change it', () => {
+	const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+	// Sepia sets the whole palette; the other themes share one `light-dark()` block with the same names.
+	const sepia = /:root\[data-theme="sepia"\] \{([^}]*)\}/.exec(css)![1]!;
+	const palette = [...sepia.matchAll(/(--[\w-]+):/g)].map((match) => match[1]).filter((name) => name !== '--backdrop-color');
+	const colorVariables = SETTING_KEYS.map((key): SettingDefinition => SETTINGS[key]).filter((definition) => definition.type === 'color').map((definition) => definition.cssVariable);
+	assert.deepEqual(palette.toSorted(), colorVariables.toSorted());
 });
 
 test('coerce clamps numbers and rejects wrong shapes', () => {

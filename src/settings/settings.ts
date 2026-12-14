@@ -1,7 +1,7 @@
 // Typed settings registry: one entry per user option; the settings screen is generated from it (U6.6).
 // No DOM import: the only DOM contact is the `SettingsTarget` passed in, so a preview element works the same as `:root`.
 
-export type SettingGroup = 'text' | 'caret' | 'input' | 'motion';
+export type SettingGroup = 'text' | 'caret' | 'colors' | 'input' | 'motion';
 
 interface BaseDefinition {
 	group: SettingGroup;
@@ -33,6 +33,23 @@ export const SETTINGS = {
 	caretShape: { type: 'choice', group: 'caret', label: 'Caret shape', default: 'beam', choices: ['beam', 'block', 'underline'], dataAttribute: 'caretShape' },
 	caretMovement: { type: 'choice', group: 'caret', label: 'Caret movement', default: 'smooth', choices: ['smooth', 'jump'], dataAttribute: 'caretMovement' },
 	caretBlink: { type: 'choice', group: 'caret', label: 'Caret blink', default: 'steady', choices: ['steady', 'blink'], dataAttribute: 'caretBlink' },
+	// Custom theme: the chosen preset plus these overrides, one per palette variable in style.css.
+	// `--backdrop-color` has alpha, which `<input type="color">` cannot edit, so it stays theme-only.
+	pageTextColor: { type: 'color', group: 'colors', label: 'Page text color', default: '', cssVariable: '--page-text-color' },
+	headingColor: { type: 'color', group: 'colors', label: 'Heading color', default: '', cssVariable: '--heading-color' },
+	mutedTextColor: { type: 'color', group: 'colors', label: 'Label color', default: '', cssVariable: '--muted-text-color' },
+	hintColor: { type: 'color', group: 'colors', label: 'Hint color', default: '', cssVariable: '--hint-color' },
+	accentColor: { type: 'color', group: 'colors', label: 'Accent color', default: '', cssVariable: '--accent-color' },
+	dividerColor: { type: 'color', group: 'colors', label: 'Divider color', default: '', cssVariable: '--divider-color' },
+	ruleColor: { type: 'color', group: 'colors', label: 'Section break color', default: '', cssVariable: '--rule-color' },
+	borderColor: { type: 'color', group: 'colors', label: 'Control border color', default: '', cssVariable: '--border-color' },
+	controlBackground: { type: 'color', group: 'colors', label: 'Control background', default: '', cssVariable: '--control-background' },
+	dialogBackground: { type: 'color', group: 'colors', label: 'Dialog background', default: '', cssVariable: '--dialog-background' },
+	errorColor: { type: 'color', group: 'colors', label: 'Error text color', default: '', cssVariable: '--error-color' },
+	errorBackground: { type: 'color', group: 'colors', label: 'Error background', default: '', cssVariable: '--error-background' },
+	skippedColor: { type: 'color', group: 'colors', label: 'Skipped text color', default: '', cssVariable: '--skipped-color' },
+	extraColor: { type: 'color', group: 'colors', label: 'Extra char color', default: '', cssVariable: '--extra-color' },
+	extraBackground: { type: 'color', group: 'colors', label: 'Extra char background', default: '', cssVariable: '--extra-background' },
 	allowRepeat: { type: 'boolean', group: 'input', label: 'Repeat held keys', default: false },
 	allowWordDelete: { type: 'boolean', group: 'input', label: 'Ctrl+Backspace deletes a word', default: true },
 	// `system` follows `prefers-reduced-motion`.
