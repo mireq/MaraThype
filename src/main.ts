@@ -4,8 +4,8 @@ import type { CleanBook } from './book/cleaner.ts';
 import { coverQuality, coverSize } from './book/cover.ts';
 import type { LintIssue, LintReport } from './book/lint.ts';
 import { databaseEvents, fromRecord, listStoredBooks, loadChapterStats, loadProgress, localDay, rebuildAggregates, saveFlush, saveStoredBook, saveStoredCover, SessionClock, toRecord, WriteBuffer, type ProgressRecord } from './store/storage.ts';
-import { Recorder } from './store/recorder.ts';
-import { addErrorCounts, CharStats, speed, withSeriesCounts } from './store/stats.ts';
+import { recordFlush, Recorder } from './store/recorder.ts';
+import { CharStats, speed } from './store/stats.ts';
 import typingMap from './engine/typing-map.json';
 import { CapsLockHint, InputAdapter, SINK_SENTINEL, type TypedInput } from './reader/input.ts';
 import { loadSettings, saveSettings, SETTINGS_STORAGE_KEY, SettingsStore, type SettingsStorage } from './settings/settings.ts';
@@ -83,34 +83,13 @@ const charStats = new CharStats();
 // Input always starts a session first, so a non-empty batch has a session and a recorder.
 const buffer = new WriteBuffer(
 	(batch) => {
-		let chunk;
-		try {
-			chunk = recorder!.chunk(batch);
-		}
-		catch (error) {
-			// A recorder bug loses these raw events but must never block the progress save.
-			console.error(error);
-		}
-		let stats;
-		try {
-			stats = charStats.add(batch);
-		}
-		catch (error) {
-			// Same as the recorder: a stats bug must never block the progress save.
-			console.error(error);
-		}
 		const session = sessions.current!;
-		// A failed write comes again with the same batch, so the header takes its counts only once saved.
-		const errorsByType = stats ? addErrorCounts({ ...session.errorsByType }, stats.errorsByType) : session.errorsByType;
-		const matchedChars = session.matchedChars + (stats?.matchedChars ?? 0);
-		const latencyHistogram = stats ? session.latencyHistogram.map((count, bucket) => count + stats.latencyHistogram[bucket]!) : session.latencyHistogram;
-		const series = stats ? withSeriesCounts(session.series, session.startedAt, stats.countsByKeyTime) : session.series;
-		return saveFlush(toRecord(bookId, chapterIndex, book.textHash, engine.state()), { ...session, errorsByType, matchedChars, latencyHistogram, series }, chunk, stats, localDay(now()))
+		const flushed = recordFlush(batch, recorder!, charStats, session);
+		return saveFlush(toRecord(bookId, chapterIndex, book.textHash, engine.state()), flushed.session, flushed.chunk, flushed.stats, localDay(now()))
 			.then(() => {
-				session.errorsByType = errorsByType;
-				session.matchedChars = matchedChars;
-				session.latencyHistogram = latencyHistogram;
-				session.series = series;
+				// The clock adds active time to `session` meanwhile, so take only the flush counts.
+				const { errorsByType, matchedChars, latencyHistogram, series } = flushed.session;
+				Object.assign(session, { errorsByType, matchedChars, latencyHistogram, series });
 				void labelChapters();
 			});
 	},

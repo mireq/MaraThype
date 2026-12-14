@@ -1,8 +1,8 @@
-// Turns drained engine events into packed raw chunks (S1.6). Pure: no DOM, no IndexedDB.
-// Aggregate deltas join the output with the aggregators (S3).
+// Turns drained engine events into packed raw chunks and aggregate deltas (S1.6). Pure: no DOM, no IndexedDB.
 
 import { BACKSPACE, OP, WORD_DELETE } from '../engine/engine.ts';
 import { codeIndex, encodeKeys, encodeOps, KIND, type KeyRecord, MOD, type OpRecord, REWIND, UNKNOWN_CODE } from './rawlog.ts';
+import { addErrorCounts, type CharStats, type StatsDelta, withSeriesCounts } from './stats.ts';
 import type { Batch, SessionHeader } from './storage.ts';
 
 /** One record of the `rawChunks` store, key [sessionId, seq]. */
@@ -74,4 +74,39 @@ export class Recorder {
 			ops: encodeOps(opRecords, firstOffset, firstKey),
 		};
 	}
+}
+
+/** Copy of `session` with the counts of one flush added; `series.activeMs` stays shared, as in `withSeriesCounts`. */
+export function withFlushCounts(session: SessionHeader, stats: StatsDelta): SessionHeader {
+	return {
+		...session,
+		errorsByType: addErrorCounts({ ...session.errorsByType }, stats.errorsByType),
+		matchedChars: session.matchedChars + stats.matchedChars,
+		latencyHistogram: session.latencyHistogram.map((count, bucket) => count + stats.latencyHistogram[bucket]!),
+		series: withSeriesCounts(session.series, session.startedAt, stats.countsByKeyTime),
+	};
+}
+
+/**
+ * Everything one flush saves besides progress: the raw chunk, the aggregate deltas and the session header with the flush counts.
+ * `session` is not changed: a failed write comes again with the same batch, so the caller takes the new counts only once saved.
+ */
+export function recordFlush(batch: Batch, recorder: Recorder, charStats: CharStats, session: SessionHeader): { chunk: RawChunk | undefined; stats: StatsDelta | undefined; session: SessionHeader } {
+	let chunk;
+	try {
+		chunk = recorder.chunk(batch);
+	}
+	catch (error) {
+		// A recorder bug loses these raw events but must never block the progress save.
+		console.error(error);
+	}
+	let stats;
+	try {
+		stats = charStats.add(batch);
+	}
+	catch (error) {
+		// Same as the recorder: a stats bug must never block the progress save.
+		console.error(error);
+	}
+	return { chunk, stats, session: stats ? withFlushCounts(session, stats) : session };
 }

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BACKSPACE, Engine, type KeyEvent, type OpEvent, type PhysicalKey } from '../engine/engine.ts';
 import { codeIndex, decodeKeys, decodeOps, KIND, MOD, REWIND, UNKNOWN_CODE } from './rawlog.ts';
-import { Recorder, type RawChunk } from './recorder.ts';
+import { recordFlush, Recorder, type RawChunk } from './recorder.ts';
+import { CharStats } from './stats.ts';
 import { SessionClock } from './storage.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
@@ -86,4 +87,22 @@ test('physical keys become code, modifiers and kind in the raw log', () => {
 	assert.deepEqual(records.map((r) => r.code), ['KeyI', null, 'KeyW', 'Backspace', 'Space', 'Backspace'].map((code) => code === null ? UNKNOWN_CODE : codeIndex(code)));
 	assert.deepEqual(records.map((r) => r.mods), [MOD.SHIFT, 0, MOD.ALT, MOD.REPEAT, 0, 0]);
 	assert.deepEqual(records.map((r) => r.key), ['I'.charCodeAt(0), 't'.charCodeAt(0), 'ŵ'.charCodeAt(0), 0, ' '.charCodeAt(0), 0]);
+});
+
+test('a flush gives the chunk, the stats and a header copy with the flush counts', () => {
+	const engine = new Engine(text, { chapter });
+	const session = new SessionClock().input(1000, 'book', 'hash', engine.cursor(), 1)!;
+	const before = structuredClone(session);
+	const recorder = new Recorder(session);
+	const charStats = new CharStats();
+	let t = 1000;
+	for (const ch of 'It wxs the best of times, it was the worst of') engine.key(ch, t += 100);
+	const flushed = recordFlush(engine.drain(), recorder, charStats, session);
+	assert.ok(flushed.chunk && flushed.stats);
+	assert.deepEqual(session, before, 'the input header is unchanged until the write succeeds');
+	assert.equal(flushed.session.matchedChars, flushed.stats.matchedChars);
+	assert.deepEqual(flushed.session.errorsByType, { substitution: 1 });
+	assert.equal(flushed.session.latencyHistogram.reduce((total, count) => total + count, 0), flushed.stats.latencyHistogram.reduce((total, count) => total + count, 0));
+	assert.equal(flushed.session.series.errors.reduce((total, count) => total + count, 0), 1);
+	assert.equal(recordFlush({ ops: [], keys: [] }, recorder, charStats, flushed.session).chunk, undefined, 'an empty batch gives no chunk');
 });

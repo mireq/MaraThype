@@ -4,8 +4,8 @@
 import type { CleanBook } from '../book/cleaner.ts';
 import { BACKSPACE, OP, WORD_DELETE, type KeyEvent, type OpEvent } from '../engine/engine.ts';
 import { decodeKeys, decodeOps, KEY_CODES, KIND, MOD, REWIND } from './rawlog.ts';
-import type { RawChunk } from './recorder.ts';
-import { addErrorCounts, addSeriesActiveTime, CharStats, dayUnitDeltas, LATENCY_BUCKETS, mergeChapter, mergeConfusion, mergeDaily, mergeDayUnit, mergePhysicalKey, mergeUnit, trigramsOverCap, type ChapterRecord, type ConfusionRecord, type DailyRecord, type DayUnitRecord, type PhysicalKeyCounts, type StatsDelta, type UnitRecord, withSeriesCounts } from './stats.ts';
+import { type RawChunk, withFlushCounts } from './recorder.ts';
+import { addSeriesActiveTime, CharStats, dayUnitDeltas, LATENCY_BUCKETS, mergeChapter, mergeConfusion, mergeDaily, mergeDayUnit, mergePhysicalKey, mergeUnit, trigramsOverCap, type ChapterRecord, type ConfusionRecord, type DailyRecord, type DayUnitRecord, type PhysicalKeyCounts, type StatsDelta, type UnitRecord } from './stats.ts';
 import { IdleDetector, localDay, type SessionHeader } from './storage.ts';
 
 /** Smallest gap between replayed keys: stored dt is whole ms, and CharStats drops a key that is not later than the one before. */
@@ -109,7 +109,7 @@ function replaySession(session: SessionHeader, chunks: readonly RawChunk[], book
 	// Key times by session key index, for the op ksIdx.
 	const keyTimes: number[] = [];
 	let time = session.startedAt;
-	const header: SessionHeader = { ...session, activeMs: 0, errorsByType: {}, matchedChars: 0, latencyHistogram: new Array<number>(LATENCY_BUCKETS).fill(0), series: { chars: [], errors: [], activeMs: [] } };
+	let header: SessionHeader = { ...session, activeMs: 0, errorsByType: {}, matchedChars: 0, latencyHistogram: new Array<number>(LATENCY_BUCKETS).fill(0), series: { chars: [], errors: [], activeMs: [] } };
 	const flushes: ReplayedFlush[] = [];
 	for (const chunk of chunks) {
 		if (chunk.firstKey !== keyTimes.length) throw new Error(`Chunk ${chunk.seq} starts at key ${chunk.firstKey}, expected ${keyTimes.length}`);
@@ -144,11 +144,8 @@ function replaySession(session: SessionHeader, chunks: readonly RawChunk[], book
 					retype: record.retype,
 				});
 		const stats = charStats.add({ ops, keys });
+		header = withFlushCounts(header, stats);
 		header.activeMs += activeMs;
-		addErrorCounts(header.errorsByType, stats.errorsByType);
-		header.matchedChars += stats.matchedChars;
-		header.series = withSeriesCounts(header.series, header.startedAt, stats.countsByKeyTime);
-		stats.latencyHistogram.forEach((count, bucket) => { header.latencyHistogram[bucket]! += count; });
 		// shortcut: the live flush counts on the day it is saved, up to 5 s after its last key; the replay uses the last key.
 		flushes.push({ stats, activeMs, day: localDay(time), chapter });
 	}
