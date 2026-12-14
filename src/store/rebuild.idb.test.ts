@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { CleanBook } from '../book/cleaner.ts';
 import { BACKSPACE, Engine } from '../engine/engine.ts';
 import { Recorder } from './recorder.ts';
-import { addErrorCounts, CharStats } from './stats.ts';
+import { addErrorCounts, CharStats, withSeriesCounts } from './stats.ts';
 import { localDay, rebuildAggregates, saveFlush, SessionClock, SESSION_IDLE_MS, toRecord, type SessionHeader } from './storage.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
@@ -55,6 +55,7 @@ async function typeTwoSessions(): Promise<void> {
 		session.errorsByType = addErrorCounts({ ...session.errorsByType }, stats.errorsByType);
 		session.matchedChars += stats.matchedChars;
 		session.latencyHistogram = session.latencyHistogram.map((count, bucket) => count + stats.latencyHistogram[bucket]!);
+		session.series = withSeriesCounts(session.series, session.startedAt, stats.countsByKeyTime);
 		await saveFlush(toRecord('book', 0, 'hash', engine.state()), { ...session }, chunk, stats, localDay(t));
 	};
 	// A substitution, a fixed mistake, an extra char and a missed space, across two flushes.

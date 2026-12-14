@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine } from '../engine/engine.ts';
-import { CharStats, DAY_TRIGRAM_CAP, dayUnitDeltas, HALF_LIFE, LATENCY_BUCKETS, latencyBucket, mergeChapter, mergeConfusion, mergeDaily, mergeDayUnit, mergePhysicalKey, mergeUnit, PHYSICAL_KEY_ORDER, rhythm, speed, trigramsOverCap, type StatsDelta, type UnitDelta } from './stats.ts';
+import { addSeriesActiveTime, CharStats, DAY_TRIGRAM_CAP, dayUnitDeltas, HALF_LIFE, LATENCY_BUCKETS, latencyBucket, mergeChapter, mergeConfusion, mergeDaily, mergeDayUnit, mergePhysicalKey, mergeUnit, PHYSICAL_KEY_ORDER, rhythm, SERIES_BUCKET_MS, speed, trigramsOverCap, withSeriesCounts, type StatsDelta, type UnitDelta } from './stats.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
 const chapter = [6, 88] as const;
@@ -231,4 +231,22 @@ test('grams with digits or other symbols are not counted', () => {
 	const delta = new CharStats().add(engine.drain());
 	assert.ok(delta.units.has('ab') && delta.units.has('c d') && delta.units.has('d. '));
 	assert.deepEqual([...delta.units.keys()].filter((gram) => gram.length > 1 && gram.includes('1')), []);
+});
+
+test('session series counts chars and errors by key time and splits active gaps across buckets', () => {
+	const delta = typeAndCollect('It xas the best of times, it was the worst of times,');
+	assert.ok(delta.matchedChars > 30 && delta.errors === 1, `matched ${delta.matchedChars}, errors ${delta.errors}`);
+	assert.equal([...delta.countsByKeyTime.values()].reduce((total, { chars }) => total + chars, 0), delta.matchedChars);
+	assert.equal([...delta.countsByKeyTime.values()].reduce((total, { errors }) => total + errors, 0), delta.errors);
+	// Keys come after 1000 ms, so a session started 5 s before has none in its first bucket.
+	const series = withSeriesCounts({ chars: [], errors: [], activeMs: [] }, 1000 - SERIES_BUCKET_MS, delta.countsByKeyTime);
+	assert.equal(series.chars[0], 0);
+	assert.equal(series.chars.reduce((total, count) => total + count, 0), delta.matchedChars);
+	assert.equal(series.errors.reduce((total, count) => total + count, 0), delta.errors);
+
+	const split = { chars: [], errors: [], activeMs: [] };
+	addSeriesActiveTime(split, 0, 11_000, 1500);
+	assert.deepEqual(split.activeMs, [0, 500, 1000]);
+	addSeriesActiveTime(split, 0, 10_000, 300);
+	assert.deepEqual(split.activeMs, [0, 800, 1000], 'a gap ending on a bucket edge belongs to the bucket before');
 });

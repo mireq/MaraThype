@@ -54,6 +54,50 @@ export interface StatsDelta {
 	units: Map<string, UnitDelta>; // by gram: chars, bigrams and trigrams
 	confusions: Map<string, ConfusionDelta>; // by expected + typed
 	physicalKeys: Map<string, PhysicalKeyCounts>; // by `KeyboardEvent.code`, for the keyboard heatmap (S3.9)
+	countsByKeyTime: Map<number, { chars: number; errors: number }>; // matched chars and error positions by the time of the key that produced them, for the session series (S3.14)
+}
+
+/** Width of one session time series bucket (S3.14). */
+export const SERIES_BUCKET_MS = 5000;
+
+/**
+ * Session time series (S3.14): entry i is the bucket from `startedAt + i * SERIES_BUCKET_MS`; missing trailing entries are 0.
+ * Plain number arrays instead of one object per bucket keep an hour of typing at a few KB in IndexedDB.
+ */
+export interface SessionSeries {
+	chars: number[]; // matched chars, as `matchedChars`
+	errors: number[]; // error positions, as `errors`
+	activeMs: number[];
+}
+
+function addAt(counts: number[], index: number, amount: number): void {
+	while (counts.length <= index) counts.push(0);
+	counts[index]! += amount;
+}
+
+/** Copy of `series` with the batch counts added; keys before `startedAt` (an earlier session on the same page) count in the first bucket. `activeMs` stays shared, since the session clock adds to it in place. */
+export function withSeriesCounts(series: SessionSeries, startedAt: number, countsByKeyTime: ReadonlyMap<number, { chars: number; errors: number }>): SessionSeries {
+	const result = { chars: [...series.chars], errors: [...series.errors], activeMs: series.activeMs };
+	for (const [time, { chars, errors }] of countsByKeyTime) {
+		const index = Math.max(0, Math.floor((time - startedAt) / SERIES_BUCKET_MS));
+		addAt(result.chars, index, chars);
+		addAt(result.errors, index, errors);
+	}
+	return result;
+}
+
+/** Adds the active gap that ends at `t` to the buckets it spans. */
+export function addSeriesActiveTime(series: SessionSeries, startedAt: number, t: number, activeMs: number): void {
+	let end = t - startedAt;
+	let rest = activeMs;
+	while (rest > 0) {
+		// Bucket i holds the gap time in (i, i + 1] x SERIES_BUCKET_MS; time before the start goes to bucket 0.
+		const index = Math.max(0, Math.ceil(end / SERIES_BUCKET_MS) - 1);
+		const part = index === 0 ? rest : Math.min(rest, end - index * SERIES_BUCKET_MS);
+		addAt(series.activeMs, index, part);
+		rest -= part;
+		end -= part;
+	}
 }
 
 /** Lifetime record of the `confusion` store, key [expected, typed]. */
@@ -116,6 +160,8 @@ export class CharStats {
 	private extra: { pos: number; space: boolean } | undefined;
 	private afterError = false;
 	private inTransposition = false;
+	// Key time of the last op that named its key; ops without a key (omissions, keys of an earlier session) count at it.
+	private lastOpTime: number | undefined;
 	// Last committed positions, consecutive, for the grams that end at the next one.
 	private recent: { pos: number; expected: string; clean: boolean }[] = [];
 
@@ -154,6 +200,7 @@ export class CharStats {
 		};
 		const confusions = new Map<string, ConfusionDelta>();
 		const physicalKeys = new Map<string, PhysicalKeyCounts>();
+		const countsByKeyTime = new Map<number, { chars: number; errors: number }>();
 		let attempts = 0;
 		let matchedChars = 0;
 		for (const event of ops) {
@@ -178,6 +225,7 @@ export class CharStats {
 			let latency = 0;
 			let code = '';
 			if (event.t !== null) {
+				this.lastOpTime = event.t;
 				({ latency, code } = this.keyByTime.get(event.t) ?? { latency: 0, code: '' });
 				for (const keyTime of this.keyByTime.keys()) {
 					if (keyTime > event.t) break;
@@ -196,8 +244,18 @@ export class CharStats {
 			const error = type !== undefined || event.erased;
 			const afterError = this.afterError;
 			this.afterError = error || !correct(event.op);
+			// Same retype rule as `addPosition` (S1.8).
+			const countedError = event.retype ? type !== undefined && !event.erased : error;
+			const matched = !event.retype && correct(event.op);
 			if (!event.retype) attempts++;
-			if (!event.retype && correct(event.op)) matchedChars++;
+			if (matched) matchedChars++;
+			if (matched || countedError) {
+				const keyTime = this.lastOpTime ?? this.lastKeyTime;
+				const counts = countsByKeyTime.get(keyTime) ?? { chars: 0, errors: 0 };
+				if (matched) counts.chars++;
+				if (countedError) counts.errors++;
+				countsByKeyTime.set(keyTime, counts);
+			}
 			// Weight relative to the batch start; scaled to the batch end below.
 			const weight = 2 ** (attempts / HALF_LIFE);
 			const latencySample = !event.retype && !error && !afterError && correct(event.op) ? latency : 0;
@@ -215,9 +273,8 @@ export class CharStats {
 			// Omissions and keys without a code have no physical key.
 			if (code) {
 				const keyCounts = physicalKeys.get(code) ?? { code, attempts: 0, errors: 0, latencyHistogram: new Array<number>(LATENCY_BUCKETS).fill(0) };
-				// Same retype rule as `addPosition` (S1.8).
 				if (!event.retype) keyCounts.attempts++;
-				if (event.retype ? type && !event.erased : error) keyCounts.errors++;
+				if (countedError) keyCounts.errors++;
 				if (latencySample > 0) keyCounts.latencyHistogram[latencyBucket(latencySample)]!++;
 				physicalKeys.set(code, keyCounts);
 			}
@@ -251,7 +308,7 @@ export class CharStats {
 			addErrorCounts(errorsByType, delta.errorsByType);
 			delta.latencyHistogram.forEach((count, bucket) => { latencyHistogram[bucket]! += count; });
 		}
-		return { attempts, errors, matchedChars, errorsByType, latencyHistogram, units, confusions, physicalKeys };
+		return { attempts, errors, matchedChars, errorsByType, latencyHistogram, units, confusions, physicalKeys, countsByKeyTime };
 	}
 }
 

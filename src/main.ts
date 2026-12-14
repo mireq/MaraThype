@@ -5,7 +5,7 @@ import { coverQuality, coverSize } from './book/cover.ts';
 import type { LintIssue, LintReport } from './book/lint.ts';
 import { databaseEvents, fromRecord, listStoredBooks, loadChapterStats, loadProgress, localDay, rebuildAggregates, saveFlush, saveStoredBook, saveStoredCover, SessionClock, toRecord, WriteBuffer, type ProgressRecord } from './store/storage.ts';
 import { Recorder } from './store/recorder.ts';
-import { addErrorCounts, CharStats, speed } from './store/stats.ts';
+import { addErrorCounts, CharStats, speed, withSeriesCounts } from './store/stats.ts';
 import typingMap from './engine/typing-map.json';
 import { CapsLockHint, InputAdapter, SINK_SENTINEL, type TypedInput } from './reader/input.ts';
 import { loadSettings, saveSettings, SETTINGS_STORAGE_KEY, SettingsStore, type SettingsStorage } from './settings/settings.ts';
@@ -104,11 +104,13 @@ const buffer = new WriteBuffer(
 		const errorsByType = stats ? addErrorCounts({ ...session.errorsByType }, stats.errorsByType) : session.errorsByType;
 		const matchedChars = session.matchedChars + (stats?.matchedChars ?? 0);
 		const latencyHistogram = stats ? session.latencyHistogram.map((count, bucket) => count + stats.latencyHistogram[bucket]!) : session.latencyHistogram;
-		return saveFlush(toRecord(bookId, chapterIndex, book.textHash, engine.state()), { ...session, errorsByType, matchedChars, latencyHistogram }, chunk, stats, localDay(now()))
+		const series = stats ? withSeriesCounts(session.series, session.startedAt, stats.countsByKeyTime) : session.series;
+		return saveFlush(toRecord(bookId, chapterIndex, book.textHash, engine.state()), { ...session, errorsByType, matchedChars, latencyHistogram, series }, chunk, stats, localDay(now()))
 			.then(() => {
 				session.errorsByType = errorsByType;
 				session.matchedChars = matchedChars;
 				session.latencyHistogram = latencyHistogram;
+				session.series = series;
 				void labelChapters();
 			});
 	},

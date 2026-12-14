@@ -2,7 +2,7 @@ import type { CleanBook } from '../book/cleaner.ts';
 import type { ChapterState, KeyEvent, OpEvent } from '../engine/engine.ts';
 import type { RawChunk } from './recorder.ts';
 import { replayChunks, type RebuiltAggregates } from './rebuild.ts';
-import { dayUnitDeltas, LATENCY_BUCKETS, mergeChapter, mergeConfusion, mergeDaily, mergeDayUnit, mergePhysicalKey, mergeUnit, trigramsOverCap, type ChapterRecord, type ConfusionRecord, type DailyCounts, type DailyRecord, type DayUnitRecord, type ErrorType, type PhysicalKeyCounts, type StatsDelta, type UnitRecord } from './stats.ts';
+import { addSeriesActiveTime, dayUnitDeltas, LATENCY_BUCKETS, mergeChapter, mergeConfusion, mergeDaily, mergeDayUnit, mergePhysicalKey, mergeUnit, trigramsOverCap, type ChapterRecord, type ConfusionRecord, type DailyCounts, type DailyRecord, type DayUnitRecord, type ErrorType, type PhysicalKeyCounts, type SessionSeries, type StatsDelta, type UnitRecord } from './stats.ts';
 
 /** `meta` record name of the global committed-char counter that drives decay. */
 const CHAR_COUNTER_NAME = 'globalCharCounter';
@@ -128,6 +128,7 @@ export interface SessionHeader {
 	errorsByType: Partial<Record<ErrorType, number>>; // error-type distribution of the saved flushes (S3.5)
 	matchedChars: number; // matched chars of the saved flushes; speed over activeMs (S3.6)
 	latencyHistogram: number[]; // char latency samples of the saved flushes; rhythm (S3.7)
+	series: SessionSeries; // 5 s buckets for the session chart; kept after raw pruning (S3.14)
 }
 
 /** Shortest gap that counts as idle. */
@@ -177,10 +178,11 @@ export class SessionClock {
 		const active = this.idle.input(t);
 		if (!fresh) {
 			this.current!.activeMs += active;
+			addSeriesActiveTime(this.current!.series, this.current!.startedAt, t, active);
 			return undefined;
 		}
 		// The session timer starts at its first input.
-		this.current = { sessionId: ulid(t), bookId, contentHash, startedAt: t, day: localDay(t), startOffset: offset, engineVersion, activeMs: 0, errorsByType: {}, matchedChars: 0, latencyHistogram: new Array<number>(LATENCY_BUCKETS).fill(0) };
+		this.current = { sessionId: ulid(t), bookId, contentHash, startedAt: t, day: localDay(t), startOffset: offset, engineVersion, activeMs: 0, errorsByType: {}, matchedChars: 0, latencyHistogram: new Array<number>(LATENCY_BUCKETS).fill(0), series: { chars: [], errors: [], activeMs: [] } };
 		return this.current;
 	}
 
