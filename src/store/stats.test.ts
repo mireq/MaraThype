@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine } from '../engine/engine.ts';
-import { CharStats, HALF_LIFE, LATENCY_BUCKETS, latencyBucket, mergeConfusion, mergeDaily, mergePhysicalKey, mergeUnit, rhythm, speed, type StatsDelta, type UnitDelta } from './stats.ts';
+import { CharStats, DAY_TRIGRAM_CAP, dayUnitDeltas, HALF_LIFE, LATENCY_BUCKETS, latencyBucket, mergeChapter, mergeConfusion, mergeDaily, mergeDayUnit, mergePhysicalKey, mergeUnit, PHYSICAL_KEY_ORDER, rhythm, speed, trigramsOverCap, type StatsDelta, type UnitDelta } from './stats.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
 const chapter = [6, 88] as const;
@@ -186,6 +186,41 @@ test('daily counts add up per day and leave the old record alone', () => {
 	assert.equal(first.errorsByType.substitution, 1, 'merge does not change the old record');
 	assert.equal(delta.errorsByType.substitution, 1, 'merge does not change the batch delta');
 	assert.equal(speed([second]).cpm, 60_000 * 2 * delta.matchedChars / 10_000);
+});
+
+test('chapter counts add up and keep the latest typed day', () => {
+	const counts = { attempts: 100, errors: 4, matchedChars: 96, activeMs: 20_000, lastTypedDay: '2026-12-14' };
+	const first = mergeChapter(undefined, 'book', 2, counts);
+	const second = mergeChapter(first, 'book', 2, { ...counts, lastTypedDay: '2026-12-13' });
+	assert.deepEqual(second, { bookId: 'book', chapter: 2, attempts: 200, errors: 8, matchedChars: 192, activeMs: 40_000, lastTypedDay: '2026-12-14' });
+	assert.equal(first.attempts, 100, 'merge does not change the old record');
+});
+
+test('day units hold chars, grams and physical keys of a flush', () => {
+	const engine = new Engine(text, { chapter });
+	let t = 1000;
+	for (const ch of 'It xas the best of times, it was the worst') engine.key(ch, t += 100, { code: ch === ' ' ? 'Space' : `Key${ch.toUpperCase()}`, shift: false, alt: false, repeat: false, composed: false });
+	const delta = new CharStats().add(engine.drain());
+	const records = dayUnitDeltas(delta, '2026-12-14');
+	const keyX = records.find(({ order, gram }) => order === PHYSICAL_KEY_ORDER && gram === 'KeyX')!;
+	assert.deepEqual([keyX.attempts, keyX.errors], [1, 1]);
+	const w = records.find(({ order, gram }) => order === 1 && gram === 'w')!;
+	assert.deepEqual([w.attempts, w.errors], [delta.units.get('w')!.attempts, 1]);
+	assert.ok(records.some(({ order, gram }) => order === 3 && gram === 'the'));
+	const merged = mergeDayUnit(keyX, keyX);
+	assert.deepEqual([merged.attempts, histogramTotal(merged.latencyHistogram)], [2, 2 * histogramTotal(keyX.latencyHistogram)]);
+	assert.equal(keyX.attempts, 1, 'merge does not change the old record');
+});
+
+test('a finished day drops trigrams beyond the cap, least typed first', () => {
+	const record = (order: number, gram: string, attempts: number) => ({ day: '2026-12-14', order, gram, attempts, errors: 0, latencyHistogram: [] });
+	const trigrams = Array.from({ length: DAY_TRIGRAM_CAP + 2 }, (_, i) => record(3, `t${String(i).padStart(4, '0')}`, i < 2 ? 1 : 5));
+	const dropped = trigramsOverCap([record(1, 'a', 0), record(2, 'ab', 0), ...trigrams.toReversed()]);
+	assert.deepEqual(dropped.map(({ gram }) => gram), ['t0000', 't0001']);
+	assert.deepEqual(trigramsOverCap(trigrams.slice(2)), []);
+	// Equal counts drop the higher gram, whatever the input order.
+	const tied = Array.from({ length: DAY_TRIGRAM_CAP + 1 }, (_, i) => record(3, `t${String(i).padStart(4, '0')}`, 5));
+	assert.deepEqual(trigramsOverCap(tied.toReversed()).map(({ gram }) => gram), [`t${DAY_TRIGRAM_CAP}`]);
 });
 
 test('grams with digits or other symbols are not counted', () => {

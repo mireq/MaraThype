@@ -334,6 +334,74 @@ export function mergeDaily(record: DailyRecord | undefined, day: string, deviceI
 	};
 }
 
+/** Counts of one chapter; accuracy = 1 - errors / attempts, speed via `speed()`. */
+export interface ChapterCounts {
+	attempts: number; // committed chars
+	errors: number;
+	matchedChars: number;
+	activeMs: number;
+	lastTypedDay: string; // local date YYYY-MM-DD of the last saved flush
+}
+
+/** Record of the `chapters` store, key [bookId, chapter] (S3.12). */
+export interface ChapterRecord extends ChapterCounts {
+	bookId: string;
+	chapter: number;
+}
+
+export function mergeChapter(record: ChapterRecord | undefined, bookId: string, chapter: number, delta: ChapterCounts): ChapterRecord {
+	if (!record) return { bookId, chapter, ...delta };
+	return {
+		...record,
+		attempts: record.attempts + delta.attempts,
+		errors: record.errors + delta.errors,
+		matchedChars: record.matchedChars + delta.matchedChars,
+		activeMs: record.activeMs + delta.activeMs,
+		lastTypedDay: delta.lastTypedDay > record.lastTypedDay ? delta.lastTypedDay : record.lastTypedDay,
+	};
+}
+
+/** `dayUnits` order of physical keys; their `gram` is the `KeyboardEvent.code`. */
+export const PHYSICAL_KEY_ORDER = 0;
+/** A finished day keeps only its most typed trigrams. */
+export const DAY_TRIGRAM_CAP = 2000;
+
+/** Record of the `dayUnits` store, key [day, order, gram] (S3.13): counts of one char, gram or physical key on one local day, so views filter by any date range. */
+export interface DayUnitRecord {
+	day: string; // local date YYYY-MM-DD
+	order: number; // gram length, or PHYSICAL_KEY_ORDER
+	gram: string;
+	attempts: number;
+	errors: number;
+	latencyHistogram: number[];
+}
+
+/** Day records of one flush: chars, bigrams and trigrams of `units`, plus physical keys. */
+export function dayUnitDeltas(stats: StatsDelta, day: string): DayUnitRecord[] {
+	return [
+		...Array.from(stats.units, ([gram, { attempts, errors, latencyHistogram }]) => ({ day, order: gram.length, gram, attempts, errors, latencyHistogram })),
+		...Array.from(stats.physicalKeys.values(), ({ code, attempts, errors, latencyHistogram }) => ({ day, order: PHYSICAL_KEY_ORDER, gram: code, attempts, errors, latencyHistogram })),
+	];
+}
+
+export function mergeDayUnit(record: DayUnitRecord | undefined, delta: DayUnitRecord): DayUnitRecord {
+	if (!record) return delta;
+	return {
+		...record,
+		attempts: record.attempts + delta.attempts,
+		errors: record.errors + delta.errors,
+		latencyHistogram: record.latencyHistogram.map((count, i) => count + delta.latencyHistogram[i]!),
+	};
+}
+
+/** Trigram records of one finished day beyond its DAY_TRIGRAM_CAP most typed ones; equal counts keep the lower gram, so live and rebuilt days match. */
+export function trigramsOverCap(dayRecords: readonly DayUnitRecord[]): DayUnitRecord[] {
+	return dayRecords
+		.filter(({ order }) => order === MAX_ORDER)
+		.toSorted((a, b) => b.attempts - a.attempts || (a.gram < b.gram ? -1 : a.gram > b.gram ? 1 : 0))
+		.slice(DAY_TRIGRAM_CAP);
+}
+
 /** Adds `more` into `total` and returns `total`. */
 export function addErrorCounts(total: Partial<Record<ErrorType, number>>, more: Partial<Record<ErrorType, number>>): Partial<Record<ErrorType, number>> {
 	for (const [type, count] of Object.entries(more) as [ErrorType, number][]) total[type] = (total[type] ?? 0) + count;

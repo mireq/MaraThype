@@ -3,9 +3,9 @@ import { Engine, ENGINE_VERSION, OP, OP_MASK } from './engine/engine.ts';
 import type { CleanBook } from './book/cleaner.ts';
 import { coverQuality, coverSize } from './book/cover.ts';
 import type { LintIssue, LintReport } from './book/lint.ts';
-import { databaseEvents, fromRecord, listStoredBooks, loadProgress, localDay, rebuildAggregates, saveFlush, saveStoredBook, saveStoredCover, SessionClock, toRecord, WriteBuffer, type ProgressRecord } from './store/storage.ts';
+import { databaseEvents, fromRecord, listStoredBooks, loadChapterStats, loadProgress, localDay, rebuildAggregates, saveFlush, saveStoredBook, saveStoredCover, SessionClock, toRecord, WriteBuffer, type ProgressRecord } from './store/storage.ts';
 import { Recorder } from './store/recorder.ts';
-import { addErrorCounts, CharStats } from './store/stats.ts';
+import { addErrorCounts, CharStats, speed } from './store/stats.ts';
 import typingMap from './engine/typing-map.json';
 import { CapsLockHint, InputAdapter, SINK_SENTINEL, type TypedInput } from './reader/input.ts';
 import { loadSettings, saveSettings, SETTINGS_STORAGE_KEY, SettingsStore, type SettingsStorage } from './settings/settings.ts';
@@ -109,6 +109,7 @@ const buffer = new WriteBuffer(
 				session.errorsByType = errorsByType;
 				session.matchedChars = matchedChars;
 				session.latencyHistogram = latencyHistogram;
+				void labelChapters();
 			});
 	},
 	(error) => { status.textContent = `Could not save progress: ${String(error)}`; },
@@ -154,9 +155,34 @@ async function loadBook(): Promise<void> {
 		chapterSelect.value = localStorage.getItem(`marathype:chapter:${id}`) ?? '0';
 		if (chapterSelect.selectedIndex < 0) chapterSelect.selectedIndex = 0;
 		await openChapter(loaded, id, chapterSelect.selectedIndex);
+		void labelChapters();
 	}
 	catch (error) {
 		if (version === loadVersion) status.textContent = `Could not load book: ${String(error)}`;
+	}
+}
+
+/** Adds speed, accuracy and the last typed day to each typed chapter in the chapter list (S3.12). */
+async function labelChapters(): Promise<void> {
+	const labeledId = bookId;
+	const labeledBook = book;
+	let records;
+	try {
+		records = await loadChapterStats(labeledId);
+	}
+	catch (error) {
+		// The list keeps plain titles.
+		console.error(error);
+		return;
+	}
+	// A book switch in progress has already refilled the list.
+	if (labeledId !== bookId || labeledId !== bookSelect.value) return;
+	for (const record of records) {
+		const option = chapterSelect.options[record.chapter];
+		const title = labeledBook.chapters[record.chapter]?.title;
+		if (!option || title === undefined || !record.attempts) continue;
+		const accuracy = Math.round(100 * (1 - record.errors / record.attempts));
+		option.text = `${title} · ${Math.round(speed([record]).wpm)} WPM · ${accuracy}% · ${record.lastTypedDay}`;
 	}
 }
 

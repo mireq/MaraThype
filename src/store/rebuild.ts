@@ -5,7 +5,7 @@ import type { CleanBook } from '../book/cleaner.ts';
 import { BACKSPACE, OP, WORD_DELETE, type KeyEvent, type OpEvent } from '../engine/engine.ts';
 import { decodeKeys, decodeOps, KEY_CODES, KIND, MOD, REWIND } from './rawlog.ts';
 import type { RawChunk } from './recorder.ts';
-import { addErrorCounts, CharStats, LATENCY_BUCKETS, mergeConfusion, mergeDaily, mergePhysicalKey, mergeUnit, type ConfusionRecord, type DailyRecord, type PhysicalKeyCounts, type StatsDelta, type UnitRecord } from './stats.ts';
+import { addErrorCounts, CharStats, dayUnitDeltas, LATENCY_BUCKETS, mergeChapter, mergeConfusion, mergeDaily, mergeDayUnit, mergePhysicalKey, mergeUnit, trigramsOverCap, type ChapterRecord, type ConfusionRecord, type DailyRecord, type DayUnitRecord, type PhysicalKeyCounts, type StatsDelta, type UnitRecord } from './stats.ts';
 import { IdleDetector, localDay, type SessionHeader } from './storage.ts';
 
 /** Smallest gap between replayed keys: stored dt is whole ms, and CharStats drops a key that is not later than the one before. */
@@ -18,6 +18,9 @@ export interface RebuiltAggregates {
 	units: Map<string, UnitRecord>; // by gram
 	confusions: Map<string, ConfusionRecord>; // by expected + typed
 	physicalKeys: Map<string, PhysicalKeyCounts>; // by code
+	chapters: Map<string, ChapterRecord>; // by JSON [bookId, chapter]
+	dayUnits: Map<string, DayUnitRecord>; // by JSON [day, order, gram]
+	lastUnitDay: string | undefined; // day of the last flush with units; the only day with uncapped trigrams
 	charCounter: number; // global committed-char counter after the last chunk
 }
 
@@ -25,6 +28,7 @@ interface ReplayedFlush {
 	stats: StatsDelta;
 	activeMs: number;
 	day: string;
+	chapter: number;
 }
 
 /**
@@ -40,7 +44,7 @@ export function replayChunks(sessions: readonly SessionHeader[], chunks: readonl
 		list.push(chunk);
 		chunksBySession.set(chunk.sessionId, list);
 	}
-	const result: RebuiltAggregates = { sessions: [], skipped: [], daily: new Map(), units: new Map(), confusions: new Map(), physicalKeys: new Map(), charCounter: 0 };
+	const result: RebuiltAggregates = { sessions: [], skipped: [], daily: new Map(), units: new Map(), confusions: new Map(), physicalKeys: new Map(), chapters: new Map(), dayUnits: new Map(), lastUnitDay: undefined, charCounter: 0 };
 	// Decay depends on the order of attempts, so sessions replay in start order.
 	for (const session of sessions.toSorted((a, b) => a.startedAt - b.startedAt)) {
 		const sessionChunks = chunksBySession.get(session.sessionId)?.toSorted((a, b) => a.seq - b.seq);
@@ -56,7 +60,7 @@ export function replayChunks(sessions: readonly SessionHeader[], chunks: readonl
 			continue;
 		}
 		result.sessions.push(replayed.header);
-		replayed.flushes.forEach(({ stats, activeMs, day }, index) => {
+		replayed.flushes.forEach(({ stats, activeMs, day, chapter }, index) => {
 			// Same counts as saveFlush: a session counts on the day of its first save.
 			result.daily.set(day, mergeDaily(result.daily.get(day), day, deviceId, {
 				sessions: index === 0 ? 1 : 0,
@@ -66,13 +70,32 @@ export function replayChunks(sessions: readonly SessionHeader[], chunks: readonl
 				matchedChars: stats.matchedChars,
 				errorsByType: stats.errorsByType,
 			}));
+			const chapterKey = JSON.stringify([session.bookId, chapter]);
+			const { attempts, errors, matchedChars } = stats;
+			result.chapters.set(chapterKey, mergeChapter(result.chapters.get(chapterKey), session.bookId, chapter, { attempts, errors, matchedChars, activeMs, lastTypedDay: day }));
 			// Same as saveFlush: a flush without units leaves the counter and the key stats alone.
 			if (!stats.units.size) return;
 			for (const delta of stats.physicalKeys.values()) result.physicalKeys.set(delta.code, mergePhysicalKey(result.physicalKeys.get(delta.code), delta));
+			for (const delta of dayUnitDeltas(stats, day)) {
+				const dayUnitKey = JSON.stringify([day, delta.order, delta.gram]);
+				result.dayUnits.set(dayUnitKey, mergeDayUnit(result.dayUnits.get(dayUnitKey), delta));
+			}
+			result.lastUnitDay = day;
 			result.charCounter += stats.attempts;
 			for (const [gram, delta] of stats.units) result.units.set(gram, mergeUnit(result.units.get(gram), gram, delta, result.charCounter));
 			for (const [pairKey, delta] of stats.confusions) result.confusions.set(pairKey, mergeConfusion(result.confusions.get(pairKey), delta, result.charCounter));
 		});
+	}
+	// Same as saveFlush: every day but the last one written is finished and capped.
+	const recordsByDay = new Map<string, DayUnitRecord[]>();
+	for (const record of result.dayUnits.values()) {
+		if (record.day === result.lastUnitDay) continue;
+		const dayRecords = recordsByDay.get(record.day) ?? [];
+		dayRecords.push(record);
+		recordsByDay.set(record.day, dayRecords);
+	}
+	for (const [day, dayRecords] of recordsByDay) {
+		for (const { order, gram } of trigramsOverCap(dayRecords)) result.dayUnits.delete(JSON.stringify([day, order, gram]));
 	}
 	return result;
 }
@@ -90,6 +113,9 @@ function replaySession(session: SessionHeader, chunks: readonly RawChunk[], book
 	const flushes: ReplayedFlush[] = [];
 	for (const chunk of chunks) {
 		if (chunk.firstKey !== keyTimes.length) throw new Error(`Chunk ${chunk.seq} starts at key ${chunk.firstKey}, expected ${keyTimes.length}`);
+		// The page flushes before it opens another chapter, so one chunk is one chapter.
+		const chapter = book.chapters.findIndex(({ start, end }) => chunk.firstOffset >= start && chunk.firstOffset <= end);
+		if (chapter < 0) throw new Error(`Chunk ${chunk.seq} starts at offset ${chunk.firstOffset}, outside every chapter`);
 		let activeMs = 0;
 		// shortcut: pause records (S1.4) are not written yet, so a key after a hidden page may give a latency the live run dropped; call charStats.pause() for them once S1.4 writes them.
 		const keys: KeyEvent[] = decodeKeys(chunk.keys, chunk.firstOffset).map((record) => {
@@ -121,7 +147,7 @@ function replaySession(session: SessionHeader, chunks: readonly RawChunk[], book
 		header.matchedChars += stats.matchedChars;
 		stats.latencyHistogram.forEach((count, bucket) => { header.latencyHistogram[bucket]! += count; });
 		// shortcut: the live flush counts on the day it is saved, up to 5 s after its last key; the replay uses the last key.
-		flushes.push({ stats, activeMs, day: localDay(time) });
+		flushes.push({ stats, activeMs, day: localDay(time), chapter });
 	}
 	return { header, flushes };
 }

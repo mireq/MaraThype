@@ -2,12 +2,13 @@ import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine } from '../engine/engine.ts';
-import { CharStats, type ConfusionRecord, type DailyRecord, type PhysicalKeyCounts, type UnitRecord } from './stats.ts';
+import { CharStats, DAY_TRIGRAM_CAP, PHYSICAL_KEY_ORDER, type ChapterRecord, type ConfusionRecord, type DailyRecord, type DayUnitRecord, type PhysicalKeyCounts, type UnitRecord } from './stats.ts';
 import { saveFlush, SessionClock, toRecord, type SessionHeader } from './storage.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
 const chapter = [6, 88] as const;
 const day = '2026-12-14';
+const nextDay = '2026-12-15';
 
 async function read<T>(store: string, key: IDBValidKey): Promise<T | undefined> {
 	const database = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -74,4 +75,32 @@ test('flushes merge daily, unit and confusion records once per saved batch', asy
 	assert.equal(third.activeMs, session.activeMs);
 	assert.equal(third.attempts, second.attempts);
 	assert.equal((await read<{ value: string }>('meta', 'deviceId'))!.value, deviceId, 'device id is stable');
+
+	// The chapter of the progress record gets the same counts as the day.
+	const chapterRecord = (await read<ChapterRecord>('chapters', ['book', 0]))!;
+	assert.deepEqual([chapterRecord.attempts, chapterRecord.errors, chapterRecord.matchedChars, chapterRecord.activeMs, chapterRecord.lastTypedDay], [third.attempts, third.errors, third.matchedChars, third.activeMs, day]);
+	assert.equal((await read<DayUnitRecord>('dayUnits', [day, PHYSICAL_KEY_ORDER, 'KeyX']))!.errors, 1);
+	assert.equal((await read<DayUnitRecord>('dayUnits', [day, 1, 'w']))!.errors, 1);
+
+	// A write to the next day caps the trigrams of the finished day.
+	const filler = Array.from({ length: DAY_TRIGRAM_CAP }, (_, i): DayUnitRecord => ({ day, order: 3, gram: `z${String(i).padStart(4, '0')}`, attempts: 100, errors: 0, latencyHistogram: [] }));
+	await new Promise<void>((resolve, reject) => {
+		const request = indexedDB.open('marathype');
+		request.onsuccess = () => {
+			const transaction = request.result.transaction('dayUnits', 'readwrite');
+			for (const record of filler) transaction.objectStore('dayUnits').put(record);
+			transaction.oncomplete = () => { request.result.close(); resolve(); };
+			transaction.onerror = () => reject(transaction.error);
+		};
+	});
+	assert.ok(await read<DayUnitRecord>('dayUnits', [day, 3, 'the']), 'the newest day is not capped');
+	typeKeys('it was the age of ');
+	await saveFlush(toRecord('book', 0, 'hash', engine.state()), { ...session }, undefined, stats.add(engine.drain()), nextDay);
+	assert.equal(await read<DayUnitRecord>('dayUnits', [day, 3, 'the']), undefined);
+	assert.ok(await read<DayUnitRecord>('dayUnits', [day, 3, 'z0000']));
+	assert.equal(await read<DayUnitRecord>('dayUnits', [nextDay, 3, 'z0000']), undefined);
+	// Commits lag behind the keys, so this batch commits the end of the earlier text.
+	assert.ok(await read<DayUnitRecord>('dayUnits', [nextDay, 3, 'rst']));
+	assert.equal((await read<{ value: string }>('meta', 'lastUnitDay'))!.value, nextDay);
+	assert.equal((await read<ChapterRecord>('chapters', ['book', 0]))!.lastTypedDay, nextDay);
 });

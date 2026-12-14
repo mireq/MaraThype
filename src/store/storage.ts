@@ -2,11 +2,13 @@ import type { CleanBook } from '../book/cleaner.ts';
 import type { ChapterState, KeyEvent, OpEvent } from '../engine/engine.ts';
 import type { RawChunk } from './recorder.ts';
 import { replayChunks, type RebuiltAggregates } from './rebuild.ts';
-import { LATENCY_BUCKETS, mergeConfusion, mergeDaily, mergePhysicalKey, mergeUnit, type ConfusionRecord, type DailyCounts, type DailyRecord, type ErrorType, type PhysicalKeyCounts, type StatsDelta, type UnitRecord } from './stats.ts';
+import { dayUnitDeltas, LATENCY_BUCKETS, mergeChapter, mergeConfusion, mergeDaily, mergeDayUnit, mergePhysicalKey, mergeUnit, trigramsOverCap, type ChapterRecord, type ConfusionRecord, type DailyCounts, type DailyRecord, type DayUnitRecord, type ErrorType, type PhysicalKeyCounts, type StatsDelta, type UnitRecord } from './stats.ts';
 
 /** `meta` record name of the global committed-char counter that drives decay. */
 const CHAR_COUNTER_NAME = 'globalCharCounter';
 const DEVICE_ID_NAME = 'deviceId';
+/** `meta` record name of the day the last `dayUnits` write went to; its trigrams are capped once a write goes to another day. */
+const LAST_UNIT_DAY_NAME = 'lastUnitDay';
 
 /** Stored progress of one chapter; the store key is [bookId, chapter]. Key logs are binary to keep about 15 bytes per key. */
 export interface ProgressRecord {
@@ -281,13 +283,23 @@ export async function loadProgress(bookId: string, chapter: number): Promise<Pro
 	});
 }
 
-/** One flush, all or nothing: chapter progress, the session header, the raw chunk, the daily counts of `day` and the per-char and per-key stats of the flushed events (S2.4). */
+/** Per-chapter aggregates of one book (S3.12). */
+export async function loadChapterStats(bookId: string): Promise<ChapterRecord[]> {
+	const request = (await db()).transaction('chapters').objectStore('chapters').index('bookId').getAll(bookId);
+	return new Promise((resolve, reject) => {
+		request.onsuccess = () => resolve(request.result as ChapterRecord[]);
+		request.onerror = () => reject(request.error);
+	});
+}
+
+/** One flush, all or nothing: chapter progress, the session header, the raw chunk, the daily and chapter counts, and the per-char, per-key and per-day unit stats of the flushed events (S2.4). */
 export async function saveFlush(progress: ProgressRecord, session: SessionHeader, chunk: RawChunk | undefined, stats: StatsDelta | undefined, day: string): Promise<void> {
 	const writes: Write[] = [['progress', progress], ...(chunk ? [['rawChunks', chunk] as Write] : [])];
-	return put(writes, ['meta', 'sessions', 'daily', 'units', 'confusion', 'physKeys'], (transaction) => {
+	return put(writes, ['meta', 'sessions', 'daily', 'chapters', 'units', 'confusion', 'physKeys', 'dayUnits'], (transaction) => {
 		const meta = transaction.objectStore('meta');
 		const sessions = transaction.objectStore('sessions');
 		const daily = transaction.objectStore('daily');
+		const chapters = transaction.objectStore('chapters');
 		// The stored header holds the active time earlier flushes already counted; read it before the put.
 		const savedRequest = sessions.get(session.sessionId);
 		sessions.put(session);
@@ -310,6 +322,9 @@ export async function saveFlush(progress: ProgressRecord, session: SessionHeader
 			};
 			const recordRequest = daily.get([day, deviceId]);
 			recordRequest.onsuccess = () => daily.put(mergeDaily(recordRequest.result as DailyRecord | undefined, day, deviceId, counts));
+			const { attempts, errors, matchedChars, activeMs } = counts;
+			const chapterRequest = chapters.get([progress.bookId, progress.chapter]);
+			chapterRequest.onsuccess = () => chapters.put(mergeChapter(chapterRequest.result as ChapterRecord | undefined, progress.bookId, progress.chapter, { attempts, errors, matchedChars, activeMs, lastTypedDay: day }));
 		};
 		if (!stats?.units.size) return;
 		const physicalKeys = transaction.objectStore('physKeys');
@@ -317,6 +332,23 @@ export async function saveFlush(progress: ProgressRecord, session: SessionHeader
 			const recordRequest = physicalKeys.get(delta.code);
 			recordRequest.onsuccess = () => physicalKeys.put(mergePhysicalKey(recordRequest.result as PhysicalKeyCounts | undefined, delta));
 		}
+		const dayUnits = transaction.objectStore('dayUnits');
+		for (const delta of dayUnitDeltas(stats, day)) {
+			const recordRequest = dayUnits.get([day, delta.order, delta.gram]);
+			recordRequest.onsuccess = () => dayUnits.put(mergeDayUnit(recordRequest.result as DayUnitRecord | undefined, delta));
+		}
+		const lastDayRequest = meta.get(LAST_UNIT_DAY_NAME);
+		lastDayRequest.onsuccess = () => {
+			const lastDay = (lastDayRequest.result as { value: string } | undefined)?.value;
+			if (lastDay === day) return;
+			meta.put({ name: LAST_UNIT_DAY_NAME, value: day });
+			if (lastDay === undefined) return;
+			// The last day is finished, so its trigram set no longer grows. The newest day stays uncapped, so at most one day is over the cap.
+			const dayRecordsRequest = dayUnits.index('day').getAll(lastDay);
+			dayRecordsRequest.onsuccess = () => {
+				for (const { order, gram } of trigramsOverCap(dayRecordsRequest.result as DayUnitRecord[])) dayUnits.delete([lastDay, order, gram]);
+			};
+		};
 		const units = transaction.objectStore('units');
 		const confusion = transaction.objectStore('confusion');
 		const counterRequest = meta.get(CHAR_COUNTER_NAME);
@@ -336,7 +368,7 @@ export async function saveFlush(progress: ProgressRecord, session: SessionHeader
 }
 
 /**
- * Rebuild from raw (S3.10): replaces `units`, `confusion`, `physKeys`, `daily`, the global char counter and the session summaries with a replay of `rawChunks`, in one transaction.
+ * Rebuild from raw (S3.10): replaces `units`, `confusion`, `physKeys`, `daily`, `chapters`, `dayUnits`, the global char counter and the session summaries with a replay of `rawChunks`, in one transaction.
  * Run it in the writer tab before typing: the open session's header in memory still holds the old summary. Returns the sessions that could not be replayed.
  */
 export async function rebuildAggregates(loadBook: (bookId: string) => Promise<CleanBook>): Promise<{ replayed: number; skipped: RebuiltAggregates['skipped'] }> {
@@ -357,7 +389,7 @@ export async function rebuildAggregates(loadBook: (bookId: string) => Promise<Cl
 		}
 	}
 	let result: RebuiltAggregates | undefined;
-	await put([], ['meta', 'sessions', 'rawChunks', 'daily', 'units', 'confusion', 'physKeys'], (transaction) => {
+	await put([], ['meta', 'sessions', 'rawChunks', 'daily', 'chapters', 'units', 'confusion', 'physKeys', 'dayUnits'], (transaction) => {
 		const meta = transaction.objectStore('meta');
 		const sessions = transaction.objectStore('sessions');
 		// Read again inside the transaction, so a flush saved after the first read is not lost.
@@ -377,11 +409,13 @@ export async function rebuildAggregates(loadBook: (bookId: string) => Promise<Cl
 			};
 			result = replayChunks(sessionsRequest.result as SessionHeader[], chunksRequest.result as RawChunk[], bookOf, deviceId);
 			// shortcut: clears daily records of every device; keep other devices' days once S6.5 imports them.
-			for (const store of ['units', 'confusion', 'physKeys', 'daily']) transaction.objectStore(store).clear();
-			for (const store of [['units', result.units], ['confusion', result.confusions], ['physKeys', result.physicalKeys], ['daily', result.daily]] as const) {
+			for (const store of ['units', 'confusion', 'physKeys', 'daily', 'chapters', 'dayUnits']) transaction.objectStore(store).clear();
+			for (const store of [['units', result.units], ['confusion', result.confusions], ['physKeys', result.physicalKeys], ['daily', result.daily], ['chapters', result.chapters], ['dayUnits', result.dayUnits]] as const) {
 				for (const record of store[1].values()) transaction.objectStore(store[0]).put(record);
 			}
 			meta.put({ name: CHAR_COUNTER_NAME, value: result.charCounter });
+			if (result.lastUnitDay === undefined) meta.delete(LAST_UNIT_DAY_NAME);
+			else meta.put({ name: LAST_UNIT_DAY_NAME, value: result.lastUnitDay });
 			for (const header of result.sessions) sessions.put(header);
 		};
 	});
