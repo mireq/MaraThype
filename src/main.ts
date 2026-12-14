@@ -62,7 +62,12 @@ catch (error) {
 	console.error(error);
 }
 const settings = new SettingsStore(document.documentElement, loadSettings(settingsStorage));
-settings.subscribe((values) => inputAdapter.allowRepeat = values.allowRepeat);
+settings.subscribe((values) => {
+	inputAdapter.allowRepeat = values.allowRepeat;
+	inputAdapter.allowWordDelete = values.allowWordDelete;
+});
+const reducedMotionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+const reducedMotion = (): boolean => settings.values.motion === 'reduce' || (settings.values.motion === 'system' && reducedMotionQuery.matches);
 settings.subscribe((values) => saveSettings(settingsStorage, values));
 // Fires only in other tabs; their re-save writes the same JSON, which fires no further event.
 addEventListener('storage', (event) => {
@@ -290,6 +295,16 @@ function point(pos: number): DOMRect | null {
 	return range.getBoundingClientRect();
 }
 
+/** Width of the char at `pos` for block and underline carets; 0 at a node end or line break, where CSS falls back. */
+function charWidth(pos: number): number {
+	const item = nodes.find((node) => pos >= node.start && pos < node.end);
+	if (!item) return 0;
+	const range = document.createRange();
+	range.setStart(item.node, pos - item.start);
+	range.setEnd(item.node, pos - item.start + 1);
+	return range.getBoundingClientRect().width;
+}
+
 function render(): void {
 	const cursor = engine.cursor();
 	let current = paragraphs.findIndex((paragraph) => cursor <= paragraph.end);
@@ -377,8 +392,13 @@ function render(): void {
 		const top = rect.top - bounds.top;
 		caret.style.transform = `translate(${left}px, ${top}px)`;
 		caret.style.height = `${rect.height}px`;
+		const width = charWidth(cursor);
+		if (width > 0) caret.style.setProperty('--caret-char-width', `${width}px`);
+		else caret.style.removeProperty('--caret-char-width');
+		// Restart the blink on each move, so the caret stays visible while typing.
+		for (const animation of caret.getAnimations()) if (animation instanceof CSSAnimation) animation.currentTime = 0;
 		input.style.transform = `translate(${left}px, ${top}px)`;
-		if (rect.top < 120 || rect.bottom > innerHeight - 100) caret.scrollIntoView({ block: 'center', behavior: 'smooth' });
+		if (rect.top < 120 || rect.bottom > innerHeight - 100) caret.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'instant' : 'smooth' });
 	}
 }
 
@@ -435,6 +455,8 @@ bookSelect.addEventListener('change', () => { void loadBook(); });
 // While another book loads, the list may belong to it; skip until it has opened.
 chapterSelect.addEventListener('change', () => { if (bookId === bookSelect.value) void openChapter(book, bookId, chapterSelect.selectedIndex); });
 window.addEventListener('resize', () => { if (engine) render(); });
+// Font settings move the text; the caret and error marks follow it.
+settings.subscribe(() => { if (engine) render(); });
 /** Focus loss pauses the session; the next input resumes it. */
 function pause(): void {
 	sessions.pause();

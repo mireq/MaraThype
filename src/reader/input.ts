@@ -44,6 +44,8 @@ const NEWLINE_TYPES = new Set(['insertParagraph', 'insertLineBreak']);
 export class InputAdapter {
 	/** When false, held printable keys type once; Backspace always repeats (U2.11). */
 	allowRepeat = false;
+	/** When false, Ctrl/Alt+Backspace deletes one char like Backspace. */
+	allowWordDelete = true;
 	private composing = false;
 	// shortcut: one pending key, not a queue; enough while each keydown is followed by its input, upgrade if an IME batches several keys.
 	private pendingKey: PhysicalKey | undefined;
@@ -76,7 +78,8 @@ export class InputAdapter {
 	/** Every non-composition edit is prevented: the sink only reports, the engine owns the text. */
 	beforeInput(fields: BeforeInputFields): { prevent: boolean; events: TypedInput[] } {
 		if (fields.isComposing || this.composing) return { prevent: false, events: [] };
-		const command = COMMANDS[fields.inputType];
+		let command = COMMANDS[fields.inputType];
+		if (command === 'deleteWord' && !this.allowWordDelete) command = 'backspace';
 		if (command) return { prevent: true, events: [{ cmd: command, physical: this.takeKey(false), t: this.clock() }] };
 		if (NEWLINE_TYPES.has(fields.inputType)) return { prevent: true, events: this.chars('\n', false) };
 		// Paste, drop, yank and autocorrect replacements land here and type nothing (U2.9).

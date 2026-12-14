@@ -34,6 +34,8 @@ test('delete and newline input types map to commands and "\\n"', () => {
 	assert.deepEqual(adapter.beforeInput(edit('deleteWordBackward')).events, [{ cmd: 'deleteWord', physical: unknown, t: 2 }]);
 	assert.deepEqual(adapter.beforeInput(edit('insertParagraph')), { prevent: true, events: [{ char: '\n', physical: unknown, t: 3 }] });
 	assert.deepEqual(adapter.beforeInput(edit('insertLineBreak')), { prevent: true, events: [{ char: '\n', physical: unknown, t: 4 }] });
+	adapter.allowWordDelete = false;
+	assert.deepEqual(adapter.beforeInput(edit('deleteWordBackward')).events, [{ cmd: 'backspace', physical: unknown, t: 5 }]);
 });
 
 test('paste, drop, yank, autocorrect and other edits are prevented and type nothing', () => {

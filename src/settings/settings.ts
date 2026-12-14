@@ -1,7 +1,7 @@
 // Typed settings registry: one entry per user option; the settings screen is generated from it (U6.6).
 // No DOM import: the only DOM contact is the `SettingsTarget` passed in, so a preview element works the same as `:root`.
 
-export type SettingGroup = 'text' | 'caret' | 'input';
+export type SettingGroup = 'text' | 'caret' | 'input' | 'motion';
 
 interface BaseDefinition {
 	group: SettingGroup;
@@ -21,9 +21,19 @@ export type SettingDefinition = NumberDefinition | BooleanDefinition | ChoiceDef
 // Settings without `cssVariable` or `dataAttribute` change behavior; their owners read them through `subscribe`.
 export const SETTINGS = {
 	fontSize: { type: 'number', group: 'text', label: 'Font size', default: 1.35, min: 0.8, max: 3, step: 0.05, unit: 'rem', cssVariable: '--reader-font-size' },
+	fontFace: { type: 'choice', group: 'text', label: 'Font', default: 'serif', choices: ['serif', 'sans', 'mono'], dataAttribute: 'readerFont' },
+	backgroundColor: { type: 'color', group: 'text', label: 'Background color', default: '#171b1c', cssVariable: '--page-background' },
+	textColor: { type: 'color', group: 'text', label: 'Text color', default: '#818a82', cssVariable: '--pending-text-color' },
+	typedTextColor: { type: 'color', group: 'text', label: 'Typed text color', default: '#e7e1d4', cssVariable: '--typed-text-color' },
+	errorDisplay: { type: 'choice', group: 'text', label: 'Errors', default: 'shown', choices: ['shown', 'hidden'], dataAttribute: 'errorDisplay' },
 	caretColor: { type: 'color', group: 'caret', label: 'Caret color', default: '#dfb46f', cssVariable: '--caret-color' },
+	caretShape: { type: 'choice', group: 'caret', label: 'Caret shape', default: 'beam', choices: ['beam', 'block', 'underline'], dataAttribute: 'caretShape' },
 	caretMovement: { type: 'choice', group: 'caret', label: 'Caret movement', default: 'smooth', choices: ['smooth', 'jump'], dataAttribute: 'caretMovement' },
+	caretBlink: { type: 'choice', group: 'caret', label: 'Caret blink', default: 'steady', choices: ['steady', 'blink'], dataAttribute: 'caretBlink' },
 	allowRepeat: { type: 'boolean', group: 'input', label: 'Repeat held keys', default: false },
+	allowWordDelete: { type: 'boolean', group: 'input', label: 'Ctrl+Backspace deletes a word', default: true },
+	// `system` follows `prefers-reduced-motion`.
+	motion: { type: 'choice', group: 'motion', label: 'Motion', default: 'system', choices: ['system', 'reduce', 'allow'], dataAttribute: 'motion' },
 } as const satisfies Record<string, SettingDefinition>;
 
 type Registry = typeof SETTINGS;
@@ -68,30 +78,47 @@ export function normalizeSettings(raw: unknown): Settings {
 	return Object.fromEntries(SETTING_KEYS.map((key) => [key, coerceSetting(key, source[key]) ?? SETTINGS[key].default])) as Settings;
 }
 
-export const SETTINGS_STORAGE_KEY = 'marathype.settings';
+export const SETTINGS_STORAGE_KEY = 'marathype:settings';
 // Bump with a migration in `loadSettings` when a key is renamed or a value changes meaning; additions need no bump.
 export const SETTINGS_FORMAT_VERSION = 1;
 
 /** The part of `Storage` persistence uses, so tests pass a fake. */
 export type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
+/** Versioned JSON with only values that differ from the defaults, so a later default change reaches users who never touched it. Also the export format (U10.7). */
+export function serializeSettings(values: Settings): string {
+	const changed = Object.fromEntries(SETTING_KEYS.filter((key) => values[key] !== SETTINGS[key].default).map((key) => [key, values[key]]));
+	return JSON.stringify({ version: SETTINGS_FORMAT_VERSION, values: changed });
+}
+
+/** Settings from `serializeSettings` JSON over the defaults; undefined when the text is not that format. */
+export function parseSettings(text: string): Settings | undefined {
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(text);
+	}
+	catch {
+		return undefined;
+	}
+	if (typeof parsed !== 'object' || parsed === null || !('values' in parsed)) return undefined;
+	return normalizeSettings(parsed.values);
+}
+
 /** Saved settings over the defaults; missing, broken or unreadable storage gives the defaults. */
 export function loadSettings(storage: SettingsStorage): Settings {
-	let saved: unknown;
+	let saved: string | null = null;
 	try {
-		saved = JSON.parse(storage.getItem(SETTINGS_STORAGE_KEY) ?? 'null');
+		saved = storage.getItem(SETTINGS_STORAGE_KEY);
 	}
 	catch (error) {
 		console.error(error);
 	}
-	return normalizeSettings(typeof saved === 'object' && saved !== null ? (saved as { values?: unknown }).values : undefined);
+	return (saved === null ? undefined : parseSettings(saved)) ?? defaultSettings();
 }
 
-/** Saves only values that differ from the defaults, so a later default change reaches users who never touched it. */
 export function saveSettings(storage: SettingsStorage, values: Settings): void {
-	const changed = Object.fromEntries(SETTING_KEYS.filter((key) => values[key] !== SETTINGS[key].default).map((key) => [key, values[key]]));
 	try {
-		storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ version: SETTINGS_FORMAT_VERSION, values: changed }));
+		storage.setItem(SETTINGS_STORAGE_KEY, serializeSettings(values));
 	}
 	catch (error) {
 		// Quota or disabled storage: the settings still apply for this page load.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applySetting, coerceSetting, defaultSettings, loadSettings, normalizeSettings, saveSettings, SETTING_KEYS, SETTINGS_FORMAT_VERSION, SETTINGS_STORAGE_KEY, SettingsStore, type Settings, type SettingsStorage, type SettingsTarget } from './settings.ts';
+import { applySetting, coerceSetting, defaultSettings, loadSettings, normalizeSettings, parseSettings, saveSettings, serializeSettings, SETTING_KEYS, SETTINGS_FORMAT_VERSION, SETTINGS_STORAGE_KEY, SettingsStore, type Settings, type SettingsStorage, type SettingsTarget } from './settings.ts';
 
 const fakeTarget = (): SettingsTarget & { properties: Map<string, string> } => {
 	const properties = new Map<string, string>();
@@ -51,6 +51,14 @@ test('load falls back to defaults on missing, broken or failing storage', () => 
 	const failing: SettingsStorage = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('quota'); } };
 	assert.deepEqual(loadSettings(failing), defaultSettings());
 	assert.doesNotThrow(() => saveSettings(failing, defaultSettings()));
+});
+
+test('import accepts only the export format', () => {
+	const exported = serializeSettings({ ...defaultSettings(), caretShape: 'block' });
+	assert.deepEqual(parseSettings(exported), { ...defaultSettings(), caretShape: 'block' });
+	assert.equal(parseSettings('{broken'), undefined);
+	assert.equal(parseSettings('{"fontSize": 2}'), undefined);
+	assert.equal(parseSettings('null'), undefined);
 });
 
 test('apply writes CSS variables with unit and data attributes', () => {
