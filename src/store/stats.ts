@@ -118,32 +118,39 @@ export function latencyBucket(ms: number): number {
 
 const correct = (op: number): boolean => op === OP.MATCH || op === OP.ALT;
 
-/** Adds one committed position to a unit; `latency` is 0 when the position gives no sample. */
-function addPosition(delta: UnitDelta, retype: boolean, type: ErrorType | undefined, erased: boolean, latency: number, weight: number): void {
-	if (retype) {
-		// Counted at its first commit: a retype adds no attempt and no latency, and an error only if the position had none (S1.8).
-		// shortcut: the erased flag stands in for S1.8 `errored[pos]`; a wiped omission missed again counts twice. Use the S1.8 bitsets once they exist.
-		if (type && !erased) {
-			delta.errors++;
-			delta.errorsByType[type] = (delta.errorsByType[type] ?? 0) + 1;
-			delta.decayedErrors += weight;
+/** Position flags of what is already counted (S1.8): an error, a correction. */
+const ERRORED = 1;
+const CORRECTED = 2;
+/** Shift of the flags of the grams that end at a position; a transposition puts the char and the gram error on different positions. */
+const GRAM_FLAGS_SHIFT = 2;
+
+/**
+ * Adds one committed position to a unit; `latency` is 0 when the position gives no sample. `counted` holds the flags of an earlier commit,
+ * undefined at the first commit. Returns the flags after this commit.
+ * A retype adds no attempt and no latency, and an error or a correction only if the position had none (S1.8).
+ */
+function addPosition(delta: UnitDelta, counted: number | undefined, type: ErrorType | undefined, erased: boolean, latency: number, weight: number): number {
+	let flags = counted ?? 0;
+	if (counted === undefined) {
+		delta.attempts++;
+		delta.decayedAttempts += weight;
+		if (latency > 0) {
+			delta.latencyHistogram[latencyBucket(latency)]!++;
+			delta.decayedLogLatencySum += weight * Math.log(latency);
+			delta.decayedLatencySamples += weight;
 		}
-		else if (!type && erased) delta.corrected++;
-		return;
 	}
-	delta.attempts++;
-	delta.decayedAttempts += weight;
-	if (type || erased) {
+	if ((type || erased) && !(flags & ERRORED)) {
+		flags |= ERRORED;
 		delta.errors++;
 		delta.decayedErrors += weight;
+		if (type) delta.errorsByType[type] = (delta.errorsByType[type] ?? 0) + 1;
 	}
-	if (type) delta.errorsByType[type] = (delta.errorsByType[type] ?? 0) + 1;
-	else if (erased) delta.corrected++;
-	if (latency > 0) {
-		delta.latencyHistogram[latencyBucket(latency)]!++;
-		delta.decayedLogLatencySum += weight * Math.log(latency);
-		delta.decayedLatencySamples += weight;
+	if (!type && erased && !(flags & CORRECTED)) {
+		flags |= CORRECTED;
+		delta.corrected++;
 	}
+	return flags;
 }
 
 /**
@@ -164,6 +171,9 @@ export class CharStats {
 	private lastOpTime: number | undefined;
 	// Last committed positions, consecutive, for the grams that end at the next one.
 	private recent: { pos: number; expected: string; clean: boolean }[] = [];
+	// Counted flags by reference position, chars in the low bits and grams above GRAM_FLAGS_SHIFT; never cleared by a rewind (append-only, S1.8).
+	// shortcut: one byte per position from the book start, a few MB for the longest books. Keep only the current chapter if memory matters.
+	private positionFlags = new Uint8Array(0);
 
 	pause(): void {
 		this.idle.pause();
@@ -244,8 +254,14 @@ export class CharStats {
 			const error = type !== undefined || event.erased;
 			const afterError = this.afterError;
 			this.afterError = error || !correct(event.op);
-			// Same retype rule as `addPosition` (S1.8).
-			const countedError = event.retype ? type !== undefined && !event.erased : error;
+			if (event.pos >= this.positionFlags.length) {
+				const grown = new Uint8Array(Math.max(event.pos + 1, this.positionFlags.length * 2));
+				grown.set(this.positionFlags);
+				this.positionFlags = grown;
+			}
+			// A first commit overwrites flags left by an earlier engine on the same positions.
+			const counted = event.retype ? this.positionFlags[event.pos]! : undefined;
+			const countedError = error && !((counted ?? 0) & ERRORED);
 			const matched = !event.retype && correct(event.op);
 			if (!event.retype) attempts++;
 			if (matched) matchedChars++;
@@ -259,10 +275,10 @@ export class CharStats {
 			// Weight relative to the batch start; scaled to the batch end below.
 			const weight = 2 ** (attempts / HALF_LIFE);
 			const latencySample = !event.retype && !error && !afterError && correct(event.op) ? latency : 0;
-			addPosition(unit(event.expected), event.retype, type, event.erased, latencySample, weight);
-			// Same rule as the error count: a wiped substitution typed wrong again is not a new error.
+			const charFlags = addPosition(unit(event.expected), counted === undefined ? undefined : counted & (ERRORED | CORRECTED), type, event.erased, latencySample, weight);
+			// Same rule as the error count: a position typed wrong again after a wipe is not a new error.
 			// shortcut: a substitution fixed by backspace leaves no typed char in the ops, so it is not counted. Read it from the erased keys if corrected confusions matter.
-			if (event.op === OP.SUB && event.typed !== null && !(event.retype && event.erased)) {
+			if (event.op === OP.SUB && event.typed !== null && countedError) {
 				const pairKey = event.expected + event.typed;
 				const confusion = confusions.get(pairKey) ?? { expected: event.expected, typed: event.typed, count: 0, decayedCount: 0 };
 				confusion.count++;
@@ -281,12 +297,16 @@ export class CharStats {
 			// A skip or a rewind breaks the run of consecutive positions.
 			if (this.recent.at(-1)?.pos !== event.pos - 1) this.recent = [];
 			const gramType = firstSwapped ? undefined : event.op === OP.TRANS ? 'transposition' : type;
+			const countedGrams = counted === undefined ? undefined : counted >> GRAM_FLAGS_SHIFT;
+			let gramFlags = countedGrams ?? 0;
 			for (let order = 2; order <= MAX_ORDER && order - 1 <= this.recent.length; order++) {
 				const earlier = this.recent.slice(1 - order);
 				const gram = earlier.map(({ expected }) => expected).join('') + event.expected;
 				if (!GRAM_CHARS.test(gram)) continue;
-				addPosition(unit(gram), event.retype, gramType, event.erased, earlier.every(({ clean }) => clean) ? latencySample : 0, weight);
+				// Bigram and trigram at one position get the same error, so one flag set covers both.
+				gramFlags |= addPosition(unit(gram), countedGrams, gramType, event.erased, earlier.every(({ clean }) => clean) ? latencySample : 0, weight);
 			}
+			this.positionFlags[event.pos] = charFlags | (gramFlags << GRAM_FLAGS_SHIFT);
 			this.recent.push({ pos: event.pos, expected: event.expected, clean: !error && correct(event.op) });
 			if (this.recent.length >= MAX_ORDER) this.recent.shift();
 		}
