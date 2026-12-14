@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Engine } from './engine.ts';
+import { Engine } from '../engine/engine.ts';
 import { CharStats, type ConfusionRecord, type DailyRecord, type UnitRecord } from './stats.ts';
 import { saveFlush, SessionClock, toRecord, type SessionHeader } from './storage.ts';
 

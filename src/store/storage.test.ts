@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Engine, ERASED, OP, type KeyEvent, type OpEvent } from './engine.ts';
+import { Engine, ERASED, OP, type KeyEvent, type OpEvent } from '../engine/engine.ts';
 import { DB_VERSION, fromRecord, IDLE_MIN_MS, IdleDetector, SESSION_IDLE_MS, SessionClock, toRecord, ulid, upgrade, WriteBuffer, type Batch } from './storage.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times.\nNext';

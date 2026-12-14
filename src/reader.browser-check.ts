@@ -1,4 +1,4 @@
-import { DB_VERSION, upgrade } from './lib/storage.ts';
+import { DB_VERSION, upgrade } from './store/storage.ts';
 
 const frame = document.querySelector<HTMLIFrameElement>('iframe')!;
 const result = document.querySelector<HTMLElement>('#result')!;

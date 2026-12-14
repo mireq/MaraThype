@@ -4,7 +4,7 @@
 // Persisted format: never reorder KIND, MOD, PAUSE_REASON or KEY_CODES; only append.
 // Commit op records (encodeOps) store engine OP values, so those are persisted too.
 
-import { OP, type Op } from './engine.ts';
+import { OP, type Op } from '../engine/engine.ts';
 
 export const KIND = {
 	CHAR: 0,

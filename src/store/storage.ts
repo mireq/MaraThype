@@ -1,5 +1,5 @@
-import type { CleanBook } from './cleaner.ts';
-import type { ChapterState, KeyEvent, OpEvent } from './engine.ts';
+import type { CleanBook } from '../book/cleaner.ts';
+import type { ChapterState, KeyEvent, OpEvent } from '../engine/engine.ts';
 import type { RawChunk } from './recorder.ts';
 import { LATENCY_BUCKETS, mergeConfusion, mergeDaily, mergeUnit, type ConfusionRecord, type DailyCounts, type DailyRecord, type ErrorType, type StatsDelta, type UnitRecord } from './stats.ts';
 

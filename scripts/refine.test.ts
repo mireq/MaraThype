@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import type { CleanBook } from '../src/lib/cleaner.ts';
+import type { CleanBook } from '../src/book/cleaner.ts';
 import { applyReview, exportReview, mergeProposal } from './refine.ts';
 
 const book: CleanBook = {

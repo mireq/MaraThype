@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { CleanBook } from '../src/lib/cleaner.ts';
-import { lintBook } from '../src/lib/lint.ts';
+import type { CleanBook } from '../src/book/cleaner.ts';
+import { lintBook } from '../src/book/lint.ts';
 
 interface ChapterReview {
 	index: number;

@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { DOMParser } from 'linkedom';
 import sharp from 'sharp';
-import { cleanEpub, epubCover, type CleanOptions } from '../src/lib/cleaner.ts';
-import { coverQuality, coverSize } from '../src/lib/cover.ts';
+import { cleanEpub, epubCover, type CleanOptions } from '../src/book/cleaner.ts';
+import { coverQuality, coverSize } from '../src/book/cover.ts';
 import type { Review } from './refine.ts';
 
 // One subagent reviews whole chapters up to about this many chars; a longer chapter gets its own subagent.

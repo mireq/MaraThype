@@ -8,8 +8,8 @@ import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { DOMParser } from 'linkedom';
-import { cleanEpub, type CleanBook, type CleanOptions } from '../src/lib/cleaner.ts';
-import { lintBook } from '../src/lib/lint.ts';
+import { cleanEpub, type CleanBook, type CleanOptions } from '../src/book/cleaner.ts';
+import { lintBook } from '../src/book/lint.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const corpus = resolve(process.env.EPUB_CORPUS ?? join(root, 'fixtures', 'corpus'));

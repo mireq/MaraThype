@@ -1,7 +1,7 @@
 // Turns drained engine events into packed raw chunks (S1.6). Pure: no DOM, no IndexedDB.
 // Aggregate deltas join the output with the aggregators (S3).
 
-import { BACKSPACE, OP } from './engine.ts';
+import { BACKSPACE, OP } from '../engine/engine.ts';
 import { encodeKeys, encodeOps, KIND, type KeyRecord, type OpRecord, REWIND, UNKNOWN_CODE } from './rawlog.ts';
 import type { Batch, SessionHeader } from './storage.ts';
 

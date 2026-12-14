@@ -1,4 +1,4 @@
-import typingMap from './typing-map.json' with { type: 'json' };
+import typingMap from '../engine/typing-map.json' with { type: 'json' };
 import { sha256, type CleanBook } from './cleaner.ts';
 
 export interface UnmappedCharacter {

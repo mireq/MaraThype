@@ -1,12 +1,12 @@
-import { loadBook as fetchBook, uploadPrefix } from './lib/books.ts';
-import { Engine, ENGINE_VERSION, OP, OP_MASK } from './lib/engine.ts';
-import type { CleanBook } from './lib/cleaner.ts';
-import { coverQuality, coverSize } from './lib/cover.ts';
-import type { LintIssue, LintReport } from './lib/lint.ts';
-import { databaseEvents, fromRecord, listStoredBooks, loadProgress, localDay, saveFlush, saveStoredBook, saveStoredCover, SessionClock, toRecord, WriteBuffer, type ProgressRecord } from './lib/storage.ts';
-import { Recorder } from './lib/recorder.ts';
-import { addErrorCounts, CharStats } from './lib/stats.ts';
-import typingMap from './lib/typing-map.json';
+import { loadBook as fetchBook, uploadPrefix } from './book/books.ts';
+import { Engine, ENGINE_VERSION, OP, OP_MASK } from './engine/engine.ts';
+import type { CleanBook } from './book/cleaner.ts';
+import { coverQuality, coverSize } from './book/cover.ts';
+import type { LintIssue, LintReport } from './book/lint.ts';
+import { databaseEvents, fromRecord, listStoredBooks, loadProgress, localDay, saveFlush, saveStoredBook, saveStoredCover, SessionClock, toRecord, WriteBuffer, type ProgressRecord } from './store/storage.ts';
+import { Recorder } from './store/recorder.ts';
+import { addErrorCounts, CharStats } from './store/stats.ts';
+import typingMap from './engine/typing-map.json';
 import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app');
@@ -139,7 +139,7 @@ async function uploadBook(file: File): Promise<void> {
 	status.textContent = `Cleaning ${file.name}…`;
 	try {
 		// The cleaner and its zip library load only when a user opens a file.
-		const [{ cleanEpub, epubCover }, { lintBook }] = await Promise.all([import('./lib/cleaner.ts'), import('./lib/lint.ts')]);
+		const [{ cleanEpub, epubCover }, { lintBook }] = await Promise.all([import('./book/cleaner.ts'), import('./book/lint.ts')]);
 		const bytes = new Uint8Array(await file.arrayBuffer());
 		const cleaned = await cleanEpub(bytes, new DOMParser());
 		if (!cleaned.text) throw new Error('No text found');

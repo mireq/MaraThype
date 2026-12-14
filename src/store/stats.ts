@@ -1,6 +1,6 @@
 // Per-char, bigram and trigram statistics (S3.2, S3.3) and the confusion matrix (S3.4). Pure: drained engine events in, deltas out; storage merges them into `units` and `confusion` records.
 
-import { BACKSPACE, OP } from './engine.ts';
+import { BACKSPACE, OP } from '../engine/engine.ts';
 import { IdleDetector, type Batch } from './storage.ts';
 
 /** Decay half-life in committed chars (weak-unit score). */

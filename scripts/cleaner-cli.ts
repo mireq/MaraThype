@@ -4,8 +4,8 @@ import { basename, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { DOMParser } from 'linkedom';
-import { cleanEpub, type CleanOptions } from '../src/lib/cleaner.ts';
-import { lintBook } from '../src/lib/lint.ts';
+import { cleanEpub, type CleanOptions } from '../src/book/cleaner.ts';
+import { lintBook } from '../src/book/lint.ts';
 
 async function main(args: string[]): Promise<void> {
 	const usage = 'Usage: node scripts/cleaner-cli.ts <in.epub> [--override <overrides.json>] --out <dir>';

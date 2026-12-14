@@ -39,7 +39,7 @@ Done for now: B10.1 browser upload into IndexedDB, B10.2 upload lint review, B11
 
 ## B3. Lint and golden tests
 - [x] B3.1 Lint report: errors, warnings, char histogram, per-chapter sizes, first 3 contexts per issue type (rules in spec). The build fails on errors — [diary](../diary/2026-12-09_cleaner.md). Decision: unmapped letters are warnings (accents kept). "Build fails" = CLI exit 2 and `refine.ts apply` error.
-- [ ] B3.6 Local converter reports non-text characters missing from `src/lib/typing-map.json`, including emoji, with occurrences and context. A person or agent decides whether to map, convert, remove or otherwise handle each case; do not silently discard them. This review is for local conversion, not the user upload flow.
+- [ ] B3.6 Local converter reports non-text characters missing from `src/engine/typing-map.json`, including emoji, with occurrences and context. A person or agent decides whether to map, convert, remove or otherwise handle each case; do not silently discard them. This review is for local conversion, not the user upload flow.
 - [ ] B3.2 Unit tests per cleaning rule on small XHTML fixtures.
 - [x] B3.3 Golden tests: snapshot model metadata, lint report and head/tail samples per corpus book. `--update-golden` regenerates them — [diary](../diary/2026-12-09_cleaner.md). Unchecked: snapshots depend on local, gitignored overrides and corpus.
 - [x] B3.4 Invariants: textHash matches, chapter starts fall on paragraph starts, chapters cover `[0, length)`, no "\n\n" anywhere — [diary](../diary/2026-12-09_cleaner.md)

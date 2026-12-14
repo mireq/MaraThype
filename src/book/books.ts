@@ -1,5 +1,5 @@
 import type { CleanBook } from './cleaner.ts';
-import { loadStoredBook } from './storage.ts';
+import { loadStoredBook } from '../store/storage.ts';
 
 /** Book ids with this prefix are uploads stored in IndexedDB; other ids are prebuilt books under `books/`. */
 export const uploadPrefix = 'upload:';

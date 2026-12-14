@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BACKSPACE, Engine, type KeyEvent, type OpEvent } from './engine.ts';
+import { BACKSPACE, Engine, type KeyEvent, type OpEvent } from '../engine/engine.ts';
 import { decodeKeys, decodeOps, KIND, REWIND } from './rawlog.ts';
 import { Recorder, type RawChunk } from './recorder.ts';
 import { SessionClock } from './storage.ts';

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { OP } from './engine.ts';
+import { OP } from '../engine/engine.ts';
 import { codeIndex, decodeKeys, decodeOps, DT_CAP, encodeKeys, encodeOps, KEY_CODES, KIND, type KeyRecord, MOD, type OpRecord, PAUSE_REASON, REWIND, UNKNOWN_CODE } from './rawlog.ts';
 
 test('key records round-trip through the packed encoding', () => {
