@@ -8,7 +8,7 @@ import { Recorder } from './store/recorder.ts';
 import { addErrorCounts, CharStats } from './store/stats.ts';
 import typingMap from './engine/typing-map.json';
 import { CapsLockHint, InputAdapter, SINK_SENTINEL, type TypedInput } from './reader/input.ts';
-import { SettingsStore } from './settings/settings.ts';
+import { loadSettings, saveSettings, SettingsStore, type SettingsStorage } from './settings/settings.ts';
 import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app');
@@ -53,9 +53,17 @@ let lastTime = 0;
 // Strictly increasing, so an op's `t` names exactly one keystroke (recorder); coarse browser timers repeat values.
 const now = (): number => (lastTime = Math.max(performance.timeOrigin + performance.now(), lastTime + 0.001));
 const inputAdapter = new InputAdapter(now);
-// shortcut: defaults only, nothing saved yet; load from localStorage with U10.4.
-const settings = new SettingsStore(document.documentElement);
+// Reading `localStorage` throws when the browser blocks site storage; settings then live for this page load only.
+let settingsStorage: SettingsStorage = { getItem: () => null, setItem: () => {} };
+try {
+	settingsStorage = localStorage;
+}
+catch (error) {
+	console.error(error);
+}
+const settings = new SettingsStore(document.documentElement, loadSettings(settingsStorage));
 settings.subscribe((values) => inputAdapter.allowRepeat = values.allowRepeat);
+settings.subscribe((values) => saveSettings(settingsStorage, values));
 const capsLockHint = new CapsLockHint();
 let capsLock = false;
 

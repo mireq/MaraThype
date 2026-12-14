@@ -68,6 +68,37 @@ export function normalizeSettings(raw: unknown): Settings {
 	return Object.fromEntries(SETTING_KEYS.map((key) => [key, coerceSetting(key, source[key]) ?? SETTINGS[key].default])) as Settings;
 }
 
+export const SETTINGS_STORAGE_KEY = 'marathype.settings';
+// Bump with a migration in `loadSettings` when a key is renamed or a value changes meaning; additions need no bump.
+export const SETTINGS_FORMAT_VERSION = 1;
+
+/** The part of `Storage` persistence uses, so tests pass a fake. */
+export type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>;
+
+/** Saved settings over the defaults; missing, broken or unreadable storage gives the defaults. */
+export function loadSettings(storage: SettingsStorage): Settings {
+	let saved: unknown;
+	try {
+		saved = JSON.parse(storage.getItem(SETTINGS_STORAGE_KEY) ?? 'null');
+	}
+	catch (error) {
+		console.error(error);
+	}
+	return normalizeSettings(typeof saved === 'object' && saved !== null ? (saved as { values?: unknown }).values : undefined);
+}
+
+/** Saves only values that differ from the defaults, so a later default change reaches users who never touched it. */
+export function saveSettings(storage: SettingsStorage, values: Settings): void {
+	const changed = Object.fromEntries(SETTING_KEYS.filter((key) => values[key] !== SETTINGS[key].default).map((key) => [key, values[key]]));
+	try {
+		storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ version: SETTINGS_FORMAT_VERSION, values: changed }));
+	}
+	catch (error) {
+		// Quota or disabled storage: the settings still apply for this page load.
+		console.error(error);
+	}
+}
+
 /** The part of `HTMLElement` the apply path writes to. */
 export interface SettingsTarget {
 	style: { setProperty(name: string, value: string): void };

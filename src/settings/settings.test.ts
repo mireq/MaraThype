@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applySetting, coerceSetting, defaultSettings, normalizeSettings, SETTING_KEYS, SettingsStore, type Settings, type SettingsTarget } from './settings.ts';
+import { applySetting, coerceSetting, defaultSettings, loadSettings, normalizeSettings, saveSettings, SETTING_KEYS, SETTINGS_FORMAT_VERSION, SETTINGS_STORAGE_KEY, SettingsStore, type Settings, type SettingsStorage, type SettingsTarget } from './settings.ts';
 
 const fakeTarget = (): SettingsTarget & { properties: Map<string, string> } => {
 	const properties = new Map<string, string>();
@@ -27,6 +27,30 @@ test('normalize fills defaults, keeps valid values and drops unknown keys', () =
 	const normalized = normalizeSettings({ fontSize: 2, caretMovement: 'bad', removedOption: 1 });
 	assert.deepEqual(normalized, { ...defaultSettings(), fontSize: 2 });
 	assert.equal('removedOption' in normalized, false);
+});
+
+const fakeStorage = (): SettingsStorage & { items: Map<string, string> } => {
+	const items = new Map<string, string>();
+	return { items, getItem: (key) => items.get(key) ?? null, setItem: (key, value) => void items.set(key, value) };
+};
+
+test('save keeps only changed values and load merges them over defaults', () => {
+	const storage = fakeStorage();
+	saveSettings(storage, { ...defaultSettings(), fontSize: 2 });
+	assert.deepEqual(JSON.parse(storage.items.get(SETTINGS_STORAGE_KEY)!), { version: SETTINGS_FORMAT_VERSION, values: { fontSize: 2 } });
+	assert.deepEqual(loadSettings(storage), { ...defaultSettings(), fontSize: 2 });
+});
+
+test('load falls back to defaults on missing, broken or failing storage', () => {
+	const storage = fakeStorage();
+	assert.deepEqual(loadSettings(storage), defaultSettings());
+	storage.items.set(SETTINGS_STORAGE_KEY, '{broken');
+	assert.deepEqual(loadSettings(storage), defaultSettings());
+	storage.items.set(SETTINGS_STORAGE_KEY, '"text"');
+	assert.deepEqual(loadSettings(storage), defaultSettings());
+	const failing: SettingsStorage = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('quota'); } };
+	assert.deepEqual(loadSettings(failing), defaultSettings());
+	assert.doesNotThrow(() => saveSettings(failing, defaultSettings()));
 });
 
 test('apply writes CSS variables with unit and data attributes', () => {
