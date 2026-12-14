@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine } from './engine.ts';
-import { CharStats, HALF_LIFE, LATENCY_BUCKETS, latencyBucket, mergeUnit, type StatsDelta, type UnitDelta } from './stats.ts';
+import { CharStats, HALF_LIFE, LATENCY_BUCKETS, latencyBucket, mergeConfusion, mergeUnit, type StatsDelta, type UnitDelta } from './stats.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
 const chapter = [6, 88] as const;
@@ -125,6 +125,15 @@ test('a gram latency needs every earlier char typed right', () => {
 	const delta = typeAndCollect('It wxs the best of times,');
 	assert.equal(histogramTotal(delta.units.get('as ')!.latencyHistogram), 0);
 	assert.equal(histogramTotal(delta.units.get('s ')!.latencyHistogram), 1);
+});
+
+test('a committed substitution counts as a confusion pair and merges with decay', () => {
+	const delta = typeAndCollect('It wsa the bestof tmes, it xas the  worst of times, it was the age of');
+	assert.deepEqual([...delta.confusions.values()].map(({ expected, typed, count }) => [expected, typed, count]), [['w', 'x', 1]]);
+	const first = mergeConfusion(undefined, delta.confusions.get('wx')!, 10);
+	const second = mergeConfusion(first, { expected: 'w', typed: 'x', count: 1, decayedCount: 1 }, 10 + HALF_LIFE);
+	assert.equal(second.count, 2);
+	assert.equal(second.decayedCount, first.decayedCount / 2 + 1, 'one half-life halves the old count');
 });
 
 test('grams with digits or other symbols are not counted', () => {

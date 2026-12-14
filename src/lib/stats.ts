@@ -1,4 +1,4 @@
-// Per-char, bigram and trigram statistics (S3.2, S3.3). Pure: drained engine events in, deltas out; storage merges them into `units` records.
+// Per-char, bigram and trigram statistics (S3.2, S3.3) and the confusion matrix (S3.4). Pure: drained engine events in, deltas out; storage merges them into `units` and `confusion` records.
 
 import { BACKSPACE, OP } from './engine.ts';
 import { IdleDetector, type Batch } from './storage.ts';
@@ -29,9 +29,23 @@ export interface UnitDelta {
 	decayedLatencySamples: number;
 }
 
+/** Substitutions of one expected char by one typed char; `decayedCount` is decayed to the end of its batch. */
+export interface ConfusionDelta {
+	expected: string;
+	typed: string;
+	count: number;
+	decayedCount: number;
+}
+
 export interface StatsDelta {
 	attempts: number; // attempts in the batch: advances the global char counter
 	units: Map<string, UnitDelta>; // by gram: chars, bigrams and trigrams
+	confusions: Map<string, ConfusionDelta>; // by expected + typed
+}
+
+/** Lifetime record of the `confusion` store, key [expected, typed]. */
+export interface ConfusionRecord extends ConfusionDelta {
+	charCounterAtUpdate: number; // global char counter at the last update
 }
 
 /** Lifetime record of the `units` store, key [order, gram]. `order` is the gram length: every reference position is one UTF-16 unit. */
@@ -124,6 +138,7 @@ export class CharStats {
 			}
 			return delta;
 		};
+		const confusions = new Map<string, ConfusionDelta>();
 		let attempts = 0;
 		for (const event of ops) {
 			if (event.type === 'rewind') {
@@ -169,6 +184,15 @@ export class CharStats {
 			const weight = 2 ** (attempts / HALF_LIFE);
 			const latencySample = !event.retype && !error && !afterError && correct(event.op) ? latency : 0;
 			addPosition(unit(event.expected), event.retype, type, event.erased, latencySample, weight);
+			// Same rule as the error count: a wiped substitution typed wrong again is not a new error.
+			// shortcut: a substitution fixed by backspace leaves no typed char in the ops, so it is not counted. Read it from the erased keys if corrected confusions matter.
+			if (event.op === OP.SUB && event.typed !== null && !(event.retype && event.erased)) {
+				const pairKey = event.expected + event.typed;
+				const confusion = confusions.get(pairKey) ?? { expected: event.expected, typed: event.typed, count: 0, decayedCount: 0 };
+				confusion.count++;
+				confusion.decayedCount += weight;
+				confusions.set(pairKey, confusion);
+			}
 			// A skip or a rewind breaks the run of consecutive positions.
 			if (this.recent.at(-1)?.pos !== event.pos - 1) this.recent = [];
 			const gramType = firstSwapped ? undefined : event.op === OP.TRANS ? 'transposition' : type;
@@ -188,8 +212,21 @@ export class CharStats {
 			delta.decayedLogLatencySum *= scale;
 			delta.decayedLatencySamples *= scale;
 		}
-		return { attempts, units };
+		for (const confusion of confusions.values()) confusion.decayedCount *= scale;
+		return { attempts, units, confusions };
 	}
+}
+
+/** Adds a batch delta to the stored confusion record; `charCounter` is the global char counter after the batch. */
+export function mergeConfusion(record: ConfusionRecord | undefined, delta: ConfusionDelta, charCounter: number): ConfusionRecord {
+	if (!record) return { ...delta, charCounterAtUpdate: charCounter };
+	const decay = 2 ** (-(charCounter - record.charCounterAtUpdate) / HALF_LIFE);
+	return {
+		...record,
+		count: record.count + delta.count,
+		decayedCount: record.decayedCount * decay + delta.decayedCount,
+		charCounterAtUpdate: charCounter,
+	};
 }
 
 /** Adds a batch delta to the stored record; `charCounter` is the global char counter after the batch. */

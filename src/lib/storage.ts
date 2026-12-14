@@ -1,7 +1,7 @@
 import type { CleanBook } from './cleaner.ts';
 import type { ChapterState, KeyEvent, OpEvent } from './engine.ts';
 import type { RawChunk } from './recorder.ts';
-import { mergeUnit, type StatsDelta, type UnitRecord } from './stats.ts';
+import { mergeConfusion, mergeUnit, type ConfusionRecord, type StatsDelta, type UnitRecord } from './stats.ts';
 
 /** `meta` record name of the global committed-char counter that drives decay. */
 const CHAR_COUNTER_NAME = 'globalCharCounter';
@@ -276,9 +276,10 @@ export async function loadProgress(bookId: string, chapter: number): Promise<Pro
 export async function saveFlush(progress: ProgressRecord, session: SessionHeader, chunk: RawChunk | undefined, stats: StatsDelta | undefined): Promise<void> {
 	const writes: Write[] = [['progress', progress], ['sessions', session], ...(chunk ? [['rawChunks', chunk] as Write] : [])];
 	if (!stats?.units.size) return put(writes);
-	return put(writes, ['meta', 'units'], (transaction) => {
+	return put(writes, ['meta', 'units', 'confusion'], (transaction) => {
 		const meta = transaction.objectStore('meta');
 		const units = transaction.objectStore('units');
+		const confusion = transaction.objectStore('confusion');
 		const counterRequest = meta.get(CHAR_COUNTER_NAME);
 		counterRequest.onsuccess = () => {
 			const charCounter = ((counterRequest.result as { value: number } | undefined)?.value ?? 0) + stats.attempts;
@@ -286,6 +287,10 @@ export async function saveFlush(progress: ProgressRecord, session: SessionHeader
 			for (const [gram, delta] of stats.units) {
 				const recordRequest = units.get([gram.length, gram]);
 				recordRequest.onsuccess = () => units.put(mergeUnit(recordRequest.result as UnitRecord | undefined, gram, delta, charCounter));
+			}
+			for (const delta of stats.confusions.values()) {
+				const recordRequest = confusion.get([delta.expected, delta.typed]);
+				recordRequest.onsuccess = () => confusion.put(mergeConfusion(recordRequest.result as ConfusionRecord | undefined, delta, charCounter));
 			}
 		};
 	});
