@@ -1,33 +1,82 @@
-/* Settings write `--reader-font-size`, `--page-background`, `--pending-text-color`, `--typed-text-color` and `--caret-color` on :root (settings.ts). */
-:root { --reader-font-family: Georgia, serif; --reader-line-height: 1.9; --error-color: #ff9185; --error-background: #502e2d; --skipped-color: #d3a76a; --extra-color: #f18277; --extra-background: #4b2627; --caret-width: 2px; --caret-transition: 70ms; color: #ded8cb; background: var(--page-background); font-family: system-ui, sans-serif; color-scheme: dark; }
+/* Settings write `--reader-font-size` on :root, and `--page-background`, `--pending-text-color`, `--typed-text-color` and `--caret-color` when the user overrides the theme (settings.ts). */
+:root { --reader-font-family: Georgia, serif; --reader-line-height: 1.9; --line-width: 54rem; --paragraph-spacing: 1.3em; --caret-width: 2px; --caret-transition: 70ms; color: var(--page-text-color); background: var(--page-background); font-family: system-ui, sans-serif; }
+/* Light and dark palettes; `light-dark()` picks by `color-scheme`, so the system theme follows `prefers-color-scheme` without script. */
+:root {
+	color-scheme: light dark;
+	--page-background: light-dark(#f7f5f0, #171b1c);
+	--page-text-color: light-dark(#2b2b28, #ded8cb);
+	--heading-color: light-dark(#1d1d1b, #eee8d8);
+	--muted-text-color: light-dark(#5f625c, #a7aaa1);
+	--hint-color: light-dark(#666962, #929b94);
+	--divider-color: light-dark(#ddd8cc, #343c3c);
+	--rule-color: light-dark(#b9b4a8, #59625d);
+	--border-color: light-dark(#c4bfb3, #46504d);
+	--control-background: light-dark(#ffffff, #222929);
+	--dialog-background: light-dark(#fbfaf6, #1d2324);
+	--backdrop-color: light-dark(rgb(0 0 0 / .3), rgb(0 0 0 / .6));
+	--accent-color: light-dark(#9a6a1f, #dfb46f);
+	--pending-text-color: light-dark(#6e716b, #818a82);
+	--typed-text-color: light-dark(#1f1f1c, #e7e1d4);
+	--caret-color: light-dark(#9a6a1f, #dfb46f);
+	--error-color: light-dark(#b3261e, #ff9185);
+	--error-background: light-dark(#f9dedb, #502e2d);
+	--skipped-color: light-dark(#8a5a12, #d3a76a);
+	--extra-color: light-dark(#b3261e, #f18277);
+	--extra-background: light-dark(#f9dedb, #4b2627);
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="sepia"] {
+	color-scheme: light;
+	--page-background: #f4ecd8;
+	--page-text-color: #3b3024;
+	--heading-color: #2e2419;
+	--muted-text-color: #65584a;
+	--hint-color: #6b5d4b;
+	--divider-color: #e0d4b8;
+	--rule-color: #bfae8c;
+	--border-color: #c9b896;
+	--control-background: #faf4e4;
+	--dialog-background: #f8f1df;
+	--backdrop-color: rgb(40 28 10 / .3);
+	--accent-color: #8b5e1a;
+	--pending-text-color: #73644f;
+	--typed-text-color: #2e2419;
+	--caret-color: #8b5e1a;
+	--error-color: #a33a2a;
+	--error-background: #f0d2c4;
+	--skipped-color: #7d5a1c;
+	--extra-color: #a33a2a;
+	--extra-background: #f0d2c4;
+}
 [data-reader-font="sans"] { --reader-font-family: sans-serif; }
 [data-reader-font="mono"] { --reader-font-family: ui-monospace, monospace; }
 * { box-sizing: border-box; }
 body { margin: 0; }
-header { display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding: 1.2rem 5vw; border-bottom: 1px solid #343c3c; }
-h1 { margin: 0; color: #eee8d8; font-size: 1.15rem; letter-spacing: .04em; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding: 1.2rem 5vw; border-bottom: 1px solid var(--divider-color); }
+h1 { margin: 0; color: var(--heading-color); font-size: 1.15rem; letter-spacing: .04em; }
 .selectors { display: flex; gap: 1rem; flex-wrap: wrap; }
-label { display: flex; align-items: center; gap: .5rem; color: #a7aaa1; font-size: .85rem; }
-select { max-width: 20rem; padding: .5rem; border: 1px solid #46504d; border-radius: .3rem; background: #222929; color: #eee8d8; }
-input[type="file"] { max-width: 20rem; color: #a7aaa1; font: inherit; }
-input[type="file"]::file-selector-button { margin-right: .5rem; padding: .5rem; border: 1px solid #46504d; border-radius: .3rem; background: #222929; color: #eee8d8; font: inherit; cursor: pointer; }
-dialog { width: min(42rem, 92vw); max-height: 85vh; padding: 1.5rem; border: 1px solid #46504d; border-radius: .4rem; background: #1d2324; color: #ded8cb; }
+label { display: flex; align-items: center; gap: .5rem; color: var(--muted-text-color); font-size: .85rem; }
+select { max-width: 20rem; padding: .5rem; border: 1px solid var(--border-color); border-radius: .3rem; background: var(--control-background); color: var(--heading-color); }
+input[type="file"] { max-width: 20rem; color: var(--muted-text-color); font: inherit; }
+input[type="file"]::file-selector-button { margin-right: .5rem; padding: .5rem; border: 1px solid var(--border-color); border-radius: .3rem; background: var(--control-background); color: var(--heading-color); font: inherit; cursor: pointer; }
+dialog { width: min(42rem, 92vw); max-height: 85vh; padding: 1.5rem; border: 1px solid var(--border-color); border-radius: .4rem; background: var(--dialog-background); color: var(--page-text-color); }
 dialog[open] { display: flex; flex-direction: column; }
-dialog::backdrop { background: rgb(0 0 0 / .6); }
-dialog h2 { margin: 0 0 1rem; color: #eee8d8; font-size: 1.1rem; }
-dialog h3 { margin: 1.2rem 0 .4rem; color: #eee8d8; font-size: .95rem; }
+dialog::backdrop { background: var(--backdrop-color); }
+dialog h2 { margin: 0 0 1rem; color: var(--heading-color); font-size: 1.1rem; }
+dialog h3 { margin: 1.2rem 0 .4rem; color: var(--heading-color); font-size: .95rem; }
 #review-body { min-height: 0; overflow: auto; font-size: .9rem; overflow-wrap: anywhere; }
-#review-body ul ul { color: #929b94; font-size: .8rem; }
+#review-body ul ul { color: var(--hint-color); font-size: .8rem; }
 dialog form { display: flex; justify-content: flex-end; gap: .8rem; margin-top: 1.5rem; }
-dialog button, #takeover { padding: .5rem 1rem; border: 1px solid #46504d; border-radius: .3rem; background: #222929; color: #eee8d8; font: inherit; cursor: pointer; }
-dialog button[value="accept"] { border-color: #dfb46f; }
-main { max-width: 54rem; margin: 0 auto; padding: 3rem 2rem; }
-#status, #readonly, #outdated, .hint { color: #929b94; font-size: .85rem; }
+dialog button, #takeover { padding: .5rem 1rem; border: 1px solid var(--border-color); border-radius: .3rem; background: var(--control-background); color: var(--heading-color); font: inherit; cursor: pointer; }
+dialog button[value="accept"] { border-color: var(--accent-color); }
+main { max-width: var(--line-width); margin: 0 auto; padding: 3rem 2rem; }
+#status, #readonly, #outdated, .hint { color: var(--hint-color); font-size: .85rem; }
 #reader { position: relative; margin-top: 3rem; font: var(--reader-font-size)/var(--reader-line-height) var(--reader-font-family); color: var(--pending-text-color); cursor: text; }
-#text p { margin: 0 0 1.3em; white-space: pre-wrap; }
+#text p { margin: 0 0 var(--paragraph-spacing); white-space: pre-wrap; }
 #text p.verse { margin: 0; text-align: center; }
-#text p.stanza-end { margin-bottom: 1.3em; }
-#text hr { width: 3rem; margin: 2em auto; border: 0; border-top: 1px solid #59625d; }
+#text p.stanza-end { margin-bottom: var(--paragraph-spacing); }
+#text hr { width: 3rem; margin: 2em auto; border: 0; border-top: 1px solid var(--rule-color); }
 #overlay { position: absolute; inset: 0; pointer-events: none; }
 #caret { position: absolute; left: 0; top: 0; width: var(--caret-width); background: var(--caret-color); opacity: .35; transition: transform var(--caret-transition); }
 /* The caret sits over the text, so a block is translucent and an underline paints only its bottom 2px. */

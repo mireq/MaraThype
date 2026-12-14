@@ -14,7 +14,7 @@ interface BaseDefinition {
 export interface NumberDefinition extends BaseDefinition { type: 'number'; default: number; min: number; max: number; step: number; unit?: string }
 export interface BooleanDefinition extends BaseDefinition { type: 'boolean'; default: boolean }
 export interface ChoiceDefinition extends BaseDefinition { type: 'choice'; default: string; choices: readonly string[] }
-// `#rrggbb` only, the format `<input type="color">` reads and writes.
+// `#rrggbb` only, the format `<input type="color">` reads and writes; `''` means the theme color.
 export interface ColorDefinition extends BaseDefinition { type: 'color'; default: string }
 export type SettingDefinition = NumberDefinition | BooleanDefinition | ChoiceDefinition | ColorDefinition;
 
@@ -22,11 +22,14 @@ export type SettingDefinition = NumberDefinition | BooleanDefinition | ChoiceDef
 export const SETTINGS = {
 	fontSize: { type: 'number', group: 'text', label: 'Font size', default: 1.35, min: 0.8, max: 3, step: 0.05, unit: 'rem', cssVariable: '--reader-font-size' },
 	fontFace: { type: 'choice', group: 'text', label: 'Font', default: 'serif', choices: ['serif', 'sans', 'mono'], dataAttribute: 'readerFont' },
-	backgroundColor: { type: 'color', group: 'text', label: 'Background color', default: '#171b1c', cssVariable: '--page-background' },
-	textColor: { type: 'color', group: 'text', label: 'Text color', default: '#818a82', cssVariable: '--pending-text-color' },
-	typedTextColor: { type: 'color', group: 'text', label: 'Typed text color', default: '#e7e1d4', cssVariable: '--typed-text-color' },
+	// `system` follows `prefers-color-scheme`; the theme palettes live in style.css.
+	theme: { type: 'choice', group: 'text', label: 'Theme', default: 'system', choices: ['system', 'dark', 'light', 'sepia'], dataAttribute: 'theme' },
+	// Colors override the theme; the default `''` keeps the theme color.
+	backgroundColor: { type: 'color', group: 'text', label: 'Background color', default: '', cssVariable: '--page-background' },
+	textColor: { type: 'color', group: 'text', label: 'Text color', default: '', cssVariable: '--pending-text-color' },
+	typedTextColor: { type: 'color', group: 'text', label: 'Typed text color', default: '', cssVariable: '--typed-text-color' },
 	errorDisplay: { type: 'choice', group: 'text', label: 'Errors', default: 'shown', choices: ['shown', 'hidden'], dataAttribute: 'errorDisplay' },
-	caretColor: { type: 'color', group: 'caret', label: 'Caret color', default: '#dfb46f', cssVariable: '--caret-color' },
+	caretColor: { type: 'color', group: 'caret', label: 'Caret color', default: '', cssVariable: '--caret-color' },
 	caretShape: { type: 'choice', group: 'caret', label: 'Caret shape', default: 'beam', choices: ['beam', 'block', 'underline'], dataAttribute: 'caretShape' },
 	caretMovement: { type: 'choice', group: 'caret', label: 'Caret movement', default: 'smooth', choices: ['smooth', 'jump'], dataAttribute: 'caretMovement' },
 	caretBlink: { type: 'choice', group: 'caret', label: 'Caret blink', default: 'steady', choices: ['steady', 'blink'], dataAttribute: 'caretBlink' },
@@ -62,7 +65,7 @@ export function coerceSetting<Key extends SettingKey>(key: Key, raw: unknown): S
 			value = typeof raw === 'string' && definition.choices.includes(raw) ? raw : undefined;
 			break;
 		case 'color':
-			value = typeof raw === 'string' && /^#[0-9a-f]{6}$/i.test(raw) ? raw.toLowerCase() : undefined;
+			value = typeof raw === 'string' && /^(#[0-9a-f]{6})?$/i.test(raw) ? raw.toLowerCase() : undefined;
 			break;
 	}
 	return value as Settings[Key] | undefined;
@@ -139,6 +142,7 @@ export interface SettingsTarget {
 export function applySetting<Key extends SettingKey>(target: SettingsTarget, key: Key, value: Settings[Key]): void {
 	const definition: SettingDefinition = SETTINGS[key];
 	if (definition.cssVariable !== undefined) {
+		// An empty value removes the inline property, so the stylesheet (theme) value shows again.
 		target.style.setProperty(definition.cssVariable, definition.type === 'number' ? `${value}${definition.unit ?? ''}` : String(value));
 	}
 	if (definition.dataAttribute !== undefined) {

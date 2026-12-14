@@ -20,6 +20,9 @@ test('coerce clamps numbers and rejects wrong shapes', () => {
 	assert.equal(coerceSetting('caretMovement', 'teleport'), undefined);
 	assert.equal(coerceSetting('caretColor', '#ABCDEF'), '#abcdef');
 	assert.equal(coerceSetting('caretColor', 'red'), undefined);
+	// Empty color means the theme color.
+	assert.equal(coerceSetting('caretColor', ''), '');
+	assert.equal(coerceSetting('theme', 'neon'), undefined);
 });
 
 test('normalize fills defaults, keeps valid values and drops unknown keys', () => {
@@ -73,7 +76,9 @@ test('apply writes CSS variables with unit and data attributes', () => {
 test('store applies on start and on change, and notifies subscribers', () => {
 	const target = fakeTarget();
 	const store = new SettingsStore(target);
-	assert.equal(target.properties.get('--caret-color'), '#dfb46f');
+	// Theme colors by default: the empty value removes the inline override.
+	assert.equal(target.properties.get('--caret-color'), '');
+	assert.equal(target.dataset['theme'], 'system');
 	const seen: Settings[] = [];
 	const unsubscribe = store.subscribe((values) => seen.push(values));
 	assert.equal(store.set('fontSize', 2), true);
