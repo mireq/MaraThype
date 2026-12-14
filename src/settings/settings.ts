@@ -1,0 +1,133 @@
+// Typed settings registry: one entry per user option; the settings screen is generated from it (U6.6).
+// No DOM import: the only DOM contact is the `SettingsTarget` passed in, so a preview element works the same as `:root`.
+
+export type SettingGroup = 'text' | 'caret' | 'input';
+
+interface BaseDefinition {
+	group: SettingGroup;
+	label: string;
+	// Written as a CSS custom property on the target; components read only the variable.
+	cssVariable?: string;
+	// Written as a `dataset` key on the target (`caretMovement` is `data-caret-movement`), for settings that switch CSS rules.
+	dataAttribute?: string;
+}
+export interface NumberDefinition extends BaseDefinition { type: 'number'; default: number; min: number; max: number; step: number; unit?: string }
+export interface BooleanDefinition extends BaseDefinition { type: 'boolean'; default: boolean }
+export interface ChoiceDefinition extends BaseDefinition { type: 'choice'; default: string; choices: readonly string[] }
+// `#rrggbb` only, the format `<input type="color">` reads and writes.
+export interface ColorDefinition extends BaseDefinition { type: 'color'; default: string }
+export type SettingDefinition = NumberDefinition | BooleanDefinition | ChoiceDefinition | ColorDefinition;
+
+// Settings without `cssVariable` or `dataAttribute` change behavior; their owners read them through `subscribe`.
+export const SETTINGS = {
+	fontSize: { type: 'number', group: 'text', label: 'Font size', default: 1.35, min: 0.8, max: 3, step: 0.05, unit: 'rem', cssVariable: '--reader-font-size' },
+	caretColor: { type: 'color', group: 'caret', label: 'Caret color', default: '#dfb46f', cssVariable: '--caret-color' },
+	caretMovement: { type: 'choice', group: 'caret', label: 'Caret movement', default: 'smooth', choices: ['smooth', 'jump'], dataAttribute: 'caretMovement' },
+	allowRepeat: { type: 'boolean', group: 'input', label: 'Repeat held keys', default: false },
+} as const satisfies Record<string, SettingDefinition>;
+
+type Registry = typeof SETTINGS;
+export type SettingKey = keyof Registry;
+type ValueOf<Definition> =
+	Definition extends { type: 'number' } ? number :
+	Definition extends { type: 'boolean' } ? boolean :
+	Definition extends { choices: readonly (infer Choice)[] } ? Choice :
+	string;
+export type Settings = { readonly [Key in SettingKey]: ValueOf<Registry[Key]> };
+
+export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[];
+
+/** Valid value for `key`, or undefined. Numbers clamp to the range; anything else of the wrong shape is rejected. */
+export function coerceSetting<Key extends SettingKey>(key: Key, raw: unknown): Settings[Key] | undefined {
+	const definition: SettingDefinition = SETTINGS[key];
+	let value: unknown;
+	switch (definition.type) {
+		case 'number':
+			value = typeof raw === 'number' && Number.isFinite(raw) ? Math.min(definition.max, Math.max(definition.min, raw)) : undefined;
+			break;
+		case 'boolean':
+			value = typeof raw === 'boolean' ? raw : undefined;
+			break;
+		case 'choice':
+			value = typeof raw === 'string' && definition.choices.includes(raw) ? raw : undefined;
+			break;
+		case 'color':
+			value = typeof raw === 'string' && /^#[0-9a-f]{6}$/i.test(raw) ? raw.toLowerCase() : undefined;
+			break;
+	}
+	return value as Settings[Key] | undefined;
+}
+
+export function defaultSettings(): Settings {
+	return Object.fromEntries(SETTING_KEYS.map((key) => [key, SETTINGS[key].default])) as Settings;
+}
+
+/** Settings from untrusted JSON: defaults fill missing or invalid values, unknown keys are dropped. */
+export function normalizeSettings(raw: unknown): Settings {
+	const source = typeof raw === 'object' && raw !== null ? raw as Record<string, unknown> : {};
+	return Object.fromEntries(SETTING_KEYS.map((key) => [key, coerceSetting(key, source[key]) ?? SETTINGS[key].default])) as Settings;
+}
+
+/** The part of `HTMLElement` the apply path writes to. */
+export interface SettingsTarget {
+	style: { setProperty(name: string, value: string): void };
+	dataset: Record<string, string | undefined>;
+}
+
+/**
+ * Writes one setting as CSS variable or data attribute; no re-render. CSS variables inherit, so a preview
+ * element gets only the edited key and shows it on top of the live settings, without touching `:root`.
+ */
+export function applySetting<Key extends SettingKey>(target: SettingsTarget, key: Key, value: Settings[Key]): void {
+	const definition: SettingDefinition = SETTINGS[key];
+	if (definition.cssVariable !== undefined) {
+		target.style.setProperty(definition.cssVariable, definition.type === 'number' ? `${value}${definition.unit ?? ''}` : String(value));
+	}
+	if (definition.dataAttribute !== undefined) {
+		target.dataset[definition.dataAttribute] = String(value);
+	}
+}
+
+type SettingsListener = (values: Settings) => void;
+
+/** Current settings, applied live to `target` on every change. */
+export class SettingsStore {
+	private current: Settings;
+	private readonly listeners = new Set<SettingsListener>();
+	private readonly target: SettingsTarget | undefined;
+
+	constructor(target?: SettingsTarget, initial: Settings = defaultSettings()) {
+		this.target = target;
+		this.current = initial;
+		if (target !== undefined) {
+			for (const key of SETTING_KEYS) applySetting(target, key, initial[key]);
+		}
+	}
+
+	/** Immutable snapshot; each change makes a new object, so reactive frameworks see it as changed. */
+	get values(): Settings {
+		return this.current;
+	}
+
+	/** Applies a valid value at once (live while a slider moves); returns false and changes nothing for an invalid one. */
+	set<Key extends SettingKey>(key: Key, value: Settings[Key]): boolean {
+		const coerced = coerceSetting(key, value);
+		if (coerced === undefined) return false;
+		if (coerced === this.current[key]) return true;
+		this.current = { ...this.current, [key]: coerced };
+		if (this.target !== undefined) applySetting(this.target, key, coerced);
+		for (const listener of this.listeners) listener(this.current);
+		return true;
+	}
+
+	reset(key: SettingKey): void {
+		this.set(key, SETTINGS[key].default);
+	}
+
+	/** Svelte store contract: `$settings` in components, `fromStore(settings)` in runes code. Calls the listener at once. */
+	subscribe(listener: SettingsListener): () => void {
+		this.listeners.add(listener);
+		listener(this.current);
+		return () => this.listeners.delete(listener);
+	}
+}

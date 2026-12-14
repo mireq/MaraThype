@@ -8,6 +8,7 @@ import { Recorder } from './store/recorder.ts';
 import { addErrorCounts, CharStats } from './store/stats.ts';
 import typingMap from './engine/typing-map.json';
 import { CapsLockHint, InputAdapter, SINK_SENTINEL, type TypedInput } from './reader/input.ts';
+import { SettingsStore } from './settings/settings.ts';
 import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app');
@@ -52,6 +53,9 @@ let lastTime = 0;
 // Strictly increasing, so an op's `t` names exactly one keystroke (recorder); coarse browser timers repeat values.
 const now = (): number => (lastTime = Math.max(performance.timeOrigin + performance.now(), lastTime + 0.001));
 const inputAdapter = new InputAdapter(now);
+// shortcut: defaults only, nothing saved yet; load from localStorage with U10.4.
+const settings = new SettingsStore(document.documentElement);
+settings.subscribe((values) => inputAdapter.allowRepeat = values.allowRepeat);
 const capsLockHint = new CapsLockHint();
 let capsLock = false;
 
