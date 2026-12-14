@@ -8,7 +8,7 @@ import { Recorder } from './store/recorder.ts';
 import { addErrorCounts, CharStats } from './store/stats.ts';
 import typingMap from './engine/typing-map.json';
 import { CapsLockHint, InputAdapter, SINK_SENTINEL, type TypedInput } from './reader/input.ts';
-import { loadSettings, saveSettings, SettingsStore, type SettingsStorage } from './settings/settings.ts';
+import { loadSettings, saveSettings, SETTINGS_STORAGE_KEY, SettingsStore, type SettingsStorage } from './settings/settings.ts';
 import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app');
@@ -64,6 +64,11 @@ catch (error) {
 const settings = new SettingsStore(document.documentElement, loadSettings(settingsStorage));
 settings.subscribe((values) => inputAdapter.allowRepeat = values.allowRepeat);
 settings.subscribe((values) => saveSettings(settingsStorage, values));
+// Fires only in other tabs; their re-save writes the same JSON, which fires no further event.
+addEventListener('storage', (event) => {
+	// `key` is null after `localStorage.clear()`.
+	if (event.key === SETTINGS_STORAGE_KEY || event.key === null) settings.replaceAll(loadSettings(settingsStorage));
+});
 const capsLockHint = new CapsLockHint();
 let capsLock = false;
 

@@ -81,3 +81,18 @@ test('store applies on start and on change, and notifies subscribers', () => {
 	assert.notEqual(seen[0], seen[1]);
 	assert.equal(seen[0]!.fontSize, 1.35);
 });
+
+test('replaceAll applies only changed keys and notifies once, or not at all', () => {
+	const target = fakeTarget();
+	const store = new SettingsStore(target);
+	target.properties.clear();
+	let notified = 0;
+	store.subscribe(() => notified++);
+	store.replaceAll(defaultSettings());
+	assert.equal(notified, 1);
+	store.replaceAll({ ...defaultSettings(), fontSize: 2, caretMovement: 'jump' });
+	assert.equal(notified, 2);
+	assert.deepEqual([...target.properties], [['--reader-font-size', '2rem']]);
+	assert.equal(target.dataset['caretMovement'], 'jump');
+	assert.equal(store.values.fontSize, 2);
+});

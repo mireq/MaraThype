@@ -151,6 +151,17 @@ export class SettingsStore {
 		return true;
 	}
 
+	/** Takes a whole set (another tab, cancel, import); applies only changed keys and notifies once, or not at all. */
+	replaceAll(values: Settings): void {
+		const changed = SETTING_KEYS.filter((key) => values[key] !== this.current[key]);
+		if (changed.length === 0) return;
+		this.current = values;
+		if (this.target !== undefined) {
+			for (const key of changed) applySetting(this.target, key, values[key]);
+		}
+		for (const listener of this.listeners) listener(this.current);
+	}
+
 	reset(key: SettingKey): void {
 		this.set(key, SETTINGS[key].default);
 	}
