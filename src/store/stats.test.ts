@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine } from '../engine/engine.ts';
-import { CharStats, HALF_LIFE, LATENCY_BUCKETS, latencyBucket, mergeConfusion, mergeDaily, mergeUnit, rhythm, speed, type StatsDelta, type UnitDelta } from './stats.ts';
+import { CharStats, HALF_LIFE, LATENCY_BUCKETS, latencyBucket, mergeConfusion, mergeDaily, mergePhysicalKey, mergeUnit, rhythm, speed, type StatsDelta, type UnitDelta } from './stats.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
 const chapter = [6, 88] as const;
@@ -135,6 +135,23 @@ test('a committed substitution counts as a confusion pair and merges with decay'
 	const second = mergeConfusion(first, { expected: 'w', typed: 'x', count: 1, decayedCount: 1 }, 10 + HALF_LIFE);
 	assert.equal(second.count, 2);
 	assert.equal(second.decayedCount, first.decayedCount / 2 + 1, 'one half-life halves the old count');
+});
+
+test('physical keys count the positions they produced, errors on the key pressed', () => {
+	const engine = new Engine(text, { chapter });
+	const stats = new CharStats();
+	let t = 1000;
+	const physical = (code: string) => ({ code, shift: false, alt: false, repeat: false, composed: false });
+	for (const ch of 'It xas the best of times, it was the worst of times, it was the') engine.key(ch, t += 100, physical(ch === ' ' ? 'Space' : /[a-z]/i.test(ch) ? `Key${ch.toUpperCase()}` : ''));
+	const delta = stats.add(engine.drain());
+	const keyX = delta.physicalKeys.get('KeyX')!;
+	assert.deepEqual([keyX.attempts, keyX.errors], [1, 1]);
+	assert.equal(delta.physicalKeys.get('KeyW')!.errors, 0, 'the intended key takes no error');
+	const keyT = delta.physicalKeys.get('KeyT')!;
+	assert.equal(keyT.attempts, delta.units.get('t')!.attempts);
+	assert.equal(histogramTotal(keyT.latencyHistogram), histogramTotal(delta.units.get('t')!.latencyHistogram));
+	const merged = mergePhysicalKey(keyT, keyT);
+	assert.deepEqual([merged.attempts, histogramTotal(merged.latencyHistogram)], [2 * keyT.attempts, 2 * histogramTotal(keyT.latencyHistogram)]);
 });
 
 test('speed counts matched chars over active time only', () => {

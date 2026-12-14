@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine } from '../engine/engine.ts';
-import { CharStats, type ConfusionRecord, type DailyRecord, type UnitRecord } from './stats.ts';
+import { CharStats, type ConfusionRecord, type DailyRecord, type PhysicalKeyCounts, type UnitRecord } from './stats.ts';
 import { saveFlush, SessionClock, toRecord, type SessionHeader } from './storage.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
@@ -35,7 +35,7 @@ test('flushes merge daily, unit and confusion records once per saved batch', asy
 	const typeKeys = (typed: string): void => {
 		for (const ch of typed) {
 			clock.input(t += 100, 'book', 'hash', engine.cursor(), 1);
-			engine.key(ch, t);
+			engine.key(ch, t, { code: `Key${ch.toUpperCase()}`, shift: false, alt: false, repeat: false, composed: false });
 		}
 	};
 	const flush = (session: SessionHeader, progress = toRecord('book', 0, 'hash', engine.state())): Promise<void> =>
@@ -52,6 +52,7 @@ test('flushes merge daily, unit and confusion records once per saved batch', asy
 	assert.equal((await read<{ value: number }>('meta', 'globalCharCounter'))!.value, first.attempts);
 	assert.equal((await read<ConfusionRecord>('confusion', ['w', 'x']))!.count, 1);
 	assert.equal((await read<UnitRecord>('units', [1, 'w']))!.errors, 1);
+	assert.equal((await read<PhysicalKeyCounts>('physKeys', 'KeyX'))!.errors, 1);
 
 	// A failed write stores nothing; the retry counts the batch once.
 	typeKeys('it was the worst of times, ');

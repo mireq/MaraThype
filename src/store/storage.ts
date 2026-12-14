@@ -1,7 +1,7 @@
 import type { CleanBook } from '../book/cleaner.ts';
 import type { ChapterState, KeyEvent, OpEvent } from '../engine/engine.ts';
 import type { RawChunk } from './recorder.ts';
-import { LATENCY_BUCKETS, mergeConfusion, mergeDaily, mergeUnit, type ConfusionRecord, type DailyCounts, type DailyRecord, type ErrorType, type StatsDelta, type UnitRecord } from './stats.ts';
+import { LATENCY_BUCKETS, mergeConfusion, mergeDaily, mergePhysicalKey, mergeUnit, type ConfusionRecord, type DailyCounts, type DailyRecord, type ErrorType, type PhysicalKeyCounts, type StatsDelta, type UnitRecord } from './stats.ts';
 
 /** `meta` record name of the global committed-char counter that drives decay. */
 const CHAR_COUNTER_NAME = 'globalCharCounter';
@@ -280,10 +280,10 @@ export async function loadProgress(bookId: string, chapter: number): Promise<Pro
 	});
 }
 
-/** One flush, all or nothing: chapter progress, the session header, the raw chunk, the daily counts of `day` and the per-char stats of the flushed events (S2.4). */
+/** One flush, all or nothing: chapter progress, the session header, the raw chunk, the daily counts of `day` and the per-char and per-key stats of the flushed events (S2.4). */
 export async function saveFlush(progress: ProgressRecord, session: SessionHeader, chunk: RawChunk | undefined, stats: StatsDelta | undefined, day: string): Promise<void> {
 	const writes: Write[] = [['progress', progress], ...(chunk ? [['rawChunks', chunk] as Write] : [])];
-	return put(writes, ['meta', 'sessions', 'daily', 'units', 'confusion'], (transaction) => {
+	return put(writes, ['meta', 'sessions', 'daily', 'units', 'confusion', 'physKeys'], (transaction) => {
 		const meta = transaction.objectStore('meta');
 		const sessions = transaction.objectStore('sessions');
 		const daily = transaction.objectStore('daily');
@@ -311,6 +311,11 @@ export async function saveFlush(progress: ProgressRecord, session: SessionHeader
 			recordRequest.onsuccess = () => daily.put(mergeDaily(recordRequest.result as DailyRecord | undefined, day, deviceId, counts));
 		};
 		if (!stats?.units.size) return;
+		const physicalKeys = transaction.objectStore('physKeys');
+		for (const delta of stats.physicalKeys.values()) {
+			const recordRequest = physicalKeys.get(delta.code);
+			recordRequest.onsuccess = () => physicalKeys.put(mergePhysicalKey(recordRequest.result as PhysicalKeyCounts | undefined, delta));
+		}
 		const units = transaction.objectStore('units');
 		const confusion = transaction.objectStore('confusion');
 		const counterRequest = meta.get(CHAR_COUNTER_NAME);

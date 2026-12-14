@@ -1,4 +1,4 @@
-// Per-char, bigram and trigram statistics (S3.2, S3.3) and the confusion matrix (S3.4). Pure: drained engine events in, deltas out; storage merges them into `units` and `confusion` records.
+// Per-char, bigram and trigram statistics (S3.2, S3.3), the confusion matrix (S3.4) and per-physical-key stats (S3.9). Pure: drained engine events in, deltas out; storage merges them into `units`, `confusion` and `physKeys` records.
 
 import { BACKSPACE, OP, WORD_DELETE } from '../engine/engine.ts';
 import { IdleDetector, type Batch } from './storage.ts';
@@ -37,6 +37,14 @@ export interface ConfusionDelta {
 	decayedCount: number;
 }
 
+/** Counts of one physical key (`KeyboardEvent.code`) over the committed positions it produced; also the `physKeys` record, key `code`. */
+export interface PhysicalKeyCounts {
+	code: string;
+	attempts: number;
+	errors: number;
+	latencyHistogram: number[];
+}
+
 export interface StatsDelta {
 	attempts: number; // attempts in the batch: advances the global char counter
 	errors: number; // error positions in the batch, for accuracy
@@ -45,6 +53,7 @@ export interface StatsDelta {
 	errorsByType: Partial<Record<ErrorType, number>>; // error-type distribution of the batch, per reference position (S3.5)
 	units: Map<string, UnitDelta>; // by gram: chars, bigrams and trigrams
 	confusions: Map<string, ConfusionDelta>; // by expected + typed
+	physicalKeys: Map<string, PhysicalKeyCounts>; // by `KeyboardEvent.code`, for the keyboard heatmap (S3.9)
 }
 
 /** Lifetime record of the `confusion` store, key [expected, typed]. */
@@ -102,8 +111,8 @@ export class CharStats {
 	private readonly idle = new IdleDetector();
 	private lastKeyTime = -Infinity;
 	private afterBackspace = false;
-	// Latency of each committed-to-be key by its time, 0 when excluded; dropped once an op uses a key at or after it.
-	private readonly latencyByKeyTime = new Map<number, number>();
+	// Latency (0 when excluded) and physical code ('' when unknown) of each committed-to-be key by its time; dropped once an op uses a key at or after it.
+	private readonly keyByTime = new Map<number, { latency: number; code: string }>();
 	private extra: { pos: number; space: boolean } | undefined;
 	private afterError = false;
 	private inTransposition = false;
@@ -121,7 +130,7 @@ export class CharStats {
 			this.lastKeyTime = key.t;
 			const active = this.idle.input(key.t);
 			const erase = key.key === BACKSPACE || key.key === WORD_DELETE;
-			if (!erase) this.latencyByKeyTime.set(key.t, this.afterBackspace ? 0 : active);
+			if (!erase) this.keyByTime.set(key.t, { latency: this.afterBackspace ? 0 : active, code: key.physical?.code ?? '' });
 			this.afterBackspace = erase;
 		}
 		const units = new Map<string, UnitDelta>();
@@ -144,6 +153,7 @@ export class CharStats {
 			return delta;
 		};
 		const confusions = new Map<string, ConfusionDelta>();
+		const physicalKeys = new Map<string, PhysicalKeyCounts>();
 		let attempts = 0;
 		let matchedChars = 0;
 		for (const event of ops) {
@@ -166,11 +176,12 @@ export class CharStats {
 			const firstSwapped = event.op === OP.TRANS && !this.inTransposition;
 			this.inTransposition = firstSwapped;
 			let latency = 0;
+			let code = '';
 			if (event.t !== null) {
-				latency = this.latencyByKeyTime.get(event.t) ?? 0;
-				for (const keyTime of this.latencyByKeyTime.keys()) {
+				({ latency, code } = this.keyByTime.get(event.t) ?? { latency: 0, code: '' });
+				for (const keyTime of this.keyByTime.keys()) {
 					if (keyTime > event.t) break;
-					this.latencyByKeyTime.delete(keyTime);
+					this.keyByTime.delete(keyTime);
 				}
 			}
 			if (event.op === OP.SKIP) {
@@ -199,6 +210,16 @@ export class CharStats {
 				confusion.count++;
 				confusion.decayedCount += weight;
 				confusions.set(pairKey, confusion);
+			}
+			// The key that produced the position: a substitution is an error of the key pressed, since the intended key is not known without a layout.
+			// Omissions and keys without a code have no physical key.
+			if (code) {
+				const keyCounts = physicalKeys.get(code) ?? { code, attempts: 0, errors: 0, latencyHistogram: new Array<number>(LATENCY_BUCKETS).fill(0) };
+				// Same retype rule as `addPosition` (S1.8).
+				if (!event.retype) keyCounts.attempts++;
+				if (event.retype ? type && !event.erased : error) keyCounts.errors++;
+				if (latencySample > 0) keyCounts.latencyHistogram[latencyBucket(latencySample)]!++;
+				physicalKeys.set(code, keyCounts);
 			}
 			// A skip or a rewind breaks the run of consecutive positions.
 			if (this.recent.at(-1)?.pos !== event.pos - 1) this.recent = [];
@@ -230,8 +251,18 @@ export class CharStats {
 			addErrorCounts(errorsByType, delta.errorsByType);
 			delta.latencyHistogram.forEach((count, bucket) => { latencyHistogram[bucket]! += count; });
 		}
-		return { attempts, errors, matchedChars, errorsByType, latencyHistogram, units, confusions };
+		return { attempts, errors, matchedChars, errorsByType, latencyHistogram, units, confusions, physicalKeys };
 	}
+}
+
+export function mergePhysicalKey(record: PhysicalKeyCounts | undefined, delta: PhysicalKeyCounts): PhysicalKeyCounts {
+	if (!record) return delta;
+	return {
+		code: record.code,
+		attempts: record.attempts + delta.attempts,
+		errors: record.errors + delta.errors,
+		latencyHistogram: record.latencyHistogram.map((count, i) => count + delta.latencyHistogram[i]!),
+	};
 }
 
 /** Adds a batch delta to the stored confusion record; `charCounter` is the global char counter after the batch. */
