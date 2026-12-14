@@ -62,8 +62,8 @@ test('a mistake fixed by backspace is an error and a correction', () => {
 	assert.equal(histogramTotal(a.latencyHistogram), a.attempts - 1, 'the key after a backspace has no latency');
 });
 
-test('a retyped position counts its error and its correction at most once (S1.8)', () => {
-	const stats = new CharStats();
+test('a retyped position counts its error and its correction at most once, also after a reload (S1.8)', () => {
+	let stats = new CharStats();
 	const op = (op: Op, pos: number, expected: string, erased: boolean, retype: boolean): OpEvent =>
 		({ type: 'op', op, pos, expected, typed: op === OP.DEL ? null : expected, t: null, erased, retype });
 	const rewind: OpEvent = { type: 'rewind', pos: 10 };
@@ -78,6 +78,10 @@ test('a retyped position counts its error and its correction at most once (S1.8)
 	// 10 missed, 11 clean, 12 a substitution.
 	add([op(OP.DEL, 10, 'a', false, false), op(OP.MATCH, 11, 'b', false, false), op(OP.SUB, 12, 'c', false, false)]);
 	assert.deepEqual(totals, { attempts: 3, errors: 2, corrected: 0, bigramErrors: 1 });
+	// Page reload: the flags come back from the saved progress.
+	const saved = stats.flags(10, 13);
+	stats = new CharStats();
+	stats.restoreFlags(10, saved);
 	// Wipe and retype: 10 missed again, 11 wrong then fixed, 12 fixed. Only 11 adds an error and only 11 and 12 add a correction.
 	add([rewind, op(OP.DEL, 10, 'a', false, true), op(OP.MATCH, 11, 'b', true, true), op(OP.MATCH, 12, 'c', true, true)]);
 	assert.deepEqual(totals, { attempts: 3, errors: 3, corrected: 2, bigramErrors: 2 });

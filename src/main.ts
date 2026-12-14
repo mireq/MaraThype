@@ -3,7 +3,7 @@ import { Engine, ENGINE_VERSION, OP, OP_MASK } from './engine/engine.ts';
 import type { CleanBook } from './book/cleaner.ts';
 import { coverQuality, coverSize } from './book/cover.ts';
 import type { LintIssue, LintReport } from './book/lint.ts';
-import { databaseEvents, fromRecord, listStoredBooks, loadChapterStats, loadProgress, localDay, rebuildAggregates, saveFlush, saveStoredBook, saveStoredCover, SessionClock, toRecord, WriteBuffer, type ProgressRecord } from './store/storage.ts';
+import { databaseEvents, flagsFromRecord, fromRecord, listStoredBooks, loadChapterStats, loadProgress, localDay, rebuildAggregates, saveFlush, saveStoredBook, saveStoredCover, SessionClock, toRecord, WriteBuffer, type ProgressRecord } from './store/storage.ts';
 import { recordFlush, Recorder } from './store/recorder.ts';
 import { CharStats, speed } from './store/stats.ts';
 import typingMap from './engine/typing-map.json';
@@ -85,7 +85,8 @@ const buffer = new WriteBuffer(
 	(batch) => {
 		const session = sessions.current!;
 		const flushed = recordFlush(batch, recorder!, charStats, session);
-		return saveFlush(toRecord(bookId, chapterIndex, book.textHash, engine.state()), flushed.session, flushed.chunk, flushed.stats, localDay(now()))
+		const state = engine.state();
+		return saveFlush(toRecord(bookId, chapterIndex, book.textHash, state, charStats.flags(state.start, state.end)), flushed.session, flushed.chunk, flushed.stats, localDay(now()))
 			.then(() => {
 				// The clock adds active time to `session` meanwhile, so take only the flush counts.
 				const { errorsByType, matchedChars, latencyHistogram, series } = flushed.session;
@@ -278,6 +279,8 @@ async function openChapter(next: CleanBook, nextId: string, index: number): Prom
 		// Saved state the engine rejects starts the chapter fresh; the next save replaces it.
 		engine = new Engine(book.text, { chapter: [chapter.start, chapter.end], alternatives: typingMap });
 	}
+	// A fresh engine emits no retype, so flags saved with a rejected state do no harm.
+	charStats.restoreFlags(chapter.start, flagsFromRecord(record, chapter.start, chapter.end));
 	paragraphs = [];
 	let start = chapter.start;
 	while (start < chapter.end) {

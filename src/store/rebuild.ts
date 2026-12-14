@@ -45,6 +45,8 @@ export function replayChunks(sessions: readonly SessionHeader[], chunks: readonl
 		chunksBySession.set(chunk.sessionId, list);
 	}
 	const result: RebuiltAggregates = { sessions: [], skipped: [], daily: new Map(), units: new Map(), confusions: new Map(), physicalKeys: new Map(), chapters: new Map(), dayUnits: new Map(), lastUnitDay: undefined, charCounter: 0 };
+	// CharStats counted flags by book text, carried across sessions as the progress record carries them across page loads.
+	const flagsByText = new Map<string, Uint8Array>();
 	// Decay depends on the order of attempts, so sessions replay in start order.
 	for (const session of sessions.toSorted((a, b) => a.startedAt - b.startedAt)) {
 		const sessionChunks = chunksBySession.get(session.sessionId)?.toSorted((a, b) => a.seq - b.seq);
@@ -53,7 +55,10 @@ export function replayChunks(sessions: readonly SessionHeader[], chunks: readonl
 		try {
 			const book = bookOf(session.bookId, session.contentHash);
 			if (!book) throw new Error(`Book ${session.bookId} with hash ${session.contentHash} is not available`);
-			replayed = replaySession(session, sessionChunks, book);
+			const textKey = JSON.stringify([session.bookId, session.contentHash]);
+			const flags = flagsByText.get(textKey) ?? new Uint8Array(book.text.length);
+			flagsByText.set(textKey, flags);
+			replayed = replaySession(session, sessionChunks, book, flags);
 		}
 		catch (error) {
 			result.skipped.push({ sessionId: session.sessionId, reason: String(error) });
@@ -100,11 +105,15 @@ export function replayChunks(sessions: readonly SessionHeader[], chunks: readonl
 	return result;
 }
 
-/** Turns the chunks of one session back into engine batches and runs them through a fresh CharStats, as a page load starts one. Throws on a broken chunk. */
+/**
+ * Turns the chunks of one session back into engine batches and runs them through a fresh CharStats, as a page load starts one. Throws on a broken chunk.
+ * `positionFlags` are the counted flags of the whole book text, updated in place once the session replays without error.
+ */
 // shortcut: an op whose key fell in the previous session of the same page has no ksIdx in the raw log, so it replays without latency and physical key; store a cross-session key reference if that matters.
-function replaySession(session: SessionHeader, chunks: readonly RawChunk[], book: CleanBook): { header: SessionHeader; flushes: ReplayedFlush[] } {
+function replaySession(session: SessionHeader, chunks: readonly RawChunk[], book: CleanBook, positionFlags: Uint8Array): { header: SessionHeader; flushes: ReplayedFlush[] } {
 	const chapterEnds = new Set(book.chapters.map(({ end }) => end));
 	const charStats = new CharStats();
+	charStats.restoreFlags(0, positionFlags);
 	const idle = new IdleDetector();
 	// Key times by session key index, for the op ksIdx.
 	const keyTimes: number[] = [];
@@ -149,5 +158,6 @@ function replaySession(session: SessionHeader, chunks: readonly RawChunk[], book
 		// shortcut: the live flush counts on the day it is saved, up to 5 s after its last key; the replay uses the last key.
 		flushes.push({ stats, activeMs, day: localDay(time), chapter });
 	}
+	positionFlags.set(charStats.flags(0, positionFlags.length));
 	return { header, flushes };
 }

@@ -22,11 +22,13 @@ export interface ProgressRecord {
 	ops: Uint8Array;
 	keys: { code: Uint16Array; t: Float64Array; pos: Uint32Array; op: Uint8Array };
 	open: { code: Uint16Array; t: Float64Array };
+	positionFlags?: Uint8Array; // `CharStats` counted flags of [start, end) (S1.8); missing in records saved before them
 }
 
-export function toRecord(bookId: string, chapter: number, textHash: string, state: ChapterState): ProgressRecord {
+export function toRecord(bookId: string, chapter: number, textHash: string, state: ChapterState, positionFlags?: Uint8Array): ProgressRecord {
 	const { start, end, anchor, emittedEnd, ops, keys, open } = state;
 	return {
+		...(positionFlags && { positionFlags }),
 		bookId,
 		chapter,
 		textHash,
@@ -56,6 +58,13 @@ export function fromRecord(record: ProgressRecord | undefined, textHash: string,
 		keys: { code: Array.from(keys.code), t: Array.from(keys.t), pos: Array.from(keys.pos), op: Array.from(keys.op) },
 		open: { code: Array.from(open.code), t: Array.from(open.t) },
 	};
+}
+
+/** Saved `CharStats` flags of chapter [start, end); all clear when missing or malformed. Read it only with a state `fromRecord` accepted. */
+// shortcut: a record saved before the flags gives none, so a retype of an earlier error counts it again once; fine for the few records typed before S1.8.
+export function flagsFromRecord(record: ProgressRecord | undefined, start: number, end: number): Uint8Array {
+	const flags = record?.positionFlags;
+	return flags instanceof Uint8Array && flags.length === end - start ? flags : new Uint8Array(end - start);
 }
 
 export interface Batch {

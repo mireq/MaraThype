@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine, ERASED, OP, type KeyEvent, type OpEvent } from '../engine/engine.ts';
-import { DB_VERSION, fromRecord, IDLE_MIN_MS, IdleDetector, SESSION_IDLE_MS, SessionClock, toRecord, ulid, upgrade, WriteBuffer, type Batch } from './storage.ts';
+import { DB_VERSION, flagsFromRecord, fromRecord, IDLE_MIN_MS, IdleDetector, SESSION_IDLE_MS, SessionClock, toRecord, ulid, upgrade, WriteBuffer, type Batch } from './storage.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times.\nNext';
 const chapter = [6, 59] as const;
@@ -27,6 +27,15 @@ test('progress for another text, range or shape is ignored', () => {
 	assert.equal(fromRecord(record, 'hash', 0, 59), null);
 	assert.equal(fromRecord({ ...record, ops: new Uint8Array(1) }, 'hash', ...chapter), null);
 	assert.equal(fromRecord({ ...record, keys: { ...record.keys, code: new Uint16Array(1) } }, 'hash', ...chapter), null);
+});
+
+test('counted flags round-trip with the progress, and missing or malformed flags read as clear', () => {
+	const length = chapter[1] - chapter[0];
+	const flags = new Uint8Array(length).fill(5);
+	const record = structuredClone(toRecord('book', 0, 'hash', new Engine(text, { chapter }).state(), flags));
+	assert.deepEqual(flagsFromRecord(record, ...chapter), flags);
+	assert.deepEqual(flagsFromRecord(undefined, ...chapter), new Uint8Array(length));
+	assert.deepEqual(flagsFromRecord({ ...record, positionFlags: new Uint8Array(1) }, ...chapter), new Uint8Array(length));
 });
 
 /** Runs `upgrade` on a fake database that already has `existing` stores; returns every store with its indexes. */

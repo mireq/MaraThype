@@ -179,6 +179,26 @@ export class CharStats {
 		this.idle.pause();
 	}
 
+	/** Counted flags of [start, end), to save with the chapter progress: the engine `emittedEnd` survives a reload, so these must too. */
+	flags(start: number, end: number): Uint8Array {
+		const result = new Uint8Array(end - start);
+		result.set(this.positionFlags.subarray(start, end));
+		return result;
+	}
+
+	/** Puts back flags saved by `flags`, from `start`. */
+	restoreFlags(start: number, flags: Uint8Array): void {
+		this.growFlags(start + flags.length);
+		this.positionFlags.set(flags, start);
+	}
+
+	private growFlags(length: number): void {
+		if (length <= this.positionFlags.length) return;
+		const grown = new Uint8Array(Math.max(length, this.positionFlags.length * 2));
+		grown.set(this.positionFlags);
+		this.positionFlags = grown;
+	}
+
 	add({ ops, keys }: Batch): StatsDelta {
 		for (const key of keys) {
 			// A batch retried after a failed write comes again; its keys are already known.
@@ -254,11 +274,7 @@ export class CharStats {
 			const error = type !== undefined || event.erased;
 			const afterError = this.afterError;
 			this.afterError = error || !correct(event.op);
-			if (event.pos >= this.positionFlags.length) {
-				const grown = new Uint8Array(Math.max(event.pos + 1, this.positionFlags.length * 2));
-				grown.set(this.positionFlags);
-				this.positionFlags = grown;
-			}
+			this.growFlags(event.pos + 1);
 			// A first commit overwrites flags left by an earlier engine on the same positions.
 			const counted = event.retype ? this.positionFlags[event.pos]! : undefined;
 			const countedError = error && !((counted ?? 0) & ERRORED);

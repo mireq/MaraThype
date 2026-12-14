@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CleanBook } from '../book/cleaner.ts';
 import { BACKSPACE, Engine } from '../engine/engine.ts';
-import { Recorder } from './recorder.ts';
-import { addErrorCounts, CharStats, withSeriesCounts } from './stats.ts';
+import { recordFlush, Recorder } from './recorder.ts';
+import { CharStats } from './stats.ts';
 import { localDay, rebuildAggregates, saveFlush, SessionClock, SESSION_IDLE_MS, toRecord, type SessionHeader } from './storage.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
@@ -48,26 +48,27 @@ async function typeTwoSessions(): Promise<void> {
 		}
 	};
 	const flush = async (): Promise<void> => {
-		const batch = engine.drain();
-		const chunk = recorder!.chunk(batch);
-		const stats = charStats.add(batch);
 		const session = clock.current!;
-		session.errorsByType = addErrorCounts({ ...session.errorsByType }, stats.errorsByType);
-		session.matchedChars += stats.matchedChars;
-		session.latencyHistogram = session.latencyHistogram.map((count, bucket) => count + stats.latencyHistogram[bucket]!);
-		session.series = withSeriesCounts(session.series, session.startedAt, stats.countsByKeyTime);
-		await saveFlush(toRecord('book', 0, 'hash', engine.state()), { ...session }, chunk, stats, localDay(t));
+		const flushed = recordFlush(engine.drain(), recorder!, charStats, session);
+		await saveFlush(toRecord('book', 0, 'hash', engine.state(), charStats.flags(6, 88)), flushed.session, flushed.chunk, flushed.stats, localDay(t));
+		const { errorsByType, matchedChars, latencyHistogram, series } = flushed.session;
+		Object.assign(session, { errorsByType, matchedChars, latencyHistogram, series });
 	};
 	// A substitution, a fixed mistake, an extra char and a missed space, across two flushes.
 	typeKeys([...'It xas the bess', BACKSPACE, ...'t of  times,']);
 	await flush();
 	typeKeys([...'it was theworst of times, '], 180);
 	await flush();
-	// A page load after a long break: a new session and fresh stats, as main.ts starts them.
+	// A page load after a long break: a new session and fresh stats with the flags of the saved progress, as main.ts starts them.
 	// Not a break on the same page: ops of the last word would then name keys of the previous session, which the raw log cannot (rebuild.ts shortcut).
 	t += SESSION_IDLE_MS + 1;
+	const saved = charStats.flags(6, 88);
 	charStats = new CharStats();
-	typeKeys([...'it was tje age']);
+	charStats.restoreFlags(6, saved);
+	// Wipe back over the missed space and miss it again: a retype of a counted error, which must not count twice.
+	const cursorBefore = engine.cursor();
+	typeKeys(new Array<string>(22).fill(BACKSPACE));
+	typeKeys([...text.slice(engine.cursor(), cursorBefore).replace('the worst', 'theworst'), ...'it was tje age']);
 	await flush();
 }
 
