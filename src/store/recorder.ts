@@ -1,8 +1,8 @@
 // Turns drained engine events into packed raw chunks (S1.6). Pure: no DOM, no IndexedDB.
 // Aggregate deltas join the output with the aggregators (S3).
 
-import { BACKSPACE, OP } from '../engine/engine.ts';
-import { encodeKeys, encodeOps, KIND, type KeyRecord, type OpRecord, REWIND, UNKNOWN_CODE } from './rawlog.ts';
+import { BACKSPACE, OP, WORD_DELETE } from '../engine/engine.ts';
+import { codeIndex, encodeKeys, encodeOps, KIND, type KeyRecord, MOD, type OpRecord, REWIND, UNKNOWN_CODE } from './rawlog.ts';
 import type { Batch, SessionHeader } from './storage.ts';
 
 /** One record of the `rawChunks` store, key [sessionId, seq]. */
@@ -39,13 +39,16 @@ export class Recorder {
 		if (!ops.length && !keys.length) return undefined;
 		const firstKey = this.nextKey;
 		const keyRecords: KeyRecord[] = keys.map((event) => {
-			const backspace = event.key === BACKSPACE;
-			if (!backspace) this.keyByTime.set(event.t, this.nextKey);
+			const kind = event.key === BACKSPACE ? KIND.BACKSPACE : event.key === WORD_DELETE ? KIND.WORD_DELETE : event.physical?.composed ? KIND.COMPOSITION : KIND.CHAR;
+			const isChar = kind === KIND.CHAR || kind === KIND.COMPOSITION;
+			if (isChar) this.keyByTime.set(event.t, this.nextKey);
 			this.nextKey++;
 			const dt = this.lastTime === undefined ? 0 : event.t - this.lastTime;
 			this.lastTime = event.t;
-			// shortcut: no physical key, modifiers or composition yet; S1.3 adds them from the DOM event.
-			return { dt, kind: backspace ? KIND.BACKSPACE : KIND.CHAR, key: backspace ? 0 : event.key.charCodeAt(0), code: UNKNOWN_CODE, mods: 0, offset: event.pos };
+			const physical = event.physical;
+			const code = physical ? codeIndex(physical.code) : UNKNOWN_CODE;
+			const mods = physical ? (physical.shift ? MOD.SHIFT : 0) | (physical.alt ? MOD.ALT : 0) | (physical.repeat ? MOD.REPEAT : 0) : 0;
+			return { dt, kind, key: isChar ? event.key.charCodeAt(0) : 0, code, mods, offset: event.pos };
 		});
 		const opRecords: OpRecord[] = ops.map((event) => event.type === 'rewind'
 			? { op: REWIND, pos: event.pos, retype: false, corrected: false, ksIdx: null, typed: 0 }

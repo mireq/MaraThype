@@ -1,6 +1,6 @@
 // Per-char, bigram and trigram statistics (S3.2, S3.3) and the confusion matrix (S3.4). Pure: drained engine events in, deltas out; storage merges them into `units` and `confusion` records.
 
-import { BACKSPACE, OP } from '../engine/engine.ts';
+import { BACKSPACE, OP, WORD_DELETE } from '../engine/engine.ts';
 import { IdleDetector, type Batch } from './storage.ts';
 
 /** Decay half-life in committed chars (weak-unit score). */
@@ -120,8 +120,9 @@ export class CharStats {
 			if (key.t <= this.lastKeyTime) continue;
 			this.lastKeyTime = key.t;
 			const active = this.idle.input(key.t);
-			if (key.key !== BACKSPACE) this.latencyByKeyTime.set(key.t, this.afterBackspace ? 0 : active);
-			this.afterBackspace = key.key === BACKSPACE;
+			const erase = key.key === BACKSPACE || key.key === WORD_DELETE;
+			if (!erase) this.latencyByKeyTime.set(key.t, this.afterBackspace ? 0 : active);
+			this.afterBackspace = erase;
 		}
 		const units = new Map<string, UnitDelta>();
 		const unit = (gram: string): UnitDelta => {

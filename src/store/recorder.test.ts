@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BACKSPACE, Engine, type KeyEvent, type OpEvent } from '../engine/engine.ts';
-import { decodeKeys, decodeOps, KIND, REWIND } from './rawlog.ts';
+import { BACKSPACE, Engine, type KeyEvent, type OpEvent, type PhysicalKey } from '../engine/engine.ts';
+import { codeIndex, decodeKeys, decodeOps, KIND, MOD, REWIND, UNKNOWN_CODE } from './rawlog.ts';
 import { Recorder, type RawChunk } from './recorder.ts';
 import { SessionClock } from './storage.ts';
 
@@ -68,4 +68,22 @@ test('ops of keys typed before the session have no key link', () => {
 	const records = decodeOps(chunk.ops, chunk.firstOffset, chunk.firstKey);
 	assert.ok(records.some((r) => r.ksIdx === null), 'resumed open keys have no link');
 	assert.ok(records.some((r) => r.ksIdx !== null), 'keys of this session link');
+});
+
+test('physical keys become code, modifiers and kind in the raw log', () => {
+	const engine = new Engine(text, { chapter });
+	const recorder = new Recorder(new SessionClock().input(1000, 'book', 'hash', engine.cursor(), 1)!);
+	const physical = (code: string, extra: Partial<PhysicalKey> = {}): PhysicalKey => ({ code, shift: false, alt: false, repeat: false, composed: false, ...extra });
+	engine.key('I', 1100, physical('KeyI', { shift: true }));
+	engine.key('t', 1200);
+	engine.key('ŵ', 1300, physical('KeyW', { composed: true, alt: true }));
+	engine.backspace(1400, physical('Backspace', { repeat: true }));
+	engine.key(' ', 1500, physical('Space'));
+	engine.deleteWord(1600, physical('Backspace'));
+	const chunk = recorder.chunk(engine.drain())!;
+	const records = decodeKeys(chunk.keys, chunk.firstOffset);
+	assert.deepEqual(records.map((r) => r.kind), [KIND.CHAR, KIND.CHAR, KIND.COMPOSITION, KIND.BACKSPACE, KIND.CHAR, KIND.WORD_DELETE]);
+	assert.deepEqual(records.map((r) => r.code), ['KeyI', null, 'KeyW', 'Backspace', 'Space', 'Backspace'].map((code) => code === null ? UNKNOWN_CODE : codeIndex(code)));
+	assert.deepEqual(records.map((r) => r.mods), [MOD.SHIFT, 0, MOD.ALT, MOD.REPEAT, 0, 0]);
+	assert.deepEqual(records.map((r) => r.key), ['I'.charCodeAt(0), 't'.charCodeAt(0), 'ŵ'.charCodeAt(0), 0, ' '.charCodeAt(0), 0]);
 });

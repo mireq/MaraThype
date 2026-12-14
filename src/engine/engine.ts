@@ -22,6 +22,7 @@ export const OP_MASK = 0x0f;
 /** Position flag: a wrong key at this position was erased later. One error per position. */
 export const ERASED = 0x80;
 export const BACKSPACE = 'BS';
+export const WORD_DELETE = 'WD';
 
 /** Typing map: reference char to accepted alternatives, 1:1 (`"` for `„`) or 1:N (`ae` for `æ`). */
 export type Alternatives = Readonly<Record<string, readonly string[]>>;
@@ -71,12 +72,22 @@ export type OpEvent =
 	  }
 	| { type: 'rewind'; pos: number };
 
-/** Raw keystroke log entry. `pos` is the cursor after the key; `key` is BACKSPACE for a backspace. */
+/** Physical key behind a keystroke. The engine never reads it; it passes through to the raw log. */
+export interface PhysicalKey {
+	code: string; // `KeyboardEvent.code`, '' when unknown
+	shift: boolean;
+	alt: boolean; // Alt or AltGr
+	repeat: boolean;
+	composed: boolean; // char came from an IME or dead-key composition
+}
+
+/** Raw keystroke log entry. `pos` is the cursor after the key; `key` is BACKSPACE or WORD_DELETE for those commands. */
 export interface KeyEvent {
 	t: number;
 	key: string;
 	pos: number;
 	verdict: Op;
+	physical?: PhysicalKey;
 }
 
 /** Display state of [from, from + ops.length): op per position plus ERASED; extras are typed chars inserted before pos. */
@@ -235,7 +246,7 @@ export class Engine {
 	}
 
 	/** Feed one typed UTF-16 char (Enter is "\n"). Returns the cursor and the verdict for this key. */
-	key(character: string, timestamp: number): { cursor: number; op: Op } {
+	key(character: string, timestamp: number, physical?: PhysicalKey): { cursor: number; op: Op } {
 		if (character.length !== 1) {
 			throw new RangeError(`key() takes one UTF-16 char, got ${JSON.stringify(character)}`);
 		}
@@ -259,12 +270,44 @@ export class Engine {
 			this.commit(row, position);
 		}
 		const cursor = this.cursor();
-		this.outKeys.push({ t: timestamp, key: character, pos: cursor, verdict: op });
+		this.pushKey({ t: timestamp, key: character, pos: cursor, verdict: op }, physical);
 		return { cursor, op };
 	}
 
 	/** Erase the last key. Reaches the chapter start; returns false there. */
-	backspace(timestamp: number): boolean {
+	backspace(timestamp: number, physical?: PhysicalKey): boolean {
+		if (!this.erase()) return false;
+		this.pushKey({ t: timestamp, key: BACKSPACE, pos: this.cursor(), verdict: OP.NONE }, physical);
+		return true;
+	}
+
+	/** Erase trailing whitespace, then typed chars back to the previous whitespace (Ctrl+Backspace). Returns false at the chapter start. */
+	deleteWord(timestamp: number, physical?: PhysicalKey): boolean {
+		let inWord = false;
+		let erased = false;
+		for (let code = this.lastTypedCode(); code !== undefined; code = this.lastTypedCode()) {
+			const whitespace = /\s/.test(String.fromCharCode(code));
+			if (inWord && whitespace) break;
+			if (!whitespace) inWord = true;
+			if (!this.erase()) break;
+			erased = true;
+		}
+		if (erased) this.pushKey({ t: timestamp, key: WORD_DELETE, pos: this.cursor(), verdict: OP.NONE }, physical);
+		return erased;
+	}
+
+	private pushKey(event: KeyEvent, physical: PhysicalKey | undefined): void {
+		// Only when known, so events without a DOM source keep their plain shape.
+		if (physical) event.physical = physical;
+		this.outKeys.push(event);
+	}
+
+	/** Char code of the key a backspace would erase next. */
+	private lastTypedCode(): number | undefined {
+		return this.typed.at(-1) ?? this.chapterState.keys.code.at(-1);
+	}
+
+	private erase(): boolean {
 		const rowIndex = this.rows.length - 1;
 		if (rowIndex > 0) {
 			const lastStep = this.traceLastKey(rowIndex, this.rows[rowIndex]!.cursor);
@@ -281,7 +324,6 @@ export class Engine {
 		else {
 			return false;
 		}
-		this.outKeys.push({ t: timestamp, key: BACKSPACE, pos: this.cursor(), verdict: OP.NONE });
 		return true;
 	}
 

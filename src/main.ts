@@ -7,6 +7,7 @@ import { databaseEvents, fromRecord, listStoredBooks, loadProgress, localDay, sa
 import { Recorder } from './store/recorder.ts';
 import { addErrorCounts, CharStats } from './store/stats.ts';
 import typingMap from './engine/typing-map.json';
+import { CapsLockHint, InputAdapter, SINK_SENTINEL, type TypedInput } from './reader/input.ts';
 import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app');
@@ -17,7 +18,7 @@ app.innerHTML = `<header><h1>Marathype</h1><div class="selectors">
 <label class="upload">Open EPUB <input id="upload" type="file" accept=".epub,application/epub+zip"></label></div></header>
 <dialog id="review" aria-labelledby="review-title"><h2 id="review-title"></h2><div id="review-body"></div>
 <form method="dialog"><button value="cancel">Cancel</button><button value="accept">Add book</button></form></dialog>
-<main><p id="status" role="status">Loading book…</p><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Marathype was updated in another tab. <button id="reload" type="button">Reload</button></p><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div><p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p></main>`;
+<main><p id="status" role="status">Loading book…</p><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Marathype was updated in another tab. <button id="reload" type="button">Reload</button></p><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div><p id="capslock" class="hint" role="status" hidden>Caps Lock is on.</p><p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p></main>`;
 
 const bookSelect = document.querySelector<HTMLSelectElement>('#book')!;
 const chapterSelect = document.querySelector<HTMLSelectElement>('#chapter')!;
@@ -30,6 +31,7 @@ const text = document.querySelector<HTMLElement>('#text')!;
 const overlay = document.querySelector<HTMLElement>('#overlay')!;
 const caret = document.querySelector<HTMLElement>('#caret')!;
 const input = document.querySelector<HTMLTextAreaElement>('#input')!;
+const capsLockNote = document.querySelector<HTMLElement>('#capslock')!;
 const status = document.querySelector<HTMLElement>('#status')!;
 const readonlyNotice = document.querySelector<HTMLElement>('#readonly')!;
 const takeover = document.querySelector<HTMLButtonElement>('#takeover')!;
@@ -45,11 +47,13 @@ let windowStart = -1;
 let windowEnd = -1;
 let loadVersion = 0;
 let openVersion = 0;
-let composing = false;
 // Epoch milliseconds keep key times ordered across reloads.
 let lastTime = 0;
 // Strictly increasing, so an op's `t` names exactly one keystroke (recorder); coarse browser timers repeat values.
 const now = (): number => (lastTime = Math.max(performance.timeOrigin + performance.now(), lastTime + 0.001));
+const inputAdapter = new InputAdapter(now);
+const capsLockHint = new CapsLockHint();
+let capsLock = false;
 
 const sessions = new SessionClock();
 let recorder: Recorder | undefined;
@@ -361,58 +365,72 @@ function render(): void {
 	}
 }
 
-function commit(value: string): void {
-	touchSession();
-	for (let i = 0; i < value.length; i++) engine.key(value[i]!, now());
-	buffer.add(engine.drain());
-	input.value = '';
-	render();
+function resetSink(): void {
+	if (!inputAdapter.canReset()) return;
+	input.value = SINK_SENTINEL;
+	input.setSelectionRange(SINK_SENTINEL.length, SINK_SENTINEL.length);
 }
-input.addEventListener('beforeinput', (event) => {
-	if (event.isComposing || composing) return;
-	if (['insertFromPaste', 'insertFromDrop', 'insertReplacementText', 'insertFromYank'].includes(event.inputType)) {
-		event.preventDefault();
-		return;
-	}
-	if (event.inputType === 'deleteContentBackward' || event.inputType === 'deleteWordBackward') {
-		event.preventDefault();
+
+function commit(events: TypedInput[]): void {
+	if (events.length) {
 		touchSession();
-		engine.backspace(now());
+		for (const event of events) {
+			if ('cmd' in event) {
+				if (event.cmd === 'deleteWord') engine.deleteWord(event.t, event.physical);
+				else engine.backspace(event.t, event.physical);
+			}
+			else {
+				capsLockNote.hidden = !capsLockHint.observe(event.char, book.text[engine.cursor()], capsLock);
+				engine.key(event.char, event.t, event.physical);
+			}
+		}
 		buffer.add(engine.drain());
 		render();
 	}
-	else if (event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak') {
-		event.preventDefault();
-		commit('\n');
-	}
-	else if (event.inputType === 'insertText' && event.data) {
-		event.preventDefault();
-		commit(event.data);
-	}
+	resetSink();
+}
+input.addEventListener('keydown', (event) => {
+	capsLock = event.getModifierState('CapsLock');
+	if (!capsLock) capsLockNote.hidden = true;
+	const altGraph = event.getModifierState('AltGraph');
+	if (inputAdapter.keyDown({ code: event.code, key: event.key, repeat: event.repeat, shiftKey: event.shiftKey, altKey: event.altKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altGraph })) event.preventDefault();
 });
-input.addEventListener('compositionstart', () => { composing = true; });
-input.addEventListener('compositionend', (event) => { composing = false; if (event.data) commit(event.data); else input.value = ''; });
+input.addEventListener('beforeinput', (event) => {
+	const { prevent, events } = inputAdapter.beforeInput(event);
+	if (prevent) event.preventDefault();
+	commit(events);
+});
+input.addEventListener('compositionstart', () => inputAdapter.compositionStart());
+input.addEventListener('compositionend', (event) => commit(inputAdapter.compositionEnd(event.data)));
+resetSink();
 reader.addEventListener('click', () => input.focus());
 input.addEventListener('focus', () => reader.classList.add('focused'));
-input.addEventListener('blur', () => reader.classList.remove('focused'));
+input.addEventListener('blur', () => {
+	reader.classList.remove('focused');
+	pause();
+});
+// Any plain key on the bare page returns to typing; keys on controls and shortcuts keep their own meaning.
+document.addEventListener('keydown', (event) => {
+	if (event.target !== document.body || event.ctrlKey || event.metaKey || event.altKey || event.key === 'Tab' || event.key === 'Escape') return;
+	input.focus();
+});
 bookSelect.addEventListener('change', () => { void loadBook(); });
 // While another book loads, the list may belong to it; skip until it has opened.
 chapterSelect.addEventListener('change', () => { if (bookId === bookSelect.value) void openChapter(book, bookId, chapterSelect.selectedIndex); });
 window.addEventListener('resize', () => { if (engine) render(); });
-document.addEventListener('visibilitychange', () => {
-	if (document.visibilityState !== 'hidden') return;
+/** Focus loss pauses the session; the next input resumes it. */
+function pause(): void {
 	sessions.pause();
 	save();
 	// After the flush: stats see the keys before the pause.
 	charStats.pause();
+}
+document.addEventListener('visibilitychange', () => {
+	if (document.visibilityState === 'hidden') pause();
 });
 window.addEventListener('pagehide', save);
 // Switching to another window saves first, so a takeover there finds current progress.
-window.addEventListener('blur', () => {
-	sessions.pause();
-	save();
-	charStats.pause();
-});
+window.addEventListener('blur', pause);
 takeover.addEventListener('click', async () => {
 	if (!await claimWriter(true)) return;
 	setWriter(true);

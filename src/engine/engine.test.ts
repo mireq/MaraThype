@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BACKSPACE, Engine, ERASED, OP, OP_MASK, type OpEvent } from './engine.ts';
+import { BACKSPACE, Engine, ERASED, OP, OP_MASK, type OpEvent, WORD_DELETE } from './engine.ts';
 import typingMap from './typing-map.json' with { type: 'json' };
 
 // Op chars by op: none, match, sub, extra, missing, transposition, skip, alternative.
@@ -125,6 +125,31 @@ test('backspace wipes to the chapter start, then retyped ops are flagged', () =>
 	}
 	const again = e.drain().ops.filter((x): x is Extract<OpEvent, { type: 'op' }> => x.type === 'op');
 	assert.ok(again.length > 30 && again.every((x) => x.retype && x.op === OP.MATCH));
+});
+
+test('word delete erases trailing spaces, then the word, as one key event', () => {
+	const physical = { code: 'Backspace', shift: false, alt: false, repeat: false, composed: false };
+	const { e } = run(dickens, 'It was the bxst');
+	e.drain();
+	assert.ok(e.deleteWord(5, physical));
+	assert.equal(e.cursor(), 'It was the '.length);
+	// The typo inside the erased word stays counted as an erased error.
+	assert.ok((e.view(0, dickens.length).ops['It was the b'.length]! & ERASED) !== 0);
+	assert.deepEqual(e.drain().keys, [{ t: 5, key: WORD_DELETE, pos: e.cursor(), verdict: OP.NONE, physical }]);
+	assert.ok(e.deleteWord(6));
+	assert.equal(e.cursor(), 'It was '.length);
+});
+
+test('word delete reaches back into committed keys and stops at the chapter start', () => {
+	const { e } = run(dickens, dickens.slice(0, 60));
+	// Long enough that the start is committed; typed text ends with "it was ".
+	assert.ok(e.deleteWord(0));
+	assert.equal(e.cursor(), dickens.slice(0, 60).lastIndexOf('was'));
+	let presses = 0;
+	while (e.deleteWord(0)) presses++;
+	assert.equal(e.cursor(), 0);
+	assert.equal(e.deleteWord(0), false);
+	assert.ok(presses > 5);
 });
 
 test('drain reports key log and committed op fields; partial rewind flags only re-emitted positions', () => {
