@@ -3,7 +3,7 @@ import { Engine, ENGINE_VERSION, OP, OP_MASK } from './engine/engine.ts';
 import type { CleanBook } from './book/cleaner.ts';
 import { coverQuality, coverSize } from './book/cover.ts';
 import type { LintIssue, LintReport } from './book/lint.ts';
-import { databaseEvents, flagsFromRecord, fromRecord, listStoredBooks, loadChapterStats, loadProgress, localDay, rebuildAggregates, saveFlush, saveStoredBook, saveStoredCover, SessionClock, toRecord, WriteBuffer, type ProgressRecord } from './store/storage.ts';
+import { databaseEvents, flagsFromRecord, fromRecord, listStoredBooks, loadChapterStats, loadLastChapter, loadProgress, localDay, PROGRESS_CONTEXT_CHARS, rebuildAggregates, saveFlush, saveLastChapter, saveStoredBook, saveStoredCover, SessionClock, toRecord, WriteBuffer, type ProgressRecord } from './store/storage.ts';
 import { recordFlush, Recorder } from './store/recorder.ts';
 import { CharStats, speed } from './store/stats.ts';
 import typingMap from './engine/typing-map.json';
@@ -86,7 +86,9 @@ const buffer = new WriteBuffer(
 		const session = sessions.current!;
 		const flushed = recordFlush(batch, recorder!, charStats, session);
 		const state = engine.state();
-		return saveFlush(toRecord(bookId, chapterIndex, book.textHash, state, charStats.flags(state.start, state.end)), flushed.session, flushed.chunk, flushed.stats, localDay(now()))
+		const offset = engine.cursor();
+		const position = { offset, context: book.text.slice(offset, offset + PROGRESS_CONTEXT_CHARS), updatedAt: now(), sessionId: session.sessionId };
+		return saveFlush(toRecord(bookId, chapterIndex, book.textHash, state, charStats.flags(state.start, state.end), position), flushed.session, flushed.chunk, flushed.stats, localDay(now()))
 			.then(() => {
 				// The clock adds active time to `session` meanwhile, so take only the flush counts.
 				const { errorsByType, matchedChars, latencyHistogram, series } = flushed.session;
@@ -132,9 +134,11 @@ async function loadBook(): Promise<void> {
 	try {
 		const id = bookSelect.value;
 		const loaded = await fetchBook(id);
+		const lastChapter = await loadLastChapter(id);
 		if (version !== loadVersion) return;
 		chapterSelect.replaceChildren(...loaded.chapters.map((chapter, index) => new Option(chapter.title, String(index))));
-		chapterSelect.value = localStorage.getItem(`marathype:chapter:${id}`) ?? '0';
+		// Books opened before S2.5 kept the last chapter in localStorage.
+		chapterSelect.value = String(lastChapter ?? localStorage.getItem(`marathype:chapter:${id}`) ?? 0);
 		if (chapterSelect.selectedIndex < 0) chapterSelect.selectedIndex = 0;
 		await openChapter(loaded, id, chapterSelect.selectedIndex);
 		void labelChapters();
@@ -270,7 +274,8 @@ async function openChapter(next: CleanBook, nextId: string, index: number): Prom
 	bookId = nextId;
 	chapterIndex = index;
 	localStorage.setItem('marathype:book', bookId);
-	localStorage.setItem(`marathype:chapter:${bookId}`, String(chapterIndex));
+	// Only the writer tab stores; losing this only reopens another chapter, so a failed write is just logged.
+	if (!input.readOnly) saveLastChapter(bookId, chapterIndex).catch(console.error);
 	const state = fromRecord(record, book.textHash, chapter.start, chapter.end);
 	try {
 		engine = new Engine(book.text, { chapter: [chapter.start, chapter.end], alternatives: typingMap, ...(state && { state }) });

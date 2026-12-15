@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine } from '../engine/engine.ts';
 import { CharStats, DAY_TRIGRAM_CAP, PHYSICAL_KEY_ORDER, type ChapterRecord, type ConfusionRecord, type DailyRecord, type DayUnitRecord, type PhysicalKeyCounts, type UnitRecord } from './stats.ts';
-import { fromRecord, loadProgress, saveFlush, SessionClock, toRecord, type SessionHeader } from './storage.ts';
+import { fromRecord, loadLastChapter, loadProgress, PROGRESS_CONTEXT_CHARS, saveFlush, saveLastChapter, SessionClock, toRecord, type SessionHeader } from './storage.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
 const chapter = [6, 88] as const;
@@ -116,14 +116,22 @@ test('each chapter saves and resumes at its own offset (B5.6)', async () => {
 			clock.input(t += 100, 'chapters-book', 'hash', engine.cursor(), 1);
 			engine.key(ch, t);
 		}
-		typed.push(engine.cursor());
-		await saveFlush(toRecord('chapters-book', index, 'hash', engine.state()), { ...clock.current! }, undefined, undefined, day);
+		const offset = engine.cursor();
+		typed.push(offset);
+		const position = { offset, context: text.slice(offset, offset + PROGRESS_CONTEXT_CHARS), updatedAt: t, sessionId: clock.current!.sessionId };
+		await saveFlush(toRecord('chapters-book', index, 'hash', engine.state(), undefined, position), { ...clock.current! }, undefined, undefined, day);
 	}
 	for (const [index, range] of chapters.entries()) {
-		const state = fromRecord(await loadProgress('chapters-book', index), 'hash', range[0], range[1]);
+		const record = await loadProgress('chapters-book', index);
+		const state = fromRecord(record, 'hash', range[0], range[1]);
 		assert.ok(state, `chapter ${index} has saved state`);
 		assert.equal(new Engine(text, { chapter: range, state }).cursor(), typed[index]);
+		assert.equal(record!.offset, typed[index]);
+		assert.ok(text.startsWith(record!.context!, typed[index]!), 'context is the text at the offset');
 	}
 	// A record never resumes another chapter's range.
 	assert.equal(fromRecord(await loadProgress('chapters-book', 1), 'hash', ...chapters[0]), null);
+	assert.equal(await loadLastChapter('chapters-book'), undefined);
+	await saveLastChapter('chapters-book', 1);
+	assert.equal(await loadLastChapter('chapters-book'), 1);
 });

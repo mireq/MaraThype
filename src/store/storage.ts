@@ -9,12 +9,24 @@ const CHAR_COUNTER_NAME = 'globalCharCounter';
 const DEVICE_ID_NAME = 'deviceId';
 /** `meta` record name of the day the last `dayUnits` write went to; its trigrams are capped once a write goes to another day. */
 const LAST_UNIT_DAY_NAME = 'lastUnitDay';
+/** `meta` record name prefix of the last opened chapter of a book; the book id follows. */
+const LAST_CHAPTER_PREFIX = 'lastChapter:';
+/** Book text saved from the cursor on, so a remap can find the position again in a changed text (S7.3). */
+export const PROGRESS_CONTEXT_CHARS = 64;
 
-/** Stored progress of one chapter; the store key is [bookId, chapter]. Key logs are binary to keep about 15 bytes per key. */
-export interface ProgressRecord {
+/** Where the reader stands in a chapter when progress is saved. */
+export interface ProgressPosition {
+	offset: number; // engine cursor, index into the book text
+	context: string; // book text from `offset`, up to PROGRESS_CONTEXT_CHARS chars
+	updatedAt: number;
+	sessionId: string;
+}
+
+/** Stored progress of one chapter; the store key is [bookId, chapter]. Key logs are binary to keep about 15 bytes per key. Position fields are missing in records saved before S2.5. */
+export interface ProgressRecord extends Partial<ProgressPosition> {
 	bookId: string;
 	chapter: number;
-	textHash: string;
+	textHash: string; // the spec's contentHash
 	start: number;
 	end: number;
 	anchor: number;
@@ -25,10 +37,11 @@ export interface ProgressRecord {
 	positionFlags?: Uint8Array; // `CharStats` counted flags of [start, end) (S1.8); missing in records saved before them
 }
 
-export function toRecord(bookId: string, chapter: number, textHash: string, state: ChapterState, positionFlags?: Uint8Array): ProgressRecord {
+export function toRecord(bookId: string, chapter: number, textHash: string, state: ChapterState, positionFlags?: Uint8Array, position?: ProgressPosition): ProgressRecord {
 	const { start, end, anchor, emittedEnd, ops, keys, open } = state;
 	return {
 		...(positionFlags && { positionFlags }),
+		...position,
 		bookId,
 		chapter,
 		textHash,
@@ -292,6 +305,19 @@ export async function loadProgress(bookId: string, chapter: number): Promise<Pro
 		request.onsuccess = () => resolve(request.result as ProgressRecord | undefined);
 		request.onerror = () => reject(request.error);
 	});
+}
+
+/** Index of the last opened chapter of a book, or undefined when none is saved. */
+export async function loadLastChapter(bookId: string): Promise<number | undefined> {
+	const request = (await db()).transaction('meta').objectStore('meta').get(LAST_CHAPTER_PREFIX + bookId);
+	return new Promise((resolve, reject) => {
+		request.onsuccess = () => resolve((request.result as { value: number } | undefined)?.value);
+		request.onerror = () => reject(request.error);
+	});
+}
+
+export async function saveLastChapter(bookId: string, chapter: number): Promise<void> {
+	return put([['meta', { name: LAST_CHAPTER_PREFIX + bookId, value: chapter }]]);
 }
 
 /** Per-chapter aggregates of one book (S3.12). */
