@@ -17,13 +17,14 @@ import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Missing #app element');
-app.innerHTML = `<header><h1><a href="#/">Marathype</a></h1><div class="selectors">
-<label>Book <select id="book"><option value="pride-and-prejudice">Pride and Prejudice</option><option value="alice-in-wonderland">Alice's Adventures in Wonderland</option><option value="1984">Nineteen Eighty-Four</option></select></label>
-<label>Chapter <select id="chapter"></select></label>
-<label class="upload">Open EPUB <input id="upload" type="file" accept=".epub,application/epub+zip"></label></div></header>
+// shortcut: book and chapter selects and the EPUB upload stay in the bar until the library (U6.1) and book page (U6.3) exist.
+app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="button button--ghost button--small" href="#/library">Library</a>
+<label class="typing__field"><span class="visually-hidden">Book</span><select id="book"><option value="pride-and-prejudice">Pride and Prejudice</option><option value="alice-in-wonderland">Alice's Adventures in Wonderland</option><option value="1984">Nineteen Eighty-Four</option></select></label>
+<label class="typing__field"><span class="visually-hidden">Chapter</span><select id="chapter"></select></label>
+<nav class="typing__menu" aria-label="Menu"><label class="button button--ghost button--small typing__upload">Open EPUB<input class="visually-hidden" id="upload" type="file" accept=".epub,application/epub+zip"></label><a class="button button--ghost button--small" href="#/settings">Settings</a></nav></header>
 <dialog id="review" aria-labelledby="review-title"><h2 id="review-title"></h2><div id="review-body"></div>
 <form method="dialog"><button value="cancel">Cancel</button><button value="accept">Add book</button></form></dialog>
-<main><p id="status" role="status">Loading book…</p><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Marathype was updated in another tab. <button id="reload" type="button">Reload</button></p><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div><p id="capslock" class="hint" role="status" hidden>Caps Lock is on.</p><p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p></main>`;
+<main class="typing__page"><p id="status" role="status">Loading book…</p><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Marathype was updated in another tab. <button id="reload" type="button">Reload</button></p><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div><p id="capslock" class="hint" role="status" hidden>Caps Lock is on.</p><p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p></main></div>`;
 
 const bookSelect = document.querySelector<HTMLSelectElement>('#book')!;
 const chapterSelect = document.querySelector<HTMLSelectElement>('#chapter')!;

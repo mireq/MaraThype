@@ -151,13 +151,16 @@ a { color: inherit; }
 .notice--error .notice__icon { color: var(--color-accent); }
 .notice__icon { grid-row: 1 / span 2; font: italic var(--text-lg)/1.2 var(--font-serif); color: var(--color-primary); }
 
-/* ---------- Typing page (main.ts markup until U6.4) ---------- */
+/* ---------- Typing screen (hot path: no transitions on glyphs) ---------- */
+.typing { min-height: 100vh; background: var(--color-paper); color: var(--color-ink); }
 /* Translucent so the text scrolls under it without a hard edge. */
-header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); padding: var(--space-4) var(--page-gutter); border-bottom: var(--rule); background: color-mix(in srgb, var(--color-paper) 88%, transparent); backdrop-filter: blur(var(--space-2)); }
-header h1 { margin: 0; font: 600 var(--text-lg) var(--font-serif); letter-spacing: -.01em; }
-h1 a { color: inherit; text-decoration: none; }
-.selectors { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
-label { display: flex; align-items: center; gap: var(--space-2); color: var(--color-ink-muted); font-size: var(--text-sm); }
+.typing__bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--page-gutter); border-bottom: var(--rule); background: color-mix(in srgb, var(--color-paper) 88%, transparent); backdrop-filter: blur(var(--space-2)); font-size: var(--text-sm); color: var(--color-ink-muted); transition: opacity var(--duration) ease-out; }
+/* Hidden while typing; hover or keyboard focus brings it back. */
+.typing:has(#reader.focused) .typing__bar:not(:hover, :focus-within) { opacity: 0; }
+.typing__field { display: flex; }
+.typing__menu { display: flex; gap: var(--space-1); margin-left: auto; }
+.typing__upload:has(:focus-visible) { box-shadow: var(--focus-ring); }
+.typing__page { width: min(100% - 2 * var(--page-gutter), var(--line-width)); margin: 0 auto; padding-block: var(--space-12); }
 /* One look for every control: selects, buttons and the file picker button. */
 select, button:not(.button), input[type="file"]::file-selector-button { padding: var(--space-2) var(--space-3); border: var(--rule-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-ink); font: inherit; cursor: pointer; transition: border-color var(--duration-fast) ease-out, background-color var(--duration-fast) ease-out; }
 select:hover, button:not(.button):hover, input[type="file"]:hover::file-selector-button { border-color: var(--color-primary); }
@@ -175,12 +178,11 @@ dialog form { display: flex; justify-content: flex-end; gap: var(--space-3); mar
 dialog button { padding-inline: var(--space-4); }
 dialog button[value="accept"] { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }
 dialog button[value="accept"]:hover { border-color: var(--color-primary-strong); background: var(--color-primary-strong); }
-main { max-width: var(--line-width); margin: 0 auto; padding: var(--space-12) var(--page-gutter); }
-main.wrap { max-width: none; padding-inline: 0; }
+main.wrap { padding-block: var(--space-12); }
 #status, #readonly, #outdated, .hint { margin: 0 0 var(--space-2); color: var(--color-ink-muted); font-size: var(--text-sm); }
 /* `:not([hidden])` keeps the attribute working, since `display` would override it. */
 #readonly:not([hidden]), #outdated:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border: var(--rule); border-left: 3px solid var(--color-primary); border-radius: var(--radius-sm); background: var(--color-surface); }
-#reader { position: relative; margin: var(--space-12) 0 var(--space-8); font: var(--reader-font-size)/var(--reader-line-height) var(--reader-font-family); color: var(--color-pending); cursor: text; }
+#reader { position: relative; margin: var(--space-8) 0; font: var(--reader-font-size)/var(--reader-line-height) var(--reader-font-family); color: var(--color-pending); cursor: text; }
 /* Instructions step back while typing; Caps Lock stays loud because it breaks input. */
 .hint { transition: opacity var(--duration-fast) ease-out; }
 #reader.focused ~ .hint:not(#capslock) { opacity: 0; }
@@ -207,7 +209,7 @@ main.wrap { max-width: none; padding-inline: 0; }
 /* Hidden errors look like typed text; the engine still counts them. */
 [data-error-display="hidden"] ::highlight(errors) { color: var(--typed-text-color); background: none; text-decoration: none; }
 [data-error-display="hidden"] .extra { display: none; }
-@media (max-width: 650px) { header { position: static; align-items: flex-start; flex-direction: column; gap: var(--space-4); } .selectors { align-items: flex-start; flex-direction: column; } main { padding-block: var(--space-8); } #reader { font-size: calc(var(--reader-font-size) * .8); } }
+@media (max-width: 650px) { .typing__bar { position: static; } .typing__page, main.wrap { padding-block: var(--space-8); } #reader { font-size: calc(var(--reader-font-size) * .8); } }
 
 /* ---------- Motion ---------- */
 /* `:root` lifts specificity above the blink and widget rules. */
