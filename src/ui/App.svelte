@@ -32,7 +32,7 @@
 
 {#if route.screen !== 'typing'}
 	<header class="app-bar">
-		<a class="brand" href="#/">Marathype</a>
+		<a class="brand" href="#/"><span class="brand__mark" aria-hidden="true">m</span><span class="brand__name">Marathype</span></a>
 		<nav class="app-bar__nav" aria-label="App">
 			{#each NAVIGATION as link (link.screen)}
 				<a class="app-bar__link" href={routeHash({ screen: link.screen })} aria-current={route.screen === link.screen ? 'page' : undefined}>{link.label}</a>
@@ -46,6 +46,6 @@
 				<a class="button" href={hash}>Continue typing</a>
 			{/await}
 		</div>
-		<p class="empty-state">This screen is coming soon.</p>
+		<div class="empty-state"><span class="empty-state__mark" aria-hidden="true">¶</span><h2 class="empty-state__title">Coming soon</h2><p class="empty-state__text">This screen is not built yet. Continue typing in the meantime.</p></div>
 	</main>
 {/if}

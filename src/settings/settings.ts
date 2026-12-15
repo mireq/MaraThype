@@ -25,8 +25,8 @@ export const SETTINGS = {
 	// `system` follows `prefers-color-scheme`; the theme palettes live in style.css.
 	theme: { type: 'choice', group: 'text', label: 'Theme', default: 'system', choices: ['system', 'dark', 'light', 'sepia'], dataAttribute: 'theme' },
 	// Colors override the theme; the default `''` keeps the theme color.
-	backgroundColor: { type: 'color', group: 'text', label: 'Background color', default: '', cssVariable: '--page-background' },
-	textColor: { type: 'color', group: 'text', label: 'Text color', default: '', cssVariable: '--pending-text-color' },
+	backgroundColor: { type: 'color', group: 'text', label: 'Background color', default: '', cssVariable: '--color-paper' },
+	textColor: { type: 'color', group: 'text', label: 'Text color', default: '', cssVariable: '--color-pending' },
 	typedTextColor: { type: 'color', group: 'text', label: 'Typed text color', default: '', cssVariable: '--typed-text-color' },
 	errorDisplay: { type: 'choice', group: 'text', label: 'Errors', default: 'shown', choices: ['shown', 'hidden'], dataAttribute: 'errorDisplay' },
 	caretColor: { type: 'color', group: 'caret', label: 'Caret color', default: '', cssVariable: '--caret-color' },
@@ -35,16 +35,17 @@ export const SETTINGS = {
 	caretBlink: { type: 'choice', group: 'caret', label: 'Caret blink', default: 'steady', choices: ['steady', 'blink'], dataAttribute: 'caretBlink' },
 	// Custom theme: the chosen preset plus these overrides, one per palette variable in style.css.
 	// `--backdrop-color` has alpha, which `<input type="color">` cannot edit, so it stays theme-only.
-	pageTextColor: { type: 'color', group: 'colors', label: 'Page text color', default: '', cssVariable: '--page-text-color' },
-	headingColor: { type: 'color', group: 'colors', label: 'Heading color', default: '', cssVariable: '--heading-color' },
-	mutedTextColor: { type: 'color', group: 'colors', label: 'Label color', default: '', cssVariable: '--muted-text-color' },
-	hintColor: { type: 'color', group: 'colors', label: 'Hint color', default: '', cssVariable: '--hint-color' },
-	accentColor: { type: 'color', group: 'colors', label: 'Accent color', default: '', cssVariable: '--accent-color' },
-	dividerColor: { type: 'color', group: 'colors', label: 'Divider color', default: '', cssVariable: '--divider-color' },
-	ruleColor: { type: 'color', group: 'colors', label: 'Section break color', default: '', cssVariable: '--rule-color' },
-	borderColor: { type: 'color', group: 'colors', label: 'Control border color', default: '', cssVariable: '--border-color' },
-	controlBackground: { type: 'color', group: 'colors', label: 'Control background', default: '', cssVariable: '--control-background' },
-	dialogBackground: { type: 'color', group: 'colors', label: 'Dialog background', default: '', cssVariable: '--dialog-background' },
+	// Keys removed with the Ink & Proofmark palette (headingColor, hintColor, ruleColor, dialogBackground) drop on load.
+	pageTextColor: { type: 'color', group: 'colors', label: 'Page text color', default: '', cssVariable: '--color-ink' },
+	mutedTextColor: { type: 'color', group: 'colors', label: 'Label color', default: '', cssVariable: '--color-ink-muted' },
+	controlBackground: { type: 'color', group: 'colors', label: 'Panel background', default: '', cssVariable: '--color-surface' },
+	primaryColor: { type: 'color', group: 'colors', label: 'Button and link color', default: '', cssVariable: '--color-primary' },
+	primaryStrongColor: { type: 'color', group: 'colors', label: 'Button hover color', default: '', cssVariable: '--color-primary-strong' },
+	onPrimaryColor: { type: 'color', group: 'colors', label: 'Button text color', default: '', cssVariable: '--color-on-primary' },
+	accentColor: { type: 'color', group: 'colors', label: 'Accent color', default: '', cssVariable: '--color-accent' },
+	washColor: { type: 'color', group: 'colors', label: 'Hover fill color', default: '', cssVariable: '--color-wash' },
+	dividerColor: { type: 'color', group: 'colors', label: 'Hairline color', default: '', cssVariable: '--color-rule' },
+	borderColor: { type: 'color', group: 'colors', label: 'Control border color', default: '', cssVariable: '--color-rule-strong' },
 	errorColor: { type: 'color', group: 'colors', label: 'Error text color', default: '', cssVariable: '--error-color' },
 	errorBackground: { type: 'color', group: 'colors', label: 'Error background', default: '', cssVariable: '--error-background' },
 	skippedColor: { type: 'color', group: 'colors', label: 'Skipped text color', default: '', cssVariable: '--skipped-color' },
