@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine } from '../engine/engine.ts';
 import { CharStats, DAY_TRIGRAM_CAP, PHYSICAL_KEY_ORDER, type ChapterRecord, type ConfusionRecord, type DailyRecord, type DayUnitRecord, type PhysicalKeyCounts, type UnitRecord } from './stats.ts';
-import { saveFlush, SessionClock, toRecord, type SessionHeader } from './storage.ts';
+import { fromRecord, loadProgress, saveFlush, SessionClock, toRecord, type SessionHeader } from './storage.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
 const chapter = [6, 88] as const;
@@ -103,4 +103,27 @@ test('flushes merge daily, unit and confusion records once per saved batch', asy
 	assert.ok(await read<DayUnitRecord>('dayUnits', [nextDay, 3, 'rst']));
 	assert.equal((await read<{ value: string }>('meta', 'lastUnitDay'))!.value, nextDay);
 	assert.equal((await read<ChapterRecord>('chapters', ['book', 0]))!.lastTypedDay, nextDay);
+});
+
+test('each chapter saves and resumes at its own offset (B5.6)', async () => {
+	const chapters = [[0, 5], [6, 88]] as const;
+	const clock = new SessionClock();
+	const typed: number[] = [];
+	for (const [index, typedText] of [[0, 'Titl'], [1, 'It was the best of times, ']] as const) {
+		const engine = new Engine(text, { chapter: chapters[index] });
+		let t = 2_000_000;
+		for (const ch of typedText) {
+			clock.input(t += 100, 'chapters-book', 'hash', engine.cursor(), 1);
+			engine.key(ch, t);
+		}
+		typed.push(engine.cursor());
+		await saveFlush(toRecord('chapters-book', index, 'hash', engine.state()), { ...clock.current! }, undefined, undefined, day);
+	}
+	for (const [index, range] of chapters.entries()) {
+		const state = fromRecord(await loadProgress('chapters-book', index), 'hash', range[0], range[1]);
+		assert.ok(state, `chapter ${index} has saved state`);
+		assert.equal(new Engine(text, { chapter: range, state }).cursor(), typed[index]);
+	}
+	// A record never resumes another chapter's range.
+	assert.equal(fromRecord(await loadProgress('chapters-book', 1), 'hash', ...chapters[0]), null);
 });
