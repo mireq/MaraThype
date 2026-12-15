@@ -1,5 +1,30 @@
 /* Settings write `--reader-font-size` on :root, and `--page-background`, `--pending-text-color`, `--typed-text-color` and `--caret-color` when the user overrides the theme (settings.ts). */
-:root { --reader-font-family: Georgia, serif; --reader-line-height: 1.9; --line-width: 54rem; --paragraph-spacing: 1.3em; --caret-width: 2px; --caret-transition: 70ms; color: var(--page-text-color); background: var(--page-background); font-family: system-ui, sans-serif; }
+:root { --reader-font-family: Georgia, serif; --reader-line-height: 1.9; --line-width: 54rem; --paragraph-spacing: 1.3em; --caret-width: 2px; --caret-transition: 70ms; --caret-idle-opacity: .35; color: var(--page-text-color); background: var(--page-background); font-family: var(--interface-font-family); accent-color: var(--accent-color); }
+/* Design tokens: every space, size, radius and duration in the interface comes from here, so paddings stay on one scale. */
+:root {
+	--interface-font-family: system-ui, sans-serif;
+	--space-1: .25rem;
+	--space-2: .5rem;
+	--space-3: .75rem;
+	--space-4: 1rem;
+	--space-5: 1.5rem;
+	--space-6: 2rem;
+	--space-7: 3rem;
+	--page-gutter: clamp(var(--space-4), 5vw, var(--space-7));
+	--font-size-caption: .8rem;
+	--font-size-small: .875rem;
+	--font-size-base: 1rem;
+	--font-size-title: 1.125rem;
+	--letter-spacing-wide: .04em;
+	--border-width: 1px;
+	--focus-ring-width: 2px;
+	--radius: .375rem;
+	--control-padding: var(--space-2) var(--space-3);
+	--control-max-width: 20rem;
+	--dialog-width: 42rem;
+	--hover-transition: 120ms ease;
+	--shadow: 0 var(--space-2) var(--space-6) var(--backdrop-color);
+}
 /* Light and dark palettes; `light-dark()` picks by `color-scheme`, so the system theme follows `prefers-color-scheme` without script. */
 :root {
 	color-scheme: light dark;
@@ -53,35 +78,47 @@
 [data-reader-font="mono"] { --reader-font-family: ui-monospace, monospace; }
 * { box-sizing: border-box; }
 body { margin: 0; }
-header { display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding: 1.2rem 5vw; border-bottom: 1px solid var(--divider-color); }
-h1 { margin: 0; color: var(--heading-color); font-size: 1.15rem; letter-spacing: .04em; }
-.selectors { display: flex; gap: 1rem; flex-wrap: wrap; }
-label { display: flex; align-items: center; gap: .5rem; color: var(--muted-text-color); font-size: .85rem; }
-select { max-width: 20rem; padding: .5rem; border: 1px solid var(--border-color); border-radius: .3rem; background: var(--control-background); color: var(--heading-color); }
-input[type="file"] { max-width: 20rem; color: var(--muted-text-color); font: inherit; }
-input[type="file"]::file-selector-button { margin-right: .5rem; padding: .5rem; border: 1px solid var(--border-color); border-radius: .3rem; background: var(--control-background); color: var(--heading-color); font: inherit; cursor: pointer; }
-dialog { width: min(42rem, 92vw); max-height: 85vh; padding: 1.5rem; border: 1px solid var(--border-color); border-radius: .4rem; background: var(--dialog-background); color: var(--page-text-color); }
+/* Translucent so the text scrolls under it without a hard edge. */
+header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); padding: var(--space-4) var(--page-gutter); border-bottom: var(--border-width) solid var(--divider-color); background: color-mix(in srgb, var(--page-background) 88%, transparent); backdrop-filter: blur(var(--space-2)); }
+h1 { margin: 0; color: var(--heading-color); font: 600 var(--font-size-title) var(--reader-font-family); letter-spacing: var(--letter-spacing-wide); }
+.selectors { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+label { display: flex; align-items: center; gap: var(--space-2); color: var(--muted-text-color); font-size: var(--font-size-small); }
+/* One look for every control: selects, buttons and the file picker button. */
+select, button, input[type="file"]::file-selector-button { padding: var(--control-padding); border: var(--border-width) solid var(--border-color); border-radius: var(--radius); background: var(--control-background); color: var(--heading-color); font: inherit; cursor: pointer; transition: border-color var(--hover-transition), color var(--hover-transition); }
+select:hover, button:hover, input[type="file"]:hover::file-selector-button { border-color: var(--accent-color); }
+select:focus-visible, button:focus-visible, input[type="file"]:focus-visible { outline: var(--focus-ring-width) solid var(--accent-color); outline-offset: var(--focus-ring-width); }
+select { max-width: var(--control-max-width); }
+input[type="file"] { max-width: var(--control-max-width); color: var(--muted-text-color); font: inherit; }
+input[type="file"]::file-selector-button { margin-right: var(--space-2); }
+dialog { width: min(var(--dialog-width), 100vw - 2 * var(--page-gutter)); max-height: 85vh; padding: var(--space-5); border: var(--border-width) solid var(--border-color); border-radius: var(--radius); background: var(--dialog-background); color: var(--page-text-color); box-shadow: var(--shadow); }
 dialog[open] { display: flex; flex-direction: column; }
 dialog::backdrop { background: var(--backdrop-color); }
-dialog h2 { margin: 0 0 1rem; color: var(--heading-color); font-size: 1.1rem; }
-dialog h3 { margin: 1.2rem 0 .4rem; color: var(--heading-color); font-size: .95rem; }
-#review-body { min-height: 0; overflow: auto; font-size: .9rem; overflow-wrap: anywhere; }
-#review-body ul ul { color: var(--hint-color); font-size: .8rem; }
-dialog form { display: flex; justify-content: flex-end; gap: .8rem; margin-top: 1.5rem; }
-dialog button, #takeover { padding: .5rem 1rem; border: 1px solid var(--border-color); border-radius: .3rem; background: var(--control-background); color: var(--heading-color); font: inherit; cursor: pointer; }
-dialog button[value="accept"] { border-color: var(--accent-color); }
-main { max-width: var(--line-width); margin: 0 auto; padding: 3rem 2rem; }
-#status, #readonly, #outdated, .hint { color: var(--hint-color); font-size: .85rem; }
-#reader { position: relative; margin-top: 3rem; font: var(--reader-font-size)/var(--reader-line-height) var(--reader-font-family); color: var(--pending-text-color); cursor: text; }
+dialog h2 { margin: 0 0 var(--space-4); color: var(--heading-color); font-size: var(--font-size-title); }
+dialog h3 { margin: var(--space-5) 0 var(--space-2); color: var(--heading-color); font-size: var(--font-size-base); }
+#review-body { min-height: 0; overflow: auto; font-size: var(--font-size-small); overflow-wrap: anywhere; }
+#review-body ul ul { color: var(--hint-color); font-size: var(--font-size-caption); }
+dialog form { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-5); padding-top: var(--space-4); border-top: var(--border-width) solid var(--divider-color); }
+dialog button { padding-inline: var(--space-4); }
+dialog button[value="accept"] { border-color: var(--accent-color); color: var(--accent-color); }
+main { max-width: var(--line-width); margin: 0 auto; padding: var(--space-7) var(--page-gutter); }
+#status, #readonly, #outdated, .hint { margin: 0 0 var(--space-2); color: var(--hint-color); font-size: var(--font-size-small); }
+#status { letter-spacing: var(--letter-spacing-wide); }
+/* `:not([hidden])` keeps the attribute working, since `display` would override it. */
+#readonly:not([hidden]), #outdated:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border: var(--border-width) solid var(--border-color); border-left: var(--focus-ring-width) solid var(--accent-color); border-radius: var(--radius); background: var(--control-background); }
+#reader { position: relative; margin: var(--space-7) 0 var(--space-6); font: var(--reader-font-size)/var(--reader-line-height) var(--reader-font-family); color: var(--pending-text-color); cursor: text; }
+/* Instructions step back while typing; Caps Lock stays loud because it breaks input. */
+.hint { transition: opacity var(--hover-transition); }
+#reader.focused ~ .hint:not(#capslock) { opacity: 0; }
+#capslock { color: var(--accent-color); }
 #text p { margin: 0 0 var(--paragraph-spacing); white-space: pre-wrap; }
 #text p.verse { margin: 0; text-align: center; }
 #text p.stanza-end { margin-bottom: var(--paragraph-spacing); }
-#text hr { width: 3rem; margin: 2em auto; border: 0; border-top: 1px solid var(--rule-color); }
+#text hr { width: var(--space-7); margin: calc(var(--paragraph-spacing) * 1.5) auto; border: 0; border-top: var(--border-width) solid var(--rule-color); }
 #overlay { position: absolute; inset: 0; pointer-events: none; }
-#caret { position: absolute; left: 0; top: 0; width: var(--caret-width); background: var(--caret-color); opacity: .35; transition: transform var(--caret-transition); }
-/* The caret sits over the text, so a block is translucent and an underline paints only its bottom 2px. */
+#caret { position: absolute; left: 0; top: 0; width: var(--caret-width); background: var(--caret-color); opacity: var(--caret-idle-opacity); transition: transform var(--caret-transition); }
+/* The caret sits over the text, so a block is translucent and an underline paints only its bottom `--caret-width`. */
 [data-caret-shape="block"] #caret { width: var(--caret-char-width, .5em); background: color-mix(in srgb, var(--caret-color) 40%, transparent); }
-[data-caret-shape="underline"] #caret { width: var(--caret-char-width, .5em); background: linear-gradient(to top, var(--caret-color) 2px, transparent 2px); }
+[data-caret-shape="underline"] #caret { width: var(--caret-char-width, .5em); background: linear-gradient(to top, var(--caret-color) var(--caret-width), transparent var(--caret-width)); }
 [data-caret-movement="jump"] #caret { transition: none; }
 .focused #caret { opacity: 1; }
 [data-caret-blink="blink"] .focused #caret { animation: caret-blink 1s step-end infinite; }
@@ -97,4 +134,4 @@ main { max-width: var(--line-width); margin: 0 auto; padding: 3rem 2rem; }
 /* Hidden errors look like typed text; the engine still counts them. */
 [data-error-display="hidden"] ::highlight(errors) { color: var(--typed-text-color); background: none; }
 [data-error-display="hidden"] .extra { display: none; }
-@media (max-width: 650px) { header { align-items: flex-start; flex-direction: column; gap: 1rem; } .selectors { flex-direction: column; } main { padding: 2rem 1rem; } #reader { font-size: calc(var(--reader-font-size) * .8); } }
+@media (max-width: 650px) { header { position: static; align-items: flex-start; flex-direction: column; gap: var(--space-4); } .selectors { align-items: flex-start; flex-direction: column; } main { padding-block: var(--space-6); } #reader { font-size: calc(var(--reader-font-size) * .8); } }
