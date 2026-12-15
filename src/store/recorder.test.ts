@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BACKSPACE, Engine, type KeyEvent, type OpEvent, type PhysicalKey } from '../engine/engine.ts';
-import { codeIndex, decodeKeys, decodeOps, KIND, MOD, REWIND, UNKNOWN_CODE } from './rawlog.ts';
+import { BACKSPACE, Engine, type KeyEvent, OP, type OpEvent, type PhysicalKey } from '../engine/engine.ts';
+import { codeIndex, decodeKeys, decodeOps, KIND, MARKER, MOD, PAUSE_REASON, REWIND, UNKNOWN_CODE } from './rawlog.ts';
 import { recordFlush, Recorder, type RawChunk } from './recorder.ts';
 import { CharStats } from './stats.ts';
 import { SessionClock } from './storage.ts';
@@ -87,6 +87,24 @@ test('physical keys become code, modifiers and kind in the raw log', () => {
 	assert.deepEqual(records.map((r) => r.code), ['KeyI', null, 'KeyW', 'Backspace', 'Space', 'Backspace'].map((code) => code === null ? UNKNOWN_CODE : codeIndex(code)));
 	assert.deepEqual(records.map((r) => r.mods), [MOD.SHIFT, 0, MOD.ALT, MOD.REPEAT, 0, 0]);
 	assert.deepEqual(records.map((r) => r.key), ['I'.charCodeAt(0), 't'.charCodeAt(0), 'ŵ'.charCodeAt(0), 0, ' '.charCodeAt(0), 0]);
+});
+
+test('pause and resume markers become PAUSE and RESUME records between the keys', () => {
+	const engine = new Engine(text, { chapter });
+	const recorder = new Recorder(new SessionClock().input(1000, 'book', 'hash', engine.cursor(), 1)!);
+	engine.key('I', 1100);
+	const pause: KeyEvent = { t: 1150, key: MARKER.PAUSE_HIDDEN, pos: engine.cursor(), verdict: OP.NONE };
+	const resume: KeyEvent = { t: 1300, key: MARKER.RESUME, pos: engine.cursor(), verdict: OP.NONE };
+	const before = engine.drain();
+	let t = 1300;
+	for (const ch of 't was the best of times, it') engine.key(ch, t += 100);
+	const after = engine.drain();
+	const chunk = recorder.chunk({ ops: [...before.ops, ...after.ops], keys: [...before.keys, pause, resume, ...after.keys] })!;
+	const records = decodeKeys(chunk.keys, chunk.firstOffset);
+	assert.deepEqual(records.slice(0, 4).map((r) => [r.kind, r.mods, r.dt]), [[KIND.CHAR, 0, 0], [KIND.PAUSE, PAUSE_REASON.HIDDEN, 50], [KIND.RESUME, 0, 150], [KIND.CHAR, 0, 100]]);
+	const ops = decodeOps(chunk.ops, chunk.firstOffset, chunk.firstKey);
+	assert.ok(ops.length > 0);
+	assert.deepEqual(ops.slice(0, 2).map((r) => r.ksIdx), [0, 3], 'ops link keys past the markers');
 });
 
 test('a flush gives the chunk, the stats and a header copy with the flush counts', () => {

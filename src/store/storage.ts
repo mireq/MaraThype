@@ -1,5 +1,5 @@
 import type { CleanBook } from '../book/cleaner.ts';
-import type { ChapterState, KeyEvent, OpEvent } from '../engine/engine.ts';
+import { type ChapterState, type KeyEvent, OP, type OpEvent } from '../engine/engine.ts';
 import type { RawChunk } from './recorder.ts';
 import { replayChunks, type RebuiltAggregates } from './rebuild.ts';
 import { addSeriesActiveTime, dayUnitDeltas, LATENCY_BUCKETS, mergeChapter, mergeConfusion, mergeDaily, mergeDayUnit, mergePhysicalKey, mergeUnit, trigramsOverCap, type ChapterRecord, type ConfusionRecord, type DailyCounts, type DailyRecord, type DayUnitRecord, type ErrorType, type PhysicalKeyCounts, type SessionSeries, type StatsDelta, type UnitRecord } from './stats.ts';
@@ -71,6 +71,35 @@ export function fromRecord(record: ProgressRecord | undefined, textHash: string,
 		keys: { code: Array.from(keys.code), t: Array.from(keys.t), pos: Array.from(keys.pos), op: Array.from(keys.op) },
 		open: { code: Array.from(open.code), t: Array.from(open.t) },
 	};
+}
+
+/** localStorage key of the progress mirror (S2.6): the last flushed position, written before the IndexedDB flush, so a lost write keeps the position. */
+export const PROGRESS_MIRROR_KEY = 'marathype:progress';
+
+/** Progress mirror JSON of `record`, under 1 KB: the committed position only, never the key logs. */
+export function mirrorJson(record: ProgressRecord): string {
+	const { bookId, chapter, textHash, start, end, anchor, updatedAt } = record;
+	return JSON.stringify({ bookId, chapter, textHash, start, end, anchor, updatedAt });
+}
+
+/**
+ * Engine state at the mirror's committed position when the mirror `json` is newer than `record` for the same chapter and text, else null.
+ * The ops before it were lost with the write, so they show as skipped and are not emitted again.
+ */
+export function stateFromMirror(json: string | null, record: ProgressRecord | undefined, bookId: string, chapter: number, textHash: string, start: number, end: number): ChapterState | null {
+	let mirror: Partial<ProgressRecord> | null;
+	try {
+		mirror = JSON.parse(json ?? 'null') as Partial<ProgressRecord> | null;
+	}
+	catch {
+		return null;
+	}
+	if (!mirror || mirror.bookId !== bookId || mirror.chapter !== chapter || mirror.textHash !== textHash || mirror.start !== start || mirror.end !== end) return null;
+	const { anchor, updatedAt } = mirror;
+	if (!Number.isInteger(anchor) || anchor! < start || anchor! > end || typeof updatedAt !== 'number' || updatedAt <= (record?.updatedAt ?? -Infinity)) return null;
+	const ops = new Uint8Array(end - start);
+	ops.fill(OP.SKIP, 0, anchor! - start);
+	return { start, end, anchor: anchor!, emittedEnd: anchor!, ops, keys: { code: [], t: [], pos: [], op: [] }, open: { code: [], t: [] } };
 }
 
 /** Saved `CharStats` flags of chapter [start, end); all clear when missing or malformed. Read it only with a state `fromRecord` accepted. */

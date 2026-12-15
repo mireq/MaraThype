@@ -29,6 +29,19 @@ export const PAUSE_REASON = {
 	BLUR: 3,
 } as const;
 
+/**
+ * Key values of pause and resume markers (S1.4) in a batch of engine key events, in time order with the keys; the engine never emits them.
+ * Idle gaps get no marker: replay finds them again from the key dt with the same IdleDetector.
+ */
+export const MARKER = {
+	PAUSE_HIDDEN: 'PAUSE_HIDDEN',
+	PAUSE_BLUR: 'PAUSE_BLUR',
+	RESUME: 'RESUME', // focus regained after a pause
+} as const;
+export type PauseMarker = typeof MARKER.PAUSE_HIDDEN | typeof MARKER.PAUSE_BLUR;
+export const PAUSE_REASON_BY_MARKER = new Map<string, number>([[MARKER.PAUSE_HIDDEN, PAUSE_REASON.HIDDEN], [MARKER.PAUSE_BLUR, PAUSE_REASON.BLUR]]);
+export const MARKER_BY_PAUSE_REASON = new Map<number, PauseMarker>([[PAUSE_REASON.HIDDEN, MARKER.PAUSE_HIDDEN], [PAUSE_REASON.BLUR, MARKER.PAUSE_BLUR]]);
+
 /** Upper bound of dt; longer gaps are pauses anyway. */
 export const DT_CAP = 600_000;
 export const UNKNOWN_CODE = 255;

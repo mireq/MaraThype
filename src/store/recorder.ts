@@ -1,7 +1,7 @@
 // Turns drained engine events into packed raw chunks and aggregate deltas (S1.6). Pure: no DOM, no IndexedDB.
 
 import { BACKSPACE, OP, WORD_DELETE } from '../engine/engine.ts';
-import { codeIndex, encodeKeys, encodeOps, KIND, type KeyRecord, MOD, type OpRecord, REWIND, UNKNOWN_CODE } from './rawlog.ts';
+import { codeIndex, encodeKeys, encodeOps, KIND, type KeyRecord, MARKER, MOD, type OpRecord, PAUSE_REASON_BY_MARKER, REWIND, UNKNOWN_CODE } from './rawlog.ts';
 import { addErrorCounts, type CharStats, type StatsDelta, withSeriesCounts } from './stats.ts';
 import type { Batch, SessionHeader } from './storage.ts';
 
@@ -39,7 +39,8 @@ export class Recorder {
 		if (!ops.length && !keys.length) return undefined;
 		const firstKey = this.nextKey;
 		const keyRecords: KeyRecord[] = keys.map((event) => {
-			const kind = event.key === BACKSPACE ? KIND.BACKSPACE : event.key === WORD_DELETE ? KIND.WORD_DELETE : event.physical?.composed ? KIND.COMPOSITION : KIND.CHAR;
+			const pauseReason = PAUSE_REASON_BY_MARKER.get(event.key);
+			const kind = pauseReason ? KIND.PAUSE : event.key === MARKER.RESUME ? KIND.RESUME : event.key === BACKSPACE ? KIND.BACKSPACE : event.key === WORD_DELETE ? KIND.WORD_DELETE : event.physical?.composed ? KIND.COMPOSITION : KIND.CHAR;
 			const isChar = kind === KIND.CHAR || kind === KIND.COMPOSITION;
 			if (isChar) this.keyByTime.set(event.t, this.nextKey);
 			this.nextKey++;
@@ -48,7 +49,7 @@ export class Recorder {
 			const physical = event.physical;
 			const code = physical ? codeIndex(physical.code) : UNKNOWN_CODE;
 			const mods = physical ? (physical.shift ? MOD.SHIFT : 0) | (physical.alt ? MOD.ALT : 0) | (physical.repeat ? MOD.REPEAT : 0) : 0;
-			return { dt, kind, key: isChar ? event.key.charCodeAt(0) : 0, code, mods, offset: event.pos };
+			return { dt, kind, key: isChar ? event.key.charCodeAt(0) : 0, code, mods: pauseReason ?? mods, offset: event.pos };
 		});
 		const opRecords: OpRecord[] = ops.map((event) => event.type === 'rewind'
 			? { op: REWIND, pos: event.pos, retype: false, corrected: false, ksIdx: null, typed: 0 }

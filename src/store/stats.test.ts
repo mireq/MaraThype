@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine, OP, type Op, type OpEvent } from '../engine/engine.ts';
+import { MARKER } from './rawlog.ts';
 import { addSeriesActiveTime, CharStats, DAY_TRIGRAM_CAP, dayUnitDeltas, HALF_LIFE, LATENCY_BUCKETS, latencyBucket, mergeChapter, mergeConfusion, mergeDaily, mergeDayUnit, mergePhysicalKey, mergeUnit, PHYSICAL_KEY_ORDER, rhythm, SERIES_BUCKET_MS, speed, trigramsOverCap, withSeriesCounts, type StatsDelta, type UnitDelta } from './stats.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
@@ -99,7 +100,8 @@ test('an idle gap and a pause exclude the next latency', () => {
 	t += 10_000;
 	type('times, it was the worst of ');
 	const beforePause = stats.add(engine.drain());
-	stats.pause();
+	const pause = stats.add({ ops: [], keys: [{ t: t += 50, key: MARKER.PAUSE_HIDDEN, pos: 0, verdict: OP.NONE }] });
+	assert.equal(pause.attempts, 0, 'a marker is not an attempt');
 	type('times, it was the age of wisdom.');
 	const afterPause = stats.add(engine.drain());
 	const steady = typeAndCollect('It was the best of times, it was the worst of times, it was the age of wisdom.');

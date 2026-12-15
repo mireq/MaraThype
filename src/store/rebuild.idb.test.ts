@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CleanBook } from '../book/cleaner.ts';
-import { BACKSPACE, Engine } from '../engine/engine.ts';
+import { BACKSPACE, Engine, type KeyEvent, OP } from '../engine/engine.ts';
+import { MARKER } from './rawlog.ts';
 import { recordFlush, Recorder } from './recorder.ts';
 import { CharStats } from './stats.ts';
 import { localDay, rebuildAggregates, saveFlush, SessionClock, SESSION_IDLE_MS, toRecord, type SessionHeader } from './storage.ts';
@@ -47,9 +48,12 @@ async function typeTwoSessions(): Promise<void> {
 			else engine.key(key, t, physical);
 		}
 	};
-	const flush = async (): Promise<void> => {
+	// `markers` go before the drained keys, as main.ts adds them to the write buffer.
+	const flush = async (markers: KeyEvent[] = []): Promise<void> => {
 		const session = clock.current!;
-		const flushed = recordFlush(engine.drain(), recorder!, charStats, session);
+		const batch = engine.drain();
+		batch.keys.unshift(...markers);
+		const flushed = recordFlush(batch, recorder!, charStats, session);
 		await saveFlush(toRecord('book', 0, 'hash', engine.state(), charStats.flags(6, 88)), flushed.session, flushed.chunk, flushed.stats, localDay(t));
 		const { errorsByType, matchedChars, latencyHistogram, series } = flushed.session;
 		Object.assign(session, { errorsByType, matchedChars, latencyHistogram, series });
@@ -57,8 +61,12 @@ async function typeTwoSessions(): Promise<void> {
 	// A substitution, a fixed mistake, an extra char and a missed space, across two flushes.
 	typeKeys([...'It xas the bess', BACKSPACE, ...'t of  times,']);
 	await flush();
+	// A short blur, then focus back: the gap is below the idle threshold, so only the markers exclude the next latency, live and in the replay.
+	clock.pause();
+	await flush([{ t: t += 50, key: MARKER.PAUSE_BLUR, pos: engine.cursor(), verdict: OP.NONE }]);
+	const resume: KeyEvent = { t: t += 50, key: MARKER.RESUME, pos: engine.cursor(), verdict: OP.NONE };
 	typeKeys([...'it was theworst of times, '], 180);
-	await flush();
+	await flush([resume]);
 	// A page load after a long break: a new session and fresh stats with the flags of the saved progress, as main.ts starts them.
 	// Not a break on the same page: ops of the last word would then name keys of the previous session, which the raw log cannot (rebuild.ts shortcut).
 	t += SESSION_IDLE_MS + 1;

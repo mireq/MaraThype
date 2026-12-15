@@ -3,7 +3,7 @@
 
 import type { CleanBook } from '../book/cleaner.ts';
 import { BACKSPACE, OP, WORD_DELETE, type KeyEvent, type OpEvent } from '../engine/engine.ts';
-import { decodeKeys, decodeOps, KEY_CODES, KIND, MOD, REWIND } from './rawlog.ts';
+import { decodeKeys, decodeOps, KEY_CODES, KIND, MARKER, MARKER_BY_PAUSE_REASON, MOD, REWIND } from './rawlog.ts';
 import { type RawChunk, withFlushCounts } from './recorder.ts';
 import { addSeriesActiveTime, CharStats, dayUnitDeltas, LATENCY_BUCKETS, mergeChapter, mergeConfusion, mergeDaily, mergeDayUnit, mergePhysicalKey, mergeUnit, trigramsOverCap, type ChapterRecord, type ConfusionRecord, type DailyRecord, type DayUnitRecord, type PhysicalKeyCounts, type StatsDelta, type UnitRecord } from './stats.ts';
 import { IdleDetector, localDay, type SessionHeader } from './storage.ts';
@@ -126,11 +126,18 @@ function replaySession(session: SessionHeader, chunks: readonly RawChunk[], book
 		const chapter = book.chapters.findIndex(({ start, end }) => chunk.firstOffset >= start && chunk.firstOffset <= end);
 		if (chapter < 0) throw new Error(`Chunk ${chunk.seq} starts at offset ${chunk.firstOffset}, outside every chapter`);
 		let activeMs = 0;
-		// shortcut: pause records (S1.4) are not written yet, so a key after a hidden page may give a latency the live run dropped; call charStats.pause() for them once S1.4 writes them.
 		const keys: KeyEvent[] = decodeKeys(chunk.keys, chunk.firstOffset).map((record) => {
 			// shortcut: dt is capped at DT_CAP, so times after a gap over 10 min come out early; only the day of a flush near midnight can change.
 			if (keyTimes.length) time += Math.max(record.dt, MIN_KEY_GAP_MS);
 			keyTimes.push(time);
+			// Markers go to CharStats too: they keep its latency exclusion in step with the live run.
+			if (record.kind === KIND.PAUSE || record.kind === KIND.RESUME) {
+				const marker = record.kind === KIND.RESUME ? MARKER.RESUME : MARKER_BY_PAUSE_REASON.get(record.mods);
+				if (!marker) throw new Error(`Bad pause reason ${record.mods} in chunk ${chunk.seq}`);
+				// Same as the live SessionClock: the gap across a pause is idle.
+				if (record.kind === KIND.PAUSE) idle.pause();
+				return { t: time, key: marker, pos: record.offset, verdict: OP.NONE };
+			}
 			const active = idle.input(time);
 			activeMs += active;
 			addSeriesActiveTime(header.series, header.startedAt, time, active);

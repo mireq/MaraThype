@@ -1,6 +1,7 @@
 // Per-char, bigram and trigram statistics (S3.2, S3.3), the confusion matrix (S3.4) and per-physical-key stats (S3.9). Pure: drained engine events in, deltas out; storage merges them into `units`, `confusion` and `physKeys` records.
 
 import { BACKSPACE, OP, WORD_DELETE } from '../engine/engine.ts';
+import { MARKER, PAUSE_REASON_BY_MARKER } from './rawlog.ts';
 import { IdleDetector, type Batch } from './storage.ts';
 
 /** Decay half-life in committed chars (weak-unit score). */
@@ -156,7 +157,7 @@ function addPosition(delta: UnitDelta, counted: number | undefined, type: ErrorT
 /**
  * Turns drained engine events into per-char, bigram and trigram deltas. A gram is counted at its last position and takes that position's error and latency;
  * a transposition ab to ba is an error of the grams ending at b. A gram latency needs every earlier position of the gram typed right. Keep one instance for the page: keys and their ops can arrive in different batches.
- * Call `pause()` after the flush that precedes a pause (page hidden or blurred), so the next key gives no latency.
+ * Pause markers (`MARKER`) among the keys make the next key give no latency.
  */
 export class CharStats {
 	private readonly idle = new IdleDetector();
@@ -174,10 +175,6 @@ export class CharStats {
 	// Counted flags by reference position, chars in the low bits and grams above GRAM_FLAGS_SHIFT; never cleared by a rewind (append-only, S1.8).
 	// shortcut: one byte per position from the book start, a few MB for the longest books. Keep only the current chapter if memory matters.
 	private positionFlags = new Uint8Array(0);
-
-	pause(): void {
-		this.idle.pause();
-	}
 
 	/** Counted flags of [start, end), to save with the chapter progress: the engine `emittedEnd` survives a reload, so these must too. */
 	flags(start: number, end: number): Uint8Array {
@@ -204,6 +201,12 @@ export class CharStats {
 			// A batch retried after a failed write comes again; its keys are already known.
 			if (key.t <= this.lastKeyTime) continue;
 			this.lastKeyTime = key.t;
+			if (key.key === MARKER.RESUME) continue;
+			// The key after a pause gives no latency.
+			if (PAUSE_REASON_BY_MARKER.has(key.key)) {
+				this.idle.pause();
+				continue;
+			}
 			const active = this.idle.input(key.t);
 			const erase = key.key === BACKSPACE || key.key === WORD_DELETE;
 			if (!erase) this.keyByTime.set(key.t, { latency: this.afterBackspace ? 0 : active, code: key.physical?.code ?? '' });

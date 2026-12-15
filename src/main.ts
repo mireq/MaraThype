@@ -3,7 +3,8 @@ import { Engine, ENGINE_VERSION, OP, OP_MASK } from './engine/engine.ts';
 import type { CleanBook } from './book/cleaner.ts';
 import { coverQuality, coverSize } from './book/cover.ts';
 import type { LintIssue, LintReport } from './book/lint.ts';
-import { databaseEvents, flagsFromRecord, fromRecord, listStoredBooks, loadChapterStats, loadLastChapter, loadProgress, localDay, PROGRESS_CONTEXT_CHARS, rebuildAggregates, saveFlush, saveLastChapter, saveStoredBook, saveStoredCover, SessionClock, toRecord, WriteBuffer, type ProgressRecord } from './store/storage.ts';
+import { databaseEvents, flagsFromRecord, fromRecord, listStoredBooks, loadChapterStats, loadLastChapter, loadProgress, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, rebuildAggregates, saveFlush, saveLastChapter, saveStoredBook, saveStoredCover, SessionClock, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from './store/storage.ts';
+import { MARKER, type PauseMarker } from './store/rawlog.ts';
 import { recordFlush, Recorder } from './store/recorder.ts';
 import { CharStats, speed } from './store/stats.ts';
 import typingMap from './engine/typing-map.json';
@@ -88,7 +89,15 @@ const buffer = new WriteBuffer(
 		const state = engine.state();
 		const offset = engine.cursor();
 		const position = { offset, context: book.text.slice(offset, offset + PROGRESS_CONTEXT_CHARS), updatedAt: now(), sessionId: session.sessionId };
-		return saveFlush(toRecord(bookId, chapterIndex, book.textHash, state, charStats.flags(state.start, state.end), position), flushed.session, flushed.chunk, flushed.stats, localDay(now()))
+		const record = toRecord(bookId, chapterIndex, book.textHash, state, charStats.flags(state.start, state.end), position);
+		// Synchronous, so it survives a page close that cuts the IndexedDB write short.
+		try {
+			localStorage.setItem(PROGRESS_MIRROR_KEY, mirrorJson(record));
+		}
+		catch (error) {
+			console.error(error);
+		}
+		return saveFlush(record, flushed.session, flushed.chunk, flushed.stats, localDay(now()))
 			.then(() => {
 				// The clock adds active time to `session` meanwhile, so take only the flush counts.
 				const { errorsByType, matchedChars, latencyHistogram, series } = flushed.session;
@@ -100,10 +109,20 @@ const buffer = new WriteBuffer(
 );
 const save = (): void => buffer.flush();
 
+// Pause markers (S1.4): one pause per typing stretch, so blur and hidden together give one; focus regained after it is written as a resume before the next input.
+let typedSincePause = false;
+let pauseWritten = false;
+let resumedAt: number | undefined;
+
 /** Call before each input; starts a session and its recorder when the input opens one. */
 function touchSession(): void {
 	const header = sessions.input(now(), bookId, book.textHash, engine.cursor(), ENGINE_VERSION);
 	if (header) recorder = new Recorder(header);
+	// A new session starts at its first key; a resume before it would shift its replayed key times.
+	else if (resumedAt !== undefined) buffer.add({ ops: [], keys: [{ t: resumedAt, key: MARKER.RESUME, pos: engine.cursor(), verdict: OP.NONE }] });
+	typedSincePause = true;
+	pauseWritten = false;
+	resumedAt = undefined;
 }
 
 /** Only the tab holding the writer lock types and saves; other tabs are read-only. */
@@ -270,13 +289,23 @@ async function openChapter(next: CleanBook, nextId: string, index: number): Prom
 	}
 	if (version !== openVersion) return;
 	save();
+	// A marker after a book change would land in the old book's session at an offset of the new book.
+	typedSincePause = false;
+	pauseWritten = false;
 	book = next;
 	bookId = nextId;
 	chapterIndex = index;
 	localStorage.setItem('marathype:book', bookId);
 	// Only the writer tab stores; losing this only reopens another chapter, so a failed write is just logged.
 	if (!input.readOnly) saveLastChapter(bookId, chapterIndex).catch(console.error);
-	const state = fromRecord(record, book.textHash, chapter.start, chapter.end);
+	let mirror = null;
+	try {
+		mirror = localStorage.getItem(PROGRESS_MIRROR_KEY);
+	}
+	catch (error) {
+		console.error(error);
+	}
+	const state = stateFromMirror(mirror, record, bookId, chapterIndex, book.textHash, chapter.start, chapter.end) ?? fromRecord(record, book.textHash, chapter.start, chapter.end);
 	try {
 		engine = new Engine(book.text, { chapter: [chapter.start, chapter.end], alternatives: typingMap, ...(state && { state }) });
 	}
@@ -456,10 +485,13 @@ input.addEventListener('compositionstart', () => inputAdapter.compositionStart()
 input.addEventListener('compositionend', (event) => commit(inputAdapter.compositionEnd(event.data)));
 resetSink();
 reader.addEventListener('click', () => input.focus());
-input.addEventListener('focus', () => reader.classList.add('focused'));
+input.addEventListener('focus', () => {
+	reader.classList.add('focused');
+	if (pauseWritten) resumedAt = now();
+});
 input.addEventListener('blur', () => {
 	reader.classList.remove('focused');
-	pause();
+	pause(MARKER.PAUSE_BLUR);
 });
 // Any plain key on the bare page returns to typing; keys on controls and shortcuts keep their own meaning.
 document.addEventListener('keydown', (event) => {
@@ -473,18 +505,23 @@ window.addEventListener('resize', () => { if (engine) render(); });
 // Font settings move the text; the caret and error marks follow it.
 settings.subscribe(() => { if (engine) render(); });
 /** Focus loss pauses the session; the next input resumes it. */
-function pause(): void {
+function pause(reason: PauseMarker): void {
 	sessions.pause();
+	// The marker sits after the keys before the pause, so stats and replay exclude the next latency.
+	if (typedSincePause) {
+		buffer.add({ ops: [], keys: [{ t: now(), key: reason, pos: engine.cursor(), verdict: OP.NONE }] });
+		pauseWritten = true;
+	}
+	typedSincePause = false;
+	resumedAt = undefined;
 	save();
-	// After the flush: stats see the keys before the pause.
-	charStats.pause();
 }
 document.addEventListener('visibilitychange', () => {
-	if (document.visibilityState === 'hidden') pause();
+	if (document.visibilityState === 'hidden') pause(MARKER.PAUSE_HIDDEN);
 });
 window.addEventListener('pagehide', save);
 // Switching to another window saves first, so a takeover there finds current progress.
-window.addEventListener('blur', pause);
+window.addEventListener('blur', () => pause(MARKER.PAUSE_BLUR));
 takeover.addEventListener('click', async () => {
 	if (!await claimWriter(true)) return;
 	setWriter(true);
