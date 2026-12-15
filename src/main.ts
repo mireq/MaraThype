@@ -10,11 +10,14 @@ import { CharStats, speed } from './store/stats.ts';
 import typingMap from './engine/typing-map.json';
 import { CapsLockHint, InputAdapter, SINK_SENTINEL, type TypedInput } from './reader/input.ts';
 import { loadSettings, saveSettings, SETTINGS_STORAGE_KEY, SettingsStore, type SettingsStorage } from './settings/settings.ts';
+import { mount } from 'svelte';
+import App from './ui/App.svelte';
+import { routeHash, type Route } from './ui/router.ts';
 import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Missing #app element');
-app.innerHTML = `<header><h1>Marathype</h1><div class="selectors">
+app.innerHTML = `<header><h1><a href="#/">Marathype</a></h1><div class="selectors">
 <label>Book <select id="book"><option value="pride-and-prejudice">Pride and Prejudice</option><option value="alice-in-wonderland">Alice's Adventures in Wonderland</option><option value="1984">Nineteen Eighty-Four</option></select></label>
 <label>Chapter <select id="chapter"></select></label>
 <label class="upload">Open EPUB <input id="upload" type="file" accept=".epub,application/epub+zip"></label></div></header>
@@ -38,6 +41,9 @@ const status = document.querySelector<HTMLElement>('#status')!;
 const readonlyNotice = document.querySelector<HTMLElement>('#readonly')!;
 const takeover = document.querySelector<HTMLButtonElement>('#takeover')!;
 const outdatedNotice = document.querySelector<HTMLElement>('#outdated')!;
+// Hoisted functions do not see the null check on `app`; this copy keeps its narrowed type.
+const typingPage = app;
+let typingShown = false;
 let outdated = false;
 let book: CleanBook;
 let bookId = '';
@@ -159,7 +165,8 @@ function claimWriter(steal: boolean): Promise<boolean> {
 	});
 }
 
-async function loadBook(): Promise<void> {
+/** Opens the selected book at `chapter`, or at its last opened chapter. */
+async function loadBook(chapter?: number): Promise<void> {
 	const version = ++loadVersion;
 	status.textContent = 'Loading book…';
 	try {
@@ -169,7 +176,7 @@ async function loadBook(): Promise<void> {
 		if (version !== loadVersion) return;
 		chapterSelect.replaceChildren(...loaded.chapters.map((chapter, index) => new Option(chapter.title, String(index))));
 		// Books opened before S2.5 kept the last chapter in localStorage.
-		chapterSelect.value = String(lastChapter ?? localStorage.getItem(`marathype:chapter:${id}`) ?? 0);
+		chapterSelect.value = String(chapter ?? lastChapter ?? localStorage.getItem(`marathype:chapter:${id}`) ?? 0);
 		if (chapterSelect.selectedIndex < 0) chapterSelect.selectedIndex = 0;
 		await openChapter(loaded, id, chapterSelect.selectedIndex);
 		void labelChapters();
@@ -308,6 +315,8 @@ async function openChapter(next: CleanBook, nextId: string, index: number): Prom
 	bookId = nextId;
 	chapterIndex = index;
 	localStorage.setItem('marathype:book', bookId);
+	// replaceState fires no hashchange, so the shell does not route again.
+	if (typingShown) history.replaceState(null, '', routeHash({ screen: 'typing', bookId, chapter: chapterIndex }));
 	// Only the writer tab stores; losing this only reopens another chapter, so a failed write is just logged.
 	if (!input.readOnly) saveLastChapter(bookId, chapterIndex).catch(console.error);
 	let mirror = null;
@@ -507,7 +516,7 @@ input.addEventListener('blur', () => {
 });
 // Any plain key on the bare page returns to typing; keys on controls and shortcuts keep their own meaning.
 document.addEventListener('keydown', (event) => {
-	if (event.target !== document.body || event.ctrlKey || event.metaKey || event.altKey || event.key === 'Tab' || event.key === 'Escape') return;
+	if (!typingShown || event.target !== document.body || event.ctrlKey || event.metaKey || event.altKey || event.key === 'Tab' || event.key === 'Escape') return;
 	input.focus();
 });
 bookSelect.addEventListener('change', () => { void loadBook(); });
@@ -564,9 +573,22 @@ catch (error) {
 }
 // Web Locks exist only in secure contexts; without them every tab writes, as before.
 setWriter(!('locks' in navigator) || await claimWriter(false));
-bookSelect.value = localStorage.getItem('marathype:book') ?? bookSelect.value;
-if (bookSelect.selectedIndex < 0) bookSelect.selectedIndex = 0;
-void loadBook();
+function showRoute(route: Route): void {
+	typingShown = route.screen === 'typing';
+	// Blur pauses the session before the typing page hides.
+	if (!typingShown) input.blur();
+	typingPage.hidden = !typingShown;
+	if (route.screen !== 'typing') return;
+	bookSelect.value = route.bookId;
+	// An unknown book opens the first one.
+	if (bookSelect.selectedIndex < 0) bookSelect.selectedIndex = 0;
+	if (engine && bookId === bookSelect.value && chapterSelect.options[route.chapter]) {
+		if (route.chapter !== chapterIndex) void openChapter(book, bookId, route.chapter);
+		else input.focus();
+	}
+	else void loadBook(route.chapter);
+}
+mount(App, { target: document.querySelector('#shell')!, props: { onroute: showRoute } });
 // Rebuild from raw (S3.10), run from the browser console after an aggregator fix: `await marathypeRebuildStats()`.
 // shortcut: console only; add a button once the statistics screen (U12) exists.
 Object.assign(globalThis, {

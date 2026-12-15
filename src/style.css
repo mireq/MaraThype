@@ -81,6 +81,16 @@ body { margin: 0; }
 /* Translucent so the text scrolls under it without a hard edge. */
 header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); padding: var(--space-4) var(--page-gutter); border-bottom: var(--border-width) solid var(--divider-color); background: color-mix(in srgb, var(--page-background) 88%, transparent); backdrop-filter: blur(var(--space-2)); }
 h1 { margin: 0; color: var(--heading-color); font: 600 var(--font-size-title) var(--reader-font-family); letter-spacing: var(--letter-spacing-wide); }
+h1 a, .brand { color: inherit; text-decoration: none; }
+/* App shell; the Ink & Proofmark look replaces these in U5.9. */
+.brand { color: var(--heading-color); font: 600 var(--font-size-title) var(--reader-font-family); letter-spacing: var(--letter-spacing-wide); }
+.app-bar__nav { display: flex; gap: var(--space-2); }
+.app-bar__link { padding: var(--space-2) var(--space-3); color: var(--muted-text-color); font-size: var(--font-size-small); text-decoration: none; transition: color var(--hover-transition); }
+.app-bar__link:hover, .app-bar__link[aria-current="page"] { color: var(--heading-color); }
+.app-bar__link[aria-current="page"] { box-shadow: inset 0 calc(-1 * var(--focus-ring-width)) 0 var(--accent-color); }
+.page-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-4); padding-bottom: var(--space-5); border-bottom: var(--border-width) solid var(--divider-color); }
+.button { padding: var(--control-padding); border: var(--border-width) solid var(--accent-color); border-radius: var(--radius); color: var(--accent-color); text-decoration: none; }
+.empty-state { color: var(--muted-text-color); }
 .selectors { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
 label { display: flex; align-items: center; gap: var(--space-2); color: var(--muted-text-color); font-size: var(--font-size-small); }
 /* One look for every control: selects, buttons and the file picker button. */

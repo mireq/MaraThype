@@ -1,0 +1,51 @@
+<script lang="ts">
+	import { loadLastChapter } from '../store/storage.ts';
+	import { parseRoute, routeHash, type Route } from './router.ts';
+
+	let { onroute }: { onroute: (route: Route) => void } = $props();
+	let route = $state(parseRoute(location.hash));
+	$effect(() => onroute(route));
+
+	const NAVIGATION = [
+		{ screen: 'library', label: 'Library' },
+		{ screen: 'settings', label: 'Settings' },
+		{ screen: 'about', label: 'About' },
+	] as const;
+	const TITLES: Record<Route['screen'], string> = { home: 'Welcome back', library: 'Library', book: 'Book', typing: '', settings: 'Settings', about: 'About', missing: 'Page not found' };
+
+	// shortcut: placeholder screens until U6.1, U6.3, U6.6, U6.9 and U6.10; each only links to the typing page.
+	async function continueHash(bookId: string): Promise<string> {
+		let chapter = 0;
+		try {
+			chapter = (await loadLastChapter(bookId)) ?? 0;
+		}
+		catch (error) {
+			// Without storage the book opens at its first chapter.
+			console.error(error);
+		}
+		return routeHash({ screen: 'typing', bookId, chapter });
+	}
+	const lastBookId = (): string => localStorage.getItem('marathype:book') ?? 'pride-and-prejudice';
+</script>
+
+<svelte:window onhashchange={() => (route = parseRoute(location.hash))} />
+
+{#if route.screen !== 'typing'}
+	<header class="app-bar">
+		<a class="brand" href="#/">Marathype</a>
+		<nav class="app-bar__nav" aria-label="App">
+			{#each NAVIGATION as link (link.screen)}
+				<a class="app-bar__link" href={routeHash({ screen: link.screen })} aria-current={route.screen === link.screen ? 'page' : undefined}>{link.label}</a>
+			{/each}
+		</nav>
+	</header>
+	<main class="wrap">
+		<div class="page-head">
+			<h1 class="page-head__title">{route.screen === 'book' ? route.bookId : TITLES[route.screen]}</h1>
+			{#await continueHash(route.screen === 'book' ? route.bookId : lastBookId()) then hash}
+				<a class="button" href={hash}>Continue typing</a>
+			{/await}
+		</div>
+		<p class="empty-state">This screen is coming soon.</p>
+	</main>
+{/if}
