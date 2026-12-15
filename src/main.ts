@@ -103,11 +103,23 @@ const buffer = new WriteBuffer(
 				const { errorsByType, matchedChars, latencyHistogram, series } = flushed.session;
 				Object.assign(session, { errorsByType, matchedChars, latencyHistogram, series });
 				void labelChapters();
+				tabs.postMessage({ type: 'progress', bookId: record.bookId, chapter: record.chapter } satisfies TabMessage);
 			});
 	},
 	(error) => { status.textContent = `Could not save progress: ${String(error)}`; },
 );
 const save = (): void => buffer.flush();
+
+/** Messages on the `marathype` channel (S2.8); a flush saves progress and stats together, so `progress` covers both. */
+type TabMessage = { type: 'progress'; bookId: string; chapter: number } | { type: 'stats-updated' };
+const tabs = new BroadcastChannel('marathype');
+tabs.addEventListener('message', (event: MessageEvent<TabMessage>) => {
+	const message = event.data;
+	if (!engine || (message.type === 'progress' && message.bookId !== bookId)) return;
+	void labelChapters();
+	// A read-only tab follows the writer; a writer never reopens, which would drop its unsaved keys.
+	if (message.type === 'progress' && input.readOnly && message.chapter === chapterIndex) void openChapter(book, bookId, chapterIndex);
+});
 
 // Pause markers (S1.4): one pause per typing stretch, so blur and hidden together give one; focus regained after it is written as a resume before the next input.
 let typedSincePause = false;
@@ -561,6 +573,9 @@ Object.assign(globalThis, {
 	marathypeRebuildStats: async () => {
 		if (input.readOnly) throw new Error('Only the writer tab may rebuild statistics');
 		save();
-		return rebuildAggregates(fetchBook);
+		const result = await rebuildAggregates(fetchBook);
+		tabs.postMessage({ type: 'stats-updated' } satisfies TabMessage);
+		void labelChapters();
+		return result;
 	},
 });
