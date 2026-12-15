@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Marathype widgets</title>
+	<link rel="stylesheet" href="styles.css">
+	<style>
+		/* Catalog-only chrome: not part of the style. */
+		.catalog-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--space-4); }
+		.catalog-swatch { border: var(--rule); border-radius: var(--radius-sm); overflow: hidden; font-size: var(--text-xs); background: var(--color-surface); }
+		.catalog-swatch span { display: block; height: 56px; border-bottom: var(--rule); }
+		.catalog-swatch code { display: block; padding: var(--space-2); }
+		.catalog-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+		.catalog-frame { border: var(--rule); border-radius: var(--radius-sm); overflow: hidden; }
+		.catalog-frame__body { padding: var(--space-8); background: var(--color-paper); }
+		.catalog-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); }
+		@media (max-width: 900px) { .catalog-pair { grid-template-columns: 1fr; } }
+	</style>
+</head>
+<body>
+	<header class="site-header">
+		<div class="wrap site-header__inner">
+			<a class="brand" href="index.html"><span class="brand__mark" aria-hidden="true">m</span><span class="brand__name">marathype</span></a>
+			<nav class="site-header__nav" aria-label="Catalog">
+				<a class="site-header__link" href="#tokens">Tokens</a>
+				<a class="site-header__link" href="#controls">Controls</a>
+				<a class="site-header__link" href="#library">Book list</a>
+				<a class="site-header__link" href="#chapters">Chapters</a>
+				<a class="site-header__link" href="#settings">Settings</a>
+				<a class="site-header__link" href="#typing">Typing</a>
+				<a class="site-header__link" href="#states">States</a>
+			</nav>
+		</div>
+	</header>
+
+	<main>
+		<!-- Tokens -->
+		<section class="section wrap" id="tokens">
+			<header class="running-head"><span class="running-head__number">§ 1</span><span class="running-head__title">Tokens</span></header>
+			<h2 class="title title--section">Ink, paper and one red pencil.</h2>
+			<div class="catalog-swatches section__part section__part--near">
+				<div class="catalog-swatch"><span style="background:var(--color-paper)"></span><code>--color-paper</code></div>
+				<div class="catalog-swatch"><span style="background:var(--color-surface)"></span><code>--color-surface</code></div>
+				<div class="catalog-swatch"><span style="background:var(--color-ink)"></span><code>--color-ink</code></div>
+				<div class="catalog-swatch"><span style="background:var(--color-ink-muted)"></span><code>--color-ink-muted</code></div>
+				<div class="catalog-swatch"><span style="background:var(--color-pending)"></span><code>--color-pending</code></div>
+				<div class="catalog-swatch"><span style="background:var(--color-primary)"></span><code>--color-primary</code></div>
+				<div class="catalog-swatch"><span style="background:var(--color-accent)"></span><code>--color-accent</code></div>
+				<div class="catalog-swatch"><span style="background:var(--color-wash)"></span><code>--color-wash</code></div>
+				<div class="catalog-swatch"><span style="background:var(--color-rule)"></span><code>--color-rule</code></div>
+				<div class="catalog-swatch"><span style="background:var(--color-rule-strong)"></span><code>--color-rule-strong</code></div>
+			</div>
+			<div class="catalog-pair section__part section__part--near">
+				<div class="panel">
+					<p class="label">Type scale</p>
+					<p class="title title--hero" style="font-size:var(--text-3xl)">Hero</p>
+					<p class="title title--section">Section title</p>
+					<p class="title title--card">Card title</p>
+					<p class="title title--item">Item title</p>
+					<p class="lead">Lead paragraph, muted, for the first lines under a title.</p>
+					<p>Body text in the system sans. Reading text is always serif.</p>
+					<p class="label">Label, small caps feel</p>
+				</div>
+				<div class="panel">
+					<p class="label">Running head (section opener)</p>
+					<header class="running-head" style="margin-block:var(--space-4) var(--space-8)"><span class="running-head__number">§ 3</span><span class="running-head__title">Views and settings</span></header>
+					<p class="label">Contents list (ordered steps)</p>
+					<ol class="contents" style="margin-top:var(--space-4)">
+						<li class="contents__item"><h3 class="contents__title">Choose a book</h3><span class="contents__number">i</span><p class="contents__text">Short explanation under the title.</p></li>
+					</ol>
+				</div>
+			</div>
+		</section>
+
+		<!-- Controls -->
+		<section class="section section--surface" id="controls">
+			<div class="wrap">
+				<header class="running-head"><span class="running-head__number">§ 2</span><span class="running-head__title">Controls</span></header>
+				<div class="catalog-row">
+					<button class="button" type="button">Primary</button>
+					<button class="button button--quiet" type="button">Quiet</button>
+					<button class="button button--ghost" type="button">Ghost</button>
+					<button class="button button--small" type="button">Small</button>
+					<button class="button button--large" type="button">Large</button>
+					<button class="button" type="button" disabled>Disabled</button>
+					<a class="text-link" href="#controls">Text link</a>
+				</div>
+				<div class="catalog-row section__part section__part--near">
+					<span class="tag">Built-in</span>
+					<span class="tag">EPUB</span>
+					<span class="tag tag--accent">New</span>
+					<span class="kbd">Enter</span>
+					<span><span class="kbd">Ctrl</span>+<span class="kbd">Backspace</span></span>
+					<span class="stat stat--inline"><span class="stat__value">64</span><span class="stat__label">wpm</span></span>
+					<span class="meter" style="max-width:12rem"><span class="meter__fill" style="--value:.4"></span></span>
+					<span class="meter meter--thick" style="max-width:12rem"><span class="meter__fill" style="--value:.7"></span></span>
+				</div>
+				<div class="catalog-row section__part section__part--near">
+					<div class="segmented" role="group" aria-label="Show books">
+						<button class="segmented__option" type="button" aria-pressed="true">All</button>
+						<button class="segmented__option" type="button" aria-pressed="false">Built-in<span class="segmented__count">24</span></button>
+						<button class="segmented__option" type="button" aria-pressed="false">Uploaded<span class="segmented__count">3</span></button>
+						<button class="segmented__option" type="button" aria-pressed="false">Recently opened</button>
+					</div>
+					<label class="search"><span class="visually-hidden">Search books</span><input class="search__input" type="search" placeholder="Title or author"></label>
+					<label class="catalog-row"><input class="switch" type="checkbox" checked> <span>Switch</span></label>
+					<select class="select" aria-label="Example select"><option>Serif</option><option>Sans</option><option>Mono</option></select>
+				</div>
+			</div>
+		</section>
+
+		<!-- Book list page -->
+		<section class="section wrap" id="library">
+			<header class="running-head"><span class="running-head__number">§ 3</span><span class="running-head__title">Book list page</span></header>
+			<div class="catalog-frame">
+				<header class="app-bar">
+					<a class="brand" href="#library"><span class="brand__mark" aria-hidden="true">m</span><span class="brand__name">marathype</span></a>
+					<nav class="app-bar__nav" aria-label="App">
+						<a class="app-bar__link" href="#library" aria-current="page">Library</a>
+						<a class="app-bar__link" href="#settings">Settings</a>
+						<a class="app-bar__link" href="index.html">About</a>
+					</nav>
+				</header>
+				<div class="catalog-frame__body">
+					<div class="page-head">
+						<div><h1 class="page-head__title">Library</h1><p class="page-head__meta">27 books, 3 in progress</p></div>
+						<div class="page-head__actions">
+							<label class="search"><span class="visually-hidden">Search books</span><input class="search__input" type="search" placeholder="Title or author"></label>
+							<button class="button button--quiet" type="button">Import EPUB</button>
+						</div>
+					</div>
+					<div class="segmented" role="group" aria-label="Show books" data-catalog-segmented style="margin-bottom:var(--space-8)">
+						<button class="segmented__option" type="button" aria-pressed="false">All</button>
+						<button class="segmented__option" type="button" aria-pressed="false">Built-in<span class="segmented__count">24</span></button>
+						<button class="segmented__option" type="button" aria-pressed="false">Uploaded<span class="segmented__count">3</span></button>
+						<button class="segmented__option" type="button" aria-pressed="true">Recently opened</button>
+					</div>
+					<ul class="book-grid">
+						<li><a class="book-card" href="#chapters">
+							<span class="book-card__ribbon" aria-hidden="true"></span>
+							<span class="book-card__cover" style="--cover-color:#22406b"><span class="book-card__cover-title">Pride and Prejudice</span><span class="book-card__cover-author">Jane Austen</span></span>
+							<span class="book-card__title">Pride and Prejudice</span>
+							<span class="book-card__meta"><span class="meter"><span class="meter__fill" style="--value:.32"></span></span>32%</span>
+						</a></li>
+						<li><a class="book-card" href="#chapters">
+							<span class="book-card__cover" style="--cover-color:#4a5a3a"><span class="book-card__cover-title">Moby-Dick</span><span class="book-card__cover-author">Herman Melville</span></span>
+							<span class="book-card__title">Moby-Dick</span>
+							<span class="book-card__meta"><span class="meter"><span class="meter__fill" style="--value:.07"></span></span>7%</span>
+						</a></li>
+						<li><a class="book-card" href="#chapters">
+							<span class="book-card__cover" style="--cover-color:#6b2f2a"><span class="book-card__cover-title">Frankenstein</span><span class="book-card__cover-author">Mary Shelley</span></span>
+							<span class="book-card__title">Frankenstein</span>
+							<span class="book-card__meta">Not started</span>
+						</a></li>
+						<li><a class="book-card" href="#chapters">
+							<span class="book-card__cover" style="--cover-color:#3d3a4f"><span class="book-card__cover-title">My Notes from Spring</span><span class="book-card__cover-author">Uploaded</span></span>
+							<span class="book-card__title">My Notes from Spring</span>
+							<span class="book-card__meta"><span class="tag">EPUB</span>Done</span>
+						</a></li>
+						<li><label class="dropzone"><span class="dropzone__plus" aria-hidden="true">+</span><span>Drop an EPUB here<br>or choose a file</span><input class="visually-hidden" type="file" accept=".epub"></label></li>
+					</ul>
+				</div>
+			</div>
+		</section>
+
+		<!-- Chapter list page -->
+		<section class="section section--surface" id="chapters">
+			<div class="wrap">
+				<header class="running-head"><span class="running-head__number">§ 4</span><span class="running-head__title">Chapter list page</span></header>
+				<div class="catalog-frame">
+					<div class="catalog-frame__body">
+						<nav class="crumbs" aria-label="Breadcrumb"><span class="crumbs__item"><a class="crumbs__link" href="#library">Library</a></span><span class="crumbs__item" aria-current="page">Pride and Prejudice</span></nav>
+						<div class="page-head" style="margin-top:var(--space-4)">
+							<div><h1 class="page-head__title">Pride and Prejudice</h1><p class="page-head__meta">Jane Austen · 61 chapters · 32% typed</p></div>
+							<div class="page-head__actions"><a class="button button--quiet" href="#typing">Read</a><a class="button" href="#typing">Continue chapter 4</a></div>
+						</div>
+						<div class="chapter-list" role="list">
+							<div class="chapter-list__item chapter-list__head label" role="listitem" aria-hidden="true"><span>No.</span><span>Chapter</span><span>Progress</span><span class="chapter-list__stat">Speed</span><span class="chapter-list__stat chapter-list__stat--accuracy">Accuracy</span></div>
+							<a class="chapter-list__item chapter-list__item--done" href="#typing" role="listitem"><span class="chapter-list__number">1</span><span class="chapter-list__title">Chapter 1</span><span class="chapter-list__progress"><span class="meter"><span class="meter__fill" style="--value:1"></span></span>Done</span><span class="chapter-list__stat">58 wpm</span><span class="chapter-list__stat chapter-list__stat--accuracy">97%</span></a>
+							<a class="chapter-list__item chapter-list__item--done" href="#typing" role="listitem"><span class="chapter-list__number">2</span><span class="chapter-list__title">Chapter 2</span><span class="chapter-list__progress"><span class="meter"><span class="meter__fill" style="--value:1"></span></span>Done</span><span class="chapter-list__stat">61 wpm</span><span class="chapter-list__stat chapter-list__stat--accuracy">96%</span></a>
+							<a class="chapter-list__item" href="#typing" role="listitem"><span class="chapter-list__number">3</span><span class="chapter-list__title">Chapter 3</span><span class="chapter-list__progress"><span class="meter"><span class="meter__fill" style="--value:.8"></span></span>80%</span><span class="chapter-list__stat">63 wpm</span><span class="chapter-list__stat chapter-list__stat--accuracy">98%</span></a>
+							<a class="chapter-list__item chapter-list__item--current" href="#typing" role="listitem" aria-current="true"><span class="chapter-list__number">4</span><span class="chapter-list__title">Chapter 4</span><span class="chapter-list__progress"><span class="meter"><span class="meter__fill" style="--value:.35"></span></span>35%</span><span class="chapter-list__stat">64 wpm</span><span class="chapter-list__stat chapter-list__stat--accuracy">97%</span></a>
+							<a class="chapter-list__item" href="#typing" role="listitem"><span class="chapter-list__number">5</span><span class="chapter-list__title">Chapter 5</span><span class="chapter-list__progress">Not started</span><span class="chapter-list__stat">·</span><span class="chapter-list__stat chapter-list__stat--accuracy">·</span></a>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- Settings page -->
+		<section class="section wrap" id="settings">
+			<header class="running-head"><span class="running-head__number">§ 5</span><span class="running-head__title">Settings page</span></header>
+			<div class="catalog-frame">
+				<div class="catalog-frame__body">
+					<div class="page-head"><div><h1 class="page-head__title">Settings</h1><p class="page-head__meta">Changes apply at once and are saved on this device.</p></div></div>
+					<div class="settings-layout">
+						<nav class="settings-nav" aria-label="Settings sections">
+							<a class="settings-nav__link" href="#settings-text" aria-current="true">Text</a>
+							<a class="settings-nav__link" href="#settings">Cursor</a>
+							<a class="settings-nav__link" href="#settings">Typing</a>
+							<a class="settings-nav__link" href="#settings">Help</a>
+							<a class="settings-nav__link" href="#settings">Data</a>
+						</nav>
+						<div>
+							<section class="settings-group" id="settings-text">
+								<h2 class="settings-group__title">Text</h2>
+								<div class="field">
+									<label class="field__label" for="w-theme">Theme</label>
+									<p class="field__hint">System follows your device.</p>
+									<div class="field__control"><select class="select" id="w-theme"><option>System</option><option>Light</option><option>Sepia</option><option>Dark</option></select></div>
+								</div>
+								<div class="field">
+									<label class="field__label" for="w-size">Font size</label>
+									<p class="field__hint">Size of the book text.</p>
+									<div class="field__control"><input class="range" id="w-size" type="range" min="0.8" max="3" step="0.05" value="1.35"><output class="range__value" for="w-size">1.35 rem</output></div>
+								</div>
+								<div class="field">
+									<label class="field__label" for="w-focus">Focus mode</label>
+									<p class="field__hint">Hide everything but the words while you type.</p>
+									<div class="field__control"><input class="switch" id="w-focus" type="checkbox"></div>
+								</div>
+							</section>
+							<section class="settings-group">
+								<h2 class="settings-group__title">Cursor</h2>
+								<div class="field field--stacked">
+									<span class="field__label" id="w-caret-label">Shape</span>
+									<fieldset class="field__control choice" aria-labelledby="w-caret-label">
+										<label class="choice__option"><input class="choice__input" type="radio" name="w-caret" checked><span class="choice__preview">a|b</span>I-beam</label>
+										<label class="choice__option"><input class="choice__input" type="radio" name="w-caret"><span class="choice__preview">a▮b</span>Block</label>
+										<label class="choice__option"><input class="choice__input" type="radio" name="w-caret"><span class="choice__preview">a_b</span>Underline</label>
+									</fieldset>
+								</div>
+							</section>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- Typing page -->
+		<section class="section section--surface" id="typing">
+			<div class="wrap">
+				<header class="running-head"><span class="running-head__number">§ 6</span><span class="running-head__title">Typing page</span></header>
+				<div class="catalog-pair">
+					<div class="catalog-frame">
+						<div class="typing">
+							<div class="typing__bar"><a class="button button--ghost button--small" href="#chapters">Chapters</a><span class="typing__chapter">Chapter 4</span><span class="stat stat--inline"><span class="stat__value">35%</span></span></div>
+							<div class="typing__page" aria-label="Chapter text">
+								<p class="typing__paragraph"><span class="glyph--typed">When Jane and Elizabeth were alone, the former, who had been cautious in her praise of Mr. Bin</span><span class="glyph--error">l</span><span class="glyph--typed">ey before, expressed</span><span class="glyph--caret"> </span>to her sister how very much she admired him.</p>
+								<p class="typing__paragraph">“He is just what a young man ought to be,” said she, “sensible, good humoured, lively.”</p>
+							</div>
+							<div class="typing__hud"><span class="stat"><span class="stat__value">64</span><span class="stat__label">wpm</span></span><span class="stat"><span class="stat__value">97%</span><span class="stat__label">accuracy</span></span></div>
+						</div>
+					</div>
+					<div class="catalog-frame theme-dark">
+						<div class="typing">
+							<div class="typing__bar"><a class="button button--ghost button--small" href="#chapters">Chapters</a><span class="typing__chapter">Chapter 4</span><span class="stat stat--inline"><span class="stat__value">35%</span></span></div>
+							<div class="typing__page" aria-label="Chapter text">
+								<p class="typing__paragraph"><span class="glyph--typed">When Jane and Elizabeth were alone, the former, who had been cautious in her praise of Mr. Bin</span><span class="glyph--error">l</span><span class="glyph--typed">ey before, expressed</span><span class="glyph--caret"> </span>to her sister how very much she admired him.</p>
+								<p class="typing__paragraph">“He is just what a young man ought to be,” said she, “sensible, good humoured, lively.”</p>
+							</div>
+							<div class="typing__hud"><span class="stat"><span class="stat__value">64</span><span class="stat__label">wpm</span></span><span class="stat"><span class="stat__value">97%</span><span class="stat__label">accuracy</span></span></div>
+						</div>
+					</div>
+				</div>
+				<p class="session-line section__part section__part--near"><span class="session-line__text">You typed 3 pages of Chapter 4.</span><small class="session-line__caption">Session end line, shown when the user pauses.</small></p>
+			</div>
+		</section>
+
+		<!-- States -->
+		<section class="section wrap" id="states">
+			<header class="running-head"><span class="running-head__number">§ 7</span><span class="running-head__title">States</span></header>
+			<div class="catalog-pair">
+				<div class="empty-state">
+					<span class="empty-state__mark" aria-hidden="true">¶</span>
+					<h3 class="empty-state__title">No uploaded books yet</h3>
+					<p class="empty-state__text">Import an EPUB. It is prepared in your browser and never leaves this device.</p>
+					<button class="button button--quiet" type="button">Import EPUB</button>
+				</div>
+				<div style="display:grid;gap:var(--space-4);align-content:start">
+					<div class="notice" role="status"><span class="notice__icon" aria-hidden="true">i</span><p class="notice__title">Book imported</p><p class="notice__text">14 chapters. Cleaner removed 3 footnotes and joined 2 split paragraphs.</p></div>
+					<div class="notice notice--error" role="alert"><span class="notice__icon" aria-hidden="true">!</span><p class="notice__title">This file is not an EPUB</p><p class="notice__text">Choose a file ending in .epub.</p></div>
+					<div class="panel" aria-busy="true" aria-label="Loading">
+						<span class="skeleton" style="width:60%"></span>
+						<span class="skeleton" style="width:90%;margin-top:var(--space-3)"></span>
+						<span class="skeleton" style="width:75%;margin-top:var(--space-3)"></span>
+					</div>
+				</div>
+			</div>
+		</section>
+	</main>
+
+	<footer class="site-footer">
+		<div class="wrap site-footer__inner"><p>Widget catalog. Rules: <code>STYLE.md</code>.</p><p class="site-footer__colophon">Ink &amp; Proofmark</p></div>
+	</footer>
+
+	<script>
+		// Catalog demo: segmented filters toggle aria-pressed; range shows its value.
+		for (const group of document.querySelectorAll('.segmented')) {
+			group.addEventListener('click', event => {
+				const option = event.target.closest('.segmented__option');
+				if (!option) return;
+				for (const other of group.querySelectorAll('.segmented__option')) other.setAttribute('aria-pressed', String(other === option));
+			});
+		}
+		for (const range of document.querySelectorAll('.range')) {
+			const output = document.querySelector(`output[for="${range.id}"]`);
+			range.addEventListener('input', () => { output.textContent = `${range.value} rem`; });
+		}
+	</script>
+</body>
+</html>
