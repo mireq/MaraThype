@@ -12,8 +12,6 @@ Typing trainer that types through whole books in the browser. Browser-only: data
 - `src/reader/` (hot path, framework-free) and `src/ui/` (screens): planned; code moves there out of `main.ts`.
 - `python/`: offline book pipeline (cleaner, refine, add book).
 - `scripts/`: Node scripts (golden corpus, benchmark, cleaner CLI).
-- `roadmap/`: snapshot of the roadmap and specs.
-- `decisions/`: architecture decision records; see `decisions/README.md`.
 
 ## Commands
 
