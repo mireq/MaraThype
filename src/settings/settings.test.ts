@@ -36,8 +36,8 @@ test('coerce clamps numbers and rejects wrong shapes', () => {
 
 test('normalize fills defaults, keeps valid values and drops unknown keys', () => {
 	assert.deepEqual(normalizeSettings(null), defaultSettings());
-	const normalized = normalizeSettings({ fontSize: 2, caretMovement: 'bad', removedOption: 1 });
-	assert.deepEqual(normalized, { ...defaultSettings(), fontSize: 2 });
+	const normalized = normalizeSettings({ fontSize: 1.25, caretMovement: 'bad', removedOption: 1 });
+	assert.deepEqual(normalized, { ...defaultSettings(), fontSize: 1.25 });
 	assert.equal('removedOption' in normalized, false);
 });
 
@@ -48,9 +48,9 @@ const fakeStorage = (): SettingsStorage & { items: Map<string, string> } => {
 
 test('save keeps only changed values and load merges them over defaults', () => {
 	const storage = fakeStorage();
-	saveSettings(storage, { ...defaultSettings(), fontSize: 2 });
-	assert.deepEqual(JSON.parse(storage.items.get(SETTINGS_STORAGE_KEY)!), { version: SETTINGS_FORMAT_VERSION, values: { fontSize: 2 } });
-	assert.deepEqual(loadSettings(storage), { ...defaultSettings(), fontSize: 2 });
+	saveSettings(storage, { ...defaultSettings(), fontSize: 1.25 });
+	assert.deepEqual(JSON.parse(storage.items.get(SETTINGS_STORAGE_KEY)!), { version: SETTINGS_FORMAT_VERSION, values: { fontSize: 1.25 } });
+	assert.deepEqual(loadSettings(storage), { ...defaultSettings(), fontSize: 1.25 });
 });
 
 test('load falls back to defaults on missing, broken or failing storage', () => {
@@ -90,18 +90,18 @@ test('store applies on start and on change, and notifies subscribers', () => {
 	assert.equal(target.dataset['theme'], 'system');
 	const seen: Settings[] = [];
 	const unsubscribe = store.subscribe((values) => seen.push(values));
-	assert.equal(store.set('fontSize', 2), true);
-	assert.equal(target.properties.get('--reader-font-size'), '2rem');
+	assert.equal(store.set('fontSize', 1.25), true);
+	assert.equal(target.properties.get('--reader-font-size'), '1.25rem');
 	// An unchanged or invalid value does not notify.
-	store.set('fontSize', 2);
+	store.set('fontSize', 1.25);
 	assert.equal(store.set('caretMovement', 'teleport' as Settings['caretMovement']), false);
 	unsubscribe();
 	store.reset('fontSize');
-	assert.equal(target.properties.get('--reader-font-size'), '1.25rem');
-	assert.deepEqual(seen.map((values) => values.fontSize), [1.25, 2]);
+	assert.equal(target.properties.get('--reader-font-size'), '2rem');
+	assert.deepEqual(seen.map((values) => values.fontSize), [2, 1.25]);
 	// Snapshots are new objects, never mutated.
 	assert.notEqual(seen[0], seen[1]);
-	assert.equal(seen[0]!.fontSize, 1.25);
+	assert.equal(seen[0]!.fontSize, 2);
 });
 
 test('replaceAll applies only changed keys and notifies once, or not at all', () => {
@@ -112,9 +112,9 @@ test('replaceAll applies only changed keys and notifies once, or not at all', ()
 	store.subscribe(() => notified++);
 	store.replaceAll(defaultSettings());
 	assert.equal(notified, 1);
-	store.replaceAll({ ...defaultSettings(), fontSize: 2, caretMovement: 'jump' });
+	store.replaceAll({ ...defaultSettings(), fontSize: 1.25, caretMovement: 'jump' });
 	assert.equal(notified, 2);
-	assert.deepEqual([...target.properties], [['--reader-font-size', '2rem']]);
+	assert.deepEqual([...target.properties], [['--reader-font-size', '1.25rem']]);
 	assert.equal(target.dataset['caretMovement'], 'jump');
-	assert.equal(store.values.fontSize, 2);
+	assert.equal(store.values.fontSize, 1.25);
 });

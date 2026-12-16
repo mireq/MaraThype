@@ -193,7 +193,7 @@ img { display: block; max-width: 100%; height: auto; }
 
 /* ---------- Glyph states (typing surface) ---------- */
 .glyph--typed { color: var(--color-ink); }
-.glyph--error { color: var(--color-ink); text-decoration: underline wavy var(--color-accent); text-decoration-thickness: 1.5px; text-underline-offset: .22em; }
+.glyph--error { color: var(--color-accent); background: light-dark(#f1ddd5, #3d2522); text-decoration: underline wavy var(--color-accent); }
 .glyph--caret { box-shadow: -2px 0 0 var(--color-primary); animation: caret-blink 1.1s steps(1) infinite; }
 @keyframes caret-blink { 50% { box-shadow: -2px 0 0 transparent; } }
 
