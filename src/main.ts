@@ -29,6 +29,8 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="butto
 <div class="book-page__body"><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div></div>
 <footer class="book-page__foot"><span id="chapter-number"></span><span class="meter" aria-hidden="true"><span class="meter__fill" id="chapter-meter"></span></span><span id="chapter-progress"></span></footer></article><p id="capslock" class="hint" role="status" hidden>Caps Lock is on.</p><p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p></main></div>`;
 
+const menuBar = document.querySelector<HTMLElement>('.typing__bar')!;
+const menuEntry = menuBar.querySelector<HTMLElement>('a')!;
 const bookSelect = document.querySelector<HTMLSelectElement>('#book')!;
 const chapterSelect = document.querySelector<HTMLSelectElement>('#chapter')!;
 const upload = document.querySelector<HTMLInputElement>('#upload')!;
@@ -511,6 +513,14 @@ function commit(events: TypedInput[]): void {
 	resetSink();
 }
 input.addEventListener('keydown', (event) => {
+	// Escape opens the reader menu; the focus move blurs the sink, which pauses. During composition Escape cancels the IME instead.
+	if (event.key === 'Escape' && !event.isComposing) {
+		event.preventDefault();
+		menuEntry.focus();
+		return;
+	}
+	// Tab leaves the sink by default; recording it would pair code Tab with the first char typed after return.
+	if (event.key === 'Tab') return;
 	capsLock = event.getModifierState('CapsLock');
 	if (!capsLock) capsLockNote.hidden = true;
 	const altGraph = event.getModifierState('AltGraph');
@@ -538,6 +548,8 @@ document.addEventListener('keydown', (event) => {
 	if (!typingShown || event.target !== document.body || event.ctrlKey || event.metaKey || event.altKey || event.key === 'Tab' || event.key === 'Escape') return;
 	input.focus();
 });
+// Escape in the menu goes back to typing, so the key toggles between text and menu.
+menuBar.addEventListener('keydown', (event) => { if (event.key === 'Escape') input.focus(); });
 bookSelect.addEventListener('change', () => { void loadBook(); });
 // While another book loads, the list may belong to it; skip until it has opened.
 chapterSelect.addEventListener('change', () => { if (bookId === bookSelect.value) void openChapter(book, bookId, chapterSelect.selectedIndex); });
