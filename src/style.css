@@ -243,6 +243,11 @@ main.wrap { padding-block: var(--space-12); }
 	overflow-wrap: anywhere;
 	text-wrap: pretty;
 }
+/* Off-screen paragraphs skip layout and paint; `auto` keeps their last rendered height, so the scroll does not jump. */
+#text > :is(p, blockquote, h1, h2, h3, h4, h5, h6):not(.active) {
+	content-visibility: auto;
+	contain-intrinsic-block-size: auto 4lh;
+}
 #text > :is(h1, h2, h3, h4, h5, h6) {
 	font-size: 1.12em;
 	font-weight: 600;

@@ -436,6 +436,8 @@ function render(): void {
 		const nextTop = point(cursor)?.top;
 		if (previousTop !== undefined && nextTop !== undefined) window.scrollBy(0, nextTop - previousTop);
 	}
+	// The typed paragraph always keeps layout, so caret and extra-char measurements never hit skipped content.
+	rendered.forEach((paragraph, index) => paragraph.blocks.forEach((block) => (block as Element).classList?.toggle('active', index === current - windowStart)));
 	const firstNode = nodes[0];
 	const lastNode = nodes.at(-1);
 	if (!firstNode || !lastNode) return;
