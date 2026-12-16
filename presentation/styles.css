@@ -5,20 +5,20 @@
 /* ---------- Tokens ---------- */
 :root {
 	color-scheme: light;
-	--color-paper: #f6f3eb;
-	--color-surface: #fcfbf6;
-	--color-ink: #1f1d1a;
-	--color-ink-muted: #59574f;
-	--color-pending: #6c6a62;
-	--color-primary: #4a5a1c;
-	--color-primary-strong: #364314;
+	--color-paper: #f7e9d8;
+	--color-surface: #fcf4e8;
+	--color-ink: #2b1b12;
+	--color-ink-muted: #5c4031;
+	--color-pending: #6f5747;
+	--color-primary: #97552a;
+	--color-primary-strong: #7a4019;
 	--color-on-primary: #ffffff;
 	--color-accent: #b4361e;
-	/* Leaf green of the logo: italic emphasis, section numbers, ribbon, current item. */
-	--color-leaf: #56691a;
-	--color-wash: #e8ecd8;
-	--color-rule: #ddd8c8;
-	--color-rule-strong: #8d8a7c;
+	/* Bark brown of the logo crown: italic emphasis, section numbers, ribbon, current item. */
+	--color-leaf: #8a4a1f;
+	--color-wash: #f1dcc4;
+	--color-rule: #e6d3bd;
+	--color-rule-strong: #9c7e68;
 	--color-heat-1: #f1ddd5;
 	--color-heat-2: #e3b3a3;
 	--color-heat-3: #cd7a62;
@@ -58,7 +58,7 @@
 	--rule: 1px solid var(--color-rule);
 	--rule-strong: 1px solid var(--color-rule-strong);
 	/* Doubling stacked shadows: sharp near the edge, soft further out. */
-	--shadow-page: 0 1px 2px rgb(28 30 36 / .05), 0 2px 4px rgb(28 30 36 / .05), 0 4px 8px rgb(28 30 36 / .05), 0 8px 16px rgb(28 30 36 / .05), 0 16px 32px rgb(28 30 36 / .05), 0 32px 64px rgb(28 30 36 / .05);
+	--shadow-page: 0 1px 2px rgb(43 27 18 / .05), 0 2px 4px rgb(43 27 18 / .05), 0 4px 8px rgb(43 27 18 / .05), 0 8px 16px rgb(43 27 18 / .05), 0 16px 32px rgb(43 27 18 / .05), 0 32px 64px rgb(43 27 18 / .05);
 	--focus-ring: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-primary);
 	--ease-out: cubic-bezier(.2, .7, .2, 1);
 	--duration-fast: 120ms;
@@ -70,19 +70,19 @@
 /* Dark and sepia scopes: put the class on any element to theme only that part (typing surface, previews). */
 .theme-dark {
 	color-scheme: dark;
-	--color-paper: #15171c;
-	--color-surface: #1d2027;
-	--color-ink: #e9e5db;
-	--color-ink-muted: #a7aab2;
-	--color-pending: #8e929b;
-	--color-primary: #b9cc7e;
-	--color-primary-strong: #d2e0a4;
-	--color-on-primary: #15171c;
+	--color-paper: #1a1512;
+	--color-surface: #241c17;
+	--color-ink: #ede3d6;
+	--color-ink-muted: #b8a798;
+	--color-pending: #9c8b7d;
+	--color-primary: #e0a872;
+	--color-primary-strong: #f0c69c;
+	--color-on-primary: #1a1512;
 	--color-accent: #f0876a;
-	--color-leaf: #b9cc7e;
-	--color-wash: #272c1f;
-	--color-rule: #2f333c;
-	--color-rule-strong: #6d717b;
+	--color-leaf: #e0a872;
+	--color-wash: #33261d;
+	--color-rule: #3a2f28;
+	--color-rule-strong: #7d6a5c;
 	--shadow-page: 0 1px 2px rgb(0 0 0 / .1), 0 2px 4px rgb(0 0 0 / .1), 0 4px 8px rgb(0 0 0 / .1), 0 8px 16px rgb(0 0 0 / .1), 0 16px 32px rgb(0 0 0 / .1), 0 32px 64px rgb(0 0 0 / .1);
 	--focus-ring: 0 0 0 2px var(--color-paper), 0 0 0 4px var(--color-primary);
 }
@@ -94,22 +94,22 @@
 	--color-pending: #76624b;
 	--color-rule: #d9c7a6;
 }
-/* Forest: the deep olive band of the landing page. */
+/* Forest: the deep bark-brown band of the landing page. */
 .theme-forest {
 	color-scheme: dark;
-	--color-paper: #3c4622;
-	--color-surface: #46512a;
-	--color-ink: #f4f1e6;
-	--color-ink-muted: #d0d4bf;
-	--color-pending: #c2c7ae;
-	--color-primary: #d2e0a4;
-	--color-primary-strong: #e4edc6;
-	--color-on-primary: #2c3418;
+	--color-paper: #4e3022;
+	--color-surface: #5a3a2a;
+	--color-ink: #fdf6ea;
+	--color-ink-muted: #e6d4c2;
+	--color-pending: #d8c3ae;
+	--color-primary: #e8ad75;
+	--color-primary-strong: #f3c899;
+	--color-on-primary: #3a2216;
 	--color-accent: #f3a98f;
-	--color-leaf: #bdd17f;
-	--color-wash: #4b5730;
-	--color-rule: #5f6a42;
-	--color-rule-strong: #8f9a6e;
+	--color-leaf: #e8ad75;
+	--color-wash: #5f3d2c;
+	--color-rule: #6b4836;
+	--color-rule-strong: #ad8a72;
 	--focus-ring: 0 0 0 2px var(--color-paper), 0 0 0 4px var(--color-primary);
 }
 
@@ -215,7 +215,7 @@ img { display: block; max-width: 100%; height: auto; }
 
 /* ---------- Glyph states (typing surface) ---------- */
 .glyph--typed { color: var(--color-ink); background: var(--color-wash); }
-.glyph--error { color: var(--color-accent); background: light-dark(#f1ddd5, #3d2522); text-decoration: underline wavy var(--color-accent); }
+.glyph--error { color: var(--color-accent); background: light-dark(#f6c9b1, #3d2522); text-decoration: underline wavy var(--color-accent); }
 .glyph--caret { box-shadow: -2px 0 0 var(--color-primary); animation: caret-blink 1.1s steps(1) infinite; }
 @keyframes caret-blink { 50% { box-shadow: -2px 0 0 transparent; } }
 

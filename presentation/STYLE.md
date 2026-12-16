@@ -6,10 +6,10 @@ Rules for agents that build Zen-type screens. Live examples: `widgets.html`. Sou
 
 A typing trainer for whole books should look like a well-set book, not a dashboard.
 
-- Paper and ink: warm off-white paper, near-black ink, one deep olive for actions.
-- Leaf green (`--color-leaf`), taken from the logo: italic title emphasis, section numbers, the bookmark ribbon and the current item.
+- Paper and ink: warm sand paper, near-black brown ink, one burnt sienna for actions.
+- Bark brown (`--color-leaf`), taken from the logo: italic title emphasis, section numbers, the bookmark ribbon and the current item.
 - One red pencil: vermilion (`--color-accent`) is the proofreader's pencil. Use it only for slips and proof marks. Never for buttons or large fills.
-- Forest band: one landing section may use `.section--themed.theme-forest` (deep olive paper, light ink).
+- Forest band: one landing section may use `.section--themed.theme-forest` (deep brown paper, light ink).
 - Book typography: serif for all reading text and titles; sans for interface labels and controls.
 - Hairline rules instead of shadows and cards. Only a book page gets a shadow.
 - Calm: no gradients, no glow, no rounded pills, no emoji, no confetti.
@@ -30,19 +30,19 @@ All values live as custom properties on `:root` in `styles.css`. Never write a r
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--color-paper` | `#f6f3eb` | `#15171c` | page background |
-| `--color-surface` | `#fcfbf6` | `#1d2027` | panels, book page, inputs |
-| `--color-ink` | `#1f1d1a` | `#e9e5db` | text, typed glyphs |
-| `--color-ink-muted` | `#59574f` | `#a7aab2` | secondary text, labels |
-| `--color-pending` | `#6c6a62` | `#8e929b` | untyped book text |
-| `--color-primary` | `#4a5a1c` | `#b9cc7e` | buttons, links, caret, progress |
-| `--color-primary-strong` | `#364314` | `#d2e0a4` | hover of primary |
-| `--color-on-primary` | `#ffffff` | `#15171c` | text on primary fill |
+| `--color-paper` | `#f7e9d8` | `#1a1512` | page background |
+| `--color-surface` | `#fcf4e8` | `#241c17` | panels, book page, inputs |
+| `--color-ink` | `#2b1b12` | `#ede3d6` | text, typed glyphs |
+| `--color-ink-muted` | `#5c4031` | `#b8a798` | secondary text, labels |
+| `--color-pending` | `#6f5747` | `#9c8b7d` | untyped book text |
+| `--color-primary` | `#97552a` | `#e0a872` | buttons, links, caret, progress |
+| `--color-primary-strong` | `#7a4019` | `#f0c69c` | hover of primary |
+| `--color-on-primary` | `#ffffff` | `#1a1512` | text on primary fill |
 | `--color-accent` | `#b4361e` | `#f0876a` | slips, proof marks |
-| `--color-leaf` | `#56691a` | `#b9cc7e` | title emphasis, ribbon, `§`, current item |
-| `--color-wash` | `#e8ecd8` | `#272c1f` | hover fill, quiet section, typed glyphs in the demo |
-| `--color-rule` | `#ddd8c8` | `#2f333c` | decorative hairlines only |
-| `--color-rule-strong` | `#8d8a7c` | `#6d717b` | control borders, state lines |
+| `--color-leaf` | `#8a4a1f` | `#e0a872` | title emphasis, ribbon, `§`, current item |
+| `--color-wash` | `#f1dcc4` | `#33261d` | hover fill, quiet section, typed glyphs in the demo |
+| `--color-rule` | `#e6d3bd` | `#3a2f28` | decorative hairlines only |
+| `--color-rule-strong` | `#9c7e68` | `#7d6a5c` | control borders, state lines |
 | `--color-heat-1..4` | light only | | keyboard heat map |
 
 Themes: `.theme-dark`, `.theme-sepia` and `.theme-forest` re-declare the tokens. Put the class on any element to theme that subtree. In the app, map them to the existing `data-theme` attribute and `light-dark()` palettes in `src/style.css`.

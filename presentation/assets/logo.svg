@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="148 108 1087 906" width="1087" height="906">
 	<!-- Inlined copies take theme colors from these variables; as an image file the fallbacks apply. -->
-	<g style="fill: var(--logo-ink, #282420)">
+	<g style="fill: var(--logo-ink, #2b1b12)">
 		<path d="M641 278
 			C681 285 707 276 728 278 L722 271 L735 268
 			C758 287 823 281 817 330
@@ -33,7 +33,7 @@
 			C898 960 1053 1006 1192 977
 			C1019 1074 785 935 469 1013Z"/>
 	</g>
-	<g style="fill: var(--logo-leaf, #627317)">
+	<g style="fill: var(--logo-leaf, #9a5a2c)">
 		<path d="M168 427
 			C124 410 214 332 290 343
 			C320 266 485 265 508 331
