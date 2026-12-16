@@ -1,13 +1,15 @@
-# Marathype style manual: "Ink & Proofmark"
+# Zen-type style manual: "Ink & Proofmark"
 
-Rules for agents that build Marathype screens. Live examples: `widgets.html`. Source of truth for values: `styles.css`.
+Rules for agents that build Zen-type screens. Live examples: `widgets.html`. Source of truth for values: `styles.css`.
 
 ## 1. Direction
 
 A typing trainer for whole books should look like a well-set book, not a dashboard.
 
-- Paper and ink: warm off-white paper, near-black ink, one deep ink-blue for actions.
-- One red pencil: vermilion (`--color-accent`) is the proofreader's pencil. Use it only for slips, proof marks, the bookmark ribbon, section numbers and the current item. Never for buttons or large fills.
+- Paper and ink: warm off-white paper, near-black ink, one deep olive for actions.
+- Leaf green (`--color-leaf`), taken from the logo: italic title emphasis, section numbers, the bookmark ribbon and the current item.
+- One red pencil: vermilion (`--color-accent`) is the proofreader's pencil. Use it only for slips and proof marks. Never for buttons or large fills.
+- Forest band: one landing section may use `.section--themed.theme-forest` (deep olive paper, light ink).
 - Book typography: serif for all reading text and titles; sans for interface labels and controls.
 - Hairline rules instead of shadows and cards. Only a book page gets a shadow.
 - Calm: no gradients, no glow, no rounded pills, no emoji, no confetti.
@@ -28,21 +30,22 @@ All values live as custom properties on `:root` in `styles.css`. Never write a r
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--color-paper` | `#f5f2ea` | `#15171c` | page background |
-| `--color-surface` | `#fcfbf7` | `#1d2027` | panels, book page, inputs |
-| `--color-ink` | `#1c1e24` | `#e9e5db` | text, typed glyphs |
-| `--color-ink-muted` | `#575b65` | `#a7aab2` | secondary text, labels |
-| `--color-pending` | `#6b6e76` | `#8e929b` | untyped book text |
-| `--color-primary` | `#22406b` | `#9db8e3` | buttons, links, caret, progress |
-| `--color-primary-strong` | `#18304f` | `#c0d3f0` | hover of primary |
+| `--color-paper` | `#f6f3eb` | `#15171c` | page background |
+| `--color-surface` | `#fcfbf6` | `#1d2027` | panels, book page, inputs |
+| `--color-ink` | `#1f1d1a` | `#e9e5db` | text, typed glyphs |
+| `--color-ink-muted` | `#59574f` | `#a7aab2` | secondary text, labels |
+| `--color-pending` | `#6c6a62` | `#8e929b` | untyped book text |
+| `--color-primary` | `#4a5a1c` | `#b9cc7e` | buttons, links, caret, progress |
+| `--color-primary-strong` | `#364314` | `#d2e0a4` | hover of primary |
 | `--color-on-primary` | `#ffffff` | `#15171c` | text on primary fill |
-| `--color-accent` | `#b4361e` | `#f0876a` | slips, marks, ribbon, `§` |
-| `--color-wash` | `#e4e9f0` | `#232a36` | hover fill, quiet section |
-| `--color-rule` | `#ddd7ca` | `#2f333c` | decorative hairlines only |
-| `--color-rule-strong` | `#8f8a7f` | `#6d717b` | control borders, state lines |
+| `--color-accent` | `#b4361e` | `#f0876a` | slips, proof marks |
+| `--color-leaf` | `#56691a` | `#b9cc7e` | title emphasis, ribbon, `§`, current item |
+| `--color-wash` | `#e8ecd8` | `#272c1f` | hover fill, quiet section, typed glyphs in the demo |
+| `--color-rule` | `#ddd8c8` | `#2f333c` | decorative hairlines only |
+| `--color-rule-strong` | `#8d8a7c` | `#6d717b` | control borders, state lines |
 | `--color-heat-1..4` | light only | | keyboard heat map |
 
-Themes: `.theme-dark` and `.theme-sepia` re-declare the tokens. Put the class on any element to theme that subtree. In the app, map them to the existing `data-theme` attribute and `light-dark()` palettes in `src/style.css`.
+Themes: `.theme-dark`, `.theme-sepia` and `.theme-forest` re-declare the tokens. Put the class on any element to theme that subtree. In the app, map them to the existing `data-theme` attribute and `light-dark()` palettes in `src/style.css`.
 
 Contrast contract (checked with tastemaker `check_contrast.py --matrix`, both modes):
 
@@ -60,7 +63,7 @@ Contrast contract (checked with tastemaker `check_contrast.py --matrix`, both mo
 - Reader font choices (`fontFace` setting) live in `src/fonts/reader-fonts.css`, imported by the app only. Each falls back to `--font-sans` or `--font-mono`.
 - Reader text has ligatures off (`font-variant-ligatures: none`): one typed key is one glyph.
 - Scale: `--text-xs` .8125, `--text-sm` .9375, `--text-base` 1.0625, `--text-lg` 1.25, `--text-xl` 1.625 rem, `--text-2xl` and `--text-3xl` fluid, `--text-reading` fluid for book text.
-- Titles: serif, weight 400, tight tracking, `text-wrap: balance`. Never bold serif.
+- Titles: serif, weight 500 (hero 600), tight tracking, `text-wrap: balance`. Never 700 serif.
 - Labels: `.label`, uppercase, `.09em` tracking, `--text-xs`, muted.
 - Numbers in tables and stats: `font-variant-numeric: tabular-nums`.
 - Body measure: `--measure` (62ch).
@@ -96,7 +99,7 @@ Each entry: purpose, markup, notes. See `widgets.html` for the rendered version.
 ### Brand
 
 ```html
-<a class="brand" href="/"><span class="brand__mark" aria-hidden="true">m</span><span class="brand__name">marathype</span></a>
+<a class="brand" href="/"><img class="brand__logo" src="assets/logo.svg" alt="" width="53" height="44"><span class="brand__name">zen-type</span></a>
 ```
 
 ### Button and link

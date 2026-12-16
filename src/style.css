@@ -147,8 +147,8 @@ a { color: inherit; }
 
 /* ---------- Brand ---------- */
 .brand { display: inline-flex; align-items: center; gap: var(--space-3); text-decoration: none; }
-.brand__mark { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: var(--radius-sm); background: var(--color-primary); color: var(--color-on-primary); font: italic 1.45rem/1 var(--font-serif); }
-.brand__mark::after { content: "."; color: var(--color-heat-2); }
+.brand__logo { --logo-ink: var(--color-ink); --logo-leaf: light-dark(#627317, #a3b85a); display: block; height: 34px; }
+.brand__logo svg { display: block; width: auto; height: 100%; }
 .brand__name { font: 600 1.15rem/1 var(--font-serif); letter-spacing: -.01em; }
 
 /* ---------- App bar ---------- */

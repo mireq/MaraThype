@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" role="img" aria-labelledby="title desc">
-  <title id="title">Marathype typing session demonstration</title>
+  <title id="title">Zen-type typing session demonstration</title>
   <desc id="desc">Conceptual preview of a calm book typing session, with forgiving character feedback and chapter progress.</desc>
   <defs>
     <linearGradient id="desk" x2="1" y2="1"><stop stop-color="#e8d8c2"/><stop offset="1" stop-color="#c6a889"/></linearGradient>
@@ -12,7 +12,7 @@
   <path d="M114 58h250v784H114a24 24 0 0 1-24-24V82a24 24 0 0 1 24-24Z" fill="#315441"/>
   <circle cx="143" cy="104" r="17" fill="#d9c7aa"/>
   <path d="M137 96h12v17h-12z" fill="#315441"/><path d="M139 93h8v4h-8z" fill="#315441"/>
-  <text x="171" y="111" fill="#fffaf0" font-family="Arial,sans-serif" font-size="25" font-weight="700">Marathype</text>
+  <text x="171" y="111" fill="#fffaf0" font-family="Arial,sans-serif" font-size="25" font-weight="700">Zen-type</text>
   <text x="126" y="180" fill="#d8e1d8" font-family="Arial,sans-serif" font-size="13" letter-spacing="1.6">YOUR READING DESK</text>
   <rect x="116" y="203" width="220" height="48" rx="9" fill="#496b57"/>
   <text x="145" y="233" fill="#fffaf0" font-family="Arial,sans-serif" font-size="16" font-weight="700">Now reading</text>

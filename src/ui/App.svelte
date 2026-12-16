@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { loadLastChapter } from '../store/storage.ts';
 	import { parseRoute, routeHash, type Route } from './router.ts';
+	// Inlined, not an image, so the logo follows the theme colors.
+	import logo from '../../presentation/assets/logo.svg?raw';
 
 	let { onroute }: { onroute: (route: Route) => void } = $props();
 	let route = $state(parseRoute(location.hash));
@@ -32,7 +34,7 @@
 
 {#if route.screen !== 'typing'}
 	<header class="app-bar">
-		<a class="brand" href="#/"><span class="brand__mark" aria-hidden="true">m</span><span class="brand__name">Marathype</span></a>
+		<a class="brand" href="#/"><span class="brand__logo" aria-hidden="true">{@html logo}</span><span class="brand__name">Zen-type</span></a>
 		<nav class="app-bar__nav" aria-label="App">
 			{#each NAVIGATION as link (link.screen)}
 				<a class="app-bar__link" href={routeHash({ screen: link.screen })} aria-current={route.screen === link.screen ? 'page' : undefined}>{link.label}</a>

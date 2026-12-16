@@ -24,7 +24,7 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="butto
 <nav class="typing__menu" aria-label="Menu"><label class="button button--ghost button--small typing__upload">Open EPUB<input class="visually-hidden" id="upload" type="file" accept=".epub,application/epub+zip"></label><a class="button button--ghost button--small" href="#/settings">Settings</a></nav></header>
 <dialog id="review" aria-labelledby="review-title"><h2 id="review-title"></h2><div id="review-body"></div>
 <form method="dialog"><button value="cancel">Cancel</button><button value="accept">Add book</button></form></dialog>
-<main class="typing__page"><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Marathype was updated in another tab. <button id="reload" type="button">Reload</button></p>
+<main class="typing__page"><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Zen-type was updated in another tab. <button id="reload" type="button">Reload</button></p>
 <article class="book-page"><header class="book-page__head"><span id="status" role="status">Loading book…</span></header>
 <div class="book-page__body"><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div></div>
 <footer class="book-page__foot"><span id="chapter-number"></span><span class="meter" aria-hidden="true"><span class="meter__fill" id="chapter-meter"></span></span><span id="chapter-progress"></span></footer></article><p id="capslock" class="hint" role="status" hidden>Caps Lock is on.</p><p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p></main></div>`;
@@ -576,7 +576,7 @@ databaseEvents.addEventListener('versionchange', () => {
 	outdatedNotice.hidden = false;
 });
 databaseEvents.addEventListener('blocked', () => {
-	status.textContent = 'Close other Marathype tabs to finish the update.';
+	status.textContent = 'Close other Zen-type tabs to finish the update.';
 });
 document.querySelector<HTMLButtonElement>('#reload')!.addEventListener('click', () => location.reload());
 upload.addEventListener('change', () => {

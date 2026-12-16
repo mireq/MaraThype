@@ -310,6 +310,7 @@ export const databaseEvents = new EventTarget();
 
 function db(): Promise<IDBDatabase> {
 	database ??= new Promise<IDBDatabase>((resolve, reject) => {
+		// Old project name kept on purpose: renaming the database or `marathype:` keys would orphan saved progress.
 		const request = indexedDB.open('marathype', DB_VERSION);
 		request.onupgradeneeded = (event) => upgrade(request, event.oldVersion);
 		request.onblocked = () => databaseEvents.dispatchEvent(new Event('blocked'));
