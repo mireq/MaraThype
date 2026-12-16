@@ -193,7 +193,7 @@ a { color: inherit; }
 /* ---------- Typing screen (hot path: no transitions on glyphs) ---------- */
 .typing { min-height: 100vh; background: var(--color-paper); color: var(--color-ink); }
 /* Translucent so the text scrolls under it without a hard edge. */
-.typing__bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--page-gutter); border-bottom: var(--rule); background: color-mix(in srgb, var(--color-paper) 88%, transparent); backdrop-filter: blur(var(--space-2)); font-size: var(--text-sm); color: var(--color-ink-muted); transition: opacity var(--duration) ease-out; }
+.typing__bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--page-gutter); border-bottom: var(--rule); background: var(--color-paper); font-size: var(--text-sm); color: var(--color-ink-muted); transition: opacity var(--duration) ease-out; }
 /* Hidden while typing; hover or keyboard focus brings it back. */
 .typing:has(#reader.focused) .typing__bar:not(:hover, :focus-within) { opacity: 0; }
 .typing__field { display: flex; }
