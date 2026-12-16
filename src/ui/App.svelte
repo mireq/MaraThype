@@ -27,7 +27,7 @@
 		}
 		return routeHash({ screen: 'typing', bookId, chapter });
 	}
-	const lastBookId = (): string => localStorage.getItem('marathype:book') ?? 'pride-and-prejudice';
+	const lastBookId = (): string => localStorage.getItem('zen-type:book') ?? 'pride-and-prejudice';
 </script>
 
 <svelte:window onhashchange={() => (route = parseRoute(location.hash))} />

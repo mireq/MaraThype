@@ -12,7 +12,7 @@ const nextDay = '2026-12-15';
 
 async function read<T>(store: string, key: IDBValidKey): Promise<T | undefined> {
 	const database = await new Promise<IDBDatabase>((resolve, reject) => {
-		const request = indexedDB.open('marathype');
+		const request = indexedDB.open('zen-type');
 		request.onsuccess = () => resolve(request.result);
 		request.onerror = () => reject(request.error);
 	});
@@ -85,7 +85,7 @@ test('flushes merge daily, unit and confusion records once per saved batch', asy
 	// A write to the next day caps the trigrams of the finished day.
 	const filler = Array.from({ length: DAY_TRIGRAM_CAP }, (_, i): DayUnitRecord => ({ day, order: 3, gram: `z${String(i).padStart(4, '0')}`, attempts: 100, errors: 0, latencyHistogram: [] }));
 	await new Promise<void>((resolve, reject) => {
-		const request = indexedDB.open('marathype');
+		const request = indexedDB.open('zen-type');
 		request.onsuccess = () => {
 			const transaction = request.result.transaction('dayUnits', 'readwrite');
 			for (const record of filler) transaction.objectStore('dayUnits').put(record);

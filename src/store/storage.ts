@@ -75,7 +75,7 @@ export function fromRecord(record: ProgressRecord | undefined, textHash: string,
 }
 
 /** localStorage key of the progress mirror (S2.6): the last flushed position, written before the IndexedDB flush, so a lost write keeps the position. */
-export const PROGRESS_MIRROR_KEY = 'marathype:progress';
+export const PROGRESS_MIRROR_KEY = 'zen-type:progress';
 
 /** Progress mirror JSON of `record`, under 1 KB: the committed position only, never the key logs. */
 export function mirrorJson(record: ProgressRecord): string {
@@ -310,8 +310,7 @@ export const databaseEvents = new EventTarget();
 
 function db(): Promise<IDBDatabase> {
 	database ??= new Promise<IDBDatabase>((resolve, reject) => {
-		// Old project name kept on purpose: renaming the database or `marathype:` keys would orphan saved progress.
-		const request = indexedDB.open('marathype', DB_VERSION);
+		const request = indexedDB.open('zen-type', DB_VERSION);
 		request.onupgradeneeded = (event) => upgrade(request, event.oldVersion);
 		request.onblocked = () => databaseEvents.dispatchEvent(new Event('blocked'));
 		request.onsuccess = () => {

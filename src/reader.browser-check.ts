@@ -17,7 +17,7 @@ const loaded = async (): Promise<void> => {
 
 /** Runs `action` on the app's progress store, opened with the app's own schema. */
 const progressStore = (mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest | void): Promise<unknown> => new Promise((resolve, reject) => {
-	const open = indexedDB.open('marathype', DB_VERSION);
+	const open = indexedDB.open('zen-type', DB_VERSION);
 	open.onupgradeneeded = (event) => upgrade(open, event.oldVersion);
 	open.onerror = () => reject(open.error);
 	open.onsuccess = () => {
@@ -30,7 +30,7 @@ const progressStore = (mode: IDBTransactionMode, action: (store: IDBObjectStore)
 
 async function run(): Promise<void> {
 	// The app shares this origin's storage; keep the user's progress and test from a clean state.
-	const backup = Object.entries(localStorage).filter(([key]) => key.startsWith('marathype:'));
+	const backup = Object.entries(localStorage).filter(([key]) => key.startsWith('zen-type:'));
 	for (const [key] of backup) localStorage.removeItem(key);
 	const records = await progressStore('readwrite', (store) => { const request = store.getAll(); store.clear(); return request; }) as unknown[];
 	try {
@@ -41,7 +41,7 @@ async function run(): Promise<void> {
 		// Unload first, so the app's last save lands before the restore.
 		document.querySelectorAll('iframe')[1]?.remove();
 		await new Promise((resolve) => { frame.addEventListener('load', resolve, { once: true }); frame.src = 'about:blank'; });
-		for (const key of Object.keys(localStorage)) if (key.startsWith('marathype:')) localStorage.removeItem(key);
+		for (const key of Object.keys(localStorage)) if (key.startsWith('zen-type:')) localStorage.removeItem(key);
 		for (const [key, value] of backup) localStorage.setItem(key, value);
 		await progressStore('readwrite', (store) => { store.clear(); for (const record of records) store.put(record); });
 	}
@@ -90,7 +90,7 @@ async function check(): Promise<void> {
 	assert(chapter.options.length === 12, 'Book switch failed');
 	const split = parseChapter(data.chapters[0]!.html).paragraphs.find(paragraph => paragraph.html.endsWith('<hr>'))!.end;
 	assert(doc.querySelector('#text h1, #text h2'), 'Missing chapter heading');
-	const saves = new BroadcastChannel('marathype');
+	const saves = new BroadcastChannel('zen-type');
 	let saved = false;
 	saves.onmessage = ({ data }) => { if (data.type === 'progress' && data.bookId === book.value) saved = true; };
 	send('insertText', data.text.slice(0, split + 1));
@@ -155,7 +155,7 @@ async function check(): Promise<void> {
 
 	// A newer schema in another tab: both app tabs must close their connection and go read-only. Aborting the upgrade keeps the real DB version.
 	await new Promise<void>((resolve, reject) => {
-		const open = indexedDB.open('marathype', DB_VERSION + 1);
+		const open = indexedDB.open('zen-type', DB_VERSION + 1);
 		open.onupgradeneeded = () => open.transaction!.abort();
 		open.onsuccess = () => reject(new Error('Aborted upgrade succeeded'));
 		open.onerror = () => resolve();

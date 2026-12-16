@@ -9,7 +9,7 @@
 	<script>
 		// A returning typist resumes the last chapter; `?home` keeps this page open.
 		try {
-			const resume = localStorage.getItem('marathype:resume');
+			const resume = localStorage.getItem('zen-type:resume');
 			if (resume?.startsWith('#/') && !new URLSearchParams(location.search).has('home')) location.replace('app/' + resume);
 		}
 		catch {

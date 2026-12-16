@@ -14,7 +14,7 @@ const statsStores = ['units', 'confusion', 'physKeys', 'daily', 'chapters', 'day
 
 async function readAll(): Promise<Record<string, unknown[]>> {
 	const database = await new Promise<IDBDatabase>((resolve, reject) => {
-		const request = indexedDB.open('marathype');
+		const request = indexedDB.open('zen-type');
 		request.onsuccess = () => resolve(request.result);
 		request.onerror = () => reject(request.error);
 	});
@@ -90,7 +90,7 @@ test('rebuild from raw gives the same aggregates as the live flushes', async () 
 
 	// A wrong record, as an aggregator bug would leave it, is dropped by the rebuild.
 	const database = await new Promise<IDBDatabase>((resolve) => {
-		const request = indexedDB.open('marathype');
+		const request = indexedDB.open('zen-type');
 		request.onsuccess = () => resolve(request.result);
 	});
 	await new Promise<void>((resolve) => {

@@ -128,9 +128,9 @@ const buffer = new WriteBuffer(
 );
 const save = (): void => buffer.flush();
 
-/** Messages on the `marathype` channel (S2.8); a flush saves progress and stats together, so `progress` covers both. */
+/** Messages on the `zen-type` channel (S2.8); a flush saves progress and stats together, so `progress` covers both. */
 type TabMessage = { type: 'progress'; bookId: string; chapter: number } | { type: 'stats-updated' };
-const tabs = new BroadcastChannel('marathype');
+const tabs = new BroadcastChannel('zen-type');
 tabs.addEventListener('message', (event: MessageEvent<TabMessage>) => {
 	const message = event.data;
 	if (!engine || (message.type === 'progress' && message.bookId !== bookId)) return;
@@ -167,7 +167,7 @@ function setWriter(value: boolean): void {
 /** Requests the writer lock and holds it until the page closes or another tab steals it; resolves whether this tab got it. */
 function claimWriter(steal: boolean): Promise<boolean> {
 	return new Promise((resolve) => {
-		navigator.locks.request('marathype-writer', steal ? { steal } : { ifAvailable: true }, (lock) => {
+		navigator.locks.request('zen-type-writer', steal ? { steal } : { ifAvailable: true }, (lock) => {
 			resolve(lock !== null);
 			return lock && new Promise(() => {});
 		}).catch(() => {
@@ -188,7 +188,7 @@ async function loadBook(chapter?: number): Promise<void> {
 		if (version !== loadVersion) return;
 		chapterSelect.replaceChildren(...loaded.chapters.map((chapter, index) => new Option(chapter.title, String(index))));
 		// Books opened before S2.5 kept the last chapter in localStorage.
-		chapterSelect.value = String(chapter ?? lastChapter ?? localStorage.getItem(`marathype:chapter:${id}`) ?? 0);
+		chapterSelect.value = String(chapter ?? lastChapter ?? localStorage.getItem(`zen-type:chapter:${id}`) ?? 0);
 		if (chapterSelect.selectedIndex < 0) chapterSelect.selectedIndex = 0;
 		await openChapter(loaded, id, chapterSelect.selectedIndex);
 		void labelChapters();
@@ -327,13 +327,13 @@ async function openChapter(next: ReaderBook, nextId: string, index: number): Pro
 	book = next;
 	bookId = nextId;
 	chapterIndex = index;
-	localStorage.setItem('marathype:book', bookId);
+	localStorage.setItem('zen-type:book', bookId);
 	// replaceState fires no hashchange, so the shell does not route again.
 	if (typingShown) {
 		const hash = routeHash({ screen: 'typing', bookId, chapter: chapterIndex });
 		history.replaceState(null, '', hash);
 		// The landing page reads this to send a returning typist back here.
-		localStorage.setItem('marathype:resume', hash);
+		localStorage.setItem('zen-type:resume', hash);
 	}
 	// Only the writer tab stores; losing this only reopens another chapter, so a failed write is just logged.
 	if (!input.readOnly) saveLastChapter(bookId, chapterIndex).catch(console.error);
@@ -612,10 +612,10 @@ function showRoute(route: Route): void {
 	else void loadBook(route.chapter);
 }
 mount(App, { target: document.querySelector('#shell')!, props: { onroute: showRoute } });
-// Rebuild from raw (S3.10), run from the browser console after an aggregator fix: `await marathypeRebuildStats()`.
+// Rebuild from raw (S3.10), run from the browser console after an aggregator fix: `await zenTypeRebuildStats()`.
 // shortcut: console only; add a button once the statistics screen (U12) exists.
 Object.assign(globalThis, {
-	marathypeRebuildStats: async () => {
+	zenTypeRebuildStats: async () => {
 		if (input.readOnly) throw new Error('Only the writer tab may rebuild statistics');
 		save();
 		const result = await rebuildAggregates(fetchBook);

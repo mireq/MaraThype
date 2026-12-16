@@ -99,7 +99,7 @@ export function normalizeSettings(raw: unknown): Settings {
 	return Object.fromEntries(SETTING_KEYS.map((key) => [key, coerceSetting(key, source[key]) ?? SETTINGS[key].default])) as Settings;
 }
 
-export const SETTINGS_STORAGE_KEY = 'marathype:settings';
+export const SETTINGS_STORAGE_KEY = 'zen-type:settings';
 // Bump with a migration in `loadSettings` when a key is renamed or a value changes meaning; additions need no bump.
 export const SETTINGS_FORMAT_VERSION = 1;
 
