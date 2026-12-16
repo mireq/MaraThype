@@ -37,6 +37,7 @@
 			{#each NAVIGATION as link (link.screen)}
 				<a class="app-bar__link" href={routeHash({ screen: link.screen })} aria-current={route.screen === link.screen ? 'page' : undefined}>{link.label}</a>
 			{/each}
+			<a class="app-bar__link" href="../?home">Intro</a>
 		</nav>
 	</header>
 	<main class="wrap">

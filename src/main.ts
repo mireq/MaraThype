@@ -323,7 +323,12 @@ async function openChapter(next: CleanBook, nextId: string, index: number): Prom
 	chapterIndex = index;
 	localStorage.setItem('marathype:book', bookId);
 	// replaceState fires no hashchange, so the shell does not route again.
-	if (typingShown) history.replaceState(null, '', routeHash({ screen: 'typing', bookId, chapter: chapterIndex }));
+	if (typingShown) {
+		const hash = routeHash({ screen: 'typing', bookId, chapter: chapterIndex });
+		history.replaceState(null, '', hash);
+		// The landing page reads this to send a returning typist back here.
+		localStorage.setItem('marathype:resume', hash);
+	}
 	// Only the writer tab stores; losing this only reopens another chapter, so a failed write is just logged.
 	if (!input.readOnly) saveLastChapter(bookId, chapterIndex).catch(console.error);
 	let mirror = null;

@@ -6,6 +6,16 @@
 	<meta name="description" content="Marathype turns whole books into calm typing practice. Forgiving by design, private by default, and it works offline.">
 	<meta name="theme-color" content="#f5f2ea">
 	<title>Marathype: type your way through a good book</title>
+	<script>
+		// A returning typist resumes the last chapter; `?home` keeps this page open.
+		try {
+			const resume = localStorage.getItem('marathype:resume');
+			if (resume?.startsWith('#/') && !new URLSearchParams(location.search).has('home')) location.replace('app/' + resume);
+		}
+		catch {
+			// Blocked site storage leaves the landing page shown.
+		}
+	</script>
 	<link rel="stylesheet" href="./presentation/styles.css">
 </head>
 <body>
@@ -13,7 +23,7 @@
 	<header class="site-header">
 		<div class="wrap site-header__inner">
 			<a class="brand" href="#top" aria-label="Marathype home"><span class="brand__mark" aria-hidden="true">m</span><span class="brand__name">marathype</span></a>
-			<nav class="site-header__nav" aria-label="Main navigation">
+			<nav class="site-header__nav" aria-label="Main">
 				<a class="site-header__link" href="#how">How it works</a>
 				<a class="site-header__link" href="#forgiving">Forgiving typing</a>
 				<a class="site-header__link" href="#progress">Progress</a>
@@ -23,7 +33,7 @@
 		</div>
 	</header>
 
-	<main id="top">
+	<main id="top" tabindex="-1">
 		<section class="wrap hero">
 			<div class="hero__copy">
 				<h1 class="title title--hero">Type your way through a <em>good book.</em></h1>
@@ -44,50 +54,52 @@
 					<p class="book-page__next" aria-hidden="true">However little known the feelings or views of such a man may be on his first entering a neighbourhood, this truth is so well fixed in the minds of the surrounding families…</p>
 				</div>
 				<div class="book-page__foot" aria-hidden="true"><span class="meter"><span class="meter__fill" data-demo-progress></span></span><span>Your place is saved as you type</span></div>
-				<figcaption class="visually-hidden">An animated demonstration of typing the opening line of Pride and Prejudice. Typed letters turn to full ink, and a slip gets a soft wavy underline while the cursor keeps going.</figcaption>
+				<figcaption class="visually-hidden">An animated demonstration of typing the opening line of Pride and Prejudice. Typed letters turn to full ink, and a slip gets a soft wavy underline while the cursor keeps going. Your place is saved as you type.</figcaption>
 			</figure>
 		</section>
 
-		<section class="section section--surface" id="how">
+		<section class="section section--surface" id="how" aria-labelledby="how-title" tabindex="-1">
 			<div class="wrap">
-				<header class="running-head"><span class="running-head__number">§ 1</span><span class="running-head__title">How it works</span></header>
+				<header class="running-head"><span class="running-head__number" aria-hidden="true">§ 1</span><span class="running-head__title" id="how-title">How it works</span></header>
 				<div class="split">
 					<h2 class="title title--section">A book is a long run. Take it one chapter at a time.</h2>
 					<div class="lead">
 						<p>Typing tests are sprints: a minute of random words, a number, and a reset. Marathype is the other thing. You type real prose, with real punctuation and rhythm, and the story pulls you forward.</p>
 					</div>
 				</div>
-				<ol class="contents section__part">
-					<li class="contents__item"><h3 class="contents__title">Choose a book</h3><span class="contents__number">i</span><p class="contents__text">Browse a shelf of carefully cleaned public-domain classics, or import your own EPUB. Your browser prepares it for typing and shows a short report of what it changed.</p></li>
-					<li class="contents__item"><h3 class="contents__title">Open any chapter</h3><span class="contents__number">ii</span><p class="contents__text">Start at the beginning or jump to the chapter you fancy. Every chapter keeps its own place, speed and accuracy. Close the tab mid-sentence and come back next week to the same letter.</p></li>
-					<li class="contents__item"><h3 class="contents__title">Just type</h3><span class="contents__number">iii</span><p class="contents__text">The timer starts with your first key and pauses on its own when you stop. One <span class="kbd">Enter</span> ends a paragraph. Nothing else to learn.</p></li>
+				<ol role="list" class="contents section__part">
+					<li class="contents__item"><h3 class="contents__title">Choose a book</h3><span class="contents__number" aria-hidden="true">i</span><p class="contents__text">Browse a shelf of carefully cleaned public-domain classics, or import your own EPUB. Your browser prepares it for typing and shows a short report of what it changed.</p></li>
+					<li class="contents__item"><h3 class="contents__title">Open any chapter</h3><span class="contents__number" aria-hidden="true">ii</span><p class="contents__text">Start at the beginning or jump to the chapter you fancy. Every chapter keeps its own place, speed and accuracy. Close the tab mid-sentence and come back next week to the same letter.</p></li>
+					<li class="contents__item"><h3 class="contents__title">Just type</h3><span class="contents__number" aria-hidden="true">iii</span><p class="contents__text">The timer starts with your first key and pauses on its own when you stop. One <span class="kbd">Enter</span> ends a paragraph. Nothing else to learn.</p></li>
 				</ol>
 			</div>
 		</section>
 
-		<section class="section wrap" id="forgiving">
-			<header class="running-head"><span class="running-head__number">§ 2</span><span class="running-head__title">Forgiving typing</span></header>
+		<section class="section wrap" id="forgiving" aria-labelledby="forgiving-title" tabindex="-1">
+			<header class="running-head"><span class="running-head__number" aria-hidden="true">§ 2</span><span class="running-head__title" id="forgiving-title">Forgiving typing</span></header>
 			<div class="split">
 				<h2 class="title title--section">A typo is one letter, not a wall.</h2>
 				<p class="lead">Most trainers stop you dead at the first wrong key, or paint the rest of the word red. Marathype follows what you meant. It aligns every keystroke with the book, letter by letter, so a slip marks only the letter you slipped on.</p>
 			</div>
-			<dl class="proof-sheet section__part">
-				<div class="proof-sheet__row"><dt class="proof-sheet__term">Extra letter</dt><dd class="proof-sheet__sample">possess<ins class="proof-mark proof-mark--extra">s</ins>ion</dd><dd class="proof-sheet__note">one extra mark, then onwards</dd></div>
-				<div class="proof-sheet__row"><dt class="proof-sheet__term">Missing letter</dt><dd class="proof-sheet__sample">ackno<del class="proof-mark proof-mark--missing">&nbsp;</del>ledged</dd><dd class="proof-sheet__note">the gap is noted, the word goes on</dd></div>
-				<div class="proof-sheet__row"><dt class="proof-sheet__term">Swapped letters</dt><dd class="proof-sheet__sample">un<mark class="proof-mark proof-mark--swap">vi</mark>ersally</dd><dd class="proof-sheet__note">counted once, as one swap</dd></div>
-				<div class="proof-sheet__row"><dt class="proof-sheet__term">Missed space</dt><dd class="proof-sheet__sample">good<del class="proof-mark proof-mark--missing">&nbsp;</del>fortune</dd><dd class="proof-sheet__note">the cursor does not get stuck</dd></div>
+			<div class="proof-sheet section__part">
+				<dl>
+					<div class="proof-sheet__row"><dt class="proof-sheet__term">Extra letter</dt><dd class="proof-sheet__sample"><span class="visually-hidden">An extra S in “possession”.</span><span aria-hidden="true">possess<ins class="proof-mark proof-mark--extra">s</ins>ion</span></dd><dd class="proof-sheet__note">one extra mark, then onwards</dd></div>
+					<div class="proof-sheet__row"><dt class="proof-sheet__term">Missing letter</dt><dd class="proof-sheet__sample"><span class="visually-hidden">The W is missing from “acknowledged”.</span><span aria-hidden="true">ackno<del class="proof-mark proof-mark--missing">&nbsp;</del>ledged</span></dd><dd class="proof-sheet__note">the gap is noted, the word goes on</dd></div>
+					<div class="proof-sheet__row"><dt class="proof-sheet__term">Swapped letters</dt><dd class="proof-sheet__sample"><span class="visually-hidden">The I and V trade places in “universally”.</span><span aria-hidden="true">un<mark class="proof-mark proof-mark--swap">vi</mark>ersally</span></dd><dd class="proof-sheet__note">counted once, as one swap</dd></div>
+					<div class="proof-sheet__row"><dt class="proof-sheet__term">Missed space</dt><dd class="proof-sheet__sample"><span class="visually-hidden">There is no space between “good” and “fortune”.</span><span aria-hidden="true">good<del class="proof-mark proof-mark--missing">&nbsp;</del>fortune</span></dd><dd class="proof-sheet__note">the cursor does not get stuck</dd></div>
+				</dl>
 				<div class="proof-sheet__footer">Lost your place entirely? It finds you again a few words later, and the skipped part is never counted against you.</div>
-			</dl>
+			</div>
 			<div class="note-list note-list--columns section__part section__part--near">
-				<article class="note-list__item"><h3 class="note-list__title">Type what is on your keyboard</h3><p class="note-list__text">Books are full of curly quotes, long dashes and ligatures. Type <span class="kbd">"</span> for „ and ”, <span class="kbd">-</span> for the long dash, <span class="kbd">ae</span> for æ, <span class="kbd">...</span> for …. The page still shows the original.</p></article>
+				<article class="note-list__item"><h3 class="note-list__title">Type what is on your keyboard</h3><p class="note-list__text">Books are full of curly quotes, long dashes and ligatures. <span aria-hidden="true">Type <span class="kbd">"</span> for „ and ”, <span class="kbd">-</span> for the long dash, <span class="kbd">ae</span> for æ, <span class="kbd">...</span> for ….</span><span class="visually-hidden">Type a straight double quote for curly double quotes, a hyphen for a long dash, A then E for the AE ligature, or three periods for an ellipsis.</span> The page still shows the original.</p></article>
 				<article class="note-list__item"><h3 class="note-list__title">Accents your way</h3><p class="note-list__text">Require accents, ignore them all, or ignore only those outside your own language. The book text stays exactly as written.</p></article>
-				<article class="note-list__item"><h3 class="note-list__title">Fix it, or let it go</h3><p class="note-list__text"><span class="kbd">Backspace</span> reaches back to the start of the chapter, and <span class="kbd">Ctrl</span>+<span class="kbd">Backspace</span> removes a whole word. Or ignore the slip and keep your rhythm.</p></article>
+				<article class="note-list__item"><h3 class="note-list__title">Fix it, or let it go</h3><p class="note-list__text"><span class="kbd">Backspace</span> reaches back to the start of the chapter, and <span class="kbd">Ctrl</span><span aria-hidden="true">+</span><span class="visually-hidden"> plus </span><span class="kbd">Backspace</span> removes a whole word. Or ignore the slip and keep your rhythm.</p></article>
 			</div>
 		</section>
 
-		<section class="section section--surface" id="features">
+		<section class="section section--surface" id="features" aria-labelledby="features-title" tabindex="-1">
 			<div class="wrap">
-				<header class="running-head"><span class="running-head__number">§ 3</span><span class="running-head__title">Views and settings</span></header>
+				<header class="running-head"><span class="running-head__number" aria-hidden="true">§ 3</span><span class="running-head__title" id="features-title">Views and settings</span></header>
 				<div class="split">
 					<h2 class="title title--section">Read it, type it, shape it.</h2>
 					<p class="lead">Settle into the view that suits the moment, then tune almost everything you see and feel. Every option shows a live preview before you keep it.</p>
@@ -98,21 +110,22 @@
 					<article class="mode-card"><div class="mode-card__preview" aria-hidden="true"><i class="mode-card__line mode-card__line--faded"></i><i class="mode-card__line mode-card__line--current"></i><i class="mode-card__line mode-card__line--faded"></i></div><h3 class="mode-card__title">Fragment</h3><p class="mode-card__text">Only three or five lines around your cursor. Nothing else.</p></article>
 					<article class="mode-card"><div class="mode-card__preview" aria-hidden="true"><i class="mode-card__line mode-card__line--read"></i><i class="mode-card__line mode-card__line--read"></i><i class="mode-card__line mode-card__line--read"></i><i class="mode-card__line mode-card__line--read"></i><i class="mode-card__line mode-card__line--read"></i></div><h3 class="mode-card__title">Reader</h3><p class="mode-card__text">Read without typing, then start typing from any paragraph.</p></article>
 				</div>
-				<div class="theme-row section__part section__part--near" aria-label="Theme examples">
+				<p class="visually-hidden">The same passage appears in light, sepia and dark themes.</p>
+				<div class="theme-row section__part section__part--near" aria-hidden="true">
 					<div class="theme-swatch"><span class="theme-swatch__name">Light</span><p class="theme-swatch__sample">“I am the happiest <span>creature in the world.”</span></p></div>
 					<div class="theme-swatch theme-sepia"><span class="theme-swatch__name">Sepia</span><p class="theme-swatch__sample">“I am the happiest <span>creature in the world.”</span></p></div>
 					<div class="theme-swatch theme-dark"><span class="theme-swatch__name">Dark</span><p class="theme-swatch__sample">“I am the happiest <span>creature in the world.”</span></p></div>
 				</div>
 				<div class="note-list note-list--columns section__part">
 					<article class="note-list__item"><h3 class="note-list__title">Set the scene</h3><p class="note-list__text">Light, sepia, dark or your own colours. Typeface, size, line width and spacing, including a dyslexia-friendly font and wider letter spacing. Focus mode hides everything but the words.</p></article>
-					<article class="note-list__item"><h3 class="note-list__title">Choose your cursor</h3><p class="note-list__text">I-beam, block or underline. Blinking or steady. Gliding smoothly or jumping from letter to letter. Optional ↵ and · marks show every Enter and space.</p></article>
+					<article class="note-list__item"><h3 class="note-list__title">Choose your cursor</h3><p class="note-list__text">I-beam, block or underline. Blinking or steady. Gliding smoothly or jumping from letter to letter. Optional <span aria-hidden="true">↵ and ·</span><span class="visually-hidden">return arrow and middle dot</span> marks show every Enter and space.</p></article>
 					<article class="note-list__item"><h3 class="note-list__title">Add a little help</h3><p class="note-list__text">Live speed and accuracy, a ghost cursor that keeps a pace, a metronome, soft key sounds, and small praise on words you type faster than usual. All off until you want them.</p></article>
 				</div>
 			</div>
 		</section>
 
-		<section class="section wrap" id="progress">
-			<header class="running-head"><span class="running-head__number">§ 4</span><span class="running-head__title">Progress</span></header>
+		<section class="section wrap" id="progress" aria-labelledby="progress-title" tabindex="-1">
+			<header class="running-head"><span class="running-head__number" aria-hidden="true">§ 4</span><span class="running-head__title" id="progress-title">Progress</span></header>
 			<div class="split">
 				<h2 class="title title--section">Curiosity over competition.</h2>
 				<p class="lead">No countdowns, no leaderboards, no red flashing. When you stop, Marathype tells you what you did in words. The numbers wait in their own room until you go looking.</p>
@@ -121,13 +134,14 @@
 			<div class="split split--center section__part section__part--near">
 				<figure class="panel">
 					<div class="panel__head"><span class="label">Weak spots</span><span class="tag">Illustrative</span></div>
+					<p class="visually-hidden">Darker keys on the keyboard map are slower or more error-prone. P and Z are the darkest keys in this example.</p>
 					<div class="keymap" aria-hidden="true">
 						<div class="keymap__row"><i class="keymap__key keymap__key--heat-1">q</i><i class="keymap__key">w</i><i class="keymap__key keymap__key--heat-2">e</i><i class="keymap__key">r</i><i class="keymap__key keymap__key--heat-1">t</i><i class="keymap__key keymap__key--heat-3">y</i><i class="keymap__key">u</i><i class="keymap__key keymap__key--heat-1">i</i><i class="keymap__key keymap__key--heat-2">o</i><i class="keymap__key keymap__key--heat-4">p</i></div>
 						<div class="keymap__row"><i class="keymap__key">a</i><i class="keymap__key keymap__key--heat-1">s</i><i class="keymap__key">d</i><i class="keymap__key keymap__key--heat-2">f</i><i class="keymap__key">g</i><i class="keymap__key keymap__key--heat-1">h</i><i class="keymap__key">j</i><i class="keymap__key keymap__key--heat-3">k</i><i class="keymap__key">l</i></div>
 						<div class="keymap__row"><i class="keymap__key keymap__key--heat-4">z</i><i class="keymap__key keymap__key--heat-2">x</i><i class="keymap__key">c</i><i class="keymap__key keymap__key--heat-3">v</i><i class="keymap__key keymap__key--heat-1">b</i><i class="keymap__key">n</i><i class="keymap__key keymap__key--heat-2">m</i></div>
 					</div>
-					<ul class="combo-list" aria-hidden="true"><li class="combo-list__item"><span class="mono">ough</span>through, thought</li><li class="combo-list__item"><span class="mono">pr</span>prejudice, pride</li><li class="combo-list__item"><span class="mono">ei</span>neighbourhood</li></ul>
-					<figcaption class="panel__caption">An illustrative keyboard map: darker keys are slower or more error-prone. Below, the letter combinations that trip you up most, with words from your book.</figcaption>
+					<ul class="combo-list" role="list" aria-label="Tricky letter combinations"><li class="combo-list__item"><span class="mono"><span aria-hidden="true">ough</span><span class="visually-hidden">O U G H in </span></span>through, thought</li><li class="combo-list__item"><span class="mono"><span aria-hidden="true">pr</span><span class="visually-hidden">P R in </span></span>prejudice, pride</li><li class="combo-list__item"><span class="mono"><span aria-hidden="true">ei</span><span class="visually-hidden">E I in </span></span>neighbourhood</li></ul>
+					<figcaption class="panel__caption" aria-hidden="true">An illustrative keyboard map: darker keys are slower or more error-prone. Below, the letter combinations that trip you up most, with words from your book.</figcaption>
 				</figure>
 				<div class="note-list">
 					<article class="note-list__item"><h3 class="note-list__title">Every chapter, its own record</h3><p class="note-list__text">The chapter list shows how far you got, your speed and your accuracy in each one.</p></article>
@@ -137,9 +151,9 @@
 			</div>
 		</section>
 
-		<section class="section section--wash" id="privacy">
+		<section class="section section--wash" id="privacy" aria-labelledby="privacy-title" tabindex="-1">
 			<div class="wrap">
-				<header class="running-head"><span class="running-head__number">§ 5</span><span class="running-head__title">Your data</span></header>
+				<header class="running-head"><span class="running-head__number" aria-hidden="true">§ 5</span><span class="running-head__title" id="privacy-title">Your data</span></header>
 				<div class="split">
 					<h2 class="title title--section">Your books. Your progress. Your device.</h2>
 					<p class="lead">Marathype is a set of static files. There is no account, no server keeping your data, and no telemetry. Everything stays in your browser.</p>
