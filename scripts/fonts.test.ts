@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fontsourceCss, localizeFontCss } from './fonts.ts';
+import { bookFontFile, fontsourceCss, localizeFontCss } from './fonts.ts';
+
+test('bookFontFile picks the upright latin Literata face', () => {
+	const face = (subset: string, family: string, style: string, file: string) =>
+		`/* ${subset} */\n@font-face {\n  font-family: '${family}';\n  font-style: ${style};\n  font-weight: 300 700;\n  src: url(./${file}) format('woff2');\n}\n`;
+	const css = face('latin', 'Inter', 'normal', 'inter.woff2') + face('latin', 'Literata', 'italic', 'literata-italic.woff2')
+		+ face('latin-ext', 'Literata', 'normal', 'literata-ext.woff2') + face('latin', 'Literata', 'normal', 'literata-latin.woff2');
+	assert.equal(bookFontFile(css), 'literata-latin.woff2');
+	assert.throws(() => bookFontFile(face('latin', 'Inter', 'normal', 'inter.woff2')));
+});
 
 test('fontsourceCss writes one regular face per subset with its unicode range', () => {
 	const variant = (subset: string) => ({ url: { woff2: `https://cdn.example/x/${subset}-400-normal.woff2` } });

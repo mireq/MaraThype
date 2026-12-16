@@ -41,6 +41,14 @@ export function localizeFontCss(css: string): { css: string; files: FontFile[] }
 	return { css: localCss, files: [...files.values()] };
 }
 
+/** Local file of the default book font (Literata, upright, latin subset) in the generated `fonts.css`; the app preloads it. */
+export function bookFontFile(css: string): string {
+	// Google marks each face with a subset comment and keeps this property order.
+	const match = /\/\* latin \*\/\s*@font-face \{\s*font-family: 'Literata';\s*font-style: normal;[^}]*?url\(\.\/([^)]+)\)/.exec(css);
+	if (!match?.[1]) throw new Error('fonts.css has no upright latin Literata face');
+	return match[1];
+}
+
 /** Subset of the Fontsource API answer (`api.fontsource.org/v1/fonts/<id>`) this script reads. */
 export interface FontsourceFont {
 	id: string;
