@@ -5,7 +5,8 @@ import { loadStoredBook } from '../store/storage.ts';
 export const uploadPrefix = 'upload:';
 
 /** Cleaned book by app id; the text stays one string (no runtime chunks). */
-export async function loadBook(id: string, base = import.meta.env.BASE_URL): Promise<CleanBook> {
+// Default base is relative to the app page under `app/`; `books/` sits at the site root.
+export async function loadBook(id: string, base = '../'): Promise<CleanBook> {
 	if (id.startsWith(uploadPrefix)) {
 		const stored = await loadStoredBook(id);
 		if (!stored) throw new Error('Book is not stored');

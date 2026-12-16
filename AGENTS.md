@@ -4,6 +4,8 @@ Typing trainer that types through whole books in the browser. Browser-only: data
 
 ## Layout
 
+- `index.html`: landing page (site root). `app/index.html`: typing app page. Prebuilt books are served from `books/` at the site root.
+- `presentation/`: landing styles, widget sheet (`widgets.html`) and design rules (`STYLE.md`).
 - `src/main.ts`: page wiring (DOM, input events, flush triggers).
 - `src/engine/`: typing engine, its key map and the test typist.
 - `src/store/`: recorder, stats, raw log encoding, plus `storage.ts` for IndexedDB.

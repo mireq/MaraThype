@@ -275,11 +275,11 @@ Shown when a session ends. Words first, numbers on request.
 
 ### Book page (landing and reader preview)
 
-`.book-page` with `__ribbon`, `__head`, `__body`, `__chapter`, `__text`, `__next`, `__foot`. See `index.html` hero.
+`.book-page` with `__ribbon`, `__head`, `__body`, `__chapter`, `__text`, `__next`, `__foot`. See `../index.html` hero.
 
 ### Proof sheet, note list, contents, mode card, theme swatch, keymap
 
-Landing-page blocks. See `index.html`. `.note-list--columns` gives three columns. `.keymap__key--heat-1..4` shades keys from fine to worst.
+Landing-page blocks. See `../index.html`. `.note-list--columns` gives three columns. `.keymap__key--heat-1..4` shades keys from fine to worst.
 
 ### Empty state, notice, skeleton
 
@@ -298,12 +298,12 @@ Landing-page blocks. See `index.html`. `.note-list--columns` gives three columns
 
 Every app page: `.app-bar` on top, then `.wrap` with `.page-head`, then content. Landing and about use `.site-header` and `.site-footer`.
 
-1. Home (`/`): returning user sees a "Continue" panel first: `.book-page` preview of the current chapter with the ribbon, one primary button "Continue chapter 4", then a short `.book-grid` of recently opened books. New user sees the landing hero (`index.html`).
+1. Home (`/`): returning user sees a "Continue" panel first: `.book-page` preview of the current chapter with the ribbon, one primary button "Continue chapter 4", then a short `.book-grid` of recently opened books. New user sees the landing hero (`../index.html`).
 2. Book list (`/library`): `.page-head` (title "Library", count meta, `.search`, "Import EPUB" quiet button), `.segmented` filter All / Built-in / Uploaded / Recently opened, `.book-grid`. Uploaded filter ends with `.dropzone`. Empty filter shows `.empty-state`.
 3. Chapter list (`/book/:id`): `.crumbs`, `.page-head` with author, chapter count, percent and actions "Read" (quiet) and "Continue chapter n" (primary), then `.chapter-list` with a label header row.
 4. Settings (`/settings`): `.page-head`, `.settings-layout` with `.settings-nav` and `.settings-group` per registry group. Data group holds export, import and merge buttons and a `.notice` for results.
 5. Typing (`/book/:id/:chapter`): full screen `.typing`, no app bar. Theme comes from settings. On pause show `.session-line`.
-6. About (`/about`): the landing page content (`index.html`) without the hero demo, or with it. Same blocks: `.running-head`, `.split`, `.note-list`, `.site-footer`.
+6. About (`/about`): the landing page content (`../index.html`) without the hero demo, or with it. Same blocks: `.running-head`, `.split`, `.note-list`, `.site-footer`.
 
 ## 6. Copy voice
 
