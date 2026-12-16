@@ -2,7 +2,7 @@
 @import "./fonts/fonts.css";
 @import "./fonts/reader-fonts.css";
 /* Settings write `--reader-font-size` on :root, and palette variables when the user overrides the theme (settings.ts). */
-:root { --reader-font-family: var(--font-serif); --reader-line-height: 1.9; --line-width: 54rem; --paragraph-spacing: 1.3em; --caret-width: 2px; --caret-transition: 70ms; --caret-idle-opacity: .35; }
+:root { --reader-font-family: var(--font-serif); --reader-line-height: 1.6; --line-width: 66ch; --paragraph-spacing: 1.3em; --caret-width: 2px; --caret-transition: 70ms; --caret-idle-opacity: .35; }
 /* Design tokens: never a raw color, size or space in a rule; use a token. */
 :root {
 	--font-serif: Literata, "Iowan Old Style", "Palatino Linotype", Palatino, "P052", "URW Palladio L", "Book Antiqua", Georgia, serif;
@@ -199,7 +199,17 @@ a { color: inherit; }
 .typing__field { display: flex; }
 .typing__menu { display: flex; gap: var(--space-1); margin-left: auto; }
 .typing__upload:has(:focus-visible) { box-shadow: var(--focus-ring); }
-.typing__page { width: min(100% - 2 * var(--page-gutter), var(--line-width)); margin: 0 auto; padding-block: var(--space-12); }
+/* The page takes the reader font so `ch` in `--line-width` measures book text; the notes around the text go back to the UI font. */
+.typing__page { width: min(100% - 2 * var(--page-gutter), var(--line-width)); margin: 0 auto; padding-block: var(--space-12); font-size: var(--reader-font-size); font-family: var(--reader-font-family); }
+.typing__page > p, .book-page__head, .book-page__foot { font-family: var(--font-sans); }
+/* Running head and progress foot from the landing preview (presentation/styles.css), without the page card. */
+.book-page { margin-block: var(--space-4); }
+.book-page__head, .book-page__foot { display: flex; justify-content: space-between; gap: var(--space-4); font-size: var(--text-xs); letter-spacing: .09em; text-transform: uppercase; color: var(--color-ink-muted); }
+/* Sticky: the text is taller than the screen, and progress must stay in view while typing. */
+.book-page__foot { position: sticky; bottom: 0; align-items: center; padding-block: var(--space-4); background: var(--color-paper); text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.book-page__body { padding-block: var(--space-8) var(--space-4); }
+.meter { display: block; flex: 1; height: 3px; background: var(--color-rule); border-radius: 2px; overflow: hidden; }
+.meter__fill { display: block; height: 100%; background: var(--color-primary); transform: scaleX(var(--value, 0)); transform-origin: left; transition: transform var(--duration) var(--ease-out); }
 /* One look for every control: selects, buttons and the file picker button. */
 select, button:not(.button), input[type="file"]::file-selector-button { padding: var(--space-2) var(--space-3); border: var(--rule-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-ink); font: inherit; cursor: pointer; transition: border-color var(--duration-fast) ease-out, background-color var(--duration-fast) ease-out; }
 select:hover, button:not(.button):hover, input[type="file"]:hover::file-selector-button { border-color: var(--color-primary); }
@@ -222,7 +232,7 @@ main.wrap { padding-block: var(--space-12); }
 /* `:not([hidden])` keeps the attribute working, since `display` would override it. */
 #readonly:not([hidden]), #outdated:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border: var(--rule); border-left: 3px solid var(--color-primary); border-radius: var(--radius-sm); background: var(--color-surface); }
 /* No ligatures: one typed key must map to one glyph, or "fi" and code-font arrows hide letters from the caret and error marks. */
-#reader { position: relative; margin: var(--space-8) 0; font: var(--reader-font-size)/var(--reader-line-height) var(--reader-font-family); font-variant-ligatures: none; color: var(--color-pending); cursor: text; }
+#reader { position: relative; font: var(--reader-font-size)/var(--reader-line-height) var(--reader-font-family); font-variant-ligatures: none; color: var(--color-pending); cursor: text; }
 /* Instructions step back while typing; Caps Lock stays loud because it breaks input. */
 .hint { transition: opacity var(--duration-fast) ease-out; }
 #reader.focused ~ .hint:not(#capslock) { opacity: 0; }

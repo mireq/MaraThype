@@ -97,11 +97,11 @@ test('store applies on start and on change, and notifies subscribers', () => {
 	assert.equal(store.set('caretMovement', 'teleport' as Settings['caretMovement']), false);
 	unsubscribe();
 	store.reset('fontSize');
-	assert.equal(target.properties.get('--reader-font-size'), '1.35rem');
-	assert.deepEqual(seen.map((values) => values.fontSize), [1.35, 2]);
+	assert.equal(target.properties.get('--reader-font-size'), '1.25rem');
+	assert.deepEqual(seen.map((values) => values.fontSize), [1.25, 2]);
 	// Snapshots are new objects, never mutated.
 	assert.notEqual(seen[0], seen[1]);
-	assert.equal(seen[0]!.fontSize, 1.35);
+	assert.equal(seen[0]!.fontSize, 1.25);
 });
 
 test('replaceAll applies only changed keys and notifies once, or not at all', () => {

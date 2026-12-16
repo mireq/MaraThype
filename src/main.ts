@@ -24,7 +24,10 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="butto
 <nav class="typing__menu" aria-label="Menu"><label class="button button--ghost button--small typing__upload">Open EPUB<input class="visually-hidden" id="upload" type="file" accept=".epub,application/epub+zip"></label><a class="button button--ghost button--small" href="#/settings">Settings</a></nav></header>
 <dialog id="review" aria-labelledby="review-title"><h2 id="review-title"></h2><div id="review-body"></div>
 <form method="dialog"><button value="cancel">Cancel</button><button value="accept">Add book</button></form></dialog>
-<main class="typing__page"><p id="status" role="status">Loading book…</p><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Marathype was updated in another tab. <button id="reload" type="button">Reload</button></p><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div><p id="capslock" class="hint" role="status" hidden>Caps Lock is on.</p><p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p></main></div>`;
+<main class="typing__page"><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Marathype was updated in another tab. <button id="reload" type="button">Reload</button></p>
+<article class="book-page"><header class="book-page__head"><span id="status" role="status">Loading book…</span></header>
+<div class="book-page__body"><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div></div>
+<footer class="book-page__foot"><span id="chapter-number"></span><span class="meter" aria-hidden="true"><span class="meter__fill" id="chapter-meter"></span></span><span id="chapter-progress"></span></footer></article><p id="capslock" class="hint" role="status" hidden>Caps Lock is on.</p><p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p></main></div>`;
 
 const bookSelect = document.querySelector<HTMLSelectElement>('#book')!;
 const chapterSelect = document.querySelector<HTMLSelectElement>('#chapter')!;
@@ -39,6 +42,9 @@ const caret = document.querySelector<HTMLElement>('#caret')!;
 const input = document.querySelector<HTMLTextAreaElement>('#input')!;
 const capsLockNote = document.querySelector<HTMLElement>('#capslock')!;
 const status = document.querySelector<HTMLElement>('#status')!;
+const chapterNumber = document.querySelector<HTMLElement>('#chapter-number')!;
+const chapterMeter = document.querySelector<HTMLElement>('#chapter-meter')!;
+const chapterProgress = document.querySelector<HTMLElement>('#chapter-progress')!;
 const readonlyNotice = document.querySelector<HTMLElement>('#readonly')!;
 const takeover = document.querySelector<HTMLButtonElement>('#takeover')!;
 const outdatedNotice = document.querySelector<HTMLElement>('#outdated')!;
@@ -348,6 +354,8 @@ async function openChapter(next: CleanBook, nextId: string, index: number): Prom
 	windowStart = -1;
 	windowEnd = -1;
 	status.textContent = `${book.title} · ${book.author}`;
+	// The chapter text starts with its own heading, so the title shows only in the foot.
+	chapterNumber.textContent = `Chapter ${chapterIndex + 1} of ${book.chapters.length}`;
 	render();
 	input.focus();
 }
@@ -373,6 +381,11 @@ function charWidth(pos: number): number {
 
 function render(): void {
 	const cursor = engine.cursor();
+	// shortcut: always shown; becomes a U10 setting with the other typing-page items.
+	const chapter = book.chapters[chapterIndex]!;
+	const progress = chapter.end > chapter.start ? (cursor - chapter.start) / (chapter.end - chapter.start) : 1;
+	chapterMeter.style.setProperty('--value', String(progress));
+	chapterProgress.textContent = `${Math.floor(progress * 100)}%`;
 	let current = paragraphs.findIndex((paragraph) => cursor <= paragraph.end);
 	if (current < 0) current = paragraphs.length - 1;
 	const first = Math.max(0, current - 3);
