@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 896 117" preserveAspectRatio="none">
+	<defs>
+		<linearGradient id="clay">
+			<stop stop-color="#efdbc4"/>
+			<stop offset=".5" stop-color="#e2c9ad"/>
+			<stop offset="1" stop-color="#efdbc4"/>
+		</linearGradient>
+		<linearGradient id="sand" x2="0" y2="1">
+			<stop stop-color="#e6d3bd"/>
+			<stop offset="1" stop-color="#f3e1cc"/>
+		</linearGradient>
+	</defs>
+	<path fill="#f1dcc4" d="M0 0H896V117H0Z"/>
+	<path fill="url(#clay)" d="M0 61 C112 87 229 31 328 31 S510 90 658 58 S819 13 896 35 V117 H0Z"/>
+	<path fill="url(#sand)" stroke="#faf0e3" stroke-width="4.5" paint-order="stroke" d="M0 69 C177 -22 310 87 476 87 S732 -24 896 58 V117 H0Z"/>
+	<path fill="#f7e9d8" d="M0 91 C163 4 303 98 483 98 S730 8 896 76 V117 H0Z"/>
+</svg>

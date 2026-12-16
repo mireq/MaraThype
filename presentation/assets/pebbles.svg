@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 194">
+	<!-- Adapted from SVG Repo's CC0 Zen Stones, https://www.svgrepo.com/svg/137950/zen-stones -->
+	<defs>
+		<radialGradient id="shadow">
+			<stop stop-color="#4e3022" stop-opacity=".48"/>
+			<stop offset="1" stop-color="#4e3022" stop-opacity="0"/>
+		</radialGradient>
+		<radialGradient id="ink" cx=".28" cy=".2" r=".82">
+			<stop stop-color="#b58358"/>
+			<stop offset=".48" stop-color="#89532f"/>
+			<stop offset="1" stop-color="#58321e"/>
+		</radialGradient>
+		<radialGradient id="sand" cx=".36" cy=".32" r=".72">
+			<stop stop-color="#f2d5b2"/>
+			<stop offset=".58" stop-color="#d1a377"/>
+			<stop offset="1" stop-color="#925c36"/>
+		</radialGradient>
+		<filter id="grain">
+			<feTurbulence baseFrequency=".26" numOctaves="3" result="noise"/>
+			<feDisplacementMap in="SourceGraphic" in2="noise" scale="2" xChannelSelector="R" yChannelSelector="G"/>
+		</filter>
+		<path id="base" d="M22 160 C22 143 54 136 89 136 C124 135 139 142 139 158 C139 174 114 179 78 179 S21 177 22 160Z"/>
+		<clipPath id="stripes"><use href="#base"/></clipPath>
+	</defs>
+	<ellipse cx="81" cy="179" rx="78" ry="9" fill="url(#shadow)"/>
+	<g filter="url(#grain)" stroke="#754627" stroke-width="1.2" stroke-linejoin="round">
+		<use href="#base" fill="url(#ink)"/>
+		<g clip-path="url(#stripes)" stroke="#f1dcc4" fill="none">
+			<path opacity=".6" d="M21 142 L44 182 M28 135 L53 183 M31 134 L56 183 M52 131 L78 186 M58 129 L84 183 M93 131 L118 183 M98 129 L124 182 M115 133 L141 178"/>
+			<path stroke-width="5" opacity=".45" d="M38 135 L64 184 M84 131 L109 184 M110 129 L134 176"/>
+		</g>
+		<path fill="url(#ink)" d="M40 118 C40 105 64 95 94 94 S133 112 131 120 C129 132 102 137 77 136 S40 128 40 118Z"/>
+		<path fill="none" stroke="#f1dcc4" opacity=".64" d="M42 117 Q90 119 105 96 M43 121 Q93 120 108 97 M78 135 Q115 126 122 103 M93 134 Q115 128 126 108"/>
+		<path fill="url(#sand)" d="M53 78 C53 67 67 61 84 62 C105 63 116 71 116 82 C115 94 100 96 81 95 S52 89 53 78Z"/>
+		<path fill="none" stroke-width="3" opacity=".46" d="M60 88 Q73 70 101 66 M76 94 Q87 78 113 76"/>
+		<path fill="url(#ink)" d="M52 48 C52 33 63 28 79 28 C92 28 105 37 105 48 C105 59 91 62 73 62 C58 62 52 57 52 48Z"/>
+		<path stroke="#f1dcc4" opacity=".8" fill="none" d="M74 29 Q72 47 78 61 M78 29 Q78 45 81 61"/>
+		<path fill="url(#sand)" d="M60 16 C60 9 68 5 78 6 C89 6 96 11 96 18 C95 26 86 29 76 28 S60 24 60 16Z"/>
+		<path fill="none" opacity=".6" d="M66 10 Q79 13 85 27 M75 7 Q86 12 91 24 M62 20 Q73 15 79 7"/>
+	</g>
+</svg>

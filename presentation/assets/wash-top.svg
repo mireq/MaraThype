@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 896 115" preserveAspectRatio="none">
+	<defs>
+		<linearGradient id="sand">
+			<stop stop-color="#f3e1cc"/>
+			<stop offset=".55" stop-color="#e6d3bd"/>
+			<stop offset="1" stop-color="#f1dcc4"/>
+		</linearGradient>
+	</defs>
+	<path fill="#f7e9d8" d="M0 0H896V115H0Z"/>
+	<path fill="url(#sand)" d="M0 54 C173 66 206 24 318 24 S527 72 650 58 S810 19 896 38 V99 H0Z"/>
+	<path fill="#f1dcc4" stroke="#faf0e3" stroke-width="4.5" paint-order="stroke" d="M0 52 C147 12 244 85 374 85 S596 27 716 27 Q804 27 896 68 V115 H0Z"/>
+</svg>
