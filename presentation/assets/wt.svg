@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 896 115" preserveAspectRatio="none">
+	<defs>
+		<linearGradient id="sand" x2="0" y2="1">
+			<stop stop-color="#dfc3a6"/>
+			<stop offset="1" stop-color="#f1dac1"/>
+		</linearGradient>
+		<linearGradient id="dune">
+			<stop stop-color="#ecd3b7"/>
+			<stop offset=".6" stop-color="#d1ac89"/>
+			<stop offset="1" stop-color="#a87548"/>
+		</linearGradient>
+		<linearGradient id="shade" x2="0" y2="1">
+			<stop stop-color="#633719"/>
+			<stop offset="1" stop-color="#895528"/>
+		</linearGradient>
+		<path id="ridge" d="M0 42 C35 35 65 31 101 31 C209 31 294 84.5 404 84.5 S615 29 726 29 C785 29 840 46 896 58 V115 H0Z"/>
+	</defs>
+	<path fill="#f7e9d8" d="M0 0H896V115H0Z"/>
+	<path fill="url(#sand)" d="M0 34 Q12 35 30 37 L290 66 C367 71 418 47 465 47 S536 62 589 57 L790 38 Q852 27 896 35 V100 H0Z"/>
+	<path fill="url(#dune)" opacity=".88" d="M0 42 Q94 17 166 17 C281 17 373 75 482 75 V96 H0Z"/>
+	<use href="#ridge" stroke="#fff9ee" stroke-width="4.5" fill="url(#shade)" paint-order="stroke"/>
+	<path fill="#4e3022" d="M0 42 C35 35 65 31 101 31 C209 31 294 84.5 404 84.5 Q445 84.5 483 77 C635 87 682 31 811 39 Q852 48 896 58 V115 H0Z"/>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 896 117" preserveAspectRatio="none">
+	<defs>
+		<linearGradient id="shade" x2="0" y2="1">
+			<stop stop-color="#4e3022"/>
+			<stop offset="1" stop-color="#704422"/>
+		</linearGradient>
+		<linearGradient id="dune" x2="0" y2="1">
+			<stop stop-color="#90623c"/>
+			<stop offset="1" stop-color="#b98a5e"/>
+		</linearGradient>
+		<radialGradient id="sand" cx=".1" cy=".1" r=".95">
+			<stop stop-color="#c89362"/>
+			<stop offset=".45" stop-color="#e5bf99"/>
+			<stop offset=".73" stop-color="#f4dcc1"/>
+			<stop offset="1" stop-color="#edcba7"/>
+		</radialGradient>
+		<linearGradient id="paper" gradientUnits="userSpaceOnUse" x2="0" y1="30" y2="107">
+			<stop stop-color="#eed0af"/>
+			<stop offset="1" stop-color="#f7e9d8"/>
+		</linearGradient>
+	</defs>
+	<path fill="#4e3022" d="M0 0H896V117H0Z"/>
+	<path fill="url(#shade)" d="M0 16 H896 V90 H0Z"/>
+	<path fill="#81502b" d="M770 36 Q843 27 896 44 V80 H770Z"/>
+	<path fill="url(#dune)" stroke="#d1aa83" stroke-width="1.5" d="M221 66 C284 72 326 49 373 49 S449 63 510 64 V95 H221Z"/>
+	<path fill="url(#sand)" stroke="#fff9ee" stroke-width="5" paint-order="stroke" d="M0 49 Q41 36 83 36 C177 36 251 86 360 86 C474 86 578 23 708 23.5 Q801 24 896 67 V117 H0Z"/>
+	<path fill="url(#paper)" d="M0 71 Q49 53 99 53 C157 53 239 82 293 87 S380 99 408 99 C514 99 580 30 700 30 Q830 31 896 103 V117 H0Z"/>
+	<path fill="#f7e9d8" d="M0 110 Q44 75 103 75 C152 75 190 107 356 107 H896 V117 H0Z"/>
+</svg>

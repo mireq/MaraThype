@@ -134,6 +134,14 @@ img { display: block; max-width: 100%; height: auto; }
 .section--wash { background: var(--color-wash); }
 /* Pair with a theme class: the section paints itself in that theme's paper and ink. */
 .section--themed { background: var(--color-paper); color: var(--color-ink); }
+.section.theme-forest {
+	--wave-height: clamp(3rem, 13vw, 12rem);
+	padding-block: calc(var(--wave-height) + var(--space-8));
+	background:
+		url("./assets/wt.svg") top / 100% var(--wave-height) no-repeat,
+		url("./assets/wb.svg") bottom / 100% var(--wave-height) no-repeat,
+		var(--color-paper);
+}
 .split { display: grid; grid-template-columns: 5fr 6fr; gap: var(--space-16); align-items: end; }
 .split--center { align-items: center; }
 /* Section part: vertical rhythm between blocks inside a section; never margin on the blocks themselves. */
