@@ -20,7 +20,10 @@ const contentsHeading = /^(?:(?:table of )?contents|list of illustrations|footno
 // `l` and `lg` are TEI line and line group classes used by older Gutenberg books.
 const verseClass = /(?:^|\s)(?:poem\S*|poetry\S*|stanza|lg|l)(?=\s|$)/i;
 // Notes and publisher pages (Standard Ebooks marks them), never typed.
-const skippedTypes = ['footnote', 'endnote', 'footnotes', 'endnotes', 'rearnotes', 'titlepage', 'halftitlepage', 'imprint', 'colophon', 'copyright-page', 'toc', 'loi', 'landmarks'];
+const skippedTypes = ['footnote', 'endnote', 'footnotes', 'endnotes', 'rearnotes', 'titlepage', 'halftitlepage', 'imprint', 'colophon', 'copyright-page', 'toc', 'loi', 'landmarks', 'pagebreak'];
+const noteTypes = ['footnote', 'endnote', 'rearnote'];
+// Removed inside a text block: page numbers, note references and inline note bodies.
+const inlineSkippedTypes = ['pagebreak', 'noteref', ...noteTypes];
 const verseTypes = ['z3998:poem', 'z3998:verse', 'z3998:song', 'z3998:hymn', 'z3998:stanza'];
 const xmlEntity =/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);)[a-z][a-z\d]*;/i;
 
@@ -43,6 +46,17 @@ function epubType(element: Element, type: string): boolean {
 		}
 	}
 	return value.split(/\s+/).includes(type);
+}
+
+// EPUB 3 `epub:type`, or its DPUB-ARIA role (`doc-footnote` for `footnote`).
+function typed(element: Element, types: string[]): boolean {
+	const roles = (element.getAttribute('role') ?? '').split(/\s+/);
+	return types.some((type) => roles.includes(`doc-${type}`) || epubType(element, type));
+}
+
+function typedAncestor(element: Element | null, types: string[]): boolean {
+	for (; element; element = element.parentElement) if (typed(element, types)) return true;
+	return false;
 }
 
 function isVerse(element: Element): boolean {
@@ -127,11 +141,12 @@ function readBlocks(node: Element, doc: number): Block[] {
 		if (child.nodeType !== 1) return;
 		const element = child as Element;
 		const tag = element.localName.toLowerCase();
-		if (tag === 'br' && /^(?:p|div|pre)$/i.test(node.localName)) {
+		if (tag === 'br' && /^(?:p|div|pre|li|dd|dt|blockquote)$/i.test(node.localName)) {
 			lineBreak();
 			return;
 		}
-		const type = tag === 'i' || tag === 'em' ? 'em' : tag === 'b' || tag === 'strong' ? 'strong' : null;
+		// Tags a browser shows in italics or bold by default.
+		const type = /^(?:i|em|cite|dfn|var)$/.test(tag) ? 'em' : tag === 'b' || tag === 'strong' ? 'strong' : null;
 		for (const nested of Array.from(child.childNodes)) visit(nested, type && !styles.includes(type) ? [...styles, type] : styles);
 	};
 	visit(node, []);
@@ -460,7 +475,9 @@ export function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOp
 	});
 	if (sources) for (const doc of docs) walk(doc.documentElement, []);
 	// Gutenberg HTML marks note bodies with class `footnote`; links to ids inside them are note references.
-	const noteIds = new Set(docs.flatMap((doc) => Array.from(doc.querySelectorAll('.footnote[id], .footnote [id]')).map((element) => element.id)));
+	// EPUB 3 notes carry `epub:type` or a role; a plain link to an id inside one is a note reference too.
+	const noteIds = new Set(docs.flatMap((doc) => Array.from(doc.querySelectorAll('[id]'))
+		.filter((element) => element.closest('.footnote') || typedAncestor(element, noteTypes)).map((element) => element.id)));
 	const skip = options.skip?.join(', ');
 	const toc = tocEntries();
 
@@ -532,23 +549,22 @@ export function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOp
 				const element = entry.id ? Array.from(doc.querySelectorAll('[id]')).find((candidate) => candidate.id === entry.id) : null;
 				return element === undefined ? [] : [{ element, title: entry.title }];
 			}) : [];
-			for (const node of Array.from(doc.querySelectorAll('p, h1, h2, h3, h4, h5, h6, hr, div, pre'))) {
+			for (const node of Array.from(doc.querySelectorAll('p, h1, h2, h3, h4, h5, h6, hr, div, pre, li, dd, dt, blockquote'))) {
 				// The source block being read, recorded with each appended text.
-				// Only leaf divs hold paragraph text; wrapper divs are visited through their children.
-				if (node.localName === 'div' && node.querySelector('p, div, h1, h2, h3, h4, h5, h6, hr, blockquote, ul, ol, table, pre')) continue;
+				// Only leaf containers hold paragraph text; wrappers are visited through their children.
+				// shortcut: text beside block children in a wrapper ("Item<ul>…</ul>") is lost; read mixed content if a book needs it.
+				if (/^(?:div|li|dd|dt|blockquote)$/.test(node.localName) && node.querySelector('p, div, h1, h2, h3, h4, h5, h6, hr, blockquote, ul, ol, dl, li, table, pre')) continue;
 				// A target starts its chapter at the first text block that is, holds, or follows it.
 				while (targets[0] && (!targets[0].element || node.contains(targets[0].element) || order.get(targets[0].element)! <= order.get(node)!)) {
 					pending = targets.shift()!.title;
 					active = true;
 				}
-				if (node.closest('.pg-boilerplate, .caption, .figcenter, .x-ebookmaker-pageno, .toc, .footnote, nav, aside')) continue;
+				if (node.closest('.pg-boilerplate, .caption, .figcenter, .x-ebookmaker-pageno, .toc, .footnote, nav, aside, figcaption')) continue;
 				if (skip && node.closest(skip)) continue;
-				let ancestor: Element | null = node;
-				while (ancestor && !skippedTypes.some((type) => epubType(ancestor!, type))) ancestor = ancestor.parentElement;
-				if (ancestor) continue;
-				for (const unwanted of Array.from(node.querySelectorAll('.caption, .x-ebookmaker-pageno, img, a'))) {
+				if (typedAncestor(node, skippedTypes)) continue;
+				for (const unwanted of Array.from(node.querySelectorAll('*'))) {
 					const target = decodeURIComponent(unwanted.getAttribute('href')?.split('#')[1] ?? '');
-					if (unwanted.localName !== 'a' || epubType(unwanted, 'noteref') || noteIds.has(target)) unwanted.remove();
+					if (typed(unwanted, inlineSkippedTypes) || (unwanted.localName === 'a' ? noteIds.has(target) : unwanted.matches('.caption, .x-ebookmaker-pageno, img, svg, figcaption'))) unwanted.remove();
 				}
 				if (skip) for (const unwanted of Array.from(node.querySelectorAll(skip))) unwanted.remove();
 				const lines = readBlocks(node, docIndex);

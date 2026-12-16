@@ -94,6 +94,23 @@ test('removes EPUB footnote references and bodies but keeps ordinary links', asy
 	assert.equal(book.text, 'Chapter I\nText link.');
 });
 
+test('removes page breaks, plain links into notes and figure captions marked by epub:type or role', async () => {
+	const book = await cleanAndParse(epub(
+		'<h2>Chapter I</h2><p>One<span epub:type="pagebreak" title="12">12</span> two<a href="#n1"><sup>1</sup></a> three<sup role="doc-noteref">2</sup>.</p>'
+		+ '<div role="doc-pagebreak">13</div><figure><img src="a.png"/><svg><title>Plate</title></svg><figcaption><p>A plate.</p></figcaption></figure>'
+		+ '<aside id="n1" role="doc-footnote"><p>Note.</p></aside><p role="doc-footnote">Inline note.</p><p>Four.</p>',
+	), parser);
+	assert.equal(book.text, 'Chapter I\nOne two three.\nFour.');
+});
+
+test('reads leaf list items, definitions and quotations, and cite as italics', async () => {
+	const book = await cleanAndParse(epub(
+		'<h2>Chapter I</h2><ul><li>First<br/>line</li><li><p>Second</p></li></ul><dl><dt>Term</dt><dd>Meaning</dd></dl><blockquote>Said <cite>Book</cite>.</blockquote>',
+	), parser);
+	assert.equal(book.text, 'Chapter I\nFirst\nline\nSecond\nTerm\nMeaning\nSaid Book.');
+	assert.match(book.chapters[0]!.html, /<blockquote>Said <em>Book<\/em>\.<\/blockquote>/);
+});
+
 test('skips publisher pages and endnote sections marked by epub:type', async () => {
 	const book = await cleanAndParse(epub(
 		'<section epub:type="imprint frontmatter"><h2>Imprint</h2><p>Produced by volunteers.</p></section>',
