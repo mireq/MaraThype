@@ -54,9 +54,9 @@ Contrast contract (checked with tastemaker `check_contrast.py --matrix`, both mo
 
 ### Type
 
-- `--font-serif`: reading text, titles, numbers in stats, italic notes. System stack (Iowan, Palatino, P052, Georgia). No web fonts: the app is offline and private.
+- `--font-serif`: reading text, titles, numbers in stats, italic notes. Literata, then the system stack (Iowan, Palatino, P052, Georgia). Web fonts are self-hosted only, never loaded from a third party: the app is offline and private. `scripts/fonts.ts` downloads them into `src/fonts/` (gitignored) before dev and build.
 - `--font-sans`: interface. Never `system-ui`: on Linux it follows fontconfig and can resolve to a monospace face.
-- `--font-mono`: key names, combos, raw values.
+- `--font-mono`: only the reader's "mono" font setting. Key names, combos and raw values (`.kbd`, `.mono`, `.keymap__key`, `.range__value`) use the serif with tabular numerals, so pages load fewer fonts.
 - Scale: `--text-xs` .8125, `--text-sm` .9375, `--text-base` 1.0625, `--text-lg` 1.25, `--text-xl` 1.625 rem, `--text-2xl` and `--text-3xl` fluid, `--text-reading` fluid for book text.
 - Titles: serif, weight 400, tight tracking, `text-wrap: balance`. Never bold serif.
 - Labels: `.label`, uppercase, `.09em` tracking, `--text-xs`, muted.

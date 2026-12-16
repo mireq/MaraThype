@@ -5,6 +5,8 @@
 /fixtures/
 /overrides/
 /public/books/
+# Downloaded by scripts/fonts.ts
+/src/fonts/
 /venv/
 *.tsbuildinfo
 
