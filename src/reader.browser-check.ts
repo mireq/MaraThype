@@ -93,7 +93,15 @@ async function check(): Promise<void> {
 	const saves = new BroadcastChannel('zen-type');
 	let saved = false;
 	saves.onmessage = ({ data }) => { if (data.type === 'progress' && data.bookId === book.value) saved = true; };
-	send('insertText', data.text.slice(0, split + 1));
+	const beforeSplit = data.text.lastIndexOf('\n', split - 1) + 1;
+	send('insertText', data.text.slice(0, beforeSplit));
+	// Each send flushes; wait, so the reload below cannot race an older flush.
+	await until(() => saved);
+	saved = false;
+	const kept = doc.querySelector('#text > :last-child')!;
+	const firstBefore = doc.querySelector('#text > :first-child')!;
+	send('insertText', data.text.slice(beforeSplit, split + 1));
+	assert(kept.isConnected && !firstBefore.isConnected, 'Window shift rebuilt kept paragraphs');
 	assert(doc.querySelector('#text hr'), 'Section break missing after window shift');
 	assert(doc.querySelectorAll('#text p').length <= 10, 'Paragraph window exceeded its limit');
 	assert(ranges('correct').length > 0, 'Typing state lost after window shift');

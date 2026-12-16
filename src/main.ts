@@ -59,7 +59,10 @@ let bookId = '';
 let chapterIndex = 0;
 let engine: Engine;
 let paragraphs: Paragraph[] = [];
-let nodes: { start: number; end: number; node: Text }[] = [];
+type TextRun = { start: number; end: number; node: Text };
+let nodes: TextRun[] = [];
+/** Paragraphs in the window, in order; `blocks` are its top-level nodes (a `<p>` and its trailing `<hr>`). */
+let rendered: { blocks: ChildNode[]; nodes: TextRun[] }[] = [];
 let windowStart = -1;
 let windowEnd = -1;
 let loadVersion = 0;
@@ -383,6 +386,22 @@ function charWidth(pos: number): number {
 	return range.getBoundingClientRect().width;
 }
 
+function paragraphNodes(paragraph: Paragraph): { blocks: ChildNode[]; nodes: TextRun[] } {
+	const template = document.createElement('template');
+	template.innerHTML = paragraph.html;
+	template.content.querySelector('hr')?.setAttribute('aria-label', 'Section break');
+	const runs: TextRun[] = [];
+	const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
+	let start = paragraph.start;
+	while (walker.nextNode()) {
+		const node = walker.currentNode as Text;
+		const end = start + node.length;
+		runs.push({ start, end, node });
+		start = end;
+	}
+	return { blocks: [...template.content.childNodes], nodes: runs };
+}
+
 function render(): void {
 	const cursor = engine.cursor();
 	// shortcut: always shown; becomes a U10 setting with the other typing-page items.
@@ -396,24 +415,24 @@ function render(): void {
 	const last = Math.min(paragraphs.length, current + 7);
 	if (first !== windowStart || last !== windowEnd) {
 		const previousTop = point(cursor)?.top;
+		// No overlap (new chapter or a jump): start an empty window at `first`.
+		if (first >= windowEnd || last <= windowStart) {
+			text.replaceChildren();
+			rendered = [];
+			windowStart = windowEnd = first;
+		}
+		// Kept paragraphs stay the same DOM nodes; only the edges change.
+		for (; windowStart < first; windowStart++) rendered.shift()!.blocks.forEach((block) => block.remove());
+		for (; windowEnd > last; windowEnd--) rendered.pop()!.blocks.forEach((block) => block.remove());
+		const above = paragraphs.slice(first, windowStart).map(paragraphNodes);
+		const below = paragraphs.slice(windowEnd, last).map(paragraphNodes);
+		text.prepend(...above.flatMap((paragraph) => paragraph.blocks));
+		text.append(...below.flatMap((paragraph) => paragraph.blocks));
+		rendered = [...above, ...rendered, ...below];
 		windowStart = first;
 		windowEnd = last;
-		nodes = [];
-		text.replaceChildren();
-		const template = document.createElement('template');
-		for (const paragraph of paragraphs.slice(first, last)) {
-			template.innerHTML = paragraph.html;
-			template.content.querySelector('hr')?.setAttribute('aria-label', 'Section break');
-			const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
-			let start = paragraph.start;
-			while (walker.nextNode()) {
-				const node = walker.currentNode as Text;
-				const end = start + node.length;
-				nodes.push({ start, end, node });
-				start = end;
-			}
-			text.append(template.content);
-		}
+		nodes = rendered.flatMap((paragraph) => paragraph.nodes);
+		// The caret top before and after is the measured height change above it.
 		const nextTop = point(cursor)?.top;
 		if (previousTop !== undefined && nextTop !== undefined) window.scrollBy(0, nextTop - previousTop);
 	}
