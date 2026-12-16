@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+from functools import partial
 import hashlib
 import json
 import os
@@ -8,6 +9,7 @@ import unicodedata
 
 import regex
 
+from book_html import parse_book, parse_chapter, serialize_book
 from cleaner import length
 from lint import lint_book
 
@@ -62,14 +64,7 @@ def apply_review(book, review):
 		if not isinstance(chapter, dict) or chapter.get('index') != index or chapter.get('originalHash') != digest(original_text):
 			raise ValueError(f'Invalid chapter identity: {number}')
 		title, text = chapter.get('title'), chapter.get('text')
-		if not isinstance(title, str) or not title.strip() or regex.search(r'[\p{Cc}\p{Cf}]', title):
-			raise ValueError(f'Invalid title in chapter {number}')
-		if not isinstance(text, str) or not text or text != unicodedata.normalize('NFC', text):
-			raise ValueError(f'Invalid text in chapter {number}')
-		if original_text.split('\n')[0] == original['title'] and text.split('\n')[0] != title and (original['title'] in text.split('\n') or title not in text.split('\n')):
-			raise ValueError(f'Heading and title differ in chapter {number}')
-		if regex.search(r'\n\n|  | \n|\n |[^\S \n]', text) or regex.search(r'[\p{Cc}\p{Cf}\p{Cs}\ufe00-\ufe0f\U00010000-\U0010ffff]', text.replace('\n', '')) or text.strip() != text:
-			raise ValueError(f'Invalid whitespace or characters in chapter {number}')
+		validate_text(title, text, original['title'], original_text, number)
 		if any(not isinstance(chapter.get(key), list) for key in ('splits', 'splitContexts', 'marks', 'markTexts', 'markContexts')):
 			raise ValueError(f'Invalid annotations in chapter {number}')
 		splits, marks = chapter['splits'], chapter['marks']
@@ -106,15 +101,12 @@ def merge_proposal(chapter, proposal, log):
 	def quoted(value):
 		return json.dumps(str(value)[:60], ensure_ascii=False)
 
-	text = chapter['text']
-	splits = chapter['splits'].copy()
-	marks = [mark.copy() for mark in chapter['marks']]
-	for edit in proposal.get('edits', []):
+	def apply_edit(text, splits, marks, edit):
 		find, replace = edit.get('find'), edit.get('replace')
 		at = once(text, find)
 		if at < 0 or not isinstance(replace, str):
 			log(f'skip edit, not found once: {quoted(find)}')
-			continue
+			return text, splits, marks
 		end = at + len(find)
 		while at < end and replace and text[at] == replace[0]:
 			at += 1
@@ -122,18 +114,33 @@ def merge_proposal(chapter, proposal, log):
 		while at < end and replace and text[end - 1] == replace[-1]:
 			end -= 1
 			replace = replace[:-1]
-		inside = lambda pos: at < pos < end
-		within = lambda mark: mark['start'] >= at and mark['end'] <= end and (mark['start'] > at or mark['end'] < end or not replace)
+
+		def inside(pos):
+			return at < pos < end
+
+		def within(mark):
+			return mark['start'] >= at and mark['end'] <= end and (mark['start'] > at or mark['end'] < end or not replace)
+
 		if any(not within(mark) and (inside(mark['start']) or inside(mark['end'])) for mark in marks):
 			log(f'skip edit, cuts a mark: {quoted(find)}')
-			continue
+			return text, splits, marks
 		dropped = sum(within(mark) for mark in marks) + sum(inside(pos) for pos in splits)
 		if dropped:
 			log(f'edit drops {dropped} mark(s) or split(s) inside: {quoted(find)}')
-		move = lambda pos: pos + len(replace) - (end - at) if pos >= end else pos
+
+		def move(pos):
+			return pos + len(replace) - (end - at) if pos >= end else pos
+
 		text = text[:at] + replace + text[end:]
 		splits = [move(pos) for pos in splits if not inside(pos)]
 		marks = [{**mark, 'start': move(mark['start']), 'end': move(mark['end'])} for mark in marks if not within(mark)]
+		return text, splits, marks
+
+	text = chapter['text']
+	splits = chapter['splits'].copy()
+	marks = [mark.copy() for mark in chapter['marks']]
+	for edit in proposal.get('edits', []):
+		text, splits, marks = apply_edit(text, splits, marks, edit)
 	for add in proposal.get('marks', []):
 		around = once(text, add['context']) if 'context' in add else 0
 		local = once(add.get('context', text), add.get('text')) if around >= 0 else -1
@@ -164,13 +171,78 @@ def write_json(path, value):
 		output.write(json.dumps(value, ensure_ascii=False, indent=2) + '\n')
 
 
+def validate_text(title, text, original_title, original_text, number):
+	if not isinstance(title, str) or not title.strip() or regex.search(r'[\p{Cc}\p{Cf}]', title):
+		raise ValueError(f'Invalid title in chapter {number}')
+	if not isinstance(text, str) or not text or text != unicodedata.normalize('NFC', text):
+		raise ValueError(f'Invalid text in chapter {number}')
+	if original_text.split('\n')[0] == original_title and text.split('\n')[0] != title and (original_title in text.split('\n') or title not in text.split('\n')):
+		raise ValueError(f'Heading and title differ in chapter {number}')
+	if regex.search(r'\n\n|  | \n|\n |[^\S \n]', text) or regex.search(r'[\p{Cc}\p{Cf}\p{Cs}\ufe00-\ufe0f\U00010000-\U0010ffff]', text.replace('\n', '')) or text.strip() != text:
+		raise ValueError(f'Invalid whitespace or characters in chapter {number}')
+
+
+def export_html_review(source, epub):
+	book = parse_book(source)
+	chapters = []
+	for index, chapter in enumerate(book['chapters']):
+		title, markup = chapter['title'], chapter['html']
+		text = chapter['text']
+		validate_text(title, text, title, text, index + 1)
+		chapters.append({'index': index, 'originalHash': digest(markup), 'title': title, 'html': markup})
+	return {'source': epub, 'bookHash': digest(source), 'chapters': chapters}
+
+
+def merge_html(chapter, proposal):
+	if 'marks' in proposal or 'splits' in proposal:
+		raise ValueError('Use HTML edits for formatting')
+	markup = chapter['html']
+	for edit in proposal.get('edits', []):
+		find, replacement = edit.get('find'), edit.get('replace')
+		if not isinstance(find, str) or not find or not isinstance(replacement, str) or find not in markup or markup.find(find) != markup.rfind(find):
+			raise ValueError(f"Expected one matching HTML fragment in chapter {chapter['index']}")
+		markup = markup.replace(find, replacement, 1)
+	parse_chapter(markup)
+	return {**chapter, 'html': markup, 'title': proposal.get('title', chapter['title'])}
+
+
+def apply_html_review(source, review, output_path):
+	book = parse_book(source)
+	if review.get('bookHash') != digest(source) or not isinstance(review.get('chapters'), list) or len(review['chapters']) != len(book['chapters']):
+		raise ValueError('Review does not match the input book')
+	article = book['article']
+	for index, chapter in enumerate(review['chapters']):
+		original = book['chapters'][index]
+		if type(chapter.get('index')) is not int or chapter['index'] != index or chapter.get('originalHash') != digest(original['html']):
+			raise ValueError(f'Invalid chapter identity: {index + 1}')
+		title, markup = chapter['title'], chapter['html']
+		section, text = parse_chapter(markup)
+		validate_text(title, text, original['title'], original['text'], index + 1)
+		section.set('aria-label', title)
+		article[index] = section
+	result = serialize_book(article)
+	parsed = parse_book(result)
+	with open(output_path, 'x', encoding='utf-8') as output:
+		output.write(result)
+	print(f'Wrote {output_path}')
+	check_lint(parsed, output_path)
+
+
 def merge_review(review, directory):
+	seen = set()
 	for path in sorted(Path(directory).glob('*.json')):
 		proposal = read_json(path)
 		chapter = next((i for i, item in enumerate(review['chapters']) if item['index'] == proposal.get('index')), None)
 		if chapter is None:
 			raise ValueError(f"{path.name}: no chapter {proposal.get('index')}")
-		review['chapters'][chapter] = merge_proposal(review['chapters'][chapter], proposal, lambda line: print(f'{path.name}: {line}'))
+		if chapter in seen or type(proposal.get('index')) is not int:
+			raise ValueError(f'Invalid or duplicate proposal for chapter {chapter}')
+		seen.add(chapter)
+		current = review['chapters'][chapter]
+		if 'html' in current:
+			review['chapters'][chapter] = merge_html(current, proposal)
+		else:
+			review['chapters'][chapter] = merge_proposal(current, proposal, partial(print, f'{path.name}:'))
 	return review
 
 
@@ -184,15 +256,21 @@ def check_lint(book, output_path):
 
 def main(args):
 	if len(args) != 4 or args[0] not in ('export', 'apply', 'merge'):
-		raise ValueError('Usage: refine.py export <book.json> <source.epub> <review.json> | apply <book.json> <review.json> <output.json> | merge <review.json> <proposals dir> <output review.json>')
+		raise ValueError('Usage: refine.py export <book.html> <source.epub> <review.json> | apply <book.html> <review.json> <output.html> | merge <review.json> <proposals dir> <output review.json>')
 	command, source, input_path, output_path = args
 	if command == 'merge':
 		output = merge_review(read_json(source), input_path)
 	else:
-		book = read_json(source)
 		if command == 'export' and not Path(input_path).is_file():
 			raise ValueError('Source EPUB must be a file')
-		output = export_review(book, os.path.abspath(input_path)) if command == 'export' else apply_review(book, read_json(input_path))
+		if source.endswith('.html'):
+			book = Path(source).read_text(encoding='utf-8')
+			if command == 'apply':
+				return apply_html_review(book, read_json(input_path), output_path)
+			output = export_html_review(book, os.path.abspath(input_path))
+		else:
+			book = read_json(source)
+			output = export_review(book, os.path.abspath(input_path)) if command == 'export' else apply_review(book, read_json(input_path))
 	write_json(output_path, output)
 	print(f'Wrote {output_path}')
 	if command == 'apply':

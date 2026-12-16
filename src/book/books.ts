@@ -1,4 +1,4 @@
-import type { CleanBook } from './cleaner.ts';
+import { bookHtml, parseBook, type ReaderBook } from './html.ts';
 import { loadStoredBook } from '../store/storage.ts';
 
 /** Book ids with this prefix are uploads stored in IndexedDB; other ids are prebuilt books under `books/`. */
@@ -6,13 +6,20 @@ export const uploadPrefix = 'upload:';
 
 /** Cleaned book by app id; the text stays one string (no runtime chunks). */
 // Default base is relative to the app page under `app/`; `books/` sits at the site root.
-export async function loadBook(id: string, base = '../'): Promise<CleanBook> {
+export async function loadBook(id: string, base = '../'): Promise<ReaderBook> {
 	if (id.startsWith(uploadPrefix)) {
 		const stored = await loadStoredBook(id);
 		if (!stored) throw new Error('Book is not stored');
-		return stored;
+		return parseBook('html' in stored ? stored.html : bookHtml(stored));
 	}
-	const response = await fetch(`${base}books/${encodeURIComponent(id)}.json`);
-	if (!response.ok) throw new Error(`HTTP ${response.status}`);
-	return await response.json() as CleanBook;
+	const path = `${base}books/${encodeURIComponent(id)}`;
+	const response = await fetch(`${path}.html`);
+	if (response.ok) {
+		const source = await response.text();
+		if (!/^<!doctype html>/i.test(source)) return parseBook(source);
+	}
+	else if (response.status !== 404) throw new Error(`HTTP ${response.status}`);
+	const legacy = await fetch(`${path}.json`);
+	if (!legacy.ok) throw new Error(`HTTP ${legacy.status}`);
+	return parseBook(bookHtml(await legacy.json()));
 }

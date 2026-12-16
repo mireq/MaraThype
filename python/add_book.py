@@ -10,9 +10,9 @@ import sys
 
 from PIL import Image
 
-from cleaner import clean_epub, epub_cover, length
+from cleaner import epub_cover, length
 from cleaner_cli import clean
-from refine import apply_review, check_lint, export_review, merge_review, read_json, write_json
+from refine import apply_html_review, export_html_review, merge_review, write_json
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,25 +62,24 @@ def main():
 
 	override = ROOT / 'overrides' / f'{book_id}.json'
 	# Review can fix cleaner lint errors; the final book is linted again.
-	clean(epub, directory, override if override.exists() else None)
-	book = read_json(directory / 'book.json')
-	review = export_review(book, str(epub))
+	# Collect the chapter source markup during the same pass that validates the override and writes the book.
+	sources = []
+	clean(epub, directory, override if override.exists() else None, sources)
+	book = (directory / 'book.html').read_text(encoding='utf-8')
+	review = export_html_review(book, str(epub))
 	write_json(directory / 'review.json', review)
 	print(f"Wrote {directory / 'review.json'}")
-	sources = []
-	# clean() validated the override already; the second run only collects the chapter source markup.
-	clean_epub(epub, json.loads(override.read_text()) if override.exists() else {}, sources)
 	(directory / 'chapters').mkdir()
 	for index, source in enumerate(sources):
 		(directory / 'chapters' / f'chapter-{index}.html').write_text(source, encoding='utf-8')
 	groups = []
 	size = GROUP_CHARS + 1
 	for chapter in review['chapters']:
-		if size + length(chapter['text']) > GROUP_CHARS:
+		if size + length(chapter['html']) > GROUP_CHARS:
 			groups.append([])
 			size = 0
 		groups[-1].append(chapter['index'])
-		size += length(chapter['text'])
+		size += length(chapter['html'])
 	prompt = (ROOT / 'scripts' / 'review-prompt.md').read_text(encoding='utf-8')
 	prompt = prompt.replace('{{groups}}', ', '.join(json.dumps(group) for group in groups)).replace('{{count}}', str(len(review['chapters'])))
 	(directory / 'PROMPT.md').write_text(prompt, encoding='utf-8')
@@ -100,16 +99,12 @@ def main():
 		issues.extend({'chapter': proposal['index'], **issue} for issue in proposal.get('issues', []))
 	(directory / 'issues.json').write_text(json.dumps(issues, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 	try:
-		output = apply_review(book, merged)
-		output_path = directory / f'{book_id}.json'
-		write_json(output_path, output)
-		print(f'Wrote {output_path}')
-		check_lint(output, output_path)
+		apply_html_review(book, merged, directory / f'{book_id}.html')
 	except Exception as error:
 		print(error, file=sys.stderr)
 		print(f'Not ready: fix the errors above with an override or edits, then rerun with a new --id. Work files: {directory}', file=sys.stderr)
 		return 1
-	print(f'Result: {directory / (book_id + ".json")}')
+	print(f'Result: {directory / (book_id + ".html")}')
 	print(f'Cover: {cover if has_cover else "none in the EPUB"}')
 	print(f"Open issues: {len(issues)} in {directory / 'issues.json'}")
 	return 0

@@ -90,11 +90,17 @@ class CleanerParityTest(unittest.TestCase):
 			for executable, script, name in [('node', 'scripts/cleaner-cli.ts', 'node'), (str(ROOT / 'venv/bin/python'), 'python/cleaner_cli.py', 'python')]:
 				result = subprocess.run([executable, str(ROOT / script), str(book), *options, '--out', str(root / name)], capture_output=True, text=True)
 				self.assertIn(result.returncode, (0, 2), result.stderr)
-			for name in ('book.json', 'book.report.json'):
-				self.assertEqual(json.loads((root / 'node' / name).read_text()), json.loads((root / 'python' / name).read_text()))
+			self.assertEqual((root / 'node/book.html').read_text(), (root / 'python/book.html').read_text())
+			self.assertEqual(json.loads((root / 'node/book.report.json').read_text()), json.loads((root / 'python/book.report.json').read_text()))
 
 	def test_headings_marks_notes_and_splits(self):
 		self.compare(['<h2>Chapter I</h2><p>Hello <i>dear</i> <b>friend</b> 😀.</p><hr/><p class="poem">One<br/>Two<br/><br/>Three</p><p>Text<a epub:type="noteref">1</a>.</p><p class="footnote">Note.</p><p class="skip">Skip.</p>'], override={'skip': ['.skip']})
+
+	def test_nested_emphasis_and_quotation_lines(self):
+		self.compare(['<h2>Chapter\nI</h2><blockquote><p><i>Exit <b>Ghost</b>.</i><br/>Next.</p></blockquote>'])
+
+	def test_tag_selectors_skip_blocks_and_inline_text_in_xhtml(self):
+		self.compare(['<div xmlns="http://www.w3.org/1999/xhtml"><h2>Chapter I</h2><p>Keep <span class="note">note</span>this.</p><p class="credit">Printer</p></div>'], override={'skip': ['p.credit', 'span.note']})
 
 	def test_toc_and_entities(self):
 		self.compare(['<p>Cover.</p><h2 id="first">The&nbsp;Start</h2><p>First.</p><h2 id="second">The End</h2><p>Second.</p>'], '<li><a href="p0.xhtml#first">One</a></li><li><a href="p0.xhtml#second">Two</a></li>')

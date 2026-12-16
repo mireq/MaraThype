@@ -9,9 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { DOMParser } from 'linkedom';
 import sharp from 'sharp';
-import { cleanEpub, epubCover, type CleanOptions } from '../src/book/cleaner.ts';
+import { epubCover } from '../src/book/cleaner.ts';
+import { clean } from './cleaner-cli.ts';
 import { coverQuality, coverSize } from '../src/book/cover.ts';
-import type { Review } from './refine.ts';
+import type { HtmlReview } from './refine.ts';
 
 // One subagent reviews whole chapters up to about this many chars; a longer chapter gets its own subagent.
 const groupChars = 100_000;
@@ -41,30 +42,24 @@ catch {
 }
 const run = (script: string, ...args: string[]) => execFileSync(process.execPath, [join(root, 'scripts', script), ...args], { stdio: 'inherit' });
 const override = join(root, 'overrides', `${id}.json`);
-try {
-	run('cleaner-cli.ts', epub, ...(existsSync(override) ? ['--override', override] : []), '--out', dir);
-}
-catch (error) {
-	// Exit code 2 means lint errors in a written book; agent review gets the chance to fix them, and `apply` lints again.
-	if ((error as { status?: number }).status !== 2) throw error;
-}
-run('refine.ts', 'export', join(dir, 'book.json'), epub, join(dir, 'review.json'));
-// cleaner-cli validated the override already; the second run only collects the chapter source markup.
+// The CLI reports lint errors as exit code 2. Agent review gets the chance to fix them, and `apply` lints again.
+// Collect the chapter source markup during the same pass that validates the override and writes the book.
 const sources: string[] = [];
-await cleanEpub(new Uint8Array(readFileSync(epub)), new DOMParser() as unknown as globalThis.DOMParser, existsSync(override) ? JSON.parse(readFileSync(override, 'utf8')) as CleanOptions : {}, sources);
+await clean(epub, dir, existsSync(override) ? override : undefined, sources);
+run('refine.ts', 'export', join(dir, 'book.html'), epub, join(dir, 'review.json'));
 mkdirSync(join(dir, 'chapters'));
 sources.forEach((source, index) => writeFileSync(join(dir, 'chapters', `chapter-${index}.html`), source));
 
-const review = JSON.parse(readFileSync(join(dir, 'review.json'), 'utf8')) as Review;
+const review = JSON.parse(readFileSync(join(dir, 'review.json'), 'utf8')) as HtmlReview;
 const groups: number[][] = [];
 let size = Infinity;
 for (const chapter of review.chapters) {
-	if (size + chapter.text.length > groupChars) {
+	if (size + chapter.html.length > groupChars) {
 		groups.push([]);
 		size = 0;
 	}
 	groups.at(-1)!.push(chapter.index);
-	size += chapter.text.length;
+	size += chapter.html.length;
 }
 writeFileSync(join(dir, 'PROMPT.md'), readFileSync(join(root, 'scripts', 'review-prompt.md'), 'utf8')
 	.replace('{{groups}}', groups.map((group) => `[${group.join(', ')}]`).join(', '))
@@ -80,11 +75,11 @@ const issues = accepted.flatMap((name) => {
 });
 writeFileSync(join(dir, 'issues.json'), `${JSON.stringify(issues, null, 2)}\n`);
 try {
-	run('refine.ts', 'apply', join(dir, 'book.json'), join(dir, 'review-merged.json'), join(dir, `${id}.json`));
+	run('refine.ts', 'apply', join(dir, 'book.html'), join(dir, 'review-merged.json'), join(dir, `${id}.html`));
 }
 catch {
 	// `apply` already printed the reason (lint or validation errors).
 	process.stderr.write(`Not ready: fix the errors above with an override or edits, then rerun with a new --id. Work files: ${dir}\n`);
 	process.exit(1);
 }
-process.stdout.write(`Result: ${join(dir, `${id}.json`)}\nCover: ${coverFile ?? 'none in the EPUB'}\nOpen issues: ${issues.length} in ${join(dir, 'issues.json')}\n`);
+process.stdout.write(`Result: ${join(dir, `${id}.html`)}\nCover: ${coverFile ?? 'none in the EPUB'}\nOpen issues: ${issues.length} in ${join(dir, 'issues.json')}\n`);

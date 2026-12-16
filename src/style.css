@@ -237,10 +237,50 @@ main.wrap { padding-block: var(--space-12); }
 .hint { transition: opacity var(--duration-fast) ease-out; }
 #reader.focused ~ .hint:not(#capslock) { opacity: 0; }
 #capslock { color: var(--color-accent); }
-#text p { margin: 0 0 var(--paragraph-spacing); white-space: pre-wrap; }
+#text > :is(p, blockquote, h1, h2, h3, h4, h5, h6) {
+	margin: 0 0 var(--paragraph-spacing);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	text-wrap: pretty;
+}
+#text > :is(h1, h2, h3, h4, h5, h6) {
+	font-size: 1.12em;
+	font-weight: 600;
+	line-height: 1.32;
+	letter-spacing: .025em;
+	text-align: center;
+	text-wrap: balance;
+	margin-block: .45em 1.25em;
+}
+#text > :is(h1, h2) { font-size: 1.4em; letter-spacing: .01em; }
+#text > blockquote { margin-inline: 5%; border-inline-start: 2px solid var(--color-rule); padding-inline-start: 1em; }
 #text p.verse { margin: 0; text-align: center; }
 #text p.stanza-end { margin-bottom: var(--paragraph-spacing); }
-#text hr { width: var(--space-12); margin: calc(var(--paragraph-spacing) * 1.5) auto; border: 0; border-top: var(--rule-strong); }
+#text hr {
+	display: grid;
+	place-items: center;
+	width: min(10em, 60%);
+	height: 1em;
+	margin: max(1.6em, var(--paragraph-spacing)) auto;
+	border: 0;
+	color: var(--color-primary);
+	background: linear-gradient(90deg, transparent, currentColor 36%, transparent 36% 64%, currentColor 64%, transparent) center / 100% 1px no-repeat;
+}
+#text hr::before, #text hr::after {
+	content: "";
+	grid-area: 1 / 1;
+	width: .52em;
+	height: .52em;
+	transform: rotate(45deg);
+	border: 1px solid;
+}
+#text hr::after {
+	width: .18em;
+	height: .18em;
+	border: 0;
+	background: currentColor;
+	box-shadow: -.72em .72em, .72em -.72em;
+}
 #overlay { position: absolute; inset: 0; pointer-events: none; }
 #caret { position: absolute; left: 0; top: 0; width: var(--caret-width); background: var(--caret-color); opacity: var(--caret-idle-opacity); transition: transform var(--caret-transition); }
 /* The caret sits over the text, so a block is translucent and an underline paints only its bottom `--caret-width`. */

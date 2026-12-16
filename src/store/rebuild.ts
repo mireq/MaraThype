@@ -1,7 +1,7 @@
 // Rebuild from raw (S3.10): replays stored raw chunks through the live aggregators, so aggregates come out right again after an aggregator bug fix.
 // Pure: no DOM, no IndexedDB; storage reads the chunks and writes the result.
 
-import type { CleanBook } from '../book/cleaner.ts';
+import type { BookText } from '../book/html.ts';
 import { BACKSPACE, OP, WORD_DELETE, type KeyEvent, type OpEvent } from '../engine/engine.ts';
 import { decodeKeys, decodeOps, KEY_CODES, KIND, MARKER, MARKER_BY_PAUSE_REASON, MOD, REWIND } from './rawlog.ts';
 import { type RawChunk, withFlushCounts } from './recorder.ts';
@@ -37,7 +37,7 @@ interface ReplayedFlush {
  */
 // shortcut: assumes no raw chunk was pruned, so the chunks hold the whole history; start from lifetime counts of pruned days once S5.4 prunes raw.
 // shortcut: chunks carry no device, so imported chunks would count for this device; store the device per session once S6.5 merges other devices.
-export function replayChunks(sessions: readonly SessionHeader[], chunks: readonly RawChunk[], bookOf: (bookId: string, contentHash: string) => CleanBook | undefined, deviceId: string): RebuiltAggregates {
+export function replayChunks(sessions: readonly SessionHeader[], chunks: readonly RawChunk[], bookOf: (bookId: string, contentHash: string) => BookText | undefined, deviceId: string): RebuiltAggregates {
 	const chunksBySession = new Map<string, RawChunk[]>();
 	for (const chunk of chunks) {
 		const list = chunksBySession.get(chunk.sessionId) ?? [];
@@ -110,7 +110,7 @@ export function replayChunks(sessions: readonly SessionHeader[], chunks: readonl
  * `positionFlags` are the counted flags of the whole book text, updated in place once the session replays without error.
  */
 // shortcut: an op whose key fell in the previous session of the same page has no ksIdx in the raw log, so it replays without latency and physical key; store a cross-session key reference if that matters.
-function replaySession(session: SessionHeader, chunks: readonly RawChunk[], book: CleanBook, positionFlags: Uint8Array): { header: SessionHeader; flushes: ReplayedFlush[] } {
+function replaySession(session: SessionHeader, chunks: readonly RawChunk[], book: BookText, positionFlags: Uint8Array): { header: SessionHeader; flushes: ReplayedFlush[] } {
 	const chapterEnds = new Set(book.chapters.map(({ end }) => end));
 	const charStats = new CharStats();
 	charStats.restoreFlags(0, positionFlags);

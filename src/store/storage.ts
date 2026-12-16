@@ -1,4 +1,5 @@
 import type { CleanBook } from '../book/cleaner.ts';
+import type { BookText } from '../book/html.ts';
 import { type ChapterState, type KeyEvent, OP, type OpEvent } from '../engine/engine.ts';
 import type { RawChunk } from './recorder.ts';
 import { replayChunks, type RebuiltAggregates } from './rebuild.ts';
@@ -437,14 +438,14 @@ export async function saveFlush(progress: ProgressRecord, session: SessionHeader
  * Rebuild from raw (S3.10): replaces `units`, `confusion`, `physKeys`, `daily`, `chapters`, `dayUnits`, the global char counter and the session summaries with a replay of `rawChunks`, in one transaction.
  * Run it in the writer tab before typing: the open session's header in memory still holds the old summary. Returns the sessions that could not be replayed.
  */
-export async function rebuildAggregates(loadBook: (bookId: string) => Promise<CleanBook>): Promise<{ replayed: number; skipped: RebuiltAggregates['skipped'] }> {
+export async function rebuildAggregates(loadBook: (bookId: string) => Promise<BookText>): Promise<{ replayed: number; skipped: RebuiltAggregates['skipped'] }> {
 	const listRequest = (await db()).transaction('sessions').objectStore('sessions').getAll();
 	const listed = await new Promise<SessionHeader[]>((resolve, reject) => {
 		listRequest.onsuccess = () => resolve(listRequest.result as SessionHeader[]);
 		listRequest.onerror = () => reject(listRequest.error);
 	});
 	// Books load before the transaction, which would commit while awaiting a fetch.
-	const books = new Map<string, CleanBook>();
+	const books = new Map<string, BookText>();
 	for (const bookId of new Set(listed.map(({ bookId }) => bookId))) {
 		try {
 			books.set(bookId, await loadBook(bookId));
@@ -469,7 +470,7 @@ export async function rebuildAggregates(loadBook: (bookId: string) => Promise<Cl
 				deviceId = crypto.randomUUID();
 				meta.put({ name: DEVICE_ID_NAME, value: deviceId });
 			}
-			const bookOf = (bookId: string, contentHash: string): CleanBook | undefined => {
+			const bookOf = (bookId: string, contentHash: string): BookText | undefined => {
 				const book = books.get(bookId);
 				return book?.textHash === contentHash ? book : undefined;
 			};
@@ -488,10 +489,12 @@ export async function rebuildAggregates(loadBook: (bookId: string) => Promise<Cl
 	return { replayed: result!.sessions.length, skipped: result!.skipped };
 }
 
-export async function loadStoredBook(id: string): Promise<CleanBook | undefined> {
+type StoredBook = CleanBook | { title: string; html: string };
+
+export async function loadStoredBook(id: string): Promise<StoredBook | undefined> {
 	const request = (await db()).transaction('books').objectStore('books').get(id);
 	return new Promise((resolve, reject) => {
-		request.onsuccess = () => resolve(request.result as CleanBook | undefined);
+		request.onsuccess = () => resolve(request.result as StoredBook | undefined);
 		request.onerror = () => reject(request.error);
 	});
 }
@@ -503,13 +506,13 @@ export async function listStoredBooks(): Promise<{ id: string; title: string }[]
 	const keys = store.getAllKeys();
 	const values = store.getAll();
 	return new Promise((resolve, reject) => {
-		values.onsuccess = () => resolve((values.result as CleanBook[]).map((book, i) => ({ id: String(keys.result[i]), title: book.title })));
+		values.onsuccess = () => resolve((values.result as StoredBook[]).map((book, i) => ({ id: String(keys.result[i]), title: book.title })));
 		values.onerror = () => reject(values.error);
 		keys.onerror = () => reject(keys.error);
 	});
 }
 
-export async function saveStoredBook(id: string, book: CleanBook): Promise<void> {
+export async function saveStoredBook(id: string, book: StoredBook): Promise<void> {
 	return put([['books', book, id]]);
 }
 

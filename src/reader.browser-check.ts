@@ -1,4 +1,7 @@
 import { DB_VERSION, upgrade } from './store/storage.ts';
+import { loadBook } from './book/books.ts';
+import { parseChapter } from './book/html.ts';
+import { loadSettings, serializeSettings, SETTINGS_STORAGE_KEY } from './settings/settings.ts';
 
 const frame = document.querySelector<HTMLIFrameElement>('iframe')!;
 const result = document.querySelector<HTMLElement>('#result')!;
@@ -31,7 +34,7 @@ async function run(): Promise<void> {
 	for (const [key] of backup) localStorage.removeItem(key);
 	const records = await progressStore('readwrite', (store) => { const request = store.getAll(); store.clear(); return request; }) as unknown[];
 	try {
-		frame.src = './';
+		frame.src = './app/#/book/pride-and-prejudice/1';
 		await check();
 	}
 	finally {
@@ -56,13 +59,19 @@ async function check(): Promise<void> {
 	await until(() => doc.querySelector('#text p'));
 	assert(chapter.options.length > 1, 'Book did not load');
 	assert(doc.querySelector('#text em'), 'Book formatting missing');
+	const opening = doc.querySelector('#text > :first-child')!.textContent!;
+	const dedication = opening === 'PREFACE.' ? '' : opening;
+	if (dedication) {
+		send('insertText', dedication);
+		send('insertParagraph');
+	}
 	send('insertText', 'PREFACE.');
-	assert(ranges('correct') === 'PREFACE.', 'Typing did not highlight the heading');
+	assert(ranges('correct') === dedication + 'PREFACE.', 'Typing did not highlight the heading');
 	send('deleteContentBackward');
-	assert(ranges('correct') === 'PREFACE', 'Backspace did not undo typing');
+	assert(ranges('correct') === dedication + 'PREFACE', 'Backspace did not undo typing');
 	send('insertText', '.');
 	send('insertParagraph');
-	assert(doc.querySelectorAll('#text p').length === 8, 'Paragraph window did not grow');
+	assert(doc.querySelectorAll('#text > :not(hr)').length === (dedication ? 9 : 8), 'Paragraph window did not grow');
 	send('insertText', 'Xalt');
 	const preface = ranges('correct');
 	assert(ranges('errors').includes('W'), 'Error was not highlighted');
@@ -76,16 +85,22 @@ async function check(): Promise<void> {
 	assert(ranges('correct') === 'Chapter', 'Composition was not committed once');
 	book.value = 'alice-in-wonderland';
 	book.dispatchEvent(new win.Event('change'));
-	const response = await fetch('./books/alice-in-wonderland.json');
-	const data = await response.json() as { text: string; splits: number[] };
+	const data = await loadBook('alice-in-wonderland', './');
 	await until(() => doc.querySelector('#text')!.textContent!.startsWith(data.text.slice(0, 20)));
 	assert(chapter.options.length === 12, 'Book switch failed');
-	const split = data.splits[0]!;
+	const split = parseChapter(data.chapters[0]!.html).paragraphs.find(paragraph => paragraph.html.endsWith('<hr>'))!.end;
+	assert(doc.querySelector('#text h1, #text h2'), 'Missing chapter heading');
+	const saves = new BroadcastChannel('marathype');
+	let saved = false;
+	saves.onmessage = ({ data }) => { if (data.type === 'progress' && data.bookId === book.value) saved = true; };
 	send('insertText', data.text.slice(0, split + 1));
 	assert(doc.querySelector('#text hr'), 'Section break missing after window shift');
 	assert(doc.querySelectorAll('#text p').length <= 10, 'Paragraph window exceeded its limit');
 	assert(ranges('correct').length > 0, 'Typing state lost after window shift');
 	const typed = ranges('correct');
+	await until(() => saved);
+	saves.close();
+	assert(saved, 'Typing progress did not finish saving');
 	const reloaded = loaded();
 	win.location.reload();
 	await reloaded;
@@ -96,6 +111,21 @@ async function check(): Promise<void> {
 	await until(() => ranges('correct') === typed);
 	assert(book2.value === 'alice-in-wonderland' && chapter2.value === '0', 'Reload did not reopen the last book and chapter');
 	assert(ranges('correct') === typed, 'Reload did not resume the chapter');
+	// A font absent from the first render must move the caret when it reflows the saved chapter.
+	localStorage.setItem(SETTINGS_STORAGE_KEY, serializeSettings({ ...loadSettings(localStorage), fontFace: 'lora', fontSize: 1.75 }));
+	await until(() => doc.documentElement.dataset.readerFont === 'lora');
+	assert(doc.documentElement.dataset.readerFont === 'lora', 'Reader font setting did not apply');
+	await doc.fonts.ready;
+	const expected = doc.createRange();
+	expected.setStart(doc.querySelector('#text hr + p')!.firstChild!, 0);
+	expected.collapse(true);
+	const aligned = () => {
+		const caret = doc.querySelector('#caret')!.getBoundingClientRect();
+		const target = expected.getBoundingClientRect();
+		return Math.abs(caret.left - target.left) < 1 && Math.abs(caret.top - target.top) < 1;
+	};
+	await until(aligned);
+	assert(aligned(), 'Caret missed the resumed paragraph after fonts loaded');
 	book2.value = 'pride-and-prejudice';
 	book2.dispatchEvent(new win.Event('change'));
 	await until(() => ranges('correct') === 'Chapter');
@@ -108,7 +138,7 @@ async function check(): Promise<void> {
 	second.width = '900';
 	second.height = '600';
 	const secondLoaded = new Promise((resolve) => second.addEventListener('load', resolve, { once: true }));
-	second.src = './';
+	second.src = win.location.href;
 	document.body.append(second);
 	await secondLoaded;
 	const doc3 = second.contentDocument!;

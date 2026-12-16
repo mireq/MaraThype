@@ -18,13 +18,38 @@ An override file holds book-specific fixes as `{"skip": ["<CSS selector>", ...]}
 
 The shared cleaner serves user uploads, so it keeps few rules and relies on explicit markup. Prebuilt books get the agent review below on top of it; fix their remaining source-specific problems there or with an override, not with new cleaner guesses.
 
-Chapters come from the top-level entries of the table of contents: the EPUB 3 nav, or the EPUB 2 NCX. A chapter starts at the first text block that is, holds, or follows the entry's target. Its title is that block's text when the block is a heading, otherwise the entry label. Entries that yield no text (such as `Contents`) make no chapter. A chapter under 500 characters, such as a title page or a part title, merges into the next one and both titles are joined. Text before the first entry is dropped. A chapter over 60,000 characters becomes near-equal parts titled `Title (1/2)`, `Title (2/2)`: each cut goes to a scene break within a quarter part of the ideal point, else to the nearest paragraph end, and never inside a mark. A scene break used as a cut is dropped.
+Chapters come from the top-level entries of the table of contents: the EPUB 3 nav, or the EPUB 2 NCX. A chapter starts at the first text block that is, holds, or follows the entry's target. Its title is that block's text when the block is a heading, otherwise the entry label. Entries that yield no text (such as `Contents`) make no chapter. A chapter under 500 characters, such as a title page or a part title, merges into the next one and both titles are joined. Text before the first entry is dropped. A chapter over 60,000 characters becomes near-equal parts titled `Title (1/2)`, `Title (2/2)`: each cut goes to a scene break within a quarter part of the ideal point, else to the nearest paragraph end, and never inside a stanza. A scene break used as a cut is dropped.
 
 Without at least two usable table of contents entries, chapters start at body headings such as `Chapter I`, `Part One`, `Prologue`, `Preface`, `Appendix`, or a Roman or Arabic numeral alone or followed by `. Title`. A heading-only chapter, such as a part title, merges into the next chapter. Text before the first such heading is dropped, and so is text after a `Contents`, `List of Illustrations`, `Footnotes` or `Transcriber’s Notes` block until the next chapter heading. Without any such heading, each spine file becomes a chapter. The shared cleaner holds no book-specific rules. The cleaner rejects DRM-protected EPUBs.
 
-Notes and publisher pages are never typed: EPUB footnotes and endnotes, Gutenberg `.footnote` blocks and links pointing into them, and sections with the `epub:type` titlepage, halftitlepage, imprint, colophon, copyright-page, toc, loi or landmarks. `<hr>` and rows of three or more `*` become split offsets. `<pre>` text keeps every source line break as a typed newline.
+Notes and publisher pages are never typed: EPUB footnotes and endnotes, Gutenberg `.footnote` blocks and links pointing into them, and sections with the `epub:type` titlepage, halftitlepage, imprint, colophon, copyright-page, toc, loi or landmarks. `<hr>` and rows of three or more `*` become `<hr>` elements. `<pre>` text keeps every source line break as a typed newline.
 
-The output JSON stores metadata, one UTF-16 text string, its SHA-256 `textHash`, chapter ranges, semantic split offsets, and italic or bold ranges. Chapter and mark ranges are half-open. Splits are display-only and do not add characters to the text. The adjacent `.report.json` is the lint report from `src/book/lint.ts`: `errors`, `warnings` (each a rule, a count and up to 3 contexts), a character `histogram` and chapter sizes. Errors: broken model invariants (`textHash` is not the SHA-256 of the text; chapters do not cover the text in order, one "\n" apart, each starting after a newline; a split not on a paragraph-ending "\n" or the text end, or out of order; a mark with an unknown type, empty, or crossing a chapter boundary), astral characters, empty paragraphs, double spaces, spaces next to a newline or at the text edges, leftover `Gutenberg`, `*** START`, `*** END`, `eBook` or `http`, and unmapped non-letter characters. Warnings: markup-like characters, number-only paragraphs, all-caps runs of 4+ words, a hyphen before a space, straight quotes in a book with curly ones, paragraphs over 5,000 or under 3 characters, chapters under 500 or over 60,000 characters, and unmapped letters. The CLI writes the book and report and exits with code 2 when there are errors. Preserve accented letters; typing settings will control accent matching. Review unmapped non-text characters before publishing; do not silently remove them.
+## Cleaned HTML
+
+Both EPUB cleaners build chapters from semantic blocks. They normalize inline text, keep nested emphasis together and split long chapters between blocks. They collect the original markup for AI review in the same pass. The reader and lint tools derive text and offsets from the finished HTML.
+
+The CLI writes a UTF-8 `.html` fragment. The browser stores the same fragment with a title for the library. Existing JSON books and uploads still load.
+
+```html
+<article lang="en" data-title="Example" data-author="Writer">
+<section aria-label="Chapter I">
+<h2>Chapter I</h2>
+<p>He said <em>wait</em>.</p>
+<hr>
+<blockquote>Come home.</blockquote>
+<p class="verse">First line</p>
+<p class="verse stanza-end">Last line</p>
+</section>
+</article>
+```
+
+- Use exactly the wrapper tags, attributes and order shown. Use one section per chapter. The label is for navigation. Only text inside blocks is typed.
+- Put one complete block per line, without indentation or blank lines. Blocks are `p`, `h1` through `h6`, and `blockquote` for one quoted paragraph. Verse uses the two paragraph classes shown. Mark the final line of every stanza, including a one-line stanza.
+- Inline markup allows only balanced `em` and `strong`. Escape literal ampersands and angle brackets with `&amp;`, `&lt;`, `&gt;` and attribute quotes with `&quot;`. Attribute line breaks use `&#10;` or `&#13;`. The parser rejects unsupported markup before rendering.
+- A single `<hr>` may follow a text block. It adds no typed characters. Join all text blocks, including across chapters, with exactly one LF between them. There is no trailing LF in the typing reference.
+- Progress uses SHA-256 hex of the UTF-8 typing reference. Chapter ranges use global UTF-16 offsets with an exclusive end. The reader maps visible text nodes to these offsets. Changes to markup alone preserve the hash.
+
+The adjacent `.report.json` is the lint report from `src/book/lint.ts`: `errors`, `warnings` (each a rule, a count and up to 3 contexts), a character `histogram` and chapter sizes. Errors: broken model invariants (`textHash` is not the SHA-256 of the text; chapters do not cover the text in order, one "\n" apart, each starting after a newline), astral characters, empty paragraphs, double spaces, spaces next to a newline or at the text edges, leftover `Gutenberg`, `*** START`, `*** END`, `eBook` or `http`, and unmapped non-letter characters. Warnings: markup-like characters, number-only paragraphs, all-caps runs of 4+ words, a hyphen before a space, straight quotes in a book with curly ones, paragraphs over 5,000 or under 3 characters, chapters under 500 or over 60,000 characters, and unmapped letters. The CLI writes the book and report and exits with code 2 when there are errors. Preserve accented letters; typing settings will control accent matching. Review unmapped non-text characters before publishing; do not silently remove them.
 
 ## Golden tests
 
@@ -33,7 +58,7 @@ npm run golden                      # compare
 npm run golden -- --update-golden   # accept the current output
 ```
 
-`scripts/corpus-golden.ts` cleans every EPUB in `$EPUB_CORPUS` or `fixtures/corpus/` (applying `overrides/<book>.json` when present) and compares a snapshot with `golden/<book>.json`: metadata, `textHash`, length, chapter ranges, split and mark counts, lint error and warning counts, and the first and last 300 characters. Any text change shows up as a different `textHash`; the samples and counts show where. Without a corpus the tests skip. After an intended cleaner change, review the diff, then update the golden files. The test is not part of `npm test` because it cleans the whole corpus.
+`scripts/corpus-golden.ts` cleans every EPUB in `$EPUB_CORPUS` or `fixtures/corpus/` (applying `overrides/<book>.json` when present) and compares a snapshot with `golden/<book>.json`: metadata, `textHash`, length, chapter ranges, counts of scene breaks, emphasis elements and stanzas, lint error and warning counts, and the first and last 300 characters. Any text change shows up as a different `textHash`; the samples and counts show where. Without a corpus the tests skip. After an intended cleaner change, review the diff, then update the golden files. The test is not part of `npm test` because it cleans the whole corpus.
 
 ## One-command prebuilt book
 
@@ -41,7 +66,7 @@ npm run golden -- --update-golden   # accept the current output
 node scripts/add-book.ts path/to/book.epub [--id book-id]
 ```
 
-The command runs the shared cleaner (with `overrides/<id>.json` when present) and exports the review. It then runs one `codex exec` process with `scripts/review-prompt.md`. Codex spawns one subagent per group of chapters (about 100K characters each); subagents write proposals, and the main codex agent checks them against the source and writes the accepted ones to `accepted/`. The command merges accepted proposals with `refine.ts merge`, validates them with `refine.ts apply`, and collects open issues. Everything goes to `fixtures/books/<id>/`, which must not exist yet. Read `issues.json` and the skipped-item lines in the output, fix what needs a per-book override, and rerun with a new directory. Copy `<id>.json` to `public/books/` and add it to the book list only after that review. The command also writes the EPUB cover as `<id>.jpg`, resized to fit 400x600 and never enlarged; copy it to `public/books/` with the book. Without a readable cover in the EPUB, no image is written.
+The command runs the shared cleaner (with `overrides/<id>.json` when present) and exports the review. It then runs one `codex exec` process with `scripts/review-prompt.md`. Codex spawns one subagent per group of chapters (about 100K characters each); subagents write proposals, and the main codex agent checks them against the source and writes the accepted ones to `accepted/`. Each edit must match exactly once in its chapter HTML. The command merges accepted proposals with `refine.ts merge`, validates them with `refine.ts apply`, and collects open issues. Everything goes to `fixtures/books/<id>/`, which must not exist yet. Read `issues.json`, fix what needs a per-book override, and rerun with a new directory. Copy `<id>.html` to `public/books/` and add it to the book list only after that review. The command also writes the EPUB cover as `<id>.jpg`, resized to fit 400x600 and never enlarged; copy it to `public/books/` with the book. Without a readable cover in the EPUB, no image is written.
 
 The Python version runs the same workflow using the Python cleaner and review tools. It requires the `codex` command and a configured Codex session:
 
@@ -56,22 +81,22 @@ For manual review, Python also provides `python/refine.py` with the same `export
 1. Run the shared cleaner and inspect the report and chapter list. Export chapter review chunks:
 
    ```sh
-   node scripts/refine.ts export path/to/book.json path/to/book.epub path/to/review.json
+   node scripts/refine.ts export path/to/book.html path/to/book.epub path/to/review.json
    ```
 
    Assign chapter ranges from `review.json` to reviewers. The `source` field identifies the original EPUB; verify that it is the edition used to create the book. Use neighboring chapters when a boundary is ambiguous. Export rejects non-BMP characters because the typing engine currently accepts one UTF-16 code unit per key.
 2. Compare each assigned chapter against the source. Preserve actual prose, heading capitalization, paragraph order, and intended formatting. Check for dropped or repeated text, captions, page numbers, footers, OCR damage, and broken sentences across page boundaries or illustrations.
-3. Use exactly one newline between paragraphs, no repeated spaces, and no invisible characters. Represent decorative scene breaks as semantic split offsets, not typed text. Preserve accented letters and mapped characters.
+3. Use exactly one newline between paragraphs, no repeated spaces, and no invisible characters. Represent decorative scene breaks as `<hr>`, not typed text. Preserve accented letters and mapped characters.
 4. Report each unmapped non-text character with its context and propose whether to add a typing-map alternative, convert it, or remove it. Do not invent text or make uncertain OCR corrections; flag them for review.
 5. Generalize recurring corrections in the shared cleaner and add focused tests. Rerun conversion and compare its output with reviewed chapters. When conversion changes the book, export a fresh review and transfer approved edits, recalculating offsets. Keep any necessary book-specific corrections explicit and reviewable.
-6. Put approved changes into each chapter's `text`, `title`, `splits`, and `marks` fields. Splits and half-open marks use UTF-16 offsets relative to that chapter. Recalculate affected offsets after every edit. `markTexts` holds the marked substrings; `markContexts` and `splitContexts` include up to 12 UTF-16 units on each side of each mark or split. Update these anchors when their intended text or context changes. Keep `index`, `originalHash`, and `bookHash` unchanged. The review file must retain all chapters in order.
+6. Edit each chapter’s `html` and navigation `title`. Preserve `index`, `originalHash`, `bookHash` and chapter order. The original hashes cover the source book HTML and each chapter body. Keep formatting with the words it describes.
 7. Reassemble and validate against the exact input book:
 
    ```sh
-   node scripts/refine.ts apply path/to/book.json path/to/review.json path/to/refined.json
+   node scripts/refine.ts apply path/to/book.html path/to/review.json path/to/refined.html
    ```
 
-   Both commands refuse to overwrite output files. Apply checks chapter identity, text and offset invariants, then lints the result: it prints each lint error and exits with an error, leaving the written file for inspection. It cannot verify whether an agent's prose or formatting changes match the EPUB; review those changes against the source. Repeat until outstanding issues are resolved or recorded.
+   Both commands refuse to overwrite output files. Apply checks chapter identity, HTML structure and typing text, then lints the result: it prints each lint error and exits with an error, leaving the written file for inspection. It cannot verify whether an agent's prose or formatting changes match the EPUB; review those changes against the source. Repeat until outstanding issues are resolved or recorded.
 
 The browser and local converter use the same cleaner. The agent loop is additional review; it does not run for user uploads.
 
@@ -79,11 +104,11 @@ The browser and local converter use the same cleaner. The agent loop is addition
 
 Use this procedure when the user authorizes subagents. The parent agent coordinates the review; the cleaner and review commands do not launch agents or merge their work.
 
-1. Run the cleaner in a new output directory. It overwrites files with the same book name in that directory. Save the input EPUB and the generated book JSON unchanged throughout the review. Run `refine.ts export` as shown above; the review JSON contains every chapter in one file.
+1. Run the cleaner in a new output directory. It overwrites files with the same book name in that directory. Save the input EPUB and the generated book HTML unchanged throughout the review. Run `refine.ts export` as shown above; the review JSON contains every chapter in one file.
 2. Read the report and list chapter indexes, titles, and lengths. Divide all chapter indexes into non-overlapping assignments sized to fit each agent's context. Give each agent the EPUB path, original book JSON path, review JSON path, assigned indexes, and the instructions below. Assign every chapter, including the first and last. Keep an assignment list so missing results are visible. If subagents are unavailable, review the same assignments sequentially.
 3. Each agent reads only its assigned chapters and the corresponding EPUB content. Locate source content using the EPUB package's spine order and chapter headings; inspect adjacent source content where boundaries are unclear. Compare the entire assigned text, not samples. Report missing, repeated, or altered text, incorrect boundaries, formatting, scene breaks, and unmapped symbols with source context. Flag uncertain changes instead of guessing. If a chapter is too long, divide it at paragraph boundaries into non-overlapping review ranges with neighboring context. One agent owns the final chapter record and resolves the ranges; other agents return proposed changes rather than editing that record.
 4. Each agent returns its assigned indexes, coverage, proposed corrections, unresolved issues, and source evidence. Agents must not edit the shared review file concurrently. They may return corrected chapter records in separate files or provide exact edits to the parent. Preserve `index` and `originalHash`. The parent checks coverage and source evidence, resolves boundary conflicts, and copies accepted changes into the matching chapter records in one review file. Keep all chapters in their original order and keep `bookHash` unchanged. Apply only changes supported by the source.
-5. After merging each chapter, recalculate its split and mark offsets in UTF-16 code units and update `splitContexts`, `markTexts`, and `markContexts` as described above. A split points to the newline between paragraphs, or the end of the chapter. Use one newline between paragraphs; the scene break itself adds no typed characters. Keep the chapter title and its first text line consistent when the original chapter begins with its title. If that heading is removed, the new title can match a later heading, such as a preface after a dedication.
-6. Apply the completed review using `refine.ts apply` as shown above. Resolve validation errors, rerun with a new output path, and inspect its unmapped-symbol report. Compare corrected passages and chapter boundaries against the EPUB again. Report reviewed coverage, accepted corrections, unresolved issues, and the refined JSON path. Validation checks consistency, not fidelity to the source.
+5. Validate each edited chapter against the HTML rules above. Verify emphasis, headings, verse lines and scene breaks against the source.
+6. Apply the completed review using `refine.ts apply` as shown above. Resolve validation errors, rerun with a new output path, and inspect its unmapped-symbol report. Compare corrected passages and chapter boundaries against the EPUB again. Report reviewed coverage, accepted corrections, unresolved issues, and the refined HTML path. Validation checks consistency, not fidelity to the source.
 
-The resulting JSON retains the existing schema. Heading levels are not represented. Verse is a `verse` mark spanning one stanza: each verse line ends with one "\n" like a paragraph, and the reader centers the lines and adds a gap after the stanza. The cleaner marks verse only from explicit markup: `poem`, `poetry`, `stanza`, `lg` and `l` classes, and `z3998:poem` and related types. Unmarked `<br>` blocks and `<pre>` blocks keep their line breaks but get no verse mark; a centered `<pre>` should be verse, but the cleaner does not read CSS yet. Agents add missing verse marks for prebuilt books. A blank line (`<br><br>`) inside a verse block starts a new stanza. When reviewing, check that poems, songs and inscriptions carry `verse` marks and that prose, letters and addresses do not.
+The cleaner marks verse only from explicit markup: `poem`, `poetry`, `stanza`, `lg` and `l` classes, and `z3998:poem` and related types. Unmarked `<br>` blocks and `<pre>` blocks keep their line breaks but get no verse mark; a centered `<pre>` should be verse, but the cleaner does not read CSS yet. Agents add missing verse marks for prebuilt books. A blank line (`<br><br>`) inside a verse block starts a new stanza. When reviewing, check that poems, songs and inscriptions carry verse classes and that prose, letters and addresses do not.

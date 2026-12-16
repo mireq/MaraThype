@@ -1,5 +1,7 @@
 import typingMap from '../engine/typing-map.json' with { type: 'json' };
-import { sha256, type CleanBook } from './cleaner.ts';
+import { sha256, type CleanBook, type ReaderBook } from './html.ts';
+
+type LintBook = ReaderBook | CleanBook;
 
 export interface UnmappedCharacter {
 	char: string;
@@ -25,7 +27,7 @@ export interface LintReport {
 
 const context = (text: string, at: number, length: number) => text.slice(Math.max(0, at - 30), Math.min(text.length, at + length + 30));
 
-function findUnmapped(book: CleanBook, category: RegExp): UnmappedCharacter[] {
+function findUnmapped(book: LintBook, category: RegExp): UnmappedCharacter[] {
 	const chars = new Map<string, { count: number; contexts: string[] }>();
 	for (let i = 0; i < book.text.length;) {
 		const cp = book.text.codePointAt(i)!;
@@ -47,11 +49,11 @@ function findUnmapped(book: CleanBook, category: RegExp): UnmappedCharacter[] {
 	}));
 }
 
-export function findUnmappedSymbols(book: CleanBook): UnmappedCharacter[] {
+export function findUnmappedSymbols(book: LintBook): UnmappedCharacter[] {
 	return findUnmapped(book, /[\p{S}\p{P}\p{C}\p{M}]/u);
 }
 
-export function findUnmappedLetters(book: CleanBook): UnmappedCharacter[] {
+export function findUnmappedLetters(book: LintBook): UnmappedCharacter[] {
 	return findUnmapped(book, /\p{L}/u);
 }
 
@@ -75,7 +77,7 @@ const warningRules: [string, RegExp][] = [
 ];
 
 /** B3.4 model invariants; each list holds a description of every broken item. */
-async function invariants(book: CleanBook): Promise<[string, string[]][]> {
+async function invariants(book: LintBook): Promise<[string, string[]][]> {
 	const { text, chapters } = book;
 	const hash = await sha256(text) === book.textHash ? [] : [`textHash ${book.textHash} does not match the text`];
 	const ranges = chapters.length ? [] : ['no chapters'];
@@ -84,6 +86,7 @@ async function invariants(book: CleanBook): Promise<[string, string[]][]> {
 		if (chapter.start !== start || chapter.end <= chapter.start || (i && text[chapter.start - 1] !== '\n')) ranges.push(`${chapter.title} [${chapter.start}, ${chapter.end})`);
 	});
 	if (chapters.length && chapters.at(-1)!.end !== text.length) ranges.push(`last chapter ends at ${chapters.at(-1)!.end}, text at ${text.length}`);
+	if (!('marks' in book)) return [['invariant: textHash', hash], ['invariant: chapter ranges', ranges]];
 	const splits = book.splits.filter((pos, i) => !Number.isInteger(pos) || pos <= 0 || pos > text.length || (pos < text.length && text[pos] !== '\n') || (i && pos <= book.splits[i - 1]!))
 		.map((pos) => `split at ${pos}`);
 	const marks = book.marks.filter((mark) => !['italic', 'bold', 'verse'].includes(mark.type) || !(mark.start < mark.end)
@@ -92,7 +95,7 @@ async function invariants(book: CleanBook): Promise<[string, string[]][]> {
 	return [['invariant: textHash', hash], ['invariant: chapter ranges', ranges], ['invariant: split position', splits], ['invariant: mark range', marks]];
 }
 
-export async function lintBook(book: CleanBook): Promise<LintReport> {
+export async function lintBook(book: LintBook): Promise<LintReport> {
 	const { text } = book;
 	const issue = (rule: string, hits: { index: number; length: number }[]): LintIssue[] => (hits.length
 		? [{ rule, count: hits.length, contexts: hits.slice(0, 3).map((hit) => context(text, hit.index, hit.length)) }]

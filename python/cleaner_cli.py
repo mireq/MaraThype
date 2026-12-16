@@ -7,21 +7,23 @@ import os
 from pathlib import Path
 import sys
 
+from book_html import parse_book
 from cleaner import clean_epub, length
 from lint import lint_book
 
 
-def clean(input_path, output_dir, override_path=None):
+def clean(input_path, output_dir, override_path=None, sources=None):
 	options = json.loads(Path(override_path).read_text()) if override_path else {}
 	if not isinstance(options, dict) or ('skip' in options and (not isinstance(options['skip'], list) or any(not isinstance(item, str) or not item.strip() for item in options['skip']))):
 		raise ValueError('Override must be {"skip": ["<CSS selector>", ...]}')
 	input_path = Path(os.path.abspath(input_path))
-	book = clean_epub(input_path, options)
+	html = clean_epub(input_path, options, sources)
+	book = parse_book(html)
 	report = {'input': str(input_path), 'override': os.path.abspath(override_path) if override_path else None, 'characters': length(book['text']), **lint_book(book)}
 	output = Path(output_dir)
 	output.mkdir(parents=True, exist_ok=True)
-	for path, value in [(output / (input_path.stem + '.json'), book), (output / (input_path.stem + '.report.json'), report)]:
-		path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n')
+	for path, content in [(output / (input_path.stem + '.html'), html), (output / (input_path.stem + '.report.json'), json.dumps(report, ensure_ascii=False, indent=2) + '\n')]:
+		path.write_text(content, encoding='utf-8')
 		print(f'Wrote {path}')
 	print(f"Lint: {len(report['errors'])} error type(s), {len(report['warnings'])} warning type(s)")
 	for item in report['errors']:

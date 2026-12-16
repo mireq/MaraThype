@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
+import { DOMParser } from 'linkedom';
 import type { CleanBook } from '../src/book/cleaner.ts';
-import { applyReview, exportReview, mergeProposal } from './refine.ts';
+import { applyHtmlReview, applyReview, exportHtmlReview, exportReview, mergeHtml, mergeProposal } from './refine.ts';
+import { bookHtml, parseBook } from '../src/book/html.ts';
 
 const book: CleanBook = {
 	title: 'Book', author: 'Author', language: 'en', text: 'First\nHello world\nSecond\nGoodbye',
@@ -10,6 +12,22 @@ const book: CleanBook = {
 	chapters: [{ title: 'First', start: 0, end: 17 }, { title: 'Second', start: 18, end: 32 }],
 	splits: [17], marks: [{ start: 6, end: 11, type: 'italic' }, { start: 25, end: 32, type: 'bold' }],
 };
+
+test('HTML review preserves untouched markup, rejects stale input and recomputes offsets after edits', async () => {
+	const source = bookHtml(book);
+	const review = await exportHtmlReview(source, 'source.epub');
+	assert.equal(await applyHtmlReview(source, review), source);
+	const chapter = review.chapters[0]!;
+	assert.throws(() => mergeHtml(chapter, { index: 0, edits: [{ find: 'l', replace: 'L' }] }));
+	assert.throws(() => mergeHtml(chapter, { index: 0, edits: [{ find: 'world', replace: '<script>unsafe</script>' }] }));
+	review.chapters[0] = mergeHtml(chapter, { index: 0, edits: [{ find: 'world', replace: '<strong>big world</strong>' }] });
+	const result = await parseBook(await applyHtmlReview(source, review), new DOMParser() as unknown as globalThis.DOMParser);
+	assert.equal(result.chapters[1]!.start, 22);
+	assert.equal(result.text, book.text.replace('world', 'big world'));
+	await assert.rejects(applyHtmlReview(source.replace('Hello', 'HELLO'), review));
+	review.chapters.reverse();
+	await assert.rejects(applyHtmlReview(source, review));
+});
 
 test('round-trips chapters, split positions, and formatting', () => {
 	assert.deepEqual(applyReview(book, exportReview(book, 'book.epub')), book);

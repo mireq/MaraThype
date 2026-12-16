@@ -2,8 +2,12 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DOMParser } from 'linkedom';
 import type { CleanBook } from '../src/book/cleaner.ts';
 import { lintBook } from '../src/book/lint.ts';
+import { articleHeader, parseBook, parseChapter, sectionHtml } from '../src/book/html.ts';
+
+const parser = new DOMParser() as unknown as globalThis.DOMParser;
 
 interface ChapterReview {
 	index: number;
@@ -65,12 +69,7 @@ export function applyReview(book: CleanBook, review: Review): CleanBook {
 	for (const [index, chapter] of review.chapters.entries()) {
 		const original = book.chapters[index]!;
 		if (!chapter || chapter.index !== index || chapter.originalHash !== hash(book.text.slice(original.start, original.end))) throw new Error(`Invalid chapter identity: ${index + 1}`);
-		if (typeof chapter.title !== 'string' || !chapter.title.trim() || /[\p{Cc}\p{Cf}]/u.test(chapter.title)) throw new Error(`Invalid title in chapter ${index + 1}`);
-		if (typeof chapter.text !== 'string' || !chapter.text || chapter.text !== chapter.text.normalize('NFC')) {
-			throw new Error(`Invalid text in chapter ${index + 1}`);
-		}
-		if (book.text.slice(original.start, original.end).split('\n')[0] === original.title && chapter.text.split('\n')[0] !== chapter.title && (chapter.text.split('\n').includes(original.title) || !chapter.text.split('\n').includes(chapter.title))) throw new Error(`Heading and title differ in chapter ${index + 1}`);
-		if (/\n\n|  | \n|\n |[^\S \n]/u.test(chapter.text) || /[\p{Cc}\p{Cf}\p{Cs}\u{fe00}-\u{fe0f}\u{10000}-\u{10ffff}]/u.test(chapter.text.replace(/\n/g, '')) || chapter.text.trim() !== chapter.text) throw new Error(`Invalid whitespace or characters in chapter ${index + 1}`);
+		validateText(chapter, original.title, book.text.slice(original.start, original.end), index);
 		if (!Array.isArray(chapter.splits) || !Array.isArray(chapter.splitContexts) || !Array.isArray(chapter.marks) || !Array.isArray(chapter.markTexts) || !Array.isArray(chapter.markContexts)) throw new Error(`Invalid annotations in chapter ${index + 1}`);
 		if (chapter.splits.some((pos, i) => !Number.isInteger(pos) || pos < 0 || pos > chapter.text.length || (i > 0 && pos <= chapter.splits[i - 1]!) || (pos < chapter.text.length && chapter.text[pos] !== '\n'))) throw new Error(`Invalid split in chapter ${index + 1}`);
 		if (chapter.marks.some((mark) => !mark || !Number.isInteger(mark.start) || !Number.isInteger(mark.end) || mark.start < 0 || mark.start >= mark.end || mark.end > chapter.text.length || !['italic', 'bold', 'verse'].includes(mark.type))) throw new Error(`Invalid mark in chapter ${index + 1}`);
@@ -150,29 +149,89 @@ export function mergeProposal(chapter: ChapterReview, proposal: Proposal, log: (
 	};
 }
 
+function validateText(chapter: { title: string; text: string }, originalTitle: string, originalText: string, index: number) {
+	if (typeof chapter.title !== 'string' || !chapter.title.trim() || /[\p{Cc}\p{Cf}]/u.test(chapter.title)) throw new Error(`Invalid title in chapter ${index + 1}`);
+	if (typeof chapter.text !== 'string' || !chapter.text || chapter.text !== chapter.text.normalize('NFC')) {
+		throw new Error(`Invalid text in chapter ${index + 1}`);
+	}
+	if (originalText.split('\n')[0] === originalTitle && chapter.text.split('\n')[0] !== chapter.title && (chapter.text.split('\n').includes(originalTitle) || !chapter.text.split('\n').includes(chapter.title))) throw new Error(`Heading and title differ in chapter ${index + 1}`);
+	if (/\n\n|  | \n|\n |[^\S \n]/u.test(chapter.text) || /[\p{Cc}\p{Cf}\p{Cs}\u{fe00}-\u{fe0f}\u{10000}-\u{10ffff}]/u.test(chapter.text.replace(/\n/g, '')) || chapter.text.trim() !== chapter.text) throw new Error(`Invalid whitespace or characters in chapter ${index + 1}`);
+}
+
+export interface HtmlReview {
+	source: string;
+	bookHash: string;
+	chapters: { index: number; originalHash: string; title: string; html: string }[];
+}
+
+export async function exportHtmlReview(source: string, epub: string): Promise<HtmlReview> {
+	const book = await parseBook(source, parser);
+	const chapters = book.chapters.map(({ title, html, start, end }, index) => {
+		const text = book.text.slice(start, end);
+		validateText({ title, text }, title, text, index);
+		return { index, originalHash: hash(html), title, html };
+	});
+	return { source: epub, bookHash: hash(source), chapters };
+}
+
+export function mergeHtml(chapter: HtmlReview['chapters'][number], proposal: Proposal) {
+	if (proposal.marks || proposal.splits) throw new Error('Use HTML edits for formatting');
+	let html = chapter.html;
+	for (const { find, replace } of proposal.edits ?? []) {
+		if (typeof find !== 'string' || !find || typeof replace !== 'string' || !html.includes(find) || html.indexOf(find) !== html.lastIndexOf(find)) {
+			throw new Error(`Expected one matching HTML fragment in chapter ${chapter.index}`);
+		}
+		html = html.replace(find, () => replace);
+	}
+	parseChapter(html, 0, parser);
+	return { ...chapter, html, title: proposal.title === undefined ? chapter.title : proposal.title };
+}
+
+export async function applyHtmlReview(source: string, review: HtmlReview) {
+	const book = await parseBook(source, parser);
+	if (review.bookHash !== hash(source) || !Array.isArray(review.chapters) || review.chapters.length !== book.chapters.length) throw new Error('Review does not match the input book');
+	const sections = review.chapters.map((chapter, index) => {
+		const original = book.chapters[index]!;
+		if (chapter.index !== index || chapter.originalHash !== hash(original.html)) throw new Error(`Invalid chapter identity: ${index + 1}`);
+		const { text } = parseChapter(chapter.html, 0, parser);
+		validateText({ title: chapter.title, text }, original.title, book.text.slice(original.start, original.end), index);
+		return sectionHtml(chapter);
+	});
+	return [articleHeader(book), ...sections, '</article>', ''].join('\n');
+}
+
 async function main(args: string[]): Promise<void> {
-	if (args.length !== 4 || !['export', 'apply', 'merge'].includes(args[0]!)) throw new Error('Usage: node scripts/refine.ts export <book.json> <source.epub> <review.json> | apply <book.json> <review.json> <output.json> | merge <review.json> <proposals dir> <output review.json>');
+	if (args.length !== 4 || !['export', 'apply', 'merge'].includes(args[0]!)) throw new Error('Usage: node scripts/refine.ts export <book.html> <source.epub> <review.json> | apply <book.html> <review.json> <output.html> | merge <review.json> <proposals dir> <output review.json>');
 	if (args[0] === 'merge') {
 		const [, reviewPath, dir, outputPath] = args as [string, string, string, string];
-		const review = JSON.parse(await readFile(reviewPath, 'utf8')) as Review;
+		const review = JSON.parse(await readFile(reviewPath, 'utf8')) as Review | HtmlReview;
+		const seen = new Set<number>();
 		for (const file of (await readdir(dir)).filter((name) => name.endsWith('.json')).sort()) {
 			const proposal = JSON.parse(await readFile(join(dir, file), 'utf8')) as Proposal;
 			const i = review.chapters.findIndex((chapter) => chapter.index === proposal.index);
 			if (i < 0) throw new Error(`${file}: no chapter ${proposal.index}`);
-			review.chapters[i] = mergeProposal(review.chapters[i]!, proposal, (line) => process.stdout.write(`${file}: ${line}\n`));
+			if (seen.has(i)) throw new Error(`Duplicate proposal for chapter ${i}`);
+			seen.add(i);
+			const chapter = review.chapters[i]!;
+			review.chapters[i] = 'html' in chapter ? mergeHtml(chapter, proposal) : mergeProposal(chapter, proposal, (line) => process.stdout.write(`${file}: ${line}\n`));
 		}
 		await writeFile(outputPath, `${JSON.stringify(review, null, 2)}\n`, { flag: 'wx' });
 		process.stdout.write(`Wrote ${outputPath}\n`);
 		return;
 	}
 	const [command, bookPath, inputPath, outputPath] = args as [string, string, string, string];
-	const book = JSON.parse(await readFile(bookPath, 'utf8')) as CleanBook;
+	const source = await readFile(bookPath, 'utf8');
 	if (command === 'export' && !(await stat(inputPath)).isFile()) throw new Error('Source EPUB must be a file');
-	const output = command === 'export' ? exportReview(book, resolve(inputPath)) : applyReview(book, JSON.parse(await readFile(inputPath, 'utf8')) as Review);
-	await writeFile(outputPath, `${JSON.stringify(output, null, 2)}\n`, { flag: 'wx' });
-	process.stdout.write(`Wrote ${outputPath}\n`);
-	if (command === 'apply') {
-		const { errors } = await lintBook(output as CleanBook);
+	const html = bookPath.endsWith('.html');
+	if (command === 'export') {
+		const review = html ? await exportHtmlReview(source, resolve(inputPath)) : exportReview(JSON.parse(source), resolve(inputPath));
+		await writeFile(outputPath, `${JSON.stringify(review, null, 2)}\n`, { flag: 'wx' });
+	}
+	else {
+		const review = JSON.parse(await readFile(inputPath, 'utf8'));
+		const output = html ? await applyHtmlReview(source, review) : applyReview(JSON.parse(source), review);
+		await writeFile(outputPath, typeof output === 'string' ? output : `${JSON.stringify(output, null, 2)}\n`, { flag: 'wx' });
+		const { errors } = await lintBook(typeof output === 'string' ? await parseBook(output, parser) : output);
 		for (const item of errors) process.stdout.write(`Lint error: ${item.rule} (${item.count}): ${JSON.stringify(item.contexts)}\n`);
 		if (errors.length) throw new Error(`${errors.length} lint error type(s); ${outputPath} is not ready`);
 	}

@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import { DOMParser } from 'linkedom';
 import { cleanEpub, type CleanOptions } from '../src/book/cleaner.ts';
 import { lintBook } from '../src/book/lint.ts';
+import { parseBook } from '../src/book/html.ts';
 
 async function main(args: string[]): Promise<void> {
 	const usage = 'Usage: node scripts/cleaner-cli.ts <in.epub> [--override <overrides.json>] --out <dir>';
@@ -18,6 +19,11 @@ async function main(args: string[]): Promise<void> {
 	}
 	const { values: { out: outputDir, override: overridePath }, positionals: [input, ...extra] } = parsed;
 	if (!input || !outputDir || extra.length) throw new Error(usage);
+	// Exit code 2: files are written, but the book is not ready; agent review or an override must fix the errors.
+	if (await clean(input, outputDir, overridePath)) process.exitCode = 2;
+}
+
+export async function clean(input: string, outputDir: string, overridePath?: string, sources?: string[]): Promise<number> {
 	const options = overridePath ? JSON.parse(await readFile(overridePath, 'utf8')) as CleanOptions : {};
 	if (typeof options !== 'object' || options === null || (options.skip !== undefined && (!Array.isArray(options.skip) || options.skip.some((selector) => typeof selector !== 'string' || !selector.trim())))) {
 		throw new Error('Override must be {"skip": ["<CSS selector>", ...]}');
@@ -25,7 +31,8 @@ async function main(args: string[]): Promise<void> {
 	const inputPath = resolve(input);
 	const name = basename(inputPath, extname(inputPath));
 	const parser = new DOMParser() as unknown as globalThis.DOMParser;
-	const book = await cleanEpub(new Uint8Array(await readFile(inputPath)), parser, options);
+	const html = cleanEpub(new Uint8Array(await readFile(inputPath)), parser, options, sources);
+	const book = await parseBook(html, parser);
 	const report = {
 		input: inputPath,
 		override: overridePath ? resolve(overridePath) : null,
@@ -34,15 +41,14 @@ async function main(args: string[]): Promise<void> {
 	};
 	await mkdir(outputDir, { recursive: true });
 	await Promise.all([
-		writeFile(join(outputDir, `${name}.json`), `${JSON.stringify(book, null, 2)}\n`),
+		writeFile(join(outputDir, `${name}.html`), html),
 		writeFile(join(outputDir, `${name}.report.json`), `${JSON.stringify(report, null, 2)}\n`),
 	]);
-	process.stdout.write(`Wrote ${join(outputDir, `${name}.json`)}\n`);
+	process.stdout.write(`Wrote ${join(outputDir, `${name}.html`)}\n`);
 	process.stdout.write(`Wrote ${join(outputDir, `${name}.report.json`)}\n`);
 	process.stdout.write(`Lint: ${report.errors.length} error type(s), ${report.warnings.length} warning type(s)\n`);
 	for (const item of report.errors) process.stdout.write(`  error: ${item.rule} (${item.count})\n`);
-	// Exit code 2: files are written, but the book is not ready; agent review or an override must fix the errors.
-	if (report.errors.length) process.exitCode = 2;
+	return report.errors.length;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

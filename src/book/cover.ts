@@ -1,3 +1,5 @@
+import { escape } from './html.ts';
+
 // Covers are stored as JPEG within these bounds, never enlarged; `python/add_book.py` uses the same values.
 export const coverSize = { width: 400, height: 600 };
 export const coverQuality = 85;
@@ -7,8 +9,6 @@ const maxLines = 6;
 const margin = 30;
 // shortcut: glyph width is estimated from character counts, not measured; measure with canvas if long words still overflow.
 const charWidth = 0.55;
-
-const escape = (text: string): string => text.replace(/[&<>"]/g, (char) => `&${{ '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot' }[char]};`);
 
 /** Greedy word wrap by character count; text beyond `maxLines` ends in an ellipsis. */
 function wrap(text: string): string[] {

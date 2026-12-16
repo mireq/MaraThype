@@ -1,10 +1,10 @@
 import { loadBook as fetchBook, uploadPrefix } from './book/books.ts';
 import { Engine, ENGINE_VERSION, OP, OP_MASK } from './engine/engine.ts';
-import type { CleanBook } from './book/cleaner.ts';
+import { parseBook, parseChapter, type Paragraph, type ReaderBook } from './book/html.ts';
 import { coverQuality, coverSize } from './book/cover.ts';
 import type { LintIssue, LintReport } from './book/lint.ts';
 import { databaseEvents, flagsFromRecord, fromRecord, listStoredBooks, loadChapterStats, loadLastChapter, loadProgress, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, rebuildAggregates, saveFlush, saveLastChapter, saveStoredBook, saveStoredCover, SessionClock, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from './store/storage.ts';
-import { MARKER, type PauseMarker } from './store/rawlog.ts';
+import { MARKER, PAUSE_REASON_BY_MARKER, type PauseMarker } from './store/rawlog.ts';
 import { recordFlush, Recorder } from './store/recorder.ts';
 import { CharStats, speed } from './store/stats.ts';
 import typingMap from './engine/typing-map.json';
@@ -54,11 +54,11 @@ const outdatedNotice = document.querySelector<HTMLElement>('#outdated')!;
 const typingPage = app;
 let typingShown = false;
 let outdated = false;
-let book: CleanBook;
+let book: ReaderBook;
 let bookId = '';
 let chapterIndex = 0;
 let engine: Engine;
-let paragraphs: { start: number; end: number }[] = [];
+let paragraphs: Paragraph[] = [];
 let nodes: { start: number; end: number; node: Text }[] = [];
 let windowStart = -1;
 let windowEnd = -1;
@@ -107,7 +107,10 @@ const buffer = new WriteBuffer(
 		const record = toRecord(bookId, chapterIndex, book.textHash, state, charStats.flags(state.start, state.end), position);
 		// Synchronous, so it survives a page close that cuts the IndexedDB write short.
 		try {
-			localStorage.setItem(PROGRESS_MIRROR_KEY, mirrorJson(record));
+			// A pause alone must not supersede saved typing if unload cuts its transaction short.
+			if (batch.ops.length || batch.keys.some(event => !PAUSE_REASON_BY_MARKER.has(event.key))) {
+				localStorage.setItem(PROGRESS_MIRROR_KEY, mirrorJson(record));
+			}
 		}
 		catch (error) {
 			console.error(error);
@@ -226,7 +229,8 @@ async function uploadBook(file: File): Promise<void> {
 		// The cleaner and its zip library load only when a user opens a file.
 		const [{ cleanEpub, epubCover }, { lintBook }] = await Promise.all([import('./book/cleaner.ts'), import('./book/lint.ts')]);
 		const bytes = new Uint8Array(await file.arrayBuffer());
-		const cleaned = await cleanEpub(bytes, new DOMParser());
+		const html = cleanEpub(bytes, new DOMParser());
+		const cleaned = await parseBook(html);
 		if (!cleaned.text) throw new Error('No text found');
 		const report = await lintBook(cleaned);
 		if (version !== loadVersion) return;
@@ -240,7 +244,7 @@ async function uploadBook(file: File): Promise<void> {
 		const cover = await resizeCover(epubCover(bytes, new DOMParser()));
 		// Cover first: a failed book save leaves only an unused cover, never a book that lost its cover.
 		if (cover) await saveStoredCover(id, cover);
-		await saveStoredBook(id, cleaned);
+		await saveStoredBook(id, { title: cleaned.title, html });
 		if (version !== loadVersion) return;
 		if (!bookSelect.querySelector(`option[value="${id}"]`)) bookSelect.add(new Option(cleaned.title || file.name, id));
 		bookSelect.value = id;
@@ -275,7 +279,7 @@ async function resizeCover(cover: { type: string; bytes: Uint8Array } | undefine
 }
 
 /** Shows the lint report of a cleaned upload; resolves true when the user adds the book. */
-function review(file: File, cleaned: CleanBook, report: LintReport): Promise<boolean> {
+function review(file: File, cleaned: ReaderBook, report: LintReport): Promise<boolean> {
 	// Book text is untrusted, so the report is built with textContent only.
 	const element = (tag: string, text: string, ...children: Node[]): HTMLElement => {
 		const node = document.createElement(tag);
@@ -303,7 +307,7 @@ function review(file: File, cleaned: CleanBook, report: LintReport): Promise<boo
 	return new Promise((resolve) => reviewDialog.addEventListener('close', () => resolve(reviewDialog.returnValue === 'accept'), { once: true }));
 }
 
-async function openChapter(next: CleanBook, nextId: string, index: number): Promise<void> {
+async function openChapter(next: ReaderBook, nextId: string, index: number): Promise<void> {
 	const version = ++openVersion;
 	const chapter = next.chapters[index]!;
 	let record: ProgressRecord | undefined;
@@ -350,14 +354,7 @@ async function openChapter(next: CleanBook, nextId: string, index: number): Prom
 	}
 	// A fresh engine emits no retype, so flags saved with a rejected state do no harm.
 	charStats.restoreFlags(chapter.start, flagsFromRecord(record, chapter.start, chapter.end));
-	paragraphs = [];
-	let start = chapter.start;
-	while (start < chapter.end) {
-		const newline = book.text.indexOf('\n', start);
-		const end = newline < 0 || newline >= chapter.end ? chapter.end : newline;
-		paragraphs.push({ start, end });
-		start = end + 1;
-	}
+	paragraphs = parseChapter(chapter.html, chapter.start).paragraphs;
 	windowStart = -1;
 	windowEnd = -1;
 	status.textContent = `${book.title} · ${book.author}`;
@@ -403,33 +400,19 @@ function render(): void {
 		windowEnd = last;
 		nodes = [];
 		text.replaceChildren();
+		const template = document.createElement('template');
 		for (const paragraph of paragraphs.slice(first, last)) {
-			if (book.splits.includes(paragraph.start - 1)) {
-				const divider = document.createElement('hr');
-				divider.setAttribute('aria-label', 'Section break');
-				text.append(divider);
-			}
-			const element = document.createElement('p');
-			const verse = book.marks.find((mark) => mark.type === 'verse' && mark.start <= paragraph.start && mark.end >= paragraph.end);
-			if (verse) element.className = paragraph.end < verse.end ? 'verse' : 'verse stanza-end';
-			const marks = book.marks.filter((mark) => mark.type !== 'verse' && mark.start < paragraph.end && mark.end > paragraph.start);
-			const boundaries = [...new Set([paragraph.start, paragraph.end, ...marks.flatMap((mark) => [Math.max(mark.start, paragraph.start), Math.min(mark.end, paragraph.end)])])].sort((a, b) => a - b);
-			for (let i = 0; i < boundaries.length - 1; i++) {
-				const start = boundaries[i]!;
-				const end = boundaries[i + 1]!;
-				const node = document.createTextNode(book.text.slice(start, end));
-				let parent: HTMLElement = element;
-				for (const mark of marks) {
-					if (mark.start <= start && mark.end >= end) {
-						const wrapper = document.createElement(mark.type === 'italic' ? 'em' : 'strong');
-						parent.append(wrapper);
-						parent = wrapper;
-					}
-				}
-				parent.append(node);
+			template.innerHTML = paragraph.html;
+			template.content.querySelector('hr')?.setAttribute('aria-label', 'Section break');
+			const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
+			let start = paragraph.start;
+			while (walker.nextNode()) {
+				const node = walker.currentNode as Text;
+				const end = start + node.length;
 				nodes.push({ start, end, node });
+				start = end;
 			}
-			text.append(element);
+			text.append(template.content);
 		}
 		const nextTop = point(cursor)?.top;
 		if (previousTop !== undefined && nextTop !== undefined) window.scrollBy(0, nextTop - previousTop);
@@ -553,9 +536,15 @@ menuBar.addEventListener('keydown', (event) => { if (event.key === 'Escape') inp
 bookSelect.addEventListener('change', () => { void loadBook(); });
 // While another book loads, the list may belong to it; skip until it has opened.
 chapterSelect.addEventListener('change', () => { if (bookId === bookSelect.value) void openChapter(book, bookId, chapterSelect.selectedIndex); });
-window.addEventListener('resize', () => { if (engine) render(); });
+function refreshLayout(): void {
+	if (engine && typingShown) render();
+}
+
+window.addEventListener('resize', refreshLayout);
 // Font settings move the text; the caret and error marks follow it.
-settings.subscribe(() => { if (engine) render(); });
+settings.subscribe(refreshLayout);
+// A web font can rewrap earlier paragraphs after the first caret measurement.
+document.fonts.addEventListener('loadingdone', refreshLayout);
 /** Focus loss pauses the session; the next input resumes it. */
 function pause(reason: PauseMarker): void {
 	sessions.pause();
@@ -615,7 +604,10 @@ function showRoute(route: Route): void {
 	if (bookSelect.selectedIndex < 0) bookSelect.selectedIndex = 0;
 	if (engine && bookId === bookSelect.value && chapterSelect.options[route.chapter]) {
 		if (route.chapter !== chapterIndex) void openChapter(book, bookId, route.chapter);
-		else input.focus();
+		else {
+			render();
+			input.focus();
+		}
 	}
 	else void loadBook(route.chapter);
 }

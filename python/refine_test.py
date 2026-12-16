@@ -10,6 +10,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 import add_book
+from book_html import parse_chapter
 from refine import apply_review, export_review, merge_proposal
 
 
@@ -102,13 +103,39 @@ class RefineTest(unittest.TestCase):
 			self.assertNotEqual(result.returncode, 0)
 			self.assertEqual((root / 'output.json').read_bytes(), original)
 
+	def test_reject_invalid_review_markup(self):
+		for markup in (
+			'<p><em>X</strong></p>', '<p><script>X</script></p>', '<p onclick="x">X</p>',
+			'<p>Missing end tag', '<P>Uppercase</P>', '<p>First</p>\n<hr/>',
+			'<p><em class="verse">X</em></p>', '<p>&#65;</p>', '<!DOCTYPE html>',
+			'<hr>', '<p>First</p>\n<hr>\n<hr>', '<p>First</p><p>Second</p>',
+		):
+			with self.subTest(markup=markup), self.assertRaises(ValueError):
+				parse_chapter(markup)
+
+	def test_html_review_matches_typescript(self):
+		with tempfile.TemporaryDirectory() as directory:
+			root = Path(directory)
+			(root / 'source.epub').touch()
+			(root / 'book.html').write_text('<article lang="en" data-title="Book &amp; More" data-author="">\n<section aria-label="Chapter I">\n<h2>Chapter I</h2>\n<p>Wait.</p>\n<p>&quot;<em>Next <strong>one</strong> here</em>.&quot;</p>\n</section>\n</article>\n')
+			(root / 'proposals').mkdir()
+			proposal = {'index': 0, 'edits': [{'find': '<p>Wait.</p>', 'replace': '<p><em>Wait.</em></p>\n<hr>'}]}
+			(root / 'proposals/chapter-0.json').write_text(json.dumps(proposal))
+			for executable, script, name in [('node', 'scripts/refine.ts', 'node'), (sys.executable, 'python/refine.py', 'python')]:
+				for command, source, argument, output in [('export', 'book.html', 'source.epub', f'{name}-review.json'), ('merge', f'{name}-review.json', 'proposals', f'{name}-merged.json'), ('apply', 'book.html', f'{name}-merged.json', f'{name}-book.html')]:
+					result = subprocess.run([executable, str(ROOT / script), command, str(root / source), str(root / argument), str(root / output)], capture_output=True, text=True)
+					self.assertEqual(result.returncode, 0, result.stderr)
+			self.assertIn('<em>Wait.</em></p>\n<hr>', (root / 'node-book.html').read_text())
+			for suffix in ('review.json', 'merged.json', 'book.html'):
+				self.assertEqual((root / f'node-{suffix}').read_bytes(), (root / f'python-{suffix}').read_bytes())
+
 	def test_workflow_with_mock_codex(self):
 		with tempfile.TemporaryDirectory() as directory:
 			root = Path(directory)
-			(root / 'src' / 'lib').mkdir(parents=True)
+			(root / 'src' / 'engine').mkdir(parents=True)
 			(root / 'scripts').mkdir()
 			(root / 'python').symlink_to(ROOT / 'python')
-			(root / 'src' / 'lib' / 'typing-map.json').symlink_to(ROOT / 'src' / 'lib' / 'typing-map.json')
+			(root / 'src' / 'engine' / 'typing-map.json').symlink_to(ROOT / 'src' / 'engine' / 'typing-map.json')
 			(root / 'scripts' / 'review-prompt.md').symlink_to(ROOT / 'scripts' / 'review-prompt.md')
 			epub = root / 'source.epub'
 			with ZipFile(epub, 'w') as archive:
@@ -127,16 +154,16 @@ class RefineTest(unittest.TestCase):
 				self.assertEqual(add_book.main(), 0)
 				self.assertEqual(codex.call_count, 1)
 			output = root / 'fixtures' / 'books' / 'test-book'
-			self.assertIn('Story corrected.', json.loads((output / 'test-book.json').read_text())['text'])
+			self.assertIn('Story corrected.', (output / 'test-book.html').read_text())
 			self.assertEqual(sorted(json.loads((output / 'issues.json').read_text()), key=lambda issue: issue['chapter']), [{'chapter': 0, 'note': 'Check source.'}, {'chapter': 1, 'note': 'Check source.'}])
 			self.assertIn('[0, 1]', (output / 'PROMPT.md').read_text())
 			with patch.object(add_book, 'ROOT', root), patch.object(sys, 'argv', ['add_book.py', str(epub), '--id', 'duplicate-book']), patch.object(subprocess, 'run', side_effect=fake_codex):
 				with self.assertRaisesRegex(ValueError, 'exactly once'):
 					add_book.main()
-			self.assertFalse((root / 'fixtures' / 'books' / 'duplicate-book' / 'duplicate-book.json').exists())
+			self.assertFalse((root / 'fixtures' / 'books' / 'duplicate-book' / 'duplicate-book.html').exists())
 			with patch.object(add_book, 'ROOT', root), patch.object(sys, 'argv', ['add_book.py', str(epub), '--id', 'lint-book']), patch.object(subprocess, 'run', side_effect=fake_codex):
 				self.assertEqual(add_book.main(), 1)
-			self.assertTrue((root / 'fixtures' / 'books' / 'lint-book' / 'lint-book.json').exists())
+			self.assertTrue((root / 'fixtures' / 'books' / 'lint-book' / 'lint-book.html').exists())
 
 
 if __name__ == '__main__':

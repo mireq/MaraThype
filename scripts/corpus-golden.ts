@@ -8,7 +8,8 @@ import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { DOMParser } from 'linkedom';
-import { cleanEpub, type CleanBook, type CleanOptions } from '../src/book/cleaner.ts';
+import { cleanEpub, type CleanOptions } from '../src/book/cleaner.ts';
+import { parseBook } from '../src/book/html.ts';
 import { lintBook } from '../src/book/lint.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -18,7 +19,9 @@ const update = process.argv.includes('--update-golden');
 const parser = new DOMParser() as unknown as globalThis.DOMParser;
 
 /** What a golden file freezes: metadata, structure, lint summary and text samples; `textHash` catches any other text change. */
-export async function snapshot(book: CleanBook) {
+export async function snapshot(html: string) {
+	const book = await parseBook(html, parser);
+	const article = parser.parseFromString(html, 'text/html');
 	const lint = await lintBook(book);
 	const count = (list: { rule: string; count: number }[]) => Object.fromEntries(list.map((item) => [item.rule, item.count]));
 	return {
@@ -28,8 +31,12 @@ export async function snapshot(book: CleanBook) {
 		textHash: book.textHash,
 		length: book.text.length,
 		chapters: book.chapters.map((chapter) => [chapter.title, chapter.start, chapter.end]),
-		splits: book.splits.length,
-		marks: count(['italic', 'bold', 'verse'].map((type) => ({ rule: type, count: book.marks.filter((mark) => mark.type === type).length }))),
+		splits: article.querySelectorAll('hr').length,
+		marks: {
+			italic: article.querySelectorAll('em').length,
+			bold: article.querySelectorAll('strong').length,
+			verse: article.querySelectorAll('p.verse.stanza-end').length,
+		},
 		errors: count(lint.errors),
 		warnings: count(lint.warnings),
 		head: book.text.slice(0, 300),
@@ -45,7 +52,7 @@ for (const name of books) {
 	test(`golden ${name}`, async () => {
 		const overridePath = join(root, 'overrides', `${name}.json`);
 		const options = existsSync(overridePath) ? JSON.parse(readFileSync(overridePath, 'utf8')) as CleanOptions : {};
-		const actual = await snapshot(await cleanEpub(new Uint8Array(readFileSync(join(corpus, `${name}.epub`))), parser, options));
+		const actual = await snapshot(cleanEpub(new Uint8Array(readFileSync(join(corpus, `${name}.epub`))), parser, options));
 		const goldenPath = join(goldenDir, `${name}.json`);
 		if (update) {
 			writeFileSync(goldenPath, `${JSON.stringify(actual, null, '\t')}\n`);

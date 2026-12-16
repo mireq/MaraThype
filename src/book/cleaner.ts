@@ -1,17 +1,7 @@
 import { strFromU8, unzipSync } from 'fflate';
+import { articleHeader, escape, sectionHtml } from './html.ts';
 
-export interface CleanBook {
-	title: string;
-	author: string;
-	language: string;
-	text: string;
-	/** SHA-256 hex of `text` (UTF-8); identifies the exact typed text for progress. */
-	textHash: string;
-	chapters: { title: string; start: number; end: number }[];
-	splits: number[];
-	/** `verse` spans one stanza; its lines are the "\n"-separated paragraphs inside it. */
-	marks: { start: number; end: number; type: 'italic' | 'bold' | 'verse' }[];
-}
+export { sha256, type CleanBook } from './html.ts';
 
 export interface CleanOptions {
 	/** CSS selectors of book-specific content to drop, kept in `overrides/<book>.json`. */
@@ -59,39 +49,78 @@ function isVerse(element: Element): boolean {
 	return verseClass.test(element.getAttribute('class') ?? '') || verseTypes.some((type) => epubType(element, type));
 }
 
-/** `breaks` are offsets of lines that follow a blank line (`<br><br>`), i.e. stanza starts. */
-function blockText(node: Element): { text: string; marks: CleanBook['marks']; breaks: number[] } {
-	let text = '';
-	const marks: CleanBook['marks'] = [];
-	const breaks: number[] = [];
+interface Block {
+	doc: number;
+	node: Element;
+	tag: string;
+	text: string;
+	html: string;
+	scene?: boolean;
+	verse?: 'verse' | 'verse stanza-end';
+	blankBefore: boolean;
+}
+
+interface Chapter {
+	title: string;
+	blocks: Block[];
+}
+
+function readBlocks(node: Element, doc: number): Block[] {
+	const blocks: Block[] = [];
+	const heading = /^h[1-6]$/.test(node.localName);
+	const tag = heading ? node.localName : node.closest('blockquote') ? 'blockquote' : 'p';
+	const runs: { text: string; styles: string[] }[] = [];
+	let blankBefore = false;
 	const lineBreak = () => {
-		const blank = text.endsWith('\n');
-		text = text.trimEnd();
-		if (text) text += '\n';
-		if (text && blank && breaks.at(-1) !== text.length) breaks.push(text.length);
+		if (runs.length) runs.at(-1)!.text = runs.at(-1)!.text.trimEnd();
+		if (!runs.length) {
+			blankBefore = true;
+			return;
+		}
+		const glued = heading && gluedHeading.exec(runs.map(run => run.text).join(''));
+		let prefix = glued ? glued[1]!.length : 0;
+		let html = '';
+		let text = '';
+		let open: string[] = [];
+		const setStyles = (styles: string[]) => {
+			let shared = 0;
+			while (shared < open.length && open[shared] === styles[shared]) shared++;
+			for (let i = open.length - 1; i >= shared; i--) html += `</${open[i]}>`;
+			for (let i = shared; i < styles.length; i++) html += `<${styles[i]}>`;
+			open = styles;
+		};
+		for (const run of runs) {
+			if (!run.text) continue;
+			setStyles(run.styles);
+			if (prefix && prefix < run.text.length) {
+				run.text = run.text.slice(0, prefix) + ' ' + run.text.slice(prefix);
+				prefix = 0;
+			}
+			html += escape(run.text);
+			text += run.text;
+			if (prefix) {
+				prefix -= run.text.length;
+				if (!prefix) { setStyles([]); html += ' '; text += ' '; }
+			}
+		}
+		setStyles([]);
+		blocks.push({ doc, node, tag, text, html, blankBefore });
+		blankBefore = false;
+		runs.length = 0;
 	};
 	// `<pre>` newlines are source line breaks and stay typed; the cleaner never guesses wrapped lines (user, 2026-12-09).
 	const pre = node.localName === 'pre';
-	const visit = (child: Node, styles: ('italic' | 'bold')[]) => {
+	const visit = (child: Node, styles: string[]) => {
 		if (child.nodeType === 3) {
 			const value = (child.textContent ?? '').normalize('NFC').replace(/[­​-‍﻿]/g, '')
 				.replace(/[ﬀ-ﬆ]/g, (ligature) => ligature.normalize('NFKC')).replace(/(?<!-)--(?!-)/g, '—');
-			for (const char of value) {
-				const start = text.length;
-				if (pre && char === '\n') {
-					lineBreak();
-					continue;
-				}
-				if (/\s/u.test(char)) {
-					if (text && !/[ \n]$/.test(text)) text += ' ';
-				}
-				else text += char;
-				if (text.length === start) continue;
-				for (const type of styles) {
-					const previous = marks.findLast((mark) => mark.type === type);
-					if (previous && previous.end === start) previous.end = text.length;
-					else marks.push({ start, end: text.length, type });
-				}
+			for (const chunk of pre ? value.split(/(\n)/) : [value]) {
+				if (pre && chunk === '\n') { lineBreak(); continue; }
+				let text = chunk.replace(/\s+/gu, ' ');
+				const previous = runs.at(-1);
+				if (!previous || previous.text.endsWith(' ')) text = text.trimStart();
+				if (!text) continue;
+				runs.push({ text, styles });
 			}
 			return;
 		}
@@ -102,47 +131,59 @@ function blockText(node: Element): { text: string; marks: CleanBook['marks']; br
 			lineBreak();
 			return;
 		}
-		const type = tag === 'i' || tag === 'em' ? 'italic' : tag === 'b' || tag === 'strong' ? 'bold' : null;
+		const type = tag === 'i' || tag === 'em' ? 'em' : tag === 'b' || tag === 'strong' ? 'strong' : null;
 		for (const nested of Array.from(child.childNodes)) visit(nested, type && !styles.includes(type) ? [...styles, type] : styles);
 	};
 	visit(node, []);
-	text = text.trimEnd();
-	return { text, marks: marks.filter((mark) => mark.start < text.length).map((mark) => ({ ...mark, end: Math.min(mark.end, text.length) })), breaks: breaks.filter((at) => at < text.length) };
+	lineBreak();
+	return blocks;
+}
+
+function blockHtml(block: Block): string {
+	const tag = block.verse ? 'p' : block.tag;
+	const style = block.verse ? ` class="${block.verse}"` : '';
+	return `<${tag}${style}>${block.html}</${tag}>${block.scene ? '\n<hr>' : ''}`;
+}
+
+function chapterLength(blocks: Block[]): number {
+	return blocks.reduce((size, block) => size + block.text.length + 1, -1);
 }
 
 const maxChapter = 60_000;
 
 /** B5.4: a chapter over `maxChapter` chars becomes near-equal parts cut at a scene break near the ideal point, else at a paragraph end. */
-function splitLongChapters(book: Omit<CleanBook, 'textHash'>): void {
-	const chapters: CleanBook['chapters'] = [];
-	const cuts = new Set<number>();
-	// A cut is a paragraph-ending "\n" that no mark spans, so stanzas and italics stay in one chapter.
-	const free = (pos: number) => !book.marks.some((mark) => mark.start <= pos && mark.end > pos);
-	for (const chapter of book.chapters) {
-		const length = chapter.end - chapter.start;
-		const parts = Math.ceil(length / maxChapter);
-		const pieces: [number, number][] = [];
-		let start = chapter.start;
-		if (parts > 1) {
-			const scenes = book.splits.filter((pos) => pos > chapter.start && pos < chapter.end && free(pos));
-			const lines: number[] = [];
-			for (let pos = book.text.indexOf('\n', chapter.start); pos >= 0 && pos < chapter.end; pos = book.text.indexOf('\n', pos + 1)) if (free(pos)) lines.push(pos);
-			for (let k = 1; k < parts; k++) {
-				const target = chapter.start + (k * length) / parts;
-				const nearest = (list: number[]) => list.filter((pos) => pos > start).reduce<number | undefined>((best, pos) => (best === undefined || Math.abs(pos - target) < Math.abs(best - target) ? pos : best), undefined);
-				const scene = nearest(scenes);
-				const cut = scene !== undefined && Math.abs(scene - target) <= length / parts / 4 ? scene : nearest(lines);
-				if (cut === undefined) break;
-				pieces.push([start, cut]);
-				cuts.add(cut);
-				start = cut + 1;
+function splitLongChapters({ title, blocks }: Chapter): Chapter[] {
+	const length = chapterLength(blocks);
+	const parts = Math.ceil(length / maxChapter);
+	if (parts <= 1) return [{ title, blocks }];
+	const pieces: Block[][] = [];
+	let first = 0;
+	let consumed = 0;
+	for (let k = 1; k < parts; k++) {
+		const target = k * length / parts;
+		let size = consumed - 1;
+		let best = Infinity;
+		let cut = first;
+		// Only cut between complete blocks, keeping each stanza and its inline formatting in one chapter.
+		for (let i = first; i < blocks.length - 1; i++) {
+			const block = blocks[i]!;
+			size += block.text.length + 1;
+			if (block.verse === 'verse') continue;
+			const distance = Math.abs(size - target);
+			const score = block.scene && distance <= length / parts / 4 ? distance - length : distance;
+			if (score < best) {
+				best = score;
+				cut = i + 1;
+				consumed = size + 1;
 			}
 		}
-		pieces.push([start, chapter.end]);
-		chapters.push(...pieces.map(([from, to], i) => ({ title: pieces.length > 1 ? `${chapter.title} (${i + 1}/${pieces.length})` : chapter.title, start: from, end: to })));
+		if (cut === first) break;
+		blocks[cut - 1]!.scene = false;
+		pieces.push(blocks.slice(first, cut));
+		first = cut;
 	}
-	book.chapters = chapters;
-	book.splits = book.splits.filter((pos) => !cuts.has(pos));
+	pieces.push(blocks.slice(first));
+	return pieces.map((blocks, i) => ({ title: pieces.length > 1 ? `${title} (${i + 1}/${pieces.length})` : title, blocks }));
 }
 
 type Declarations = [string, string][];
@@ -338,22 +379,6 @@ function dropFrom(node: Node, body: Node): void {
 	}
 }
 
-function bisect(values: number[], target: number, right: boolean): number {
-	let low = 0;
-	let high = values.length;
-	while (low < high) {
-		const middle = (low + high) >> 1;
-		if (right ? values[middle]! <= target : values[middle]! < target) low = middle + 1;
-		else high = middle;
-	}
-	return low;
-}
-
-export async function sha256(text: string): Promise<string> {
-	const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
-	return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
 // Cover image declared in the package: EPUB 3 `cover-image` property, else EPUB 2 `<meta name="cover">`.
 export function epubCover(bytes: Uint8Array, parser: DOMParser): { type: string; bytes: Uint8Array } | undefined {
 	const unzip = (wanted: (name: string) => boolean) => unzipSync(bytes, {
@@ -380,7 +405,7 @@ export function epubCover(bytes: Uint8Array, parser: DOMParser): { type: string;
 }
 
 // A `sources` array gets one source HTML fragment per chapter:the EPUB markup from the chapter's first block up to the next chapter, with CSS as utility classes.
-export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOptions = {}, sources?: string[]): Promise<CleanBook> {
+export function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOptions = {}, sources?: string[]): string {
 	let unpacked = 0;
 	const files = unzipSync(bytes, {
 		filter: (file) => {
@@ -434,7 +459,6 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 		walk(child, [...path, i]);
 	});
 	if (sources) for (const doc of docs) walk(doc.documentElement, []);
-	const blocks: { start: number; doc: number; node: Element }[] = [];
 	// Gutenberg HTML marks note bodies with class `footnote`; links to ids inside them are note references.
 	const noteIds = new Set(docs.flatMap((doc) => Array.from(doc.querySelectorAll('.footnote[id], .footnote [id]')).map((element) => element.id)));
 	const skip = options.skip?.join(', ');
@@ -478,46 +502,29 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 	}
 
 	// `toc` starts chapters at table of contents targets, `headings` at chapter-like headings, `files` at each spine file.
-	const collect = (mode: 'toc' | 'headings' | 'files'): Omit<CleanBook, 'textHash'> => {
+	const collect = (mode: 'toc' | 'headings' | 'files'): Chapter[] => {
 		const byFile = mode === 'files';
-		const book = { title: metadata('title'), author: metadata('creator'), language: metadata('language'), text: '', chapters: [] as CleanBook['chapters'], splits: [] as number[], marks: [] as CleanBook['marks'] };
+		const chapters: Chapter[] = [];
 		let active = false;
 		let prose = false;
-		let chapterStart = -1;
-		// The verse mark of the last appended block, extended while lines of the same stanza follow.
-		let stanza: { group: Element; mark: CleanBook['marks'][number] } | null = null;
+		let newFile = false;
+		// Keep the source group so consecutive blocks in one stanza share a single final line.
+		let stanza: Element | null = null;
 		// Title of the table of contents entry whose first text block is still to come.
 		let pending: string | null = null;
-		// The source block being read, recorded with each appended text.
-		let current: { doc: number; node: Element } | null = null;
-		blocks.length = 0;
 		const startChapter = (title: string) => {
 			stanza = null;
-			const current = book.chapters.at(-1);
-			// B5.4: a short table of contents chapter (title page, part title) merges into the chapter that follows it.
-			if (mode === 'toc' && current && book.text.length - current.start < 500) {
-				current.title += `, ${title}`;
-				prose = false;
-				return;
-			}
-			if (book.chapters.length) book.chapters[book.chapters.length - 1]!.end = book.text.length;
-			if (book.text) book.text += '\n';
-			chapterStart = book.text.length;
-			book.chapters.push({ title, start: chapterStart, end: 0 });
+			newFile = false;
 			prose = false;
-		};
-		const append = (value: string, marks: CleanBook['marks'], separator: string) => {
-			const start = book.text.length + separator.length;
-			// Text that was discarded and restarted leaves blocks at or after the new start; forget them.
-			while (blocks.length && blocks.at(-1)!.start >= start) blocks.pop();
-			blocks.push({ start, ...current! });
-			book.text += `${separator}${value}`;
-			for (const mark of marks) book.marks.push({ ...mark, start: start + mark.start, end: start + mark.end });
+			const current = chapters.at(-1);
+			// B5.4: a short table of contents chapter (title page, part title) merges into the chapter that follows it.
+			if (mode === 'toc' && current && chapterLength(current.blocks) < 500) current.title += `, ${title}`;
+			else chapters.push({ title, blocks: [] });
 		};
 		documents: for (const [docIndex, doc] of docs.entries()) {
 			if (byFile) {
 				active = true;
-				chapterStart = -1;
+				newFile = true;
 			}
 			// Document order by index: linkedom's compareDocumentPosition reverses sibling order.
 			const order = new Map(Array.from(doc.querySelectorAll('*')).map((element, i) => [element, i]));
@@ -526,7 +533,7 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 				return element === undefined ? [] : [{ element, title: entry.title }];
 			}) : [];
 			for (const node of Array.from(doc.querySelectorAll('p, h1, h2, h3, h4, h5, h6, hr, div, pre'))) {
-				current = { doc: docIndex, node };
+				// The source block being read, recorded with each appended text.
 				// Only leaf divs hold paragraph text; wrapper divs are visited through their children.
 				if (node.localName === 'div' && node.querySelector('p, div, h1, h2, h3, h4, h5, h6, hr, blockquote, ul, ol, table, pre')) continue;
 				// A target starts its chapter at the first text block that is, holds, or follows it.
@@ -544,36 +551,24 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 					if (unwanted.localName !== 'a' || epubType(unwanted, 'noteref') || noteIds.has(target)) unwanted.remove();
 				}
 				if (skip) for (const unwanted of Array.from(node.querySelectorAll(skip))) unwanted.remove();
-				const { text: raw, marks, breaks } = blockText(node);
-				let value = raw;
+				const lines = readBlocks(node, docIndex);
+				const value = lines.map(line => line.text).join('\n');
 				const heading = /^h[1-6]$/i.test(node.localName);
-				const glued = heading ? gluedHeading.exec(value) : null;
-				if (glued) {
-					const at = glued[1]!.length;
-					value = `${value.slice(0, at)} ${value.slice(at)}`;
-					for (const mark of marks) {
-						if (mark.start >= at) mark.start++;
-						if (mark.end > at) mark.end++;
-					}
-				}
 				if (/^\*{3}\s*START OF (?:THE|THIS) PROJECT GUTENBERG/i.test(value)) {
-					Object.assign(book, { text: '', chapters: [], splits: [], marks: [] });
-					active = byFile;
-					chapterStart = -1;
+					// Text that was discarded and restarted leaves blocks at or after the new start; forget them.
+					chapters.length = 0;
+					active = newFile = byFile;
+					prose = false;
+					stanza = null;
 					continue;
 				}
 				if (/^\*{3}\s*END OF (?:THE|THIS) PROJECT GUTENBERG/i.test(value)) break documents;
 				if (heading && mode === 'headings' && chapterHeading.test(value)) {
-					const current = book.chapters.at(-1);
+					const current = chapters.at(-1);
 					// A heading-only chapter (a part title) merges into the chapter that follows it.
-					if (current && !prose) {
-						current.title += `, ${value}`;
-						append(value, marks, '\n');
-					}
-					else {
-						startChapter(value);
-						append(value, marks, '');
-					}
+					if (current && !prose) current.title += `, ${value}`;
+					else startChapter(value);
+					chapters.at(-1)!.blocks.push(...lines);
 					active = true;
 					continue;
 				}
@@ -584,58 +579,63 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 				}
 				if (!active) continue;
 				if (node.localName === 'hr' || /^\s*\*(?:\s*\*){2,}\s*$/.test(value)) {
-					if (prose && book.splits.at(-1) !== book.text.length) book.splits.push(book.text.length);
+					const previous = chapters.at(-1)?.blocks.at(-1);
+					if (prose && previous) previous.scene = true;
 					stanza = null;
 					continue;
 				}
 				if (!value) continue;
-				if (byFile && chapterStart < 0) startChapter(heading ? value : `Section ${book.chapters.length + 1}`);
+				if (newFile) startChapter(heading ? value : `Section ${chapters.length + 1}`);
 				if (pending !== null) {
-					startChapter(heading ? value : pending || `Section ${book.chapters.length + 1}`);
+					startChapter(heading ? value : pending || `Section ${chapters.length + 1}`);
 					pending = null;
 				}
-				if (!book.chapters.length) continue;
-				const continuation = book.text.length > chapterStart && node.classList.contains('nind') && node.previousElementSibling?.classList.contains('figcenter')
-					&& book.splits.at(-1) !== book.text.length && /[\p{L}\p{N},—-]$/u.test(book.text) && /^\p{Ll}/u.test(value);
-				append(value, marks, book.text.length === chapterStart ? '' : continuation ? ' ' : '\n');
+				const chapter = chapters.at(-1);
+				if (!chapter) continue;
+				const previous = chapter.blocks.at(-1);
+				const continuation = previous && !previous.scene && node.classList.contains('nind') && node.previousElementSibling?.classList.contains('figcenter')
+					&& /[\p{L}\p{N},—-]$/u.test(previous.text) && /^\p{Ll}/u.test(value);
+				if (continuation) {
+					const first = lines.shift()!;
+					previous.text += ' ' + first.text;
+					previous.html += ' ' + first.html;
+				}
 				if (!heading) prose = true;
 				let verseAncestor: Element | null = node;
 				while (verseAncestor && !isVerse(verseAncestor)) verseAncestor = verseAncestor.parentElement;
 				// Verse comes only from explicit source markup, never from guessing line shapes (user, 2026-12-09).
 				// `<pre>` is verse only when centered.
 				// shortcut: no CSS check, because no corpus `<pre>` is centered; add one when a centered `<pre>` appears.
-				if (heading || continuation || node.localName === 'pre' || !verseAncestor) {
-					stanza = null;
-					continue;
-				}
-				// Line-per-div books group lines by their parent; `<br>` blocks are one stanza each.
-				const group = node.closest('.stanza, .lg') ?? (node.querySelector('br') ? node : node.parentElement ?? node);
-				const start = book.text.length - value.length;
-				[0, ...breaks].forEach((at, i) => {
-					const end = start + (i < breaks.length ? breaks[i]! - 1 : value.length);
-					if (i === 0 && stanza?.group === group && stanza.mark.end === start - 1) stanza.mark.end = end;
-					else {
-						stanza = { group, mark: { start: start + at, end, type: 'verse' } };
-						book.marks.push(stanza.mark);
+				if (heading || continuation || node.localName === 'pre' || !verseAncestor) stanza = null;
+				else {
+					// Line-per-div books group lines by their parent; `<br>` blocks are one stanza each.
+					const group = node.closest('.stanza, .lg') ?? (node.querySelector('br') ? node : node.parentElement ?? node);
+					let last = previous;
+					for (const line of lines) {
+						if (last && stanza === group && !line.blankBefore) last.verse = 'verse';
+						line.verse = 'verse stanza-end';
+						stanza = group;
+						last = line;
 					}
-				});
+				}
+				for (const line of lines) chapter.blocks.push(line);
 			}
 		}
-		if (book.chapters.length) book.chapters[book.chapters.length - 1]!.end = book.text.length;
-		return book;
+		return chapters;
 	};
-	let book = collect(toc.length > 1 ? 'toc' : 'headings');
-	if (!book.chapters.length) book = collect('headings');
-	if (!book.chapters.length) book = collect('files');
-	if (!book.chapters.length) throw new Error('No readable text found');
-	splitLongChapters(book);
+	let collected = collect(toc.length > 1 ? 'toc' : 'headings');
+	if (!collected.length && toc.length > 1) collected = collect('headings');
+	if (!collected.length) collected = collect('files');
+	if (!collected.length) throw new Error('No readable text found');
+	const chapters = collected.flatMap(splitLongChapters);
 	if (sources) {
-		const starts = blocks.map((block) => block.start);
 		const sheets = new Map<string, CssRule[]>();
-		for (const chapter of book.chapters) {
+		for (const [index, chapter] of chapters.entries()) {
 			// From the block holding the chapter start up to the first block after the chapter, or the book end.
-			const first = blocks[bisect(starts, chapter.start, true) - 1]!;
-			const last = blocks[bisect(starts, chapter.end, false)];
+			const first = chapter.blocks[0]!;
+			// A long source block can supply lines to both sides of a chapter cut.
+			const end = chapter.blocks.at(-1)!.node;
+			const last = chapters[index + 1]?.blocks.find(block => block.node !== end);
 			const parts: string[] = [];
 			const utilities = new Map<string, Utility>();
 			const tagRules = new Map<string, Map<string, string>>();
@@ -664,5 +664,7 @@ export async function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: C
 			sources.push(`${bodyClass ? `<body class="${bodyClass}">` : '<body>'}\n${style ? `<style>\n${style}</style>\n` : ''}${parts.join('\n')}\n</body>\n`);
 		}
 	}
-	return { ...book, textHash: await sha256(book.text) };
+	const header = articleHeader({ title: metadata('title'), author: metadata('creator'), language: metadata('language') });
+	const sections = chapters.map(({ title, blocks }) => sectionHtml({ title, html: blocks.map(blockHtml).join('\n') }));
+	return [header, ...sections, '</article>', ''].join('\n');
 }

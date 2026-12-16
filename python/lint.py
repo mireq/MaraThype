@@ -75,8 +75,9 @@ def lint_book(book):
 	if chapters and chapters[-1]['end'] != length(text):
 		ranges.append(f"last chapter ends at {chapters[-1]['end']}, text at {length(text)}")
 	errors += broken('invariant: chapter ranges', ranges)
-	errors += broken('invariant: split position', [f'split at {pos}' for i, pos in enumerate(book['splits']) if not isinstance(pos, int) or pos <= 0 or pos > length(text) or (pos < length(text) and slice_units(pos, pos + 1) != '\n') or (i and pos <= book['splits'][i - 1])])
-	errors += broken('invariant: mark range', [f"{m['type']} [{m['start']}, {m['end']})" for m in book['marks'] if m['type'] not in ('italic', 'bold', 'verse') or m['start'] >= m['end'] or not any(c['start'] <= m['start'] and m['end'] <= c['end'] for c in chapters)])
+	if 'marks' in book:
+		errors += broken('invariant: split position', [f'split at {pos}' for i, pos in enumerate(book['splits']) if not isinstance(pos, int) or pos <= 0 or pos > length(text) or (pos < length(text) and slice_units(pos, pos + 1) != '\n') or (i and pos <= book['splits'][i - 1])])
+		errors += broken('invariant: mark range', [f"{m['type']} [{m['start']}, {m['end']})" for m in book['marks'] if m['type'] not in ('italic', 'bold', 'verse') or m['start'] >= m['end'] or not any(c['start'] <= m['start'] and m['end'] <= c['end'] for c in chapters)])
 	errors += run(ERRORS)
 	errors += unmapped('unmapped symbol', r'[\p{S}\p{P}\p{C}\p{M}]')
 	warnings = run(WARNINGS)

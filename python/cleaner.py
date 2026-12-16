@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Convert EPUB books to the reader's cleaned JSON format."""
+"""Convert EPUB books to the reader's cleaned HTML format."""
 
-from bisect import bisect_left, bisect_right
-import hashlib
+from dataclasses import dataclass
 import math
 import re
 import unicodedata
@@ -11,6 +10,8 @@ from zipfile import ZipFile
 
 from cssselect import HTMLTranslator, SelectorError, parse as parse_css
 from lxml import etree, html
+
+from book_html import length, serialize_book
 
 
 MAX_UNPACKED = 128 * 1024 * 1024
@@ -23,6 +24,7 @@ VERSE = re.compile(r'(?:^|\s)(?:poem\S*|poetry\S*|stanza|lg|l)(?=\s|$)', re.I)
 SKIPPED = set('footnote endnote footnotes endnotes rearnotes titlepage halftitlepage imprint colophon copyright-page toc loi landmarks'.split())
 VERSE_TYPES = {'z3998:poem', 'z3998:verse', 'z3998:song', 'z3998:hymn', 'z3998:stanza'}
 OPS = 'http://www.idpf.org/2007/ops'
+XHTML = 'http://www.w3.org/1999/xhtml'
 # Short utility class names for common declarations; others get a name built from property and value.
 UTILITY_NAMES = {('font-style', 'italic'): 'italic', ('font-style', 'normal'): 'upright', ('font-weight', 'bold'): 'bold', ('font-weight', 'normal'): 'not-bold', ('font-variant', 'small-caps'): 'small-caps', ('text-transform', 'uppercase'): 'uppercase', ('text-align', 'center'): 'center', ('text-align', 'right'): 'right', ('text-align', 'left'): 'left', ('text-align', 'justify'): 'justify', ('display', 'none'): 'hidden', ('display', 'block'): 'block'}
 # Browser defaults (HTML user-agent stylesheet), used to drop declarations that change nothing.
@@ -33,10 +35,6 @@ TAG_MARGIN = {**dict.fromkeys(('p', 'pre', 'dl', 'ul', 'ol', 'h3'), '1em 0'), **
 TAG_PADDING = dict.fromkeys(('ul', 'ol'), '0 0 0 40px')
 INITIAL = [(re.compile(r'border'), {'0', 'none', '0 none', 'none 0'}), (re.compile(r'(?:clear|float)$'), {'none'}), (re.compile(r'(?:width|height)$'), {'auto'}), (re.compile(r'max-'), {'none'}), (re.compile(r'min-'), {'0', 'auto'}), (re.compile(r'background'), {'none', 'transparent', 'initial'}), (re.compile(r'(?:page-)?break-'), {'auto'}), (re.compile(r'vertical-align$'), {'baseline'}), (re.compile(r'position$'), {'static'}), (re.compile(r'text-decoration'), {'none'}), (re.compile(r'overflow'), {'visible'})]
 SIDES = ('top', 'right', 'bottom', 'left')
-
-
-def length(text):
-	return len(text.encode('utf-16-le', 'surrogatepass')) // 2
 
 
 def local(node):
@@ -59,53 +57,86 @@ def matches(node, selector):
 	return node in node.getroottree().getroot().cssselect(selector)
 
 
-def block_text(node):
-	text = ''
-	marks = []
-	breaks = []
-	pre = local(node) == 'pre'
+@dataclass
+class Block:
+	doc: int
+	node: etree._Element
+	element: etree._Element
+	blank_before: bool
+	scene: bool = False
+
+	@property
+	def text(self):
+		return ''.join(self.element.itertext())
+
+
+def append_text(parent, value):
+	if len(parent):
+		parent[-1].tail = (parent[-1].tail or '') + value
+	else:
+		parent.text = (parent.text or '') + value
+
+
+def read_blocks(node, index):
+	blocks = []
+	name = local(node).lower()
+	heading = re.fullmatch(r'h[1-6]', name)
+	tag = name if heading else 'blockquote' if closest(node, lambda element: local(element) == 'blockquote') is not None else 'p'
+	runs = []
+	blank_before = False
 
 	def line_break():
-		nonlocal text
-		blank = text.endswith('\n')
-		text = text.rstrip()
-		if text:
-			text += '\n'
-		if text and blank and (not breaks or breaks[-1] != length(text)):
-			breaks.append(length(text))
+		nonlocal blank_before
+		if not runs:
+			blank_before = True
+			return
+		runs[-1][0] = runs[-1][0].rstrip()
+		glued = re.match(r'^(chapter|book|part|volume)(?=[ivxlcdm\d]+\.?$)', ''.join(run[0] for run in runs), re.I) if heading else None
+		prefix = len(glued[1]) if glued else 0
+		block = etree.Element(tag)
+		for value, styles in runs:
+			if not value:
+				continue
+			if 0 < prefix < len(value):
+				value = value[:prefix] + ' ' + value[prefix:]
+				prefix = 0
+			parent = block
+			for style in styles:
+				if len(parent) and parent[-1].tag == style and not parent[-1].tail:
+					parent = parent[-1]
+				else:
+					parent = etree.SubElement(parent, style)
+			append_text(parent, value)
+			if prefix:
+				prefix -= len(value)
+				if not prefix:
+					append_text(block, ' ')
+		blocks.append(Block(index, node, block, blank_before))
+		blank_before = False
+		runs.clear()
 
 	def add(value, styles):
-		nonlocal text
 		value = unicodedata.normalize('NFC', value)
 		value = re.sub('[\u00ad\u200b-\u200d\ufeff]', '', value)
 		value = re.sub('[\ufb00-\ufb06]', lambda m: unicodedata.normalize('NFKC', m[0]), value)
 		value = re.sub(r'(?<!-)--(?!-)', '—', value)
-		for char in value:
-			start = length(text)
-			if pre and char == '\n':
+		for chunk in re.split(r'(\n)', value) if name == 'pre' else [value]:
+			if name == 'pre' and chunk == '\n':
 				line_break()
 				continue
-			if char.isspace():
-				if text and text[-1] not in ' \n':
-					text += ' '
-			else:
-				text += char
-			end = length(text)
-			if end == start:
+			text = re.sub(r'\s+', ' ', chunk)
+			if not runs or runs[-1][0].endswith(' '):
+				text = text.lstrip()
+			if not text:
 				continue
-			for kind in styles:
-				previous = next((mark for mark in reversed(marks) if mark['type'] == kind), None)
-				if previous and previous['end'] == start:
-					previous['end'] = end
-				else:
-					marks.append({'start': start, 'end': end, 'type': kind})
+			runs.append([text, styles])
 
 	def visit(element, styles):
 		name = local(element).lower()
 		if name == 'br' and local(node) in ('p', 'div', 'pre'):
 			line_break()
 			return
-		kind = 'italic' if name in ('i', 'em') else 'bold' if name in ('b', 'strong') else None
+		kind = 'em' if name in ('i', 'em') else 'strong' if name in ('b', 'strong') else None
 		styles = styles + [kind] if kind and kind not in styles else styles
 		if element.text:
 			add(element.text, styles)
@@ -116,9 +147,47 @@ def block_text(node):
 				add(child.tail, styles)
 
 	visit(node, [])
-	text = text.rstrip()
-	end = length(text)
-	return text, [{**mark, 'end': min(mark['end'], end)} for mark in marks if mark['start'] < end], [at for at in breaks if at < end]
+	line_break()
+	return blocks
+
+
+def chapter_length(blocks):
+	return sum(length(block.text) + 1 for block in blocks) - 1
+
+
+def split_long_chapter(chapter):
+	blocks = chapter['blocks']
+	size = chapter_length(blocks)
+	parts = math.ceil(size / MAX_CHAPTER)
+	if parts <= 1:
+		return [chapter]
+	pieces = []
+	first = 0
+	consumed = 0
+	for part in range(1, parts):
+		target = part * size / parts
+		position = consumed - 1
+		best = math.inf
+		cut = first
+		for index in range(first, len(blocks) - 1):
+			block = blocks[index]
+			position += length(block.text) + 1
+			if block.element.get('class') == 'verse':
+				continue
+			distance = abs(position - target)
+			score = distance - size if block.scene and distance <= size / parts / 4 else distance
+			if score < best:
+				best = score
+				cut = index + 1
+				consumed = position + 1
+		if cut == first:
+			break
+		blocks[cut - 1].scene = False
+		pieces.append(blocks[first:cut])
+		first = cut
+	pieces.append(blocks[first:])
+	title = chapter['title']
+	return [{'title': f'{title} ({index + 1}/{len(pieces)})' if len(pieces) > 1 else title, 'blocks': piece} for index, piece in enumerate(pieces)]
 
 
 def css_rules(css):
@@ -354,9 +423,13 @@ def clean_epub(path, options=None, sources=None):
 	docs = [content(name) for name in spine]
 	# collect() removes nodes from docs, so record paths before it runs.
 	paths = {node: doc.getroottree().getpath(node) for doc in docs for node in doc.iter()} if sources is not None else {}
-	blocks = []
 	note_ids = {node.get('id') for doc in docs for node in doc.iter() if node.get('id') and closest(node, lambda n: 'footnote' in (n.get('class') or '').split()) is not None}
 	skip = ', '.join(options.get('skip', []))
+	if skip:
+		# lxml's unprefixed CSS tag selectors only match elements without a namespace.
+		for doc in docs:
+			for node in doc.iter(f'{{{XHTML}}}*'):
+				node.tag = local(node)
 
 	def toc_entries():
 		try:
@@ -387,44 +460,27 @@ def clean_epub(path, options=None, sources=None):
 	toc = toc_entries()
 
 	def collect(mode):
-		book = {'title': metadata('title'), 'author': metadata('creator'), 'language': metadata('language'), 'text': '', 'chapters': [], 'splits': [], 'marks': []}
+		chapters = []
 		active = False
 		prose = False
-		chapter_start = -1
+		new_file = False
 		pending = None
 		stanza = None
-		blocks.clear()
 
 		def start_chapter(title):
-			nonlocal chapter_start, prose, stanza
+			nonlocal new_file, prose, stanza
 			stanza = None
-			chapters = book['chapters']
-			if mode == 'toc' and chapters and length(book['text']) - chapters[-1]['start'] < 500:
-				chapters[-1]['title'] += ', ' + title
-				prose = False
-				return
-			if chapters:
-				chapters[-1]['end'] = length(book['text'])
-			if book['text']:
-				book['text'] += '\n'
-			chapter_start = length(book['text'])
-			chapters.append({'title': title, 'start': chapter_start, 'end': 0})
+			new_file = False
 			prose = False
-
-		def append(value, marks, separator):
-			start = length(book['text']) + length(separator)
-			# Text that was discarded and restarted leaves blocks at or after the new start; forget them.
-			while blocks and blocks[-1][0] >= start:
-				blocks.pop()
-			# index and node are the loop variables of the current block.
-			blocks.append((start, index, node))
-			book['text'] += separator + value
-			book['marks'].extend({**mark, 'start': start + mark['start'], 'end': start + mark['end']} for mark in marks)
+			if mode == 'toc' and chapters and chapter_length(chapters[-1]['blocks']) < 500:
+				chapters[-1]['title'] += ', ' + title
+			else:
+				chapters.append({'title': title, 'blocks': []})
 
 		finished = False
 		for index, doc in enumerate(docs):
 			if mode == 'files':
-				active, chapter_start = True, -1
+				active = new_file = True
 			all_nodes = list(doc.iter())
 			order = {node: i for i, node in enumerate(all_nodes)}
 			targets = []
@@ -456,29 +512,26 @@ def clean_epub(path, options=None, sources=None):
 							else:
 								previous.tail = (previous.tail or '') + unwanted.tail
 						parent.remove(unwanted)
-				value, marks, breaks = block_text(node)
+				# index and node are the loop variables of the current block.
+				lines = read_blocks(node, index)
+				value = '\n'.join(line.text for line in lines)
 				heading = bool(re.fullmatch(r'h[1-6]', name))
-				glued = re.match(r'^(chapter|book|part|volume)(?=[ivxlcdm\d]+\.?$)', value, re.I) if heading else None
-				if glued:
-					at = len(glued[1])
-					value = value[:at] + ' ' + value[at:]
-					for mark in marks:
-						mark['start'] += mark['start'] >= at
-						mark['end'] += mark['end'] > at
 				if re.match(r'^\*{3}\s*START OF (?:THE|THIS) PROJECT GUTENBERG', value, re.I):
-					book.update(text='', chapters=[], splits=[], marks=[])
-					active, chapter_start = mode == 'files', -1
+					# Text that was discarded and restarted leaves blocks at or after the new start; forget them.
+					chapters.clear()
+					active = new_file = mode == 'files'
+					prose = False
+					stanza = None
 					continue
 				if re.match(r'^\*{3}\s*END OF (?:THE|THIS) PROJECT GUTENBERG', value, re.I):
 					finished = True
 					break
 				if heading and mode == 'headings' and CHAPTER.search(value):
-					if book['chapters'] and not prose:
-						book['chapters'][-1]['title'] += ', ' + value
-						append(value, marks, '\n')
+					if chapters and not prose:
+						chapters[-1]['title'] += ', ' + value
 					else:
 						start_chapter(value)
-						append(value, marks, '')
+					chapters[-1]['blocks'].extend(lines)
 					active = True
 					continue
 				if CONTENTS.fullmatch(value):
@@ -487,66 +540,68 @@ def clean_epub(path, options=None, sources=None):
 				if not active:
 					continue
 				if name == 'hr' or re.fullmatch(r'\s*\*(?:\s*\*){2,}\s*', value):
-					if prose and (not book['splits'] or book['splits'][-1] != length(book['text'])):
-						book['splits'].append(length(book['text']))
+					if prose and chapters and chapters[-1]['blocks']:
+						chapters[-1]['blocks'][-1].scene = True
 					stanza = None
 					continue
 				if not value:
 					continue
-				if mode == 'files' and chapter_start < 0:
-					start_chapter(value if heading else f"Section {len(book['chapters']) + 1}")
+				if new_file:
+					start_chapter(value if heading else f'Section {len(chapters) + 1}')
 				if pending is not None:
-					start_chapter(value if heading else pending or f"Section {len(book['chapters']) + 1}")
+					start_chapter(value if heading else pending or f'Section {len(chapters) + 1}')
 					pending = None
-				if not book['chapters']:
+				if not chapters:
 					continue
+				blocks = chapters[-1]['blocks']
+				previous = blocks[-1] if blocks else None
 				prev = node.getprevious()
-				continuation = length(book['text']) > chapter_start and 'nind' in (node.get('class') or '').split() and prev is not None and 'figcenter' in (prev.get('class') or '').split() and (not book['splits'] or book['splits'][-1] != length(book['text'])) and bool(re.search(r'[\w,—-]$', book['text'])) and value[0].islower()
-				append(value, marks, '' if length(book['text']) == chapter_start else ' ' if continuation else '\n')
+				continuation = previous and not previous.scene and 'nind' in (node.get('class') or '').split() and prev is not None and 'figcenter' in (prev.get('class') or '').split() and bool(re.search(r'[\w,—-]$', previous.text)) and value[0].islower()
+				if continuation:
+					first = lines.pop(0)
+					append_text(previous.element, ' ' + (first.element.text or ''))
+					previous.element.extend(first.element)
 				if not heading:
 					prose = True
 				verse = closest(node, lambda n: bool(VERSE.search(n.get('class') or '')) or bool(types(n) & VERSE_TYPES))
 				if heading or continuation or name == 'pre' or verse is None:
 					stanza = None
-					continue
-				group = closest(node, lambda n: bool(set((n.get('class') or '').split()) & {'stanza', 'lg'}))
-				if group is None:
-					group = node if any(local(n) == 'br' for n in node.iterdescendants()) else node.getparent()
-				start = length(book['text']) - length(value)
-				for i, at in enumerate([0] + breaks):
-					end = start + (breaks[i] - 1 if i < len(breaks) else length(value))
-					if i == 0 and stanza and stanza[0] is group and stanza[1]['end'] == start - 1:
-						stanza[1]['end'] = end
-					else:
-						mark = {'start': start + at, 'end': end, 'type': 'verse'}
-						book['marks'].append(mark)
-						stanza = (group, mark)
+				else:
+					group = closest(node, lambda n: bool(set((n.get('class') or '').split()) & {'stanza', 'lg'}))
+					if group is None:
+						group = node if any(local(n) == 'br' for n in node.iterdescendants()) else node.getparent()
+					for line in lines:
+						if previous and stanza is group and not line.blank_before:
+							previous.element.set('class', 'verse')
+						line.element.tag = 'p'
+						line.element.set('class', 'verse stanza-end')
+						stanza = group
+						previous = line
+				blocks.extend(lines)
 			if finished:
 				break
-		if book['chapters']:
-			book['chapters'][-1]['end'] = length(book['text'])
-		return book
+		return chapters
 
-	book = collect('toc' if len(toc) > 1 else 'headings')
-	if not book['chapters']:
-		book = collect('headings')
-	if not book['chapters']:
-		book = collect('files')
-	if not book['chapters']:
+	collected = collect('toc' if len(toc) > 1 else 'headings')
+	if not collected and len(toc) > 1:
+		collected = collect('headings')
+	if not collected:
+		collected = collect('files')
+	if not collected:
 		raise ValueError('No readable text found')
-	split_long_chapters(book)
+	chapters = [part for chapter in collected for part in split_long_chapter(chapter)]
 	if sources is not None:
-		starts = [block[0] for block in blocks]
 		sheets = {}
-		for chapter in book['chapters']:
+		for number, chapter in enumerate(chapters):
 			# From the block holding the chapter start up to the first block after the chapter, or the book end.
-			first = blocks[bisect_right(starts, chapter['start']) - 1]
-			after = bisect_left(starts, chapter['end'])
-			last = blocks[after] if after < len(blocks) else None
+			first = chapter['blocks'][0]
+			end = chapter['blocks'][-1].node
+			following = chapters[number + 1]['blocks'] if number + 1 < len(chapters) else []
+			last = next((block for block in following if block.node is not end), None)
 			parts = []
 			used = {}
 			tag_rules = {}
-			for index in range(first[1], (last[1] if last else len(docs) - 1) + 1):
+			for index in range(first.doc, (last.doc if last else len(docs) - 1) + 1):
 				doc = content(spine[index])
 				rules = []
 				for node in doc.iter():
@@ -558,15 +613,15 @@ def clean_epub(path, options=None, sources=None):
 					elif local(node) == 'style':
 						rules += css_rules(node.text or '')
 				body = next((node for node in doc.iter() if local(node) == 'body'), doc)
-				if last and index == last[1]:
-					drop_from(doc.xpath(paths[last[2]])[0], body)
-				if index == first[1]:
-					keep_from(doc.xpath(paths[first[2]])[0], body)
+				if last and index == last.doc:
+					drop_from(doc.xpath(paths[last.node])[0], body)
+				if index == first.doc:
+					keep_from(doc.xpath(paths[first.node])[0], body)
 				for node in body.iter():
 					if isinstance(node.tag, str):
 						node.tag = local(node)
 				write_utilities(rules, body, used, tag_rules)
-				if index == first[1]:
+				if index == first.doc:
 					# shortcut: the wrapper takes the body style of the first file only; upgrade if spine files style body differently.
 					body_class = body.get('class')
 				# A new root drops the XHTML namespace that every serialized child would repeat.
@@ -576,38 +631,13 @@ def clean_epub(path, options=None, sources=None):
 				parts.append(f'<!-- {spine[index]} -->\n' + (body.text or '') + ''.join(etree.tostring(node, encoding='unicode') for node in bare))
 			style = utility_css(used, tag_rules)
 			sources.append((f'<body class="{body_class}">\n' if body_class else '<body>\n') + (f'<style>\n{style}</style>\n' if style else '') + '\n'.join(parts) + '\n</body>\n')
-	book['textHash'] = hashlib.sha256(book['text'].encode()).hexdigest()
-	return book
-
-
-def split_long_chapters(book):
-	chapters = []
-	cuts = set()
-	free = lambda pos: not any(mark['start'] <= pos < mark['end'] for mark in book['marks'])
-	lines = []
-	pos = 0
-	for char in book['text']:
-		if char == '\n' and free(pos):
-			lines.append(pos)
-		pos += length(char)
-	for chapter in book['chapters']:
-		start, end = chapter['start'], chapter['end']
-		size = end - start
-		parts = math.ceil(size / MAX_CHAPTER)
-		pieces = []
-		for k in range(1, parts):
-			target = chapter['start'] + k * size / parts
-			scenes = [p for p in book['splits'] if start < p < end and free(p)]
-			nearest = min(scenes, key=lambda p: abs(p - target), default=None)
-			cut = nearest if nearest is not None and abs(nearest - target) <= size / parts / 4 else min((p for p in lines if start < p < end), key=lambda p: abs(p - target), default=None)
-			if cut is None:
-				break
-			pieces.append((start, cut))
-			cuts.add(cut)
-			start = cut + 1
-		pieces.append((start, end))
-		for i, (start, end) in enumerate(pieces):
-			title = f"{chapter['title']} ({i + 1}/{len(pieces)})" if len(pieces) > 1 else chapter['title']
-			chapters.append({'title': title, 'start': start, 'end': end})
-	book['chapters'] = chapters
-	book['splits'] = [pos for pos in book['splits'] if pos not in cuts]
+	article = etree.Element('article', lang=metadata('language'))
+	article.set('data-title', metadata('title'))
+	article.set('data-author', metadata('creator'))
+	for chapter in chapters:
+		section = etree.SubElement(article, 'section', {'aria-label': chapter['title']})
+		for block in chapter['blocks']:
+			section.append(block.element)
+			if block.scene:
+				etree.SubElement(section, 'hr')
+	return serialize_book(article)
