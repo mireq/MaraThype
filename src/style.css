@@ -1,5 +1,6 @@
 /* "Ink & Proofmark" style, ported from presentation/styles.css; rules and widget markup: presentation/STYLE.md. */
 @import "./fonts/fonts.css";
+@import "./fonts/reader-fonts.css";
 /* Settings write `--reader-font-size` on :root, and palette variables when the user overrides the theme (settings.ts). */
 :root { --reader-font-family: var(--font-serif); --reader-line-height: 1.9; --line-width: 54rem; --paragraph-spacing: 1.3em; --caret-width: 2px; --caret-transition: 70ms; --caret-idle-opacity: .35; }
 /* Design tokens: never a raw color, size or space in a rule; use a token. */
@@ -93,6 +94,41 @@
 }
 [data-reader-font="sans"] { --reader-font-family: var(--font-sans); }
 [data-reader-font="mono"] { --reader-font-family: var(--font-mono); }
+/* Reader font choices; files come from scripts/fonts.ts (reader-fonts.css). */
+[data-reader-font="courier-prime"] { --reader-font-family: "Courier Prime", var(--font-mono); }
+[data-reader-font="fira-mono"] { --reader-font-family: "Fira Mono", var(--font-mono); }
+[data-reader-font="dejavu-sans"] { --reader-font-family: "DejaVu Sans", var(--font-sans); }
+[data-reader-font="roboto"] { --reader-font-family: Roboto, var(--font-sans); }
+[data-reader-font="roboto-mono"] { --reader-font-family: "Roboto Mono", var(--font-mono); }
+[data-reader-font="iosevka"] { --reader-font-family: Iosevka, var(--font-mono); }
+[data-reader-font="opendyslexic"] { --reader-font-family: OpenDyslexic, var(--font-sans); }
+[data-reader-font="ubuntu"] { --reader-font-family: Ubuntu, var(--font-sans); }
+[data-reader-font="ubuntu-mono"] { --reader-font-family: "Ubuntu Mono", var(--font-mono); }
+[data-reader-font="montserrat"] { --reader-font-family: Montserrat, var(--font-sans); }
+[data-reader-font="atkinson-hyperlegible"] { --reader-font-family: "Atkinson Hyperlegible Next", var(--font-sans); }
+[data-reader-font="lexend"] { --reader-font-family: Lexend, var(--font-sans); }
+[data-reader-font="andika"] { --reader-font-family: Andika, var(--font-sans); }
+[data-reader-font="ibm-plex-mono"] { --reader-font-family: "IBM Plex Mono", var(--font-mono); }
+[data-reader-font="source-serif"] { --reader-font-family: "Source Serif 4", var(--font-serif); }
+[data-reader-font="charis"] { --reader-font-family: "Charis SIL", var(--font-serif); }
+[data-reader-font="gentium-book"] { --reader-font-family: "Gentium Book Plus", var(--font-serif); }
+[data-reader-font="libre-baskerville"] { --reader-font-family: "Libre Baskerville", var(--font-serif); }
+[data-reader-font="lora"] { --reader-font-family: Lora, var(--font-serif); }
+[data-reader-font="eb-garamond"] { --reader-font-family: "EB Garamond", var(--font-serif); }
+[data-reader-font="merriweather"] { --reader-font-family: Merriweather, var(--font-serif); }
+[data-reader-font="pt-serif"] { --reader-font-family: "PT Serif", var(--font-serif); }
+[data-reader-font="noto-serif"] { --reader-font-family: "Noto Serif", var(--font-serif); }
+/* shortcut: Georgia is installed only on Windows and macOS (not freely licensed), elsewhere this is the serif stack; upgrade never, it cannot be self-hosted. */
+[data-reader-font="georgia"] { --reader-font-family: Georgia, var(--font-serif); }
+[data-reader-font="noto-sans"] { --reader-font-family: "Noto Sans", var(--font-sans); }
+[data-reader-font="open-sans"] { --reader-font-family: "Open Sans", var(--font-sans); }
+[data-reader-font="lexend-deca"] { --reader-font-family: "Lexend Deca", var(--font-sans); }
+[data-reader-font="bitter"] { --reader-font-family: Bitter, var(--font-serif); }
+[data-reader-font="fira-sans"] { --reader-font-family: "Fira Sans", var(--font-sans); }
+[data-reader-font="source-sans"] { --reader-font-family: "Source Sans 3", var(--font-sans); }
+[data-reader-font="pt-sans"] { --reader-font-family: "PT Sans", var(--font-sans); }
+/* shortcut: Verdana is installed only on Windows and macOS (not freely licensed), elsewhere this is the sans stack; upgrade never, it cannot be self-hosted. */
+[data-reader-font="verdana"] { --reader-font-family: Verdana, var(--font-sans); }
 
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -185,7 +221,8 @@ main.wrap { padding-block: var(--space-12); }
 #status, #readonly, #outdated, .hint { margin: 0 0 var(--space-2); color: var(--color-ink-muted); font-size: var(--text-sm); }
 /* `:not([hidden])` keeps the attribute working, since `display` would override it. */
 #readonly:not([hidden]), #outdated:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border: var(--rule); border-left: 3px solid var(--color-primary); border-radius: var(--radius-sm); background: var(--color-surface); }
-#reader { position: relative; margin: var(--space-8) 0; font: var(--reader-font-size)/var(--reader-line-height) var(--reader-font-family); color: var(--color-pending); cursor: text; }
+/* No ligatures: one typed key must map to one glyph, or "fi" and code-font arrows hide letters from the caret and error marks. */
+#reader { position: relative; margin: var(--space-8) 0; font: var(--reader-font-size)/var(--reader-line-height) var(--reader-font-family); font-variant-ligatures: none; color: var(--color-pending); cursor: text; }
 /* Instructions step back while typing; Caps Lock stays loud because it breaks input. */
 .hint { transition: opacity var(--duration-fast) ease-out; }
 #reader.focused ~ .hint:not(#capslock) { opacity: 0; }
