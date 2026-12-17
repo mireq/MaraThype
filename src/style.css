@@ -214,7 +214,14 @@ a { color: inherit; }
 .book-page__foot { position: sticky; bottom: 0; align-items: center; padding-block: var(--space-4); background: var(--color-paper); text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 #app .typing { min-height: 100dvh; display: flex; flex-direction: column; }
 #app .typing__page, #app .book-page { flex: 1; display: flex; flex-direction: column; }
-.book-page__body { flex: 1 0 2lh; contain: size; overflow: clip; cursor: text; }
+.book-page__body {
+	flex: 1 0 2lh;
+	contain: size;
+	overflow: clip;
+	cursor: text;
+	--edge-fade: min(1.75em, 17.5%);
+	mask-image: linear-gradient(transparent, black var(--edge-fade), black calc(100% - var(--edge-fade)), transparent);
+}
 @media (max-height: 500px) {
 	#app .typing__page { padding-block: 0; }
 	#app .book-page { margin-block: 0; }
