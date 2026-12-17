@@ -265,6 +265,7 @@ main.wrap { padding-block: var(--space-12); }
 	margin-block: .45em 1.25em;
 }
 #text > :is(h1, h2) { font-size: 1.4em; letter-spacing: .01em; }
+#text > .chapter-title { color: var(--color-ink-muted); font: 400 var(--text-sm)/1.5 var(--font-sans); letter-spacing: .09em; }
 #text > blockquote { margin-inline: 5%; border-inline-start: 2px solid var(--color-rule); padding-inline-start: 1em; }
 #text p.verse { margin: 0; text-align: center; }
 #text p.stanza-end { margin-bottom: var(--paragraph-spacing); }

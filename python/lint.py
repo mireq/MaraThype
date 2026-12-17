@@ -8,7 +8,7 @@ from pathlib import Path
 import icu
 import regex
 
-from cleaner import length
+from cleaner import MAX_CHAPTER, length
 
 
 TYPING_MAP = json.loads((Path(__file__).parent.parent / 'src' / 'engine' / 'typing-map.json').read_text())
@@ -84,7 +84,7 @@ def lint_book(book):
 	for straight, curly, rule in [('"', '“”', 'straight double quote in a book with curly quotes'), ("'", '‘’', 'straight single quote in a book with curly quotes')]:
 		if any(char in text for char in curly):
 			warnings += issue(rule, [(length(text[:i]), 1) for i, char in enumerate(text) if char == straight])
-	for rule, test in [('chapter under 500 chars', lambda n: n < 500), ('chapter over 60K chars', lambda n: n > 60_000)]:
+	for rule, test in [('chapter under 500 chars', lambda n: n < 500), ('chapter over 60K chars', lambda n: n > MAX_CHAPTER)]:
 		warnings += broken(rule, [chapter['title'] for chapter in chapters if test(chapter['end'] - chapter['start'])])
 	warnings += unmapped('unmapped letter', r'\p{L}')
 	histogram = Counter(text)

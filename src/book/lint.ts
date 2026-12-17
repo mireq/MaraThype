@@ -1,5 +1,5 @@
 import typingMap from '../engine/typing-map.json' with { type: 'json' };
-import { sha256, type CleanBook, type ReaderBook } from './html.ts';
+import { maxChapter, sha256, type CleanBook, type ReaderBook } from './html.ts';
 
 type LintBook = ReaderBook | CleanBook;
 
@@ -123,7 +123,7 @@ export async function lintBook(book: LintBook): Promise<LintReport> {
 			...quotes(/"/g, /[“”]/, 'straight double quote in a book with curly quotes'),
 			...quotes(/'/g, /[‘’]/, 'straight single quote in a book with curly quotes'),
 			...chapterSizes('chapter under 500 chars', (chars) => chars < 500),
-			...chapterSizes('chapter over 60K chars', (chars) => chars > 60_000),
+			...chapterSizes('chapter over 60K chars', (chars) => chars > maxChapter),
 			...unmapped('unmapped letter', findUnmappedLetters(book)),
 		],
 		histogram: [...histogram].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),

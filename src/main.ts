@@ -423,6 +423,13 @@ function paragraphNodes(paragraph: Paragraph): RenderedParagraph {
 		runs.push({ start, end, node });
 		start = end;
 	}
+	const chapter = book.chapters[chapterIndex]!;
+	if (paragraph === paragraphs[0] && chapter.metadataTitle) {
+		const heading = document.createElement('h2');
+		heading.className = 'chapter-title';
+		heading.textContent = chapter.title;
+		template.content.prepend(heading);
+	}
 	return { blocks: [...template.content.childNodes], nodes: runs, ranges: [] };
 }
 

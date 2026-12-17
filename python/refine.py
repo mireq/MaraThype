@@ -219,6 +219,8 @@ def apply_html_review(source, review, output_path):
 		section, text = parse_chapter(markup)
 		validate_text(title, text, original['title'], original['text'], index + 1)
 		section.set('aria-label', title)
+		if original['metadataTitle']:
+			section.set('data-title-source', 'metadata')
 		article[index] = section
 	result = serialize_book(article)
 	parsed = parse_book(result)

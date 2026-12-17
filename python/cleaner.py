@@ -187,7 +187,8 @@ def split_long_chapter(chapter):
 		first = cut
 	pieces.append(blocks[first:])
 	title = chapter['title']
-	return [{'title': f'{title} ({index + 1}/{len(pieces)})' if len(pieces) > 1 else title, 'blocks': piece} for index, piece in enumerate(pieces)]
+	return [{'title': f'{title} ({index + 1}/{len(pieces)})' if len(pieces) > 1 else title,
+		'metadataTitle': chapter['metadataTitle'] or index > 0, 'blocks': piece} for index, piece in enumerate(pieces)]
 
 
 def css_rules(css):
@@ -467,15 +468,16 @@ def clean_epub(path, options=None, sources=None):
 		pending = None
 		stanza = None
 
-		def start_chapter(title):
+		def start_chapter(title, metadata_title=False):
 			nonlocal new_file, prose, stanza
 			stanza = None
 			new_file = False
 			prose = False
 			if mode == 'toc' and chapters and chapter_length(chapters[-1]['blocks']) < 500:
 				chapters[-1]['title'] += ', ' + title
+				chapters[-1]['metadataTitle'] &= metadata_title
 			else:
-				chapters.append({'title': title, 'blocks': []})
+				chapters.append({'title': title, 'metadataTitle': metadata_title, 'blocks': []})
 
 		finished = False
 		for index, doc in enumerate(docs):
@@ -549,7 +551,7 @@ def clean_epub(path, options=None, sources=None):
 				if new_file:
 					start_chapter(value if heading else f'Section {len(chapters) + 1}')
 				if pending is not None:
-					start_chapter(value if heading else pending or f'Section {len(chapters) + 1}')
+					start_chapter(value if heading else pending or f'Section {len(chapters) + 1}', not heading and bool(pending))
 					pending = None
 				if not chapters:
 					continue
@@ -636,6 +638,8 @@ def clean_epub(path, options=None, sources=None):
 	article.set('data-author', metadata('creator'))
 	for chapter in chapters:
 		section = etree.SubElement(article, 'section', {'aria-label': chapter['title']})
+		if chapter['metadataTitle']:
+			section.set('data-title-source', 'metadata')
 		for block in chapter['blocks']:
 			section.append(block.element)
 			if block.scene:

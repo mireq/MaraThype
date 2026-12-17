@@ -195,7 +195,7 @@ export async function applyHtmlReview(source: string, review: HtmlReview) {
 		if (chapter.index !== index || chapter.originalHash !== hash(original.html)) throw new Error(`Invalid chapter identity: ${index + 1}`);
 		const { text } = parseChapter(chapter.html, 0, parser);
 		validateText({ title: chapter.title, text }, original.title, book.text.slice(original.start, original.end), index);
-		return sectionHtml(chapter);
+		return sectionHtml({ ...chapter, metadataTitle: original.metadataTitle });
 	});
 	return [articleHeader(book), ...sections, '</article>', ''].join('\n');
 }

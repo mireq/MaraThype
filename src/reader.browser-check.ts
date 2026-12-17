@@ -141,6 +141,26 @@ async function check(): Promise<void> {
 	send('insertText', 'ignored');
 	input.dispatchEvent(new win.CompositionEvent('compositionend', { bubbles: true, data: 'Chapter' }));
 	assert(ranges('correct') === 'Chapter', 'Composition was not committed once');
+	win.location.hash = '#/book/1984/1';
+	await until(() => doc.querySelector('#text')!.textContent!.startsWith('PART ONE'));
+	assert(doc.querySelector('#text > :first-child')?.textContent === 'PART ONE' && !doc.querySelector('.chapter-title'), 'Merged body headings were repeated');
+	// A later paragraph repeats the navigation label by coincidence.
+	const originalFetch = win.fetch;
+	win.fetch = async (url, options) => url === '../books/title-test.html' ? new Response(`<article lang="en" data-title="Example" data-author="">
+<section aria-label="Notes" data-title-source="metadata">
+<p>First line.</p>
+<p>Notes</p>
+</section>
+</article>`) : originalFetch.call(win, url, options);
+	book.add(new win.Option('Example', 'title-test'));
+	book.value = 'title-test';
+	book.dispatchEvent(new win.Event('change'));
+	await until(() => doc.querySelector('.chapter-title'));
+	win.fetch = originalFetch;
+	const metadata = doc.querySelector('.chapter-title');
+	assert(metadata && metadata.textContent === chapter.selectedOptions[0]!.textContent, 'Missing metadata heading');
+	send('insertText', 'First');
+	assert(ranges('correct') === 'First', 'Metadata heading consumed typing input');
 	book.value = 'alice-in-wonderland';
 	book.dispatchEvent(new win.Event('change'));
 	const data = await loadBook('alice-in-wonderland', './');
@@ -148,6 +168,7 @@ async function check(): Promise<void> {
 	assert(chapter.options.length === 12, 'Book switch failed');
 	const split = parseChapter(data.chapters[0]!.html).paragraphs.find(paragraph => paragraph.html.endsWith('<hr>'))!.end;
 	assert(doc.querySelector('#text h1, #text h2'), 'Missing chapter heading');
+	assert(!doc.querySelector('.chapter-title'), 'Body heading was repeated');
 	const saves = new BroadcastChannel('zen-type');
 	let saved = false;
 	saves.onmessage = ({ data }) => { if (data.type === 'progress' && data.bookId === book.value) saved = true; };
@@ -194,11 +215,13 @@ async function check(): Promise<void> {
 	const expected = doc.createRange();
 	expected.setStart(doc.querySelector('#text hr + p')!.firstChild!, 0);
 	expected.setEnd(expected.startContainer, 1);
-	assertResume(expected.getBoundingClientRect());
 	let animated = false;
 	readerAfterReload.addEventListener('transitionrun', (event) => {
 		if (event.target === readerAfterReload || event.target === caretAfterReload) animated = true;
 	});
+	await doc.fonts.ready;
+	await new Promise(win.requestAnimationFrame.bind(win));
+	assertResume(expected.getBoundingClientRect());
 	// A font absent from the first render must move the caret when it reflows the saved chapter.
 	localStorage.setItem(SETTINGS_STORAGE_KEY, serializeSettings({ ...loadSettings(localStorage), fontFace: 'lora', fontSize: 1.75 }));
 	await until(() => doc.documentElement.dataset.readerFont === 'lora');

@@ -117,7 +117,7 @@ class RefineTest(unittest.TestCase):
 		with tempfile.TemporaryDirectory() as directory:
 			root = Path(directory)
 			(root / 'source.epub').touch()
-			(root / 'book.html').write_text('<article lang="en" data-title="Book &amp; More" data-author="">\n<section aria-label="Chapter I">\n<h2>Chapter I</h2>\n<p>Wait.</p>\n<p>&quot;<em>Next <strong>one</strong> here</em>.&quot;</p>\n</section>\n</article>\n')
+			(root / 'book.html').write_text('<article lang="en" data-title="Book &amp; More" data-author="">\n<section aria-label="Chapter I" data-title-source="metadata">\n<p>Wait.</p>\n<p>&quot;<em>Next <strong>one</strong> here</em>.&quot;</p>\n</section>\n</article>\n')
 			(root / 'proposals').mkdir()
 			proposal = {'index': 0, 'edits': [{'find': '<p>Wait.</p>', 'replace': '<p><em>Wait.</em></p>\n<hr>'}]}
 			(root / 'proposals/chapter-0.json').write_text(json.dumps(proposal))
@@ -126,6 +126,7 @@ class RefineTest(unittest.TestCase):
 					result = subprocess.run([executable, str(ROOT / script), command, str(root / source), str(root / argument), str(root / output)], capture_output=True, text=True)
 					self.assertEqual(result.returncode, 0, result.stderr)
 			self.assertIn('<em>Wait.</em></p>\n<hr>', (root / 'node-book.html').read_text())
+			self.assertIn('data-title-source="metadata"', (root / 'node-book.html').read_text())
 			for suffix in ('review.json', 'merged.json', 'book.html'):
 				self.assertEqual((root / f'node-{suffix}').read_bytes(), (root / f'python-{suffix}').read_bytes())
 

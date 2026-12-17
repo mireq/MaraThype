@@ -81,13 +81,15 @@ def parse_book(source):
 	# Review hashes cover the original markup, including the spelling of character references.
 	lines = source.split('\n')
 	for section in article:
-		if section.tag != 'section' or list(section.keys()) != ['aria-label'] or section.tail != '\n':
+		metadata_title = section.get('data-title-source') == 'metadata'
+		attributes = ['aria-label', 'data-title-source'] if metadata_title else ['aria-label']
+		if section.tag != 'section' or list(section.keys()) != attributes or section.tail != '\n':
 			raise ValueError('Invalid book section')
 		text = chapter_text(section)
 		texts.append(text)
 		end = start + length(text)
 		markup = '\n'.join(lines[section.sourceline:section.sourceline + len(section)])
-		chapters.append({'start': start, 'end': end, 'title': section.get('aria-label'), 'html': markup, 'text': text})
+		chapters.append({'start': start, 'end': end, 'title': section.get('aria-label'), 'metadataTitle': metadata_title, 'html': markup, 'text': text})
 		start = end + 1
 	text = '\n'.join(texts)
 	return {'article': article, 'chapters': chapters, 'text': text, 'textHash': hashlib.sha256(text.encode()).hexdigest()}

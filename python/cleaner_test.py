@@ -105,6 +105,9 @@ class CleanerParityTest(unittest.TestCase):
 	def test_toc_and_entities(self):
 		self.compare(['<p>Cover.</p><h2 id="first">The&nbsp;Start</h2><p>First.</p><h2 id="second">The End</h2><p>Second.</p>'], '<li><a href="p0.xhtml#first">One</a></li><li><a href="p0.xhtml#second">Two</a></li>')
 
+	def test_navigation_only_title(self):
+		self.compare(['<p>Opening.</p>' * 70, '<h2>Second</h2><p>Body.</p>'], '<li><a href="p0.xhtml">One</a></li><li><a href="p1.xhtml">Two</a></li>')
+
 	def test_interrupted_prose_and_pre(self):
 		self.compare(['<h2>Chapter I</h2><p>It continued</p><div class="figcenter"><p>Caption</p></div><p class="nind">afterward.</p><pre>One\nTwo\n\nThree</pre>'])
 
@@ -115,7 +118,7 @@ class CleanerParityTest(unittest.TestCase):
 		self.compare(['<h2>Chapter&nbsp;I</h2><p>Text <span class>more</span> <a href>link</a>.</p>'])
 
 	def test_long_chapter(self):
-		self.compare(['<h2>Chapter I</h2>' + '<p>Forty characters of plain prose text.</p>' * 1600])
+		self.compare(['<h2>Chapter I</h2>' + ('<p>' + 'Plain prose. ' * 4 + '</p>') * 1600])
 
 
 if __name__ == '__main__':

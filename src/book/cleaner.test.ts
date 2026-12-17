@@ -149,6 +149,7 @@ for (const kind of ['nav', 'ncx'] as const) {
 			'<h3>Poem</h3><p>Verse.</p>',
 		], [['p0.xhtml', 'Cover'], ['p0.xhtml#c1', 'Nav start'], ['p0.xhtml#c2', 'Second'], ['p1.xhtml', 'Contents'], ['p2.xhtml', 'Last']]), parser);
 		assert.deepEqual(book.chapters.map((chapter) => chapter.title), ['Cover, The Start', 'Second', 'Poem']);
+		assert.deepEqual(book.chapters.map((chapter) => chapter.metadataTitle), [false, true, false]);
 		assert.equal(book.text.slice(book.chapters[1]!.start, book.chapters[1]!.start + 15), 'Second begins w');
 		assert.equal(book.text.slice(book.chapters[2]!.start), 'Poem\nVerse.');
 		assert.ok(book.text.startsWith('Title page\nThe Start\nLong'));
@@ -162,6 +163,7 @@ test('splits chapters over 60K chars at a nearby scene break, else at a paragrap
 		`<h2>Chapter II</h2>${paragraphs(1400)}<p class="poem">Line one<br/>line two</p>${paragraphs(1400)}`,
 	), parser);
 	assert.deepEqual(book.chapters.map((chapter) => chapter.title), ['Chapter I (1/2)', 'Chapter I (2/2)', 'Chapter II (1/2)', 'Chapter II (2/2)']);
+	assert.deepEqual(book.chapters.map((chapter) => chapter.metadataTitle), [false, true, false, true]);
 	assert.ok(book.chapters.every(chapter => !chapter.html.includes('<hr>')));
 	assert.ok(book.chapters.every((chapter, i) => chapter.end - chapter.start <= 60_000 && (i === 0 || (chapter.start === book.chapters[i - 1]!.end + 1 && book.text[chapter.start - 1] === '\n'))));
 	assert.ok(book.chapters.some(chapter => chapter.html.includes('<p class="verse">Line one</p>\n<p class="verse stanza-end">line two</p>')));

@@ -1,3 +1,5 @@
+export const maxChapter = 60_000;
+
 export interface CleanBook {
 	title: string;
 	author: string;
@@ -119,12 +121,12 @@ export function articleHeader(book: { language: string; title: string; author: s
 	return `<article lang="${attribute(book.language)}" data-title="${attribute(book.title)}" data-author="${attribute(book.author)}">`;
 }
 
-function sectionHeader(title: string): string {
-	return `<section aria-label="${attribute(title)}">`;
+function sectionHeader(title: string, metadataTitle = false): string {
+	return `<section aria-label="${attribute(title)}"${metadataTitle ? ' data-title-source="metadata"' : ''}>`;
 }
 
-export function sectionHtml(chapter: { title: string; html: string }): string {
-	return `${sectionHeader(chapter.title)}\n${chapter.html}\n</section>`;
+export function sectionHtml(chapter: { title: string; html: string; metadataTitle: boolean }): string {
+	return `${sectionHeader(chapter.title, chapter.metadataTitle)}\n${chapter.html}\n</section>`;
 }
 
 export async function parseBook(source: string, parser?: DOMParser) {
@@ -144,14 +146,15 @@ export async function parseBook(source: string, parser?: DOMParser) {
 	let start = 0;
 	for (const section of article.children) {
 		const title = section.getAttribute('aria-label') ?? '';
-		if (section.localName !== 'section' || lines[index++] !== sectionHeader(title)) throw new Error('Invalid book section');
+		const metadataTitle = section.getAttribute('data-title-source') === 'metadata';
+		if (section.localName !== 'section' || lines[index++] !== sectionHeader(title, metadataTitle)) throw new Error('Invalid book section');
 		const blocks = lines.slice(index, index + section.children.length);
 		index += blocks.length;
 		if (lines[index++] !== '</section>') throw new Error('Invalid book section');
 		const { text } = readChapter(section.children, blocks, start);
 		texts.push(text);
 		const end = start + text.length;
-		chapters.push({ start, end, title, html: blocks.join('\n') });
+		chapters.push({ start, end, title, metadataTitle, html: blocks.join('\n') });
 		start = end + 1;
 	}
 	if (index !== lines.length - 1 || lines[index] !== '</article>') throw new Error('Invalid book HTML');

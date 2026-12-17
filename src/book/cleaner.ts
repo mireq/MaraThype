@@ -1,5 +1,5 @@
 import { strFromU8, unzipSync } from 'fflate';
-import { articleHeader, escape, sectionHtml } from './html.ts';
+import { articleHeader, escape, maxChapter, sectionHtml } from './html.ts';
 
 export { sha256, type CleanBook } from './html.ts';
 
@@ -76,6 +76,7 @@ interface Block {
 
 interface Chapter {
 	title: string;
+	metadataTitle: boolean;
 	blocks: Block[];
 }
 
@@ -164,13 +165,12 @@ function chapterLength(blocks: Block[]): number {
 	return blocks.reduce((size, block) => size + block.text.length + 1, -1);
 }
 
-const maxChapter = 60_000;
-
 /** B5.4: a chapter over `maxChapter` chars becomes near-equal parts cut at a scene break near the ideal point, else at a paragraph end. */
-function splitLongChapters({ title, blocks }: Chapter): Chapter[] {
+function splitLongChapters(chapter: Chapter): Chapter[] {
+	const { title, blocks, metadataTitle } = chapter;
 	const length = chapterLength(blocks);
 	const parts = Math.ceil(length / maxChapter);
-	if (parts <= 1) return [{ title, blocks }];
+	if (parts <= 1) return [chapter];
 	const pieces: Block[][] = [];
 	let first = 0;
 	let consumed = 0;
@@ -198,7 +198,7 @@ function splitLongChapters({ title, blocks }: Chapter): Chapter[] {
 		first = cut;
 	}
 	pieces.push(blocks.slice(first));
-	return pieces.map((blocks, i) => ({ title: pieces.length > 1 ? `${title} (${i + 1}/${pieces.length})` : title, blocks }));
+	return pieces.map((blocks, i) => ({ title: pieces.length > 1 ? `${title} (${i + 1}/${pieces.length})` : title, metadataTitle: metadataTitle || i > 0, blocks }));
 }
 
 type Declarations = [string, string][];
@@ -529,14 +529,17 @@ export function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOp
 		let stanza: Element | null = null;
 		// Title of the table of contents entry whose first text block is still to come.
 		let pending: string | null = null;
-		const startChapter = (title: string) => {
+		const startChapter = (title: string, metadataTitle = false) => {
 			stanza = null;
 			newFile = false;
 			prose = false;
 			const current = chapters.at(-1);
 			// B5.4: a short table of contents chapter (title page, part title) merges into the chapter that follows it.
-			if (mode === 'toc' && current && chapterLength(current.blocks) < 500) current.title += `, ${title}`;
-			else chapters.push({ title, blocks: [] });
+			if (mode === 'toc' && current && chapterLength(current.blocks) < 500) {
+				current.title += `, ${title}`;
+				current.metadataTitle &&= metadataTitle;
+			}
+			else chapters.push({ title, metadataTitle, blocks: [] });
 		};
 		documents: for (const [docIndex, doc] of docs.entries()) {
 			if (byFile) {
@@ -603,7 +606,7 @@ export function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOp
 				if (!value) continue;
 				if (newFile) startChapter(heading ? value : `Section ${chapters.length + 1}`);
 				if (pending !== null) {
-					startChapter(heading ? value : pending || `Section ${chapters.length + 1}`);
+					startChapter(heading ? value : pending || `Section ${chapters.length + 1}`, !heading && !!pending);
 					pending = null;
 				}
 				const chapter = chapters.at(-1);
@@ -681,6 +684,6 @@ export function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOp
 		}
 	}
 	const header = articleHeader({ title: metadata('title'), author: metadata('creator'), language: metadata('language') });
-	const sections = chapters.map(({ title, blocks }) => sectionHtml({ title, html: blocks.map(blockHtml).join('\n') }));
+	const sections = chapters.map(({ title, metadataTitle, blocks }) => sectionHtml({ title, metadataTitle, html: blocks.map(blockHtml).join('\n') }));
 	return [header, ...sections, '</article>', ''].join('\n');
 }

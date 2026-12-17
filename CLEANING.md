@@ -43,7 +43,7 @@ The CLI writes a UTF-8 `.html` fragment. The browser stores the same fragment wi
 </article>
 ```
 
-- Use exactly the wrapper tags, attributes and order shown. Use one section per chapter. The label is for navigation. Only text inside blocks is typed.
+- Use exactly the wrapper tags, attributes and order shown. Use one section per chapter. The label is for navigation. Only text inside blocks is typed. Add `data-title-source="metadata"` after `aria-label` when the title comes only from navigation or labels a continuation. The reader displays the marked label above the body. An unmarked section adds no heading.
 - Put one complete block per line, without indentation or blank lines. Blocks are `p`, `h1` through `h6`, and `blockquote` for one quoted paragraph. Verse uses the two paragraph classes shown. Mark the final line of every stanza, including a one-line stanza.
 - Inline markup allows only balanced `em` and `strong`. Escape literal ampersands and angle brackets with `&amp;`, `&lt;`, `&gt;` and attribute quotes with `&quot;`. Attribute line breaks use `&#10;` or `&#13;`. The parser rejects unsupported markup before rendering.
 - A single `<hr>` may follow a text block. It adds no typed characters. Join all text blocks, including across chapters, with exactly one LF between them. There is no trailing LF in the typing reference.
