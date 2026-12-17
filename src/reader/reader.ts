@@ -28,7 +28,11 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	const text = document.querySelector<HTMLElement>('#text')!;
 	const overlay = document.querySelector<HTMLElement>('#overlay')!;
 	const extraMarks: HTMLSpanElement[] = [];
-	let extras: View['extras'] = [];
+	const whitespace = document.createElement('span');
+	overlay.prepend(whitespace);
+	const marks: { position: number; element: HTMLSpanElement }[] = [];
+	let measureWhitespace = true;
+	let currentView: View;
 	const caret = document.querySelector<HTMLElement>('#caret')!;
 	const ghost = document.createElement('span');
 	ghost.id = 'ghost';
@@ -98,6 +102,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	}
 
 	function positionExtras(bounds: DOMRect): void {
+		const { extras } = currentView;
 		while (extraMarks.length > extras.length) extraMarks.pop()!.remove();
 		if (!extras.length || !isShown()) return;
 		// A collapsed range can land on the previous line at a soft wrap.
@@ -283,13 +288,16 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		return created;
 	}
 
+	function characterState(view: View, position: number) {
+		const op = view.ops[position - view.from]! & OP_MASK;
+		return op === OP.MATCH || op === OP.ALT ? 'correct' : op === OP.SKIP ? 'skipped' : op === OP.NONE ? null : 'errors';
+	}
+
 	function updateHighlights(view: View, cursor: number): void {
-		const correct = readerHighlight('correct');
-		const errors = readerHighlight('errors');
-		const skipped = readerHighlight('skipped');
+		const highlights = { correct: readerHighlight('correct'), errors: readerHighlight('errors'), skipped: readerHighlight('skipped') };
 		const stateAt = (position: number, source = view) => {
-			const op = source.ops[position - source.from]! & OP_MASK;
-			return op === OP.MATCH || op === OP.ALT ? correct : op === OP.SKIP ? skipped : op === OP.NONE ? null : errors;
+			const state = characterState(source, position);
+			return state && highlights[state];
 		};
 		for (const paragraph of rendered) {
 			const { nodes, ranges, previousView } = paragraph;
@@ -402,6 +410,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 			windowStart = first;
 			windowEnd = last;
 			nodes = rendered.flatMap((paragraph) => paragraph.nodes);
+			measureWhitespace = true;
 			// The caret top before and after is the measured height change above it.
 			const nextTop = point(cursor)?.top;
 			if (previousTop !== undefined && nextTop !== undefined) {
@@ -413,9 +422,8 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		const firstNode = nodes[0];
 		const lastNode = nodes.at(-1);
 		if (!firstNode || !lastNode) return;
-		const view = engine.view(firstNode.start, lastNode.end);
-		updateHighlights(view, cursor);
-		extras = view.extras;
+		currentView = engine.view(firstNode.start, lastNode.end);
+		updateHighlights(currentView, cursor);
 		positionOverlay(cursor);
 		onPageChange?.();
 		// Restart the blink on each move, so the caret stays visible while typing.
@@ -450,6 +458,48 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		reader.style.transform = shift;
 	}
 
+	function positionWhitespace(bounds: DOMRect, cursor: number): void {
+		if (measureWhitespace) {
+			measureWhitespace = false;
+			marks.length = 0;
+			const { showReturns, showSpaces } = document.documentElement.dataset;
+			const range = document.createRange();
+			for (const { start, end, node } of nodes) {
+				if (start < chapter.start || start >= chapter.end) continue;
+				const addMark = (position: number, symbol: string) => {
+					range.setStart(node, position - start);
+					range.setEnd(node, Math.min(position + 1, end) - start);
+					const rect = range.getBoundingClientRect();
+					const element = document.createElement('span');
+					element.textContent = symbol;
+					const left = rect.left - bounds.left;
+					const column = writingMode === 'pages' && bounds.width ? columnIndex(left, bounds.width) : 0;
+					const right = (2 * column + 1) * bounds.width;
+					element.style.left = `${left}px`;
+					element.style.top = `${rect.top - bounds.top}px`;
+					element.style.height = `${rect.height}px`;
+					if (position < end) element.style.width = `${rect.width}px`;
+					// Lift hanging marks clear of the last letter when the line fills the column.
+					if (left + (rect.width || rect.height / 2) > right) {
+						element.style.left = `${right}px`;
+						element.style.transform = 'translate(-100%, -45%)';
+					}
+					marks.push({ position, element });
+				};
+				if (showSpaces === 'true') {
+					for (const space of node.data.matchAll(/ /g)) addMark(start + space.index, '·');
+				}
+				if (showReturns === 'true' && end < chapter.end && engine.text[end] === '\n') addMark(end, '↵');
+			}
+			whitespace.replaceChildren(...marks.map(mark => mark.element));
+		}
+		for (const { position, element } of marks) {
+			const state = position < cursor ? characterState(currentView, position) : null;
+			const className = state ? `whitespace ${state}` : 'whitespace';
+			if (element.className !== className) element.className = className;
+		}
+	}
+
 	function positionOverlay(cursor: number): void {
 		if (writingMode !== 'fragment') reader.style.clipPath = '';
 		const bounds = overlay.getBoundingClientRect();
@@ -480,6 +530,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 			else caret.style.removeProperty('--caret-char-width');
 			input.style.transform = `translate(${left}px, ${top}px)`;
 		}
+		positionWhitespace(bounds, cursor);
 		positionExtras(bounds);
 	}
 
@@ -578,6 +629,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	}
 
 	function refreshPosition(): void {
+		measureWhitespace = true;
 		if (layoutPending || !isShown() || !engine) return;
 		layoutPending = true;
 		requestAnimationFrame(() => {

@@ -62,6 +62,7 @@ async function check(): Promise<void> {
 	const input = doc.querySelector<HTMLTextAreaElement>('#input')!;
 	const chapterNumber = doc.querySelector<HTMLElement>('#chapter-number')!;
 	const send = (inputType: string, data: string | null = null): boolean => input.dispatchEvent(new win.InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType, data }));
+	const rendered = () => new Promise(resolve => win.requestAnimationFrame(resolve));
 	const ranges = (name: string): string => [...win.CSS.highlights.get(name) ?? []].map((range) => range.toString()).join('');
 	await until(() => doc.querySelector('#text p'));
 	assert(/^Chapter 1 of [2-9]/.test(chapterNumber.textContent!), 'Book did not load');
@@ -70,6 +71,9 @@ async function check(): Promise<void> {
 	const openingBlock = doc.querySelector('#text > :first-child')!;
 	const opening = openingBlock.textContent!;
 	const dedication = opening === 'PREFACE.' ? '' : opening;
+	const marks = () => doc.querySelector('#overlay')!.textContent!;
+	const toggle = (key: string, value: string) => doc.querySelector<HTMLButtonElement>(`[data-visibility="${key}"][value="${value}"]`)!.click();
+	assert(marks() === '↵'.repeat(doc.querySelectorAll('#text > :not(hr, .chapter-title)').length), 'Expected a return after each paragraph in the opening window');
 	if (dedication) {
 		const reader = doc.querySelector<HTMLElement>('#reader')!;
 		const gap = dedication.indexOf('acknowledgment');
@@ -84,7 +88,16 @@ async function check(): Promise<void> {
 				&& Math.abs(mark.offsetTop - (rect.top - bounds.top)) < 1;
 		};
 		const height = openingBlock.getBoundingClientRect().height;
+		toggle('showSpaces', 'shown');
+		toggle('showReturns', 'hidden');
+		await until(() => marks().includes('·') && !marks().includes('↵'));
+		assert(marks() === '·'.repeat(doc.querySelector('#text')!.textContent!.split(' ').length - 1), 'Space marks missed a space or included a break');
+		assert(openingBlock.getBoundingClientRect().height === height, 'Whitespace changed wrapping');
 		send('insertText', dedication.slice(0, gap) + 'Xacknowledgment');
+		await rendered();
+		assert(reader.querySelector('.whitespace.correct'), 'Typed spaces stayed pending');
+		toggle('showSpaces', 'hidden');
+		toggle('showReturns', 'shown');
 		assert(aligned() && openingBlock.getBoundingClientRect().height === height, 'Extra moved the text or missed its gap');
 		reader.style.width = '16em';
 		await until(aligned);
@@ -103,29 +116,40 @@ async function check(): Promise<void> {
 		assert(aligned() && Math.abs(caret.getBoundingClientRect().left - left - 10) < 1, 'Periodic layout check missed the caret or extra');
 		text.style.removeProperty('translate');
 		send('deleteWordBackward');
+		await rendered();
 		assert(!reader.querySelector('.extra'), 'Deleted extra stayed visible');
 		send('insertText', dedication.slice(gap));
+		await rendered();
 		const openingRange = [...win.CSS.highlights.get('correct')!][0]!;
 		const lastWords = dedication.split(' ').slice(-3).join(' ');
 		for (let index = 0; index < 3; index++) send('deleteWordBackward');
+		await rendered();
 		assert(openingRange.toString() === dedication.slice(0, -lastWords.length), 'Word deletion did not shrink the committed range');
 		send('insertText', lastWords);
 		send('insertParagraph');
+		await rendered();
+		assert(reader.querySelector('.whitespace.correct')?.textContent === '↵', 'Typed return stayed pending');
 	}
 	send('insertText', 'PREFACE');
+	await rendered();
 	const heading = [...win.CSS.highlights.get('correct')!].at(-1)!;
 	send('insertText', '.');
+	await rendered();
 	assert(heading.toString() === 'PREFACE.', 'Typing did not extend the existing range');
 	assert(ranges('correct') === dedication + 'PREFACE.', 'Typing did not highlight the heading');
 	send('deleteContentBackward');
+	await rendered();
 	assert(heading.toString() === 'PREFACE', 'Backspace replaced the heading range');
 	assert(ranges('correct') === dedication + 'PREFACE', 'Backspace did not undo typing');
 	send('insertText', '.');
 	send('insertParagraph');
+	await rendered();
 	assert(doc.querySelectorAll('#text > :not(hr)').length === (dedication ? 9 : 8), 'Paragraph window did not grow');
 	send('insertText', 'Xal');
+	await rendered();
 	const error = [...win.CSS.highlights.get('errors')!][0]!;
 	send('insertText', 't');
+	await rendered();
 	assert(win.CSS.highlights.get('errors')!.has(error), 'Unchanged error range was replaced');
 	const preface = ranges('correct');
 	assert(ranges('errors').includes('W'), 'Error was not highlighted');
@@ -138,6 +162,7 @@ async function check(): Promise<void> {
 	input.dispatchEvent(new win.CompositionEvent('compositionstart', { bubbles: true }));
 	send('insertText', 'ignored');
 	input.dispatchEvent(new win.CompositionEvent('compositionend', { bubbles: true, data: 'Chapter' }));
+	await rendered();
 	assert(ranges('correct') === 'Chapter', 'Composition was not committed once');
 	win.location.hash = '#/book/1984/1';
 	await until(() => doc.querySelector('#text')!.textContent!.startsWith('PART ONE'));
@@ -156,6 +181,7 @@ async function check(): Promise<void> {
 	const metadata = doc.querySelector('.chapter-title');
 	assert(metadata && metadata.textContent === 'Notes', 'Missing metadata heading');
 	send('insertText', 'First');
+	await rendered();
 	assert(ranges('correct') === 'First', 'Metadata heading consumed typing input');
 	win.location.hash = '#/book/alice-in-wonderland/1';
 	const data = await loadBook('alice-in-wonderland', './');
@@ -169,6 +195,7 @@ async function check(): Promise<void> {
 	saves.onmessage = ({ data }) => { if (data.type === 'progress' && data.bookId === 'alice-in-wonderland') saved = true; };
 	const beforeSplit = data.text.lastIndexOf('\n', split - 1) + 1;
 	send('insertText', data.text.slice(0, beforeSplit));
+	await rendered();
 	const correct = win.CSS.highlights.get('correct')!;
 	const previous = doc.querySelector('#text .active')!.previousElementSibling!;
 	const committed = [...correct].find(range => previous.contains(range.startContainer))!;
@@ -179,6 +206,7 @@ async function check(): Promise<void> {
 	const kept = doc.querySelector('#text > :last-child')!;
 	const firstBefore = doc.querySelector('#text > :first-child')!;
 	send('insertText', data.text.slice(beforeSplit, split + 1));
+	await rendered();
 	assert(kept.isConnected && !firstBefore.isConnected, 'Window shift rebuilt kept paragraphs');
 	assert(correct.has(committed), 'Window shift replaced a committed range');
 	assert([...correct].every(range => range.startContainer.isConnected && !range.collapsed), 'Evicted paragraph left a stale range');

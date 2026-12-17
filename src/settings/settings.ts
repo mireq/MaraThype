@@ -34,6 +34,8 @@ export const SETTINGS = {
 	typedTextColor: { type: 'color', group: 'text', label: 'Typed text color', default: '', cssVariable: '--typed-text-color' },
 	errorDisplay: { type: 'choice', group: 'text', label: 'Errors', default: 'shown', choices: ['shown', 'hidden'], dataAttribute: 'errorDisplay' },
 	// Off by default: the progress foot stays in view while typing (U5.10).
+	showReturns: { type: 'boolean', group: 'text', label: 'Return symbols', default: true, dataAttribute: 'showReturns' },
+	showSpaces: { type: 'boolean', group: 'text', label: 'Space marks', default: false, dataAttribute: 'showSpaces' },
 	focusMode: { type: 'boolean', group: 'text', label: 'Focus mode', default: false, dataAttribute: 'focusMode' },
 	showPosition: { type: 'boolean', group: 'text', label: 'Page and chapter', default: false },
 	showChapterProgress: { type: 'boolean', group: 'text', label: 'Chapter progress', default: true, dataAttribute: 'showChapterProgress' },

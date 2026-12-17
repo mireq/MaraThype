@@ -15,7 +15,7 @@ import { routeHash, type Route } from './router.ts';
 // Inlined, not an image, so the logo follows the theme colors.
 import logo from '../../presentation/assets/logo.svg?raw';
 
-function visibilityControl(key: 'showChapterProgress' | 'showLiveStats' | 'showLiveErrors' | 'showGhost' | 'showMetronome' | 'keySound' | 'errorDisplay'): string {
+function visibilityControl(key: 'showReturns' | 'showSpaces' | 'showChapterProgress' | 'showLiveStats' | 'showLiveErrors' | 'showGhost' | 'showMetronome' | 'keySound' | 'errorDisplay'): string {
 	const audio = key === 'keySound' || key === 'showMetronome';
 	return `<div class="field"><span class="field__label" id="${key}-label">${SETTINGS[key].label}</span>
 		<div class="field__control"><span class="segmented" role="group" aria-labelledby="${key}-label">
@@ -88,6 +88,8 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand
 					<button class="segmented__option" type="button" data-setting="lineWidth" data-step="4">Wider</button>
 				</span></div>
 			</div>
+			${visibilityControl('showReturns')}
+			${visibilityControl('showSpaces')}
 			${visibilityControl('errorDisplay')}
 		</details>
 		<details class="settings-group" open>
