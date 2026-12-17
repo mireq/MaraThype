@@ -1,0 +1,332 @@
+import { parseChapter, type Paragraph, type ReaderBook } from '../book/html.ts';
+import { OP, OP_MASK, type Engine, type View } from '../engine/engine.ts';
+import { CapsLockHint, SINK_SENTINEL, type InputAdapter, type TypedInput } from './input.ts';
+
+type Chapter = ReaderBook['chapters'][number];
+type TextRun = { start: number; end: number; node: Text };
+type PaintedRange = { start: number; end: number; highlight: Highlight; range: Range };
+type RenderedParagraph = { blocks: ChildNode[]; nodes: TextRun[]; ranges: PaintedRange[]; previousView?: View };
+
+interface ReaderOptions {
+	inputAdapter: InputAdapter;
+	menuEntry: HTMLElement;
+	isShown: () => boolean;
+	touchSession: () => void;
+	onBatch: (batch: ReturnType<Engine['drain']>) => void;
+}
+
+export function createReader({ inputAdapter, menuEntry, isShown, touchSession, onBatch }: ReaderOptions) {
+	const reader = document.querySelector<HTMLElement>('#reader')!;
+	const writingArea = reader.parentElement!;
+	const text = document.querySelector<HTMLElement>('#text')!;
+	const overlay = document.querySelector<HTMLElement>('#overlay')!;
+	const extraMarks: HTMLSpanElement[] = [];
+	let extras: View['extras'] = [];
+	const caret = document.querySelector<HTMLElement>('#caret')!;
+	const input = document.querySelector<HTMLTextAreaElement>('#input')!;
+	const capsLockNote = document.querySelector<HTMLElement>('#capslock')!;
+	const chapterMeter = document.querySelector<HTMLElement>('#chapter-meter')!;
+	const chapterProgress = document.querySelector<HTMLElement>('#chapter-progress')!;
+	const capsLockHint = new CapsLockHint();
+	let capsLock = false;
+	let engine: Engine;
+	let chapter: Chapter;
+	let paragraphs: Paragraph[] = [];
+	let nodes: TextRun[] = [];
+	/** Paragraphs in the window, in order; `blocks` are its top-level nodes (a `<p>` and its trailing `<hr>`). */
+	let rendered: RenderedParagraph[] = [];
+	let windowStart = -1;
+	let windowEnd = -1;
+
+	function openChapter(next: Chapter, nextEngine: Engine): void {
+		chapter = next;
+		engine = nextEngine;
+		paragraphs = parseChapter(chapter.html, chapter.start).paragraphs;
+		windowStart = -1;
+		windowEnd = -1;
+		render();
+	}
+
+	function point(pos: number): DOMRect | null {
+		const item = nodes.find((node, i) => pos >= node.start && (pos <= node.end || i === nodes.length - 1));
+		if (!item) return null;
+		const range = document.createRange();
+		range.setStart(item.node, Math.min(Math.max(pos - item.start, 0), item.node.length));
+		range.collapse(true);
+		return range.getBoundingClientRect();
+	}
+
+	function characterRect(pos: number): DOMRect | null {
+		const item = nodes.find((node) => pos >= node.start && pos < node.end);
+		if (!item) return null;
+		const range = document.createRange();
+		range.setStart(item.node, pos - item.start);
+		range.setEnd(item.node, pos - item.start + 1);
+		return range.getBoundingClientRect();
+	}
+
+	function positionExtras(bounds: DOMRect): void {
+		while (extraMarks.length > extras.length) extraMarks.pop()!.remove();
+		if (!extras.length || !isShown()) return;
+		// A collapsed range can land on the previous line at a soft wrap.
+		const gaps = extras.map(({ pos }) => characterRect(pos) ?? point(pos));
+		extras.forEach(({ text }, index) => {
+			let element = extraMarks[index];
+			if (!element) {
+				element = document.createElement('span');
+				element.className = 'extra';
+				extraMarks.push(element);
+				overlay.append(element);
+			}
+			const rect = gaps[index];
+			element.hidden = !rect;
+			if (!rect) return;
+			if (element.textContent !== text) element.textContent = text;
+			element.style.left = `${rect.left - bounds.left}px`;
+			element.style.top = `${rect.top - bounds.top}px`;
+		});
+	}
+
+	function paragraphNodes(paragraph: Paragraph): RenderedParagraph {
+		const template = document.createElement('template');
+		template.innerHTML = paragraph.html;
+		template.content.querySelector('hr')?.setAttribute('aria-label', 'Section break');
+		const runs: TextRun[] = [];
+		const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
+		let start = paragraph.start;
+		while (walker.nextNode()) {
+			const node = walker.currentNode as Text;
+			const end = start + node.length;
+			runs.push({ start, end, node });
+			start = end;
+		}
+		if (paragraph === paragraphs[0] && chapter.metadataTitle) {
+			const heading = document.createElement('h2');
+			heading.className = 'chapter-title';
+			heading.textContent = chapter.title;
+			template.content.prepend(heading);
+		}
+		return { blocks: [...template.content.childNodes], nodes: runs, ranges: [] };
+	}
+
+	function removeParagraph(paragraph: RenderedParagraph): void {
+		for (const { highlight, range } of paragraph.ranges) highlight.delete(range);
+		for (const block of paragraph.blocks) block.remove();
+	}
+
+	function readerHighlight(name: string): Highlight {
+		const highlight = CSS.highlights.get(name);
+		if (highlight) return highlight;
+		const created = new Highlight();
+		CSS.highlights.set(name, created);
+		return created;
+	}
+
+	function updateHighlights(view: View, cursor: number): void {
+		const correct = readerHighlight('correct');
+		const errors = readerHighlight('errors');
+		const skipped = readerHighlight('skipped');
+		const stateAt = (position: number, source = view) => {
+			const op = source.ops[position - source.from]! & OP_MASK;
+			return op === OP.MATCH || op === OP.ALT ? correct : op === OP.SKIP ? skipped : op === OP.NONE ? null : errors;
+		};
+		for (const paragraph of rendered) {
+			const { nodes, ranges, previousView } = paragraph;
+			paragraph.previousView = view;
+			const limit = Math.min(cursor, nodes.at(-1)!.end);
+			let from = nodes[0]!.start;
+			if (previousView) {
+				// Backspace can rewind the anchor. Forward commits can change the old open alignment.
+				from = Math.max(from, Math.min(previousView.anchor, view.anchor));
+				while (from < limit && stateAt(from, previousView) === stateAt(from)) from++;
+				if (from >= limit && (ranges.at(-1)?.end ?? 0) <= limit) continue;
+			}
+			let index = ranges.length;
+			while (index && ranges[index - 1]!.end >= from) index--;
+			// A run may straddle the first change. Keep its start and skip its unchanged prefix.
+			let start = Math.min(from, ranges[index]?.start ?? from);
+			while (start < limit) {
+				const highlight = stateAt(start);
+				let end = Math.max(start + 1, from);
+				while (end < limit && stateAt(end) === highlight) end++;
+				const previous = ranges[index];
+				if (previous && previous.start === start && previous.highlight === highlight) {
+					if (previous.end !== end) {
+						const last = nodes.find(node => node.end >= end)!;
+						previous.range.setEnd(last.node, end - last.start);
+						previous.end = end;
+					}
+					index++;
+				}
+				else if (highlight) {
+					const first = nodes.find(node => node.end > start)!;
+					const last = nodes.find(node => node.end >= end)!;
+					const range = document.createRange();
+					range.setStart(first.node, start - first.start);
+					range.setEnd(last.node, end - last.start);
+					highlight.add(range);
+					ranges.splice(index++, 0, { start, end, highlight, range });
+				}
+				while (index < ranges.length && ranges[index]!.start < end) {
+					const removed = ranges.splice(index, 1)[0]!;
+					removed.highlight.delete(removed.range);
+				}
+				start = end;
+			}
+			while (ranges.length > index) {
+				const removed = ranges.pop()!;
+				removed.highlight.delete(removed.range);
+			}
+		}
+	}
+
+	function render(animate = false): void {
+		reader.classList.toggle('resuming', !animate);
+		const cursor = engine.cursor();
+		// shortcut: always shown; becomes a U10 setting with the other typing-page items.
+		const progress = chapter.end > chapter.start ? (cursor - chapter.start) / (chapter.end - chapter.start) : 1;
+		chapterMeter.style.setProperty('--value', String(progress));
+		chapterProgress.textContent = `${Math.floor(progress * 100)}%`;
+		let current = paragraphs.findIndex((paragraph) => cursor <= paragraph.end);
+		if (current < 0) current = paragraphs.length - 1;
+		const first = Math.max(0, current - 3);
+		const last = Math.min(paragraphs.length, current + 7);
+		const opening = windowStart === -1;
+		if (first !== windowStart || last !== windowEnd) {
+			const previousTop = opening ? undefined : point(cursor)?.top;
+			if (opening) text.style.top = '';
+			// No overlap (new chapter or a jump): start an empty window at `first`.
+			if (first >= windowEnd || last <= windowStart) {
+				rendered.forEach(removeParagraph);
+				rendered = [];
+				windowStart = windowEnd = first;
+			}
+			// Kept paragraphs stay the same DOM nodes; only the edges change.
+			for (; windowStart < first; windowStart++) removeParagraph(rendered.shift()!);
+			for (; windowEnd > last; windowEnd--) removeParagraph(rendered.pop()!);
+			const above = paragraphs.slice(first, windowStart).map(paragraphNodes);
+			const below = paragraphs.slice(windowEnd, last).map(paragraphNodes);
+			text.prepend(...above.flatMap((paragraph) => paragraph.blocks));
+			text.append(...below.flatMap((paragraph) => paragraph.blocks));
+			rendered = [...above, ...rendered, ...below];
+			windowStart = first;
+			windowEnd = last;
+			nodes = rendered.flatMap((paragraph) => paragraph.nodes);
+			// The caret top before and after is the measured height change above it.
+			const nextTop = point(cursor)?.top;
+			if (previousTop !== undefined && nextTop !== undefined) {
+				text.style.top = `${parseFloat(text.style.top || '0') + previousTop - nextTop}px`;
+			}
+		}
+		// The typed paragraph always keeps layout, so caret and extra-char measurements never hit skipped content.
+		rendered.forEach((paragraph, index) => paragraph.blocks.forEach((block) => (block as Element).classList?.toggle('active', index === current - windowStart)));
+		const firstNode = nodes[0];
+		const lastNode = nodes.at(-1);
+		if (!firstNode || !lastNode) return;
+		const view = engine.view(firstNode.start, lastNode.end);
+		updateHighlights(view, cursor);
+		extras = view.extras;
+		positionOverlay(cursor);
+		// Restart the blink on each move, so the caret stays visible while typing.
+		for (const animation of caret.getAnimations()) if (animation instanceof CSSAnimation) animation.currentTime = 0;
+	}
+
+	function positionOverlay(cursor: number): void {
+		const bounds = overlay.getBoundingClientRect();
+		const character = characterRect(cursor);
+		const rect = character ?? point(cursor);
+		if (rect) {
+			const left = rect.left - bounds.left;
+			const top = rect.top - bounds.top;
+			reader.style.transform = `translateY(${(writingArea.getBoundingClientRect().height - rect.height) / 2 - top}px)`;
+			caret.style.transform = `translate(${left}px, ${top}px)`;
+			caret.style.height = `${rect.height}px`;
+			/** Width of the char at `pos` for block and underline carets; 0 at a node end or line break, where CSS falls back. */
+			const width = character?.width ?? 0;
+			if (width > 0) caret.style.setProperty('--caret-char-width', `${width}px`);
+			else caret.style.removeProperty('--caret-char-width');
+			input.style.transform = `translate(${left}px, ${top}px)`;
+		}
+		positionExtras(bounds);
+	}
+
+	function resetSink(): void {
+		if (!inputAdapter.canReset()) return;
+		input.value = SINK_SENTINEL;
+		input.setSelectionRange(SINK_SENTINEL.length, SINK_SENTINEL.length);
+	}
+
+	function commit(events: TypedInput[]): void {
+		if (events.length) {
+			touchSession();
+			for (const event of events) {
+				if ('cmd' in event) {
+					if (event.cmd === 'deleteWord') engine.deleteWord(event.t, event.physical);
+					else engine.backspace(event.t, event.physical);
+				}
+				else {
+					capsLockNote.hidden = !capsLockHint.observe(event.char, engine.text[engine.cursor()], capsLock);
+					engine.key(event.char, event.t, event.physical);
+				}
+			}
+			onBatch(engine.drain());
+			render(true);
+		}
+		resetSink();
+	}
+	input.addEventListener('keydown', (event) => {
+		// Escape opens the reader menu; the focus move blurs the sink, which pauses. During composition Escape cancels the IME instead.
+		if (event.key === 'Escape' && !event.isComposing) {
+			event.preventDefault();
+			menuEntry.focus();
+			return;
+		}
+		// Tab leaves the sink by default; recording it would pair code Tab with the first char typed after return.
+		if (event.key === 'Tab') return;
+		capsLock = event.getModifierState('CapsLock');
+		if (!capsLock) capsLockNote.hidden = true;
+		const altGraph = event.getModifierState('AltGraph');
+		if (inputAdapter.keyDown({ code: event.code, key: event.key, repeat: event.repeat, shiftKey: event.shiftKey, altKey: event.altKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altGraph })) event.preventDefault();
+	});
+	input.addEventListener('beforeinput', (event) => {
+		const { prevent, events } = inputAdapter.beforeInput(event);
+		if (prevent) event.preventDefault();
+		commit(events);
+	});
+	input.addEventListener('compositionstart', () => inputAdapter.compositionStart());
+	input.addEventListener('compositionend', (event) => commit(inputAdapter.compositionEnd(event.data)));
+	resetSink();
+	writingArea.addEventListener('click', () => input.focus());
+	input.addEventListener('focus', () => {
+		reader.classList.add('focused');
+	});
+	input.addEventListener('blur', () => {
+		reader.classList.remove('focused');
+	});
+	// Any plain key on the bare page returns to typing; keys on controls and shortcuts keep their own meaning.
+	document.addEventListener('keydown', (event) => {
+		if (!isShown() || event.target !== document.body || event.ctrlKey || event.metaKey || event.altKey || event.key === 'Tab' || event.key === 'Escape') return;
+		input.focus();
+	});
+
+	let layoutPending = false;
+	function refreshLayout(): void {
+		if (layoutPending || !isShown() || !engine) return;
+		layoutPending = true;
+		requestAnimationFrame(() => {
+			layoutPending = false;
+			if (isShown()) positionOverlay(engine.cursor());
+		});
+	}
+
+	window.addEventListener('resize', refreshLayout);
+	const layoutObserver = new ResizeObserver(refreshLayout);
+	layoutObserver.observe(text);
+	layoutObserver.observe(writingArea);
+	// A web font can rewrap earlier paragraphs after the first caret measurement.
+	document.fonts.addEventListener('loadingdone', refreshLayout);
+	const LAYOUT_CHECK_INTERVAL_MS = 5_000;
+	setInterval(refreshLayout, LAYOUT_CHECK_INTERVAL_MS);
+
+	return { input, openChapter, render, refreshLayout };
+}

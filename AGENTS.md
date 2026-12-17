@@ -7,12 +7,13 @@ Typing trainer that types through whole books in the browser. Browser-only: data
 - `index.html`: landing page (site root). `app/index.html`: typing app page. Prebuilt books are served from `books/` at the site root.
 - `presentation/`: landing styles, widget sheet (`widgets.html`) and design rules (`STYLE.md`).
 - `src/fonts/`: generated and gitignored; `scripts/fonts.ts` downloads the web fonts there before dev and build.
-- `src/main.ts`: page wiring (DOM, input events, flush triggers).
+- `src/main.ts`: mounts the app shell and connects the typing route.
 - `src/engine/`: typing engine, its key map and the test typist.
 - `src/store/`: recorder, stats, raw log encoding, plus `storage.ts` for IndexedDB.
 - `src/book/`: book cleaner, lint, covers and book loading.
 - `src/settings/`: typed settings registry and the store that applies settings live as CSS variables and data attributes.
-- `src/reader/` (hot path, framework-free) and `src/ui/` (screens): planned; code moves there out of `main.ts`.
+- `src/reader/`: framework-free input, rendering and layout.
+- `src/ui/`: app shell, router, typing screen, session and storage wiring.
 - `python/`: offline book pipeline (cleaner, refine, add book).
 - `scripts/`: Node scripts (golden corpus, benchmark, cleaner CLI).
 
