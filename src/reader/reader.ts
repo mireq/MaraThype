@@ -1,6 +1,7 @@
 import { parseChapter, type Paragraph, type ReaderBook } from '../book/html.ts';
 import { OP, OP_MASK, type Engine, type View } from '../engine/engine.ts';
 import { CapsLockHint, SINK_SENTINEL, type InputAdapter, type TypedInput } from './input.ts';
+import { trackPerformance } from './performance.ts';
 
 type Chapter = ReaderBook['chapters'][number];
 type TextRun = { start: number; end: number; node: Text };
@@ -24,6 +25,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	let extras: View['extras'] = [];
 	const caret = document.querySelector<HTMLElement>('#caret')!;
 	const input = document.querySelector<HTMLTextAreaElement>('#input')!;
+	const timings = import.meta.env.DEV && new URLSearchParams(location.search).has('perf') ? trackPerformance(input) : undefined;
 	const capsLockNote = document.querySelector<HTMLElement>('#capslock')!;
 	const chapterMeter = document.querySelector<HTMLElement>('#chapter-meter')!;
 	const chapterProgress = document.querySelector<HTMLElement>('#chapter-progress')!;
@@ -261,16 +263,21 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 			touchSession();
 			for (const event of events) {
 				if ('cmd' in event) {
+					timings?.start('engine');
 					if (event.cmd === 'deleteWord') engine.deleteWord(event.t, event.physical);
 					else engine.backspace(event.t, event.physical);
 				}
 				else {
 					capsLockNote.hidden = !capsLockHint.observe(event.char, engine.text[engine.cursor()], capsLock);
+					timings?.start('engine');
 					engine.key(event.char, event.t, event.physical);
 				}
+				timings?.end('engine');
 			}
 			onBatch(engine.drain());
+			timings?.start('render');
 			render(true);
+			timings?.end('render');
 		}
 		resetSink();
 	}
