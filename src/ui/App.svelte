@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { parseRoute, routeHash, type Route } from './router.ts';
+	import { defaultBookId } from '../book/books.ts';
 	import BookPage from './BookPage.svelte';
 	import HomePage from './HomePage.svelte';
 	import LibraryPage from './LibraryPage.svelte';
@@ -24,6 +25,7 @@
 		}
 	}
 	const chaptersId = $derived(chaptersBookId(route));
+	const settingsHref = $derived(routeHash({ screen: 'typing', bookId: chaptersId ?? defaultBookId, chapter: chaptersId === null ? 0 : undefined, settings: true }));
 </script>
 
 <svelte:window onhashchange={() => (route = parseRoute(location.hash))} />
@@ -36,10 +38,11 @@
 			<a class="brand" href="#/"><span class="brand__logo" aria-hidden="true">{@html logo}</span><span class="brand__name">zen-type</span></a>
 			<nav class="site-header__nav" aria-label="App">
 				<a class="site-header__link" href={routeHash({ screen: 'library' })} aria-current={route.screen === 'library' ? 'page' : undefined}>Books</a>
-				<!-- Settings live in the panel beside the book, so this bar has no settings link. -->
 				{#if chaptersId !== null}
 					<a class="site-header__link" href={routeHash({ screen: 'book', bookId: chaptersId })} aria-current={route.screen === 'book' ? 'page' : undefined}>Chapters</a>
 				{/if}
+				<!-- Settings live in the panel beside the book, so the link opens the reader too. -->
+				<a class="site-header__link" href={settingsHref}>Settings</a>
 				<a class="site-header__link" href="../?home">Intro</a>
 			</nav>
 		</div>

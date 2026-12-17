@@ -143,7 +143,12 @@ try {
 		await page.keyboard.press('Backspace');
 		await waitForPage(0);
 
-		await page.goto(server.resolvedUrls!.local[0]! + 'app/#/book/pride-and-prejudice/1');
+		await page.goto(server.resolvedUrls!.local[0]! + 'app/#/');
+		const settingsLink = page.getByRole('link', { name: 'Settings' });
+		await settingsLink.click();
+		await page.waitForURL('**/#/book/pride-and-prejudice/1');
+		assert.ok(await page.isVisible('#settings'));
+		await page.click('#settings-close');
 		await page.waitForSelector('#text p');
 		await page.evaluate(() => document.fonts.ready);
 		const twoTyped = () => [...CSS.highlights.get('correct') ?? []].join('').length === 2;
@@ -290,6 +295,13 @@ try {
 		assert.equal(await page.inputValue('[data-pace="metronomeTempo"]'), '90');
 		assert.equal(await page.inputValue('[data-choice="wpmWindow"]'), 'last-minute');
 		assert.ok(await page.isHidden('#chapter-progress'));
+		await page.click('#settings-close');
+		await page.goto(server.resolvedUrls!.local[0]! + 'app/#/book/alice-in-wonderland/3');
+		await page.waitForFunction(() => localStorage.getItem('zen-type:resume') === '#/book/alice-in-wonderland/3');
+		await page.click('.typing__menu a[href="#/library"]');
+		await settingsLink.click();
+		await page.waitForURL('**/#/book/alice-in-wonderland/3');
+		assert.ok(await page.isVisible('#settings'));
 	} finally {
 		await browser.close();
 	}

@@ -209,6 +209,7 @@ a { color: inherit; }
 .site-footer__inner > p { margin-block: 0; }
 .site-footer__colophon { margin-left: auto; font: italic var(--text-sm)/1.4 var(--font-serif); }
 @media (max-width: 600px) {
+	.site-header__inner { flex-wrap: wrap; row-gap: var(--space-2); padding-block: var(--space-3); }
 	.site-header__nav { gap: var(--space-4); }
 	.site-footer__colophon { margin-left: 0; }
 }
@@ -330,7 +331,6 @@ a { color: inherit; }
 .settings-panel:not([hidden]) { display: flex; flex-direction: column; }
 .settings-panel__head { display: flex; justify-content: space-between; align-items: start; gap: var(--space-3); margin-inline: var(--panel-gutter); padding-block: var(--space-8) var(--space-5); border-bottom: var(--rule-strong); }
 .settings-panel .page-head__title { font-size: clamp(2rem, 3.5vw, 2.75rem); font-weight: 400; }
-.settings-panel .page-head__meta { text-wrap: balance; }
 #settings-close { flex: none; width: 40px; height: 40px; margin-right: calc(-1 * var(--space-2)); padding: 0; font-size: var(--text-lg); }
 .settings-layout { overflow-y: auto; overscroll-behavior: contain; padding: var(--space-6) var(--panel-gutter) var(--space-8); }
 .settings-group + .settings-group { margin-top: var(--space-8); }
@@ -363,7 +363,6 @@ a { color: inherit; }
 }
 @media (max-width: 40rem), (max-height: 32rem) {
 	.settings-panel__head { padding-block: var(--space-3); align-items: center; }
-	.settings-panel .page-head__meta { display: none; }
 	.settings-layout { padding-block: var(--space-4); }
 	.settings-panel .field { padding-block: var(--space-3); }
 	.settings-group + .settings-group { margin-top: var(--space-5); }

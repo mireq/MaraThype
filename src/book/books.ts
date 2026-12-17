@@ -3,11 +3,12 @@ import { loadStoredBook } from '../store/storage.ts';
 
 /** Book ids with this prefix are uploads stored in IndexedDB; other ids are prebuilt books under `books/`. */
 export const uploadPrefix = 'upload:';
+export const defaultBookId = 'pride-and-prejudice';
 
 /** Prebuilt books under `books/`, in library order; each may have a `<id>.jpg` cover beside it. */
 // shortcut: hardcoded; generate from the catalog index (B4) when it exists.
 export const builtInBooks = [
-	{ id: 'pride-and-prejudice', title: 'Pride and Prejudice', author: 'Jane Austen' },
+	{ id: defaultBookId, title: 'Pride and Prejudice', author: 'Jane Austen' },
 	{ id: 'alice-in-wonderland', title: 'Alice\'s Adventures in Wonderland', author: 'Lewis Carroll' },
 	{ id: '1984', title: 'Nineteen Eighty-Four', author: 'George Orwell' },
 ];

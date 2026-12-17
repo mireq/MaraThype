@@ -1,7 +1,7 @@
 import { loadBook as fetchBook } from '../book/books.ts';
 import { Engine, ENGINE_VERSION, OP } from '../engine/engine.ts';
 import type { ReaderBook } from '../book/html.ts';
-import { databaseEvents, flagsFromRecord, fromRecord, loadProgress, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, rebuildAggregates, saveFlush, saveLastChapter, SessionClock, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from '../store/storage.ts';
+import { databaseEvents, flagsFromRecord, fromRecord, loadLastChapter, loadProgress, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, rebuildAggregates, saveFlush, saveLastChapter, SessionClock, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from '../store/storage.ts';
 import { MARKER, PAUSE_REASON_BY_MARKER, type PauseMarker } from '../store/rawlog.ts';
 import { recordFlush, Recorder } from '../store/recorder.ts';
 import { CharStats, speed } from '../store/stats.ts';
@@ -25,7 +25,12 @@ function visibilityControl(key: 'showChapterProgress' | 'showLiveStats' | 'showL
 }
 
 function choiceLabel(value: string): string {
-	const labels: Record<string, string> = { beam: 'I-beam', jump: 'Jumping', blink: 'Blinking', sans: 'Sans serif', mono: 'Monospace', 'last-minute': 'Last minute' };
+	const labels: Record<string, string> = {
+		beam: 'I-beam', jump: 'Jumping', blink: 'Blinking', 'last-minute': 'Last minute',
+		serif: 'Literata (default)', sans: 'Sans serif', mono: 'Monospace',
+		'dejavu-sans': 'DejaVu Sans', 'eb-garamond': 'EB Garamond', 'ibm-plex-mono': 'IBM Plex Mono',
+		opendyslexic: 'OpenDyslexic', 'pt-sans': 'PT Sans', 'pt-serif': 'PT Serif',
+	};
 	return labels[value] ?? value.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 }
 
@@ -56,8 +61,7 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand
 <a class="app-bar__link" href="../?home">Intro</a></nav></header>
 <aside class="settings-panel" id="settings" aria-labelledby="settings-title" hidden>
 	<header class="settings-panel__head">
-		<div><h2 class="page-head__title" id="settings-title">Settings</h2>
-		<p class="page-head__meta">Changes save automatically on this device.</p></div>
+		<h2 class="page-head__title" id="settings-title">Settings</h2>
 		<button class="button button--ghost button--small" id="settings-close" type="button" aria-label="Close settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
 	</header>
 	<div class="settings-layout">
@@ -561,11 +565,12 @@ function claimWriter(steal: boolean): Promise<boolean> {
 }
 
 /** Opens book `id` at `chapter`; a chapter the book lacks opens the first one. */
-async function loadBook(id: string, chapter: number): Promise<void> {
+async function loadBook(id: string, chapter: number | undefined): Promise<void> {
 	const version = ++loadVersion;
 	status.textContent = 'Loading book…';
 	try {
 		const loaded = await fetchBook(id);
+		chapter ??= await loadLastChapter(id) ?? 0;
 		if (version !== loadVersion) return;
 		chaptersLink.href = routeHash({ screen: 'book', bookId: id });
 		await openChapter(loaded, id, loaded.chapters[chapter] ? chapter : 0);
@@ -724,11 +729,14 @@ export function showRoute(route: Route): void {
 	}
 	typingPage.hidden = route.screen !== 'typing';
 	if (route.screen !== 'typing' || !typingShown) return;
-	if (engine && bookId === route.bookId && book.chapters[route.chapter]) {
+	showSettings(!!route.settings);
+	const chapter = route.chapter ?? chapterIndex;
+	if (engine && bookId === route.bookId && book.chapters[chapter]) {
 		// A book still loading would open after this route and override it.
 		++loadVersion;
-		if (route.chapter !== chapterIndex) void openChapter(book, bookId, route.chapter);
+		if (chapter !== chapterIndex) void openChapter(book, bookId, chapter);
 		else {
+			if (route.settings) history.replaceState(null, '', routeHash({ screen: 'typing', bookId, chapter }));
 			reader.render();
 			void updatePagination();
 			input.focus({ preventScroll: true });
