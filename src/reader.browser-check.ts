@@ -29,6 +29,14 @@ const progressStore = (mode: IDBTransactionMode, action: (store: IDBObjectStore)
 });
 
 async function run(): Promise<void> {
+	frame.srcdoc = `<div id="shell"></div><div id="app" hidden></div>
+		<script>delete CSS.highlights; location.hash = '#/book/pride-and-prejudice/1';</script>
+		<script type="module" src="./src/main.ts"></script>`;
+	await until(() => frame.contentDocument!.querySelector('#app:not([hidden]) [role="alert"]'));
+	const unsupported = frame.contentDocument!;
+	assert(unsupported.querySelector('#app:not([hidden]) [role="alert"]') && !unsupported.querySelector('#input'), 'Missing browser upgrade notice or typing still enabled');
+	frame.removeAttribute('srcdoc');
+
 	// The app shares this origin's storage; keep the user's progress and test from a clean state.
 	const backup = Object.entries(localStorage).filter(([key]) => key.startsWith('zen-type:'));
 	for (const [key] of backup) localStorage.removeItem(key);

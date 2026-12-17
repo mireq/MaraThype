@@ -692,14 +692,22 @@ catch (error) {
 	// Prebuilt books still work without storage.
 	console.error(error);
 }
-// Web Locks exist only in secure contexts; without them every tab writes, as before.
-setWriter(!('locks' in navigator) || await claimWriter(false));
+if (CSS.highlights) {
+	// Web Locks exist only in secure contexts; without them every tab writes, as before.
+	setWriter(!('locks' in navigator) || await claimWriter(false));
+}
+else {
+	typingPage.innerHTML = `<main class="wrap"><div class="empty-state" role="alert">
+	<h1 class="empty-state__title">Update your browser to type</h1>
+	<p class="empty-state__text">This browser can’t highlight typed text. Update it or open Zen-type in a recent version of Chrome, Firefox, Safari or Edge.</p>
+	<a class="button" href="#/">Back to home</a></div></main>`;
+}
 function showRoute(route: Route): void {
-	typingShown = route.screen === 'typing';
+	typingShown = route.screen === 'typing' && !!CSS.highlights;
 	// Blur pauses the session before the typing page hides.
 	if (!typingShown) input.blur();
-	typingPage.hidden = !typingShown;
-	if (route.screen !== 'typing') return;
+	typingPage.hidden = route.screen !== 'typing';
+	if (route.screen !== 'typing' || !typingShown) return;
 	bookSelect.value = route.bookId;
 	// An unknown book opens the first one.
 	if (bookSelect.selectedIndex < 0) bookSelect.selectedIndex = 0;
