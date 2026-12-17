@@ -154,6 +154,17 @@ try {
 		await reloaded;
 		await page.waitForFunction(twoTyped, undefined, { timeout: 2000 });
 		await page.evaluate(() => document.fonts.ready);
+		assert.ok(await page.isHidden('#book-position'));
+		await page.click('#settings-toggle');
+		assert.ok(await page.isVisible('#hide-position[aria-pressed=true]'));
+		await page.click('#show-position');
+		assert.ok(await page.isVisible('#show-position[aria-pressed=true]'));
+		await page.click('#settings-close');
+		await page.waitForFunction(() => /\d/.test(document.querySelector('#page-number')!.textContent!));
+		const position = () => page.locator('#page-number').evaluate(label => label.textContent!.match(/\d+/g)?.map(Number));
+		const firstPage = await position();
+		assert.equal(firstPage?.[0], 1);
+		const firstTitle = await page.locator('#chapter-name').textContent();
 		const preview = page.locator('.reader-pages.preview');
 		const pagePosition = () => preview.evaluate(element => element.scrollLeft);
 		const chapter = page.locator('#chapter-number');
@@ -161,12 +172,14 @@ try {
 		await page.click('#next-page');
 		const secondPage = await pagePosition();
 		assert.ok(secondPage > 0);
+		assert.deepEqual(await position(), [2, firstPage![1]]);
 		await page.click('#previous-page');
 		assert.equal(await pagePosition(), 0);
 		assert.ok(await page.isDisabled('#previous-page'));
 		await chapter.click();
 		assert.ok(await page.isDisabled('#previous-chapter'));
 		await page.click('#next-chapter');
+		assert.notEqual(await page.locator('#chapter-name').textContent(), firstTitle);
 		const nextChapter = await preview.textContent();
 		await page.click('#previous-page');
 		assert.ok(await pagePosition() > 0);
@@ -180,6 +193,7 @@ try {
 		const destination = page.locator('#destination');
 		await page.waitForSelector('#navigation button[value=accept]:enabled');
 		const total = Number(await destination.getAttribute('max'));
+		assert.equal(total, firstPage![1]);
 		assert.ok(total > 2);
 		assert.equal(Number(await destination.getAttribute('placeholder')), 1);
 		await destination.fill(String(total + 1));
@@ -192,6 +206,7 @@ try {
 		assert.equal(Number(await destination.getAttribute('placeholder')), 2);
 		await destination.fill(String(total));
 		await page.click('#navigation button[value=accept]');
+		assert.deepEqual(await position(), [total, total]);
 		assert.ok(await page.isDisabled('#next-page'));
 		assert.ok(await page.isEnabled('#previous-page'));
 		await chapter.click();
@@ -205,11 +220,17 @@ try {
 		assert.ok(await page.isDisabled('#next-chapter'));
 		await page.keyboard.press('Escape');
 		await page.click('#return-to-caret');
+		assert.deepEqual(await position(), firstPage);
+		assert.equal(await page.locator('#chapter-name').textContent(), firstTitle);
 		assert.ok(await page.isDisabled('#previous-page'));
 		assert.ok(await page.isEnabled('#next-page'));
 		assert.equal(await preview.count(), 0);
 		assert.ok(await page.evaluate(twoTyped));
 		assert.ok(await page.locator('#input').evaluate(input => input === document.activeElement));
+		await page.click('#settings-toggle');
+		await page.click('#hide-position');
+		assert.ok(await page.isHidden('#book-position'));
+		assert.ok(await page.isVisible('#hide-position[aria-pressed=true]'));
 	} finally {
 		await browser.close();
 	}

@@ -63,6 +63,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		windowStart = -1;
 		windowEnd = -1;
 		render();
+		onPaginationChange?.();
 	}
 
 	function point(pos: number): DOMRect | null {
@@ -232,12 +233,17 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 				if (!active() || starts !== pageStarts) return;
 				deadline = performance.now() + PAGINATION_FRAME_MS;
 			}
-			const measured = layout(source);
-			if (!measured) return;
+			const { width, height } = writingArea.getBoundingClientRect();
+			if (!width || !height) return;
+			const measured = pages?.source === source ? pages : measurePages(source, width, height);
 			starts.push(...measured.starts);
 		}
+		return starts.length;
+	}
+
+	function currentPage(): number {
 		const offset = preview?.offset ?? engine.cursor();
-		return { current: starts.findLastIndex(start => start <= offset) + 1, total: starts.length };
+		return pageStarts.findLastIndex(start => start <= offset) + 1;
 	}
 
 	function goToPage(number: number): void {
@@ -571,13 +577,14 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 
 	window.addEventListener('resize', refreshLayout);
 	const layoutObserver = new ResizeObserver(refreshLayout);
-	layoutObserver.observe(text);
+	// The continuous text window changes height as paragraphs enter and leave it.
+	new ResizeObserver(refreshPosition).observe(text);
 	layoutObserver.observe(writingArea);
 	// A web font can rewrap earlier paragraphs after the first caret measurement.
 	document.fonts.addEventListener('loadingdone', refreshLayout);
 	const LAYOUT_CHECK_INTERVAL_MS = 5_000;
 	setInterval(() => { if (!preview) refreshPosition(); }, LAYOUT_CHECK_INTERVAL_MS);
 
-	return { input, openChapter, render, refreshLayout, pagination, bookPagination, browse, turnPage, goToPage, goToPercent,
+	return { input, openChapter, render, refreshLayout, pagination, bookPagination, currentPage, browse, turnPage, goToPage, goToPercent,
 		get previewChapter() { return preview?.chapter; } };
 }

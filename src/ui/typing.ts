@@ -24,9 +24,11 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand
 <aside class="settings-panel" id="settings" aria-labelledby="settings-title" hidden><header class="settings-panel__head"><h2 class="settings-panel__title" id="settings-title">Settings</h2><button class="button button--ghost button--small" id="settings-close" type="button" aria-label="Close settings">✕</button></header>
 <section class="settings-group"><h3 class="settings-group__title">Text</h3>
 <div class="field"><span class="field__label" id="font-size-label">Text size</span><div class="field__control"><span class="segmented" role="group" aria-labelledby="font-size-label"><button class="segmented__option" type="button" data-setting="fontSize" data-step="-0.125" aria-label="Smaller text">A−</button><button class="segmented__option" type="button" data-setting="fontSize" data-step="0.125" aria-label="Larger text">A+</button></span></div></div>
-<div class="field"><span class="field__label" id="line-width-label">Line width</span><div class="field__control"><span class="segmented" role="group" aria-labelledby="line-width-label"><button class="segmented__option" type="button" data-setting="lineWidth" data-step="-4">Narrower</button><button class="segmented__option" type="button" data-setting="lineWidth" data-step="4">Wider</button></span></div></div></section></aside>
+<div class="field"><span class="field__label" id="line-width-label">Line width</span><div class="field__control"><span class="segmented" role="group" aria-labelledby="line-width-label"><button class="segmented__option" type="button" data-setting="lineWidth" data-step="-4">Narrower</button><button class="segmented__option" type="button" data-setting="lineWidth" data-step="4">Wider</button></span></div></div>
+<div class="field"><span class="field__label" id="position-label">${SETTINGS.showPosition.label}</span><div class="field__control"><span class="segmented" role="group" aria-labelledby="position-label"><button class="segmented__option" type="button" id="show-position">Show</button><button class="segmented__option" type="button" id="hide-position">Hide</button></span></div></div></section></aside>
 <main class="typing__page"><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Zen-type was updated in another tab. <button id="reload" type="button">Reload</button></p>
-<article class="book-page"><header class="book-page__head"><span id="status" role="status">Loading book…</span></header>
+<article class="book-page"><header class="book-page__head"><span id="status" role="status">Loading book…</span>
+<div id="book-position" hidden><span id="chapter-name"></span><span id="page-number"></span></div></header>
 <div class="book-page__body"><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div></div>
 <footer class="book-page__foot">
 <button id="previous-page" aria-label="Previous page" disabled>‹</button>
@@ -51,6 +53,11 @@ const chaptersLink = document.querySelector<HTMLAnchorElement>('#chapters-link')
 const settingsPanel = document.querySelector<HTMLElement>('#settings')!;
 const settingsToggle = document.querySelector<HTMLButtonElement>('#settings-toggle')!;
 const status = document.querySelector<HTMLElement>('#status')!;
+const showPosition = document.querySelector<HTMLButtonElement>('#show-position')!;
+const hidePosition = document.querySelector<HTMLButtonElement>('#hide-position')!;
+const bookPosition = document.querySelector<HTMLElement>('#book-position')!;
+const chapterName = document.querySelector<HTMLElement>('#chapter-name')!;
+const pageNumber = document.querySelector<HTMLElement>('#page-number')!;
 const sessionLine = document.querySelector<HTMLElement>('.session-line')!;
 const chapterNumber = document.querySelector<HTMLButtonElement>('#chapter-number')!;
 const previousPage = document.querySelector<HTMLButtonElement>('#previous-page')!;
@@ -92,7 +99,12 @@ catch (error) {
 	console.error(error);
 }
 const settings = new SettingsStore(document.documentElement, loadSettings(settingsStorage));
+showPosition.onclick = () => settings.set('showPosition', true);
+hidePosition.onclick = () => settings.set('showPosition', false);
 settings.subscribe((values) => {
+	showPosition.setAttribute('aria-pressed', String(values.showPosition));
+	hidePosition.setAttribute('aria-pressed', String(!values.showPosition));
+	bookPosition.hidden = !values.showPosition;
 	inputAdapter.allowRepeat = values.allowRepeat;
 	inputAdapter.allowWordDelete = values.allowWordDelete;
 	keySound.enabled = values.keySound;
@@ -149,12 +161,25 @@ const buffer = new WriteBuffer(
 	(error) => { status.textContent = `Could not save progress: ${String(error)}`; },
 );
 const save = (): void => buffer.flush();
-const reader = createReader({ inputAdapter, menuEntry, isShown: () => typingShown, touchSession, onBatch: batch => buffer.add(batch), onCorrectKey: () => keySound.play(), onPaginationChange: updateDestination, onPageChange: updatePageButtons });
+const reader = createReader({ inputAdapter, menuEntry, isShown: () => typingShown, touchSession, onBatch: batch => buffer.add(batch), onCorrectKey: () => keySound.play(), onPaginationChange: updatePagination, onPageChange: updatePageButtons });
 const { input } = reader;
 // Font settings move the text; the caret and error marks follow it.
 settings.subscribe(reader.refreshLayout);
 
+let totalPages: number | undefined;
+function updatePosition(): void {
+	if (bookPosition.hidden) return;
+	const title = (reader.previewChapter ?? book.chapters[chapterIndex]!).title;
+	const page = totalPages ? `Page ${reader.currentPage()} of ${totalPages}` : 'Counting pages…';
+	if (chapterName.textContent !== title) {
+		chapterName.textContent = title;
+		chapterName.title = title;
+	}
+	if (pageNumber.textContent !== page) pageNumber.textContent = page;
+}
+
 function updatePageButtons(): void {
+	updatePosition();
 	const source = reader.previewChapter ?? book.chapters[chapterIndex];
 	const first = source === book.chapters[0];
 	const last = source === book.chapters.at(-1);
@@ -181,7 +206,7 @@ chapterNumber.onclick = () => {
 	updateChapterButtons();
 	navigation.showModal();
 	destination.value = '';
-	void updateDestination();
+	void updatePagination();
 };
 document.querySelector<HTMLButtonElement>('#close-navigation')!.onclick = () => navigation.close();
 function browseChapter(index: number): void {
@@ -198,28 +223,35 @@ function updateChapterButtons(): void {
 }
 contents.onchange = updateChapterButtons;
 let countVersion = 0;
-async function updateDestination(): Promise<void> {
-	if (!navigation.open) return;
+async function updatePagination(): Promise<void> {
+	if (!engine || !typingShown) return;
 	const version = ++countVersion;
 	const percent = unit.value === 'percent';
-	destination.min = percent ? '0' : '1';
-	destination.max = percent ? '100' : '';
-	destination.step = percent ? 'any' : '1';
-	destination.placeholder = '';
-	pageTotal.textContent = percent ? '%' : 'of …';
-	go.disabled = !percent;
-	if (percent) return;
-	const active = () => navigation.open && version === countVersion;
-	const pages = await reader.bookPagination(active);
-	if (!pages || !active()) return;
-	destination.max = String(pages.total);
-	destination.placeholder = String(pages.current);
-	pageTotal.textContent = `of ${pages.total}`;
+	if (navigation.open) {
+		destination.min = percent ? '0' : '1';
+		destination.max = percent ? '100' : '';
+		destination.step = percent ? 'any' : '1';
+		destination.placeholder = '';
+		pageTotal.textContent = percent ? '%' : 'of …';
+		go.disabled = !percent;
+	}
+	const active = () => typingShown && version === countVersion && (!bookPosition.hidden || (navigation.open && !percent));
+	if (!active()) return;
+	totalPages = undefined;
+	updatePosition();
+	const count = await reader.bookPagination(active);
+	if (!count || !active()) return;
+	totalPages = count;
+	updatePosition();
+	if (!navigation.open || percent) return;
+	destination.max = String(count);
+	destination.placeholder = String(reader.currentPage());
+	pageTotal.textContent = `of ${count}`;
 	go.disabled = false;
 }
 unit.onchange = () => {
 	destination.value = '';
-	void updateDestination();
+	void updatePagination();
 };
 navigation.querySelector('form')!.onsubmit = event => {
 	event.preventDefault();
@@ -446,6 +478,7 @@ export function showRoute(route: Route): void {
 		if (route.chapter !== chapterIndex) void openChapter(book, bookId, route.chapter);
 		else {
 			reader.render();
+			void updatePagination();
 			input.focus({ preventScroll: true });
 		}
 	}
