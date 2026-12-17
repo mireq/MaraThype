@@ -301,7 +301,7 @@ Landing-page blocks. See `../index.html`. `.note-list--columns` gives three colu
 
 ## 5. Page recipes
 
-Every app page except typing sits in `.app-page`: `.site-header` on top, then `.wrap` with `.page-head`, then content, then `.site-footer` with the wash wave. `.app-page` fixes the landing light palette, so theme settings change only the typing screen. Shelves and page groups open with `.running-head`. The primary button in `.page-head__actions` takes the landing's moss call-to-action color.
+Every app page except typing sits in `.app-page`: `.site-header` on top, then `.wrap` with `.page-head`, then content, then `.site-footer` with the wash wave. `.app-page` fixes the landing light and dark palettes: light or dark follows the system or the theme setting, while sepia and custom colors change only the typing screen. The footer wave is inline SVG, so its fills follow the palette. Shelves and page groups open with `.running-head`. The primary button in `.page-head__actions` takes the landing's moss call-to-action color.
 
 1. Home (`/`): returning user sees a "Continue" panel first: `.book-page` preview of the current chapter with the ribbon, one primary button "Continue chapter 4", then a short `.book-grid` of recently opened books. New user sees the landing hero (`../index.html`).
 2. Book list (`/library`): `.page-head` (title "Library", count meta, `.search`, "Import EPUB" quiet button), `.segmented` filter All / Built-in / Uploaded / Recently opened, `.book-grid`. Uploaded filter ends with `.dropzone`. Empty filter shows `.empty-state`.

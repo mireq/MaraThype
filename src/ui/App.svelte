@@ -58,6 +58,17 @@
 		{/if}
 	</main>
 	<footer class="site-footer">
+		<svg class="site-footer__wave" viewBox="0 0 896 115" preserveAspectRatio="none" aria-hidden="true">
+			<defs>
+				<linearGradient id="footer-wave-sand">
+					<stop class="site-footer__wave-stop--start" />
+					<stop class="site-footer__wave-stop--middle" offset=".55" />
+					<stop class="site-footer__wave-stop--end" offset="1" />
+				</linearGradient>
+			</defs>
+			<path class="site-footer__wave-sand" d="M0 54 C173 66 206 24 318 24 S527 72 650 58 S810 19 896 38 V99 H0Z" />
+			<path class="site-footer__wave-front" d="M0 52 C147 12 244 85 374 85 S596 27 716 27 Q804 27 896 68 V115 H0Z" />
+		</svg>
 		<div class="wrap site-footer__inner">
 			<p>No tracking. No account. Just words.</p>
 			<p class="site-footer__colophon">Public-domain books, typed slowly.</p>

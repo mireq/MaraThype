@@ -152,25 +152,30 @@ a { color: inherit; }
 .brand__name { font: 600 1.15rem/1 var(--font-serif); letter-spacing: -.01em; }
 
 /* ---------- App pages ---------- */
-/* Landing light palette (presentation/styles.css) re-declared here, so theme settings and color overrides on :root reach only the typing screen. */
+/* Landing light and dark palettes (presentation/styles.css `:root`, `.theme-dark`) re-declared here, so sepia and color overrides on :root reach only the typing screen.
+   Light or dark still follows `color-scheme` from :root: the system, or the theme setting. */
 .app-page {
-	color-scheme: light;
-	--color-paper: #f7e9d8;
-	--color-surface: #fcf4e8;
-	--color-ink: #2b1b12;
-	--color-ink-muted: #5c4031;
-	--color-pending: #6f5747;
-	--color-primary: #97552a;
-	--color-primary-strong: #7a4019;
-	--color-on-primary: #ffffff;
-	--color-accent: #b4361e;
-	--color-leaf: #8a4a1f;
-	--color-wash: #f1dcc4;
-	--color-rule: #e6d3bd;
-	--color-rule-strong: #9c7e68;
-	/* Moss from the logo crown: the landing's call-to-action buttons. */
-	--color-cta: #4a5a1c;
-	--color-cta-strong: #364314;
+	--color-paper: light-dark(#f7e9d8, #1a1512);
+	--color-surface: light-dark(#fcf4e8, #241c17);
+	--color-ink: light-dark(#2b1b12, #ede3d6);
+	--color-ink-muted: light-dark(#5c4031, #b8a798);
+	--color-pending: light-dark(#6f5747, #9c8b7d);
+	--color-primary: light-dark(#97552a, #e0a872);
+	--color-primary-strong: light-dark(#7a4019, #f0c69c);
+	--color-on-primary: light-dark(#ffffff, #1a1512);
+	--color-accent: light-dark(#b4361e, #f0876a);
+	--color-leaf: light-dark(#8a4a1f, #e0a872);
+	--color-wash: light-dark(#f1dcc4, #33261d);
+	--color-rule: light-dark(#e6d3bd, #3a2f28);
+	--color-rule-strong: light-dark(#9c7e68, #7d6a5c);
+	/* Moss from the logo crown: the landing's call-to-action buttons. Dark takes the lit crown shade, so `--color-on-primary` (dark) stays readable. */
+	--color-cta: light-dark(#4a5a1c, #8c9d48);
+	--color-cta-strong: light-dark(#364314, #a3b85a);
+	/* Footer wave: a sand hill behind the wash hill, the wash hill rimmed with a lit crest. */
+	--wave-sand-start: light-dark(#f3e1cc, #211a15);
+	--wave-sand-middle: light-dark(#e6d3bd, #3d2e24);
+	--wave-sand-end: light-dark(#f1dcc4, #2b2019);
+	--wave-crest: light-dark(#faf0e3, #5c4330);
 	display: flex;
 	flex-direction: column;
 	min-height: 100dvh;
@@ -191,7 +196,14 @@ a { color: inherit; }
 .running-head__number { font: italic 400 var(--text-lg)/1 var(--font-serif); letter-spacing: 0; text-transform: none; color: var(--color-leaf); }
 .running-head__title { font-weight: 600; }
 /* Wash wave from the landing's "Your data" section: paper rolls into the footer. */
-.site-footer { --wave-height: clamp(2.5rem, 8vw, 6rem); padding-top: var(--wave-height); background: var(--color-wash) url("../presentation/assets/wash-top.svg") top / 100% var(--wave-height) no-repeat; }
+/* Wave from the landing's wash-top.svg, inline so its fills follow the palette; the wash starts under the wave. */
+.site-footer { --wave-height: clamp(2.5rem, 8vw, 6rem); background: linear-gradient(transparent calc(var(--wave-height) - 1px), var(--color-wash) 0); }
+.site-footer__wave { display: block; width: 100%; height: var(--wave-height); }
+.site-footer__wave-sand { fill: url(#footer-wave-sand); }
+.site-footer__wave-front { fill: var(--color-wash); stroke: var(--wave-crest); stroke-width: 4.5; paint-order: stroke; }
+.site-footer__wave-stop--start { stop-color: var(--wave-sand-start); }
+.site-footer__wave-stop--middle { stop-color: var(--wave-sand-middle); }
+.site-footer__wave-stop--end { stop-color: var(--wave-sand-end); }
 .site-footer__inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-8); padding-block: var(--space-6); font-size: var(--text-sm); color: var(--color-ink-muted); }
 .site-footer__inner > p { margin-block: 0; }
 .site-footer__colophon { margin-left: auto; font: italic var(--text-sm)/1.4 var(--font-serif); }
