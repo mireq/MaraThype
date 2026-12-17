@@ -299,6 +299,7 @@ main.wrap { padding-block: var(--space-12); }
 [data-caret-shape="block"] #caret { width: var(--caret-char-width, .5em); background: color-mix(in srgb, var(--caret-color) 40%, transparent); }
 [data-caret-shape="underline"] #caret { width: var(--caret-char-width, .5em); background: linear-gradient(to top, var(--caret-color) var(--caret-width), transparent var(--caret-width)); }
 [data-caret-movement="jump"] #caret { transition: none; }
+#reader.resuming, #reader.resuming #caret { transition: none; }
 .focused #caret { opacity: 1; }
 [data-caret-blink="blink"] .focused #caret { animation: caret-blink 1s step-end infinite; }
 @keyframes caret-blink { 50% { opacity: 0; } }

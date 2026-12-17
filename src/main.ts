@@ -367,7 +367,7 @@ async function openChapter(next: ReaderBook, nextId: string, index: number): Pro
 	// The chapter text starts with its own heading, so the title shows only in the foot.
 	chapterNumber.textContent = `Chapter ${chapterIndex + 1} of ${book.chapters.length}`;
 	render();
-	input.focus();
+	input.focus({ preventScroll: true });
 }
 
 function point(pos: number): DOMRect | null {
@@ -497,7 +497,8 @@ function updateHighlights(view: View, cursor: number): void {
 	}
 }
 
-function render(): void {
+function render(animate = false): void {
+	reader.classList.toggle('resuming', !animate);
 	const cursor = engine.cursor();
 	// shortcut: always shown; becomes a U10 setting with the other typing-page items.
 	const chapter = book.chapters[chapterIndex]!;
@@ -543,12 +544,12 @@ function render(): void {
 	const view = engine.view(firstNode.start, lastNode.end);
 	updateHighlights(view, cursor);
 	extras = view.extras;
-	positionOverlay(cursor, opening);
+	positionOverlay(cursor);
 	// Restart the blink on each move, so the caret stays visible while typing.
 	for (const animation of caret.getAnimations()) if (animation instanceof CSSAnimation) animation.currentTime = 0;
 }
 
-function positionOverlay(cursor: number, opening = false): void {
+function positionOverlay(cursor: number): void {
 	const bounds = overlay.getBoundingClientRect();
 	const character = characterRect(cursor);
 	const rect = character ?? point(cursor);
@@ -563,11 +564,6 @@ function positionOverlay(cursor: number, opening = false): void {
 		if (width > 0) caret.style.setProperty('--caret-char-width', `${width}px`);
 		else caret.style.removeProperty('--caret-char-width');
 		input.style.transform = `translate(${left}px, ${top}px)`;
-		if (opening) {
-			for (const animation of [...reader.getAnimations(), ...caret.getAnimations()]) {
-				if (animation instanceof CSSTransition) animation.finish();
-			}
-		}
 	}
 	positionExtras(bounds);
 }
@@ -592,7 +588,7 @@ function commit(events: TypedInput[]): void {
 			}
 		}
 		buffer.add(engine.drain());
-		render();
+		render(true);
 	}
 	resetSink();
 }
@@ -726,7 +722,7 @@ function showRoute(route: Route): void {
 		if (route.chapter !== chapterIndex) void openChapter(book, bookId, route.chapter);
 		else {
 			render();
-			input.focus();
+			input.focus({ preventScroll: true });
 		}
 	}
 	else void loadBook(route.chapter);

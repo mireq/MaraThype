@@ -183,29 +183,42 @@ async function check(): Promise<void> {
 	await until(() => ranges('correct') === typed);
 	assert(book2.value === 'alice-in-wonderland' && chapter2.value === '0', 'Reload did not reopen the last book and chapter');
 	assert(ranges('correct') === typed, 'Reload did not resume the chapter');
+	const readerAfterReload = doc.querySelector('#reader')!;
+	const caretAfterReload = doc.querySelector('#caret')!;
+	const assertResume = (target: DOMRect) => {
+		const area = readerAfterReload.parentElement!.getBoundingClientRect();
+		const caret = caretAfterReload.getBoundingClientRect();
+		assert(Math.abs(caret.left - target.left) < 1 && Math.abs(caret.top - target.top) < 1, 'Caret missed the saved offset');
+		assert(Math.abs(target.top + target.height / 2 - area.top - area.height / 2) < 1, 'Saved line was not centered');
+	};
+	const expected = doc.createRange();
+	expected.setStart(doc.querySelector('#text hr + p')!.firstChild!, 0);
+	expected.setEnd(expected.startContainer, 1);
+	assertResume(expected.getBoundingClientRect());
+	let animated = false;
+	readerAfterReload.addEventListener('transitionrun', (event) => {
+		if (event.target === readerAfterReload || event.target === caretAfterReload) animated = true;
+	});
 	// A font absent from the first render must move the caret when it reflows the saved chapter.
 	localStorage.setItem(SETTINGS_STORAGE_KEY, serializeSettings({ ...loadSettings(localStorage), fontFace: 'lora', fontSize: 1.75 }));
 	await until(() => doc.documentElement.dataset.readerFont === 'lora');
 	assert(doc.documentElement.dataset.readerFont === 'lora', 'Reader font setting did not apply');
 	await doc.fonts.ready;
-	const expected = doc.createRange();
-	expected.setStart(doc.querySelector('#text hr + p')!.firstChild!, 0);
-	expected.collapse(true);
-	const aligned = () => {
-		const caret = doc.querySelector('#caret')!.getBoundingClientRect();
-		const target = expected.getBoundingClientRect();
-		return Math.abs(caret.left - target.left) < 1 && Math.abs(caret.top - target.top) < 1;
-	};
-	await until(aligned);
-	assert(aligned(), 'Caret missed the resumed paragraph after fonts loaded');
+	await new Promise(win.requestAnimationFrame.bind(win));
+	assertResume(expected.getBoundingClientRect());
 	book2.value = 'pride-and-prejudice';
 	book2.dispatchEvent(new win.Event('change'));
 	await until(() => ranges('correct') === 'Chapter');
 	assert(chapter2.value === '1' && ranges('correct') === 'Chapter', 'Book switch did not resume its last chapter');
+	const resumedHeading = [...win.CSS.highlights.get('correct')!].at(-1)!;
+	expected.setStart(resumedHeading.endContainer, resumedHeading.endOffset);
+	expected.setEnd(resumedHeading.endContainer, resumedHeading.endOffset + 1);
+	assertResume(expected.getBoundingClientRect());
 	chapter2.value = '0';
 	chapter2.dispatchEvent(new win.Event('change'));
 	await until(() => ranges('correct') === preface);
 	assert(ranges('correct') === preface, 'Other chapter did not resume its own progress');
+	assert(!animated, 'Resuming animated the reader or caret');
 	const second = document.createElement('iframe');
 	second.width = '900';
 	second.height = '600';
