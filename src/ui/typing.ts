@@ -10,6 +10,7 @@ import { CharStats, speed } from '../store/stats.ts';
 import typingMap from '../engine/typing-map.json';
 import { InputAdapter } from '../reader/input.ts';
 import { createReader } from '../reader/reader.ts';
+import { sessionSummary } from './session.ts';
 import { KeySound } from '../reader/sound.ts';
 import { loadSettings, saveSettings, SETTINGS, SETTINGS_STORAGE_KEY, SettingsStore, type SettingsStorage } from '../settings/settings.ts';
 import { routeHash, type Route } from './router.ts';
@@ -39,6 +40,7 @@ const reviewDialog = document.querySelector<HTMLDialogElement>('#review')!;
 const reviewTitle = document.querySelector<HTMLElement>('#review-title')!;
 const reviewBody = document.querySelector<HTMLElement>('#review-body')!;
 const status = document.querySelector<HTMLElement>('#status')!;
+const sessionLine = document.querySelector<HTMLElement>('.session-line')!;
 const chapterNumber = document.querySelector<HTMLElement>('#chapter-number')!;
 const readonlyNotice = document.querySelector<HTMLElement>('#readonly')!;
 const takeover = document.querySelector<HTMLButtonElement>('#takeover')!;
@@ -144,12 +146,18 @@ tabs.addEventListener('message', (event: MessageEvent<TabMessage>) => {
 
 // Pause markers (S1.4): one pause per typing stretch, so blur and hidden together give one; focus regained after it is written as a resume before the next input.
 let typedSincePause = false;
+let sessionStartKeys: number | undefined;
 let pauseWritten = false;
 let resumedAt: number | undefined;
 
 /** Call before each input; starts a session and its recorder when the input opens one. */
 function touchSession(): void {
 	const header = sessions.input(now(), bookId, book.textHash, engine.cursor(), ENGINE_VERSION);
+	if (header || sessionStartKeys === undefined) {
+		const { keys, open } = engine.state();
+		sessionStartKeys = keys.code.length + open.code.length;
+	}
+	if (!typedSincePause) sessionLine.textContent = '';
 	if (header) recorder = new Recorder(header);
 	// A new session starts at its first key; a resume before it would shift its replayed key times.
 	else if (resumedAt !== undefined) buffer.add({ ops: [], keys: [{ t: resumedAt, key: MARKER.RESUME, pos: engine.cursor(), verdict: OP.NONE }] });
@@ -326,6 +334,8 @@ async function openChapter(next: ReaderBook, nextId: string, index: number): Pro
 	save();
 	// A marker after a book change would land in the old book's session at an offset of the new book.
 	typedSincePause = false;
+	sessionStartKeys = undefined;
+	sessionLine.textContent = '';
 	pauseWritten = false;
 	book = next;
 	bookId = nextId;
@@ -365,6 +375,7 @@ async function openChapter(next: ReaderBook, nextId: string, index: number): Pro
 }
 
 input.addEventListener('focus', () => {
+	sessionLine.textContent = '';
 	if (pauseWritten) resumedAt = now();
 });
 input.addEventListener('blur', () => {
@@ -379,6 +390,7 @@ chapterSelect.addEventListener('change', () => { if (bookId === bookSelect.value
 /** Focus loss pauses the session; the next input resumes it. */
 function pause(reason: PauseMarker): void {
 	sessions.pause();
+	const startKeys = typedSincePause ? sessionStartKeys : undefined;
 	// The marker sits after the keys before the pause, so stats and replay exclude the next latency.
 	if (typedSincePause) {
 		buffer.add({ ops: [], keys: [{ t: now(), key: reason, pos: engine.cursor(), verdict: OP.NONE }] });
@@ -387,6 +399,7 @@ function pause(reason: PauseMarker): void {
 	typedSincePause = false;
 	resumedAt = undefined;
 	save();
+	if (startKeys !== undefined) sessionLine.textContent = sessionSummary(engine.state(), startKeys, chapterIndex);
 }
 document.addEventListener('visibilitychange', () => {
 	if (document.visibilityState === 'hidden') pause(MARKER.PAUSE_HIDDEN);
@@ -433,6 +446,7 @@ else {
 	<a class="button" href="#/">Back to home</a></div></main>`;
 }
 export function showRoute(route: Route): void {
+	if (!typingShown || route.screen === 'typing') sessionLine.textContent = '';
 	typingShown = route.screen === 'typing' && !!CSS.highlights;
 	// Blur pauses the session before the typing page hides.
 	if (!typingShown) input.blur();

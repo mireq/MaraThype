@@ -198,6 +198,10 @@ a { color: inherit; }
 .typing:has(#reader.focused) .typing__bar:not(:hover, :focus-within) { opacity: 0; }
 .typing__field { display: flex; }
 .typing__menu { display: flex; gap: var(--space-1); margin-left: auto; }
+.session-line { position: sticky; bottom: 0; margin: 0; padding: calc(var(--space-4) - .15em) var(--page-gutter) calc(var(--space-4) + .15em); border-block: var(--rule-strong); background: var(--color-paper); text-align: center; font: italic var(--text-lg)/1.3 var(--font-serif); }
+.session-line:empty { display: none; }
+#app:not([hidden]) + .session-line { position: fixed; inset: auto 0 0; }
+#app:has(+ .session-line:not(:empty)) .hint:not(#capslock) { visibility: hidden; }
 .typing__steps { display: flex; }
 .typing__upload:has(:focus-visible) { box-shadow: var(--focus-ring); }
 /* The page takes the reader font so `ch` in `--line-width` measures book text; the notes around the text go back to the UI font. */

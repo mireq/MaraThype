@@ -1,0 +1,18 @@
+import type { ChapterState } from '../engine/engine.ts';
+
+const wordsPerPage = 250;
+
+export function sessionSummary({ keys, open }: ChapterState, startKeys: number, chapterIndex: number): string {
+	// The cursor can jump over skipped text. Count only keys that survived corrections.
+	const codes = keys.code.slice(startKeys).concat(open.code.slice(Math.max(0, startKeys - keys.code.length)));
+	const text = codes.map(code => String.fromCharCode(code)).join('');
+	let words = 0;
+	for (const segment of new Intl.Segmenter(undefined, { granularity: 'word' }).segment(text)) {
+		if (segment.isWordLike) words++;
+	}
+	if (!words) return '';
+	const pages = Math.floor(words / wordsPerPage);
+	const count = pages || words;
+	const unit = pages ? 'page' : 'word';
+	return `You typed ${count} ${unit}${count === 1 ? '' : 's'} of Chapter ${chapterIndex + 1}.`;
+}
