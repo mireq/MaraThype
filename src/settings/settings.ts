@@ -21,6 +21,8 @@ export type SettingDefinition = NumberDefinition | BooleanDefinition | ChoiceDef
 // Settings without `cssVariable` or `dataAttribute` change behavior; their owners read them through `subscribe`.
 export const SETTINGS = {
 	fontSize: { type: 'number', group: 'text', label: 'Font size', default: 2, min: 0.8, max: 3, step: 0.05, unit: 'rem', cssVariable: '--reader-font-size' },
+	// `ch` of the reader font, so the width holds the same number of letters at every font size.
+	lineWidth: { type: 'number', group: 'text', label: 'Line width', default: 66, min: 40, max: 100, step: 1, unit: 'ch', cssVariable: '--line-width' },
 	fontFace: { type: 'choice', group: 'text', label: 'Font', default: 'serif', choices: ['serif', 'sans', 'mono', 'courier-prime', 'fira-mono', 'dejavu-sans', 'roboto', 'roboto-mono', 'iosevka', 'opendyslexic', 'ubuntu', 'ubuntu-mono', 'montserrat', 'atkinson-hyperlegible', 'lexend', 'andika', 'ibm-plex-mono', 'source-serif', 'charis', 'gentium-book', 'libre-baskerville', 'lora', 'eb-garamond', 'merriweather', 'pt-serif', 'noto-serif', 'georgia', 'noto-sans', 'open-sans', 'lexend-deca', 'bitter', 'fira-sans', 'source-sans', 'pt-sans', 'verdana'], dataAttribute: 'readerFont' },
 	// `system` follows `prefers-color-scheme`; the theme palettes live in style.css.
 	theme: { type: 'choice', group: 'text', label: 'Theme', default: 'system', choices: ['system', 'dark', 'light', 'sepia'], dataAttribute: 'theme' },

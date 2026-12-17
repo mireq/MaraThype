@@ -1,8 +1,8 @@
 /* "Ink & Proofmark" style, ported from presentation/styles.css; rules and widget markup: presentation/STYLE.md. */
 @import "./fonts/fonts.css";
 @import "./fonts/reader-fonts.css";
-/* Settings write `--reader-font-size` on :root, and palette variables when the user overrides the theme (settings.ts). */
-:root { --reader-font-family: var(--font-serif); --reader-line-height: 1.6; --line-width: 66ch; --paragraph-spacing: 1.3em; --caret-width: 2px; --caret-transition: 70ms; --caret-idle-opacity: .35; }
+/* Settings write `--reader-font-size` and `--line-width` on :root, and palette variables when the user overrides the theme (settings.ts). */
+:root { --reader-font-family: var(--font-serif); --reader-line-height: 1.6; --paragraph-spacing: 1.3em; --caret-width: 2px; --caret-transition: 70ms; --caret-idle-opacity: .35; }
 /* Design tokens: never a raw color, size or space in a rule; use a token. */
 :root {
 	--font-serif: Literata, "Iowan Old Style", "Palatino Linotype", Palatino, "P052", "URW Palladio L", "Book Antiqua", Georgia, serif;
@@ -198,6 +198,7 @@ a { color: inherit; }
 .typing:has(#reader.focused) .typing__bar:not(:hover, :focus-within) { opacity: 0; }
 .typing__field { display: flex; }
 .typing__menu { display: flex; gap: var(--space-1); margin-left: auto; }
+.typing__steps { display: flex; }
 .typing__upload:has(:focus-visible) { box-shadow: var(--focus-ring); }
 /* The page takes the reader font so `ch` in `--line-width` measures book text; the notes around the text go back to the UI font. */
 .typing__page { width: min(100% - 2 * var(--page-gutter), var(--line-width)); margin: 0 auto; padding-block: var(--space-12); font-size: var(--reader-font-size); font-family: var(--reader-font-family); }

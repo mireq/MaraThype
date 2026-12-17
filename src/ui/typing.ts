@@ -10,7 +10,7 @@ import { CharStats, speed } from '../store/stats.ts';
 import typingMap from '../engine/typing-map.json';
 import { InputAdapter } from '../reader/input.ts';
 import { createReader } from '../reader/reader.ts';
-import { loadSettings, saveSettings, SETTINGS_STORAGE_KEY, SettingsStore, type SettingsStorage } from '../settings/settings.ts';
+import { loadSettings, saveSettings, SETTINGS, SETTINGS_STORAGE_KEY, SettingsStore, type SettingsStorage } from '../settings/settings.ts';
 import { routeHash, type Route } from './router.ts';
 
 const app = document.querySelector<HTMLElement>('#app');
@@ -19,7 +19,9 @@ if (!app) throw new Error('Missing #app element');
 app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="button button--ghost button--small" href="#/library">Library</a>
 <label class="typing__field"><span class="visually-hidden">Book</span><select id="book"><option value="pride-and-prejudice">Pride and Prejudice</option><option value="alice-in-wonderland">Alice's Adventures in Wonderland</option><option value="1984">Nineteen Eighty-Four</option></select></label>
 <label class="typing__field"><span class="visually-hidden">Chapter</span><select id="chapter"></select></label>
-<nav class="typing__menu" aria-label="Menu"><label class="button button--ghost button--small typing__upload">Open EPUB<input class="visually-hidden" id="upload" type="file" accept=".epub,application/epub+zip"></label><a class="button button--ghost button--small" href="#/settings">Settings</a></nav></header>
+<nav class="typing__menu" aria-label="Menu"><span class="typing__steps" role="group" aria-label="Text size"><button class="button button--ghost button--small" type="button" data-setting="fontSize" data-step="-0.125" aria-label="Smaller text">A−</button><button class="button button--ghost button--small" type="button" data-setting="fontSize" data-step="0.125" aria-label="Larger text">A+</button></span>
+<span class="typing__steps" role="group" aria-label="Line width"><button class="button button--ghost button--small" type="button" data-setting="lineWidth" data-step="-4">Narrower</button><button class="button button--ghost button--small" type="button" data-setting="lineWidth" data-step="4">Wider</button></span>
+<label class="button button--ghost button--small typing__upload">Open EPUB<input class="visually-hidden" id="upload" type="file" accept=".epub,application/epub+zip"></label><a class="button button--ghost button--small" href="#/settings">Settings</a></nav></header>
 <dialog id="review" aria-labelledby="review-title"><h2 id="review-title"></h2><div id="review-body"></div>
 <form method="dialog"><button value="cancel">Cancel</button><button value="accept">Add book</button></form></dialog>
 <main class="typing__page"><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Zen-type was updated in another tab. <button id="reload" type="button">Reload</button></p>
@@ -69,6 +71,18 @@ settings.subscribe((values) => {
 	inputAdapter.allowWordDelete = values.allowWordDelete;
 });
 settings.subscribe((values) => saveSettings(settingsStorage, values));
+// A-/A+ and line width buttons (U5.8): `set` clamps to the registry range; a button at its limit is disabled.
+const stepButtons = [...menuBar.querySelectorAll<HTMLButtonElement>('button[data-step]')];
+const stepKey = (button: HTMLButtonElement) => button.dataset.setting as 'fontSize' | 'lineWidth';
+for (const button of stepButtons) {
+	button.addEventListener('click', () => settings.set(stepKey(button), settings.values[stepKey(button)] + Number(button.dataset.step)));
+}
+settings.subscribe((values) => {
+	for (const button of stepButtons) {
+		const definition = SETTINGS[stepKey(button)];
+		button.disabled = Number(button.dataset.step) < 0 ? values[stepKey(button)] <= definition.min : values[stepKey(button)] >= definition.max;
+	}
+});
 // Fires only in other tabs; their re-save writes the same JSON, which fires no further event.
 addEventListener('storage', (event) => {
 	// `key` is null after `localStorage.clear()`.

@@ -188,7 +188,9 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		// shortcut: always shown; becomes a U10 setting with the other typing-page items.
 		const progress = chapter.end > chapter.start ? (cursor - chapter.start) / (chapter.end - chapter.start) : 1;
 		chapterMeter.style.setProperty('--value', String(progress));
-		chapterProgress.textContent = `${Math.floor(progress * 100)}%`;
+		const percent = `${Math.floor(progress * 100)}%`;
+		// Any DOM write under `.typing` invalidates its `:has()` rules, so skip unchanged writes.
+		if (chapterProgress.textContent !== percent) chapterProgress.textContent = percent;
 		let current = paragraphs.findIndex((paragraph) => cursor <= paragraph.end);
 		if (current < 0) current = paragraphs.length - 1;
 		const first = Math.max(0, current - 3);
@@ -268,18 +270,30 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 					else engine.backspace(event.t, event.physical);
 				}
 				else {
-					capsLockNote.hidden = !capsLockHint.observe(event.char, engine.text[engine.cursor()], capsLock);
+					const hidden = !capsLockHint.observe(event.char, engine.text[engine.cursor()], capsLock);
+					if (capsLockNote.hidden !== hidden) capsLockNote.hidden = hidden;
 					timings?.start('engine');
 					engine.key(event.char, event.t, event.physical);
 				}
 				timings?.end('engine');
 			}
 			onBatch(engine.drain());
+			scheduleRender();
+		}
+		resetSink();
+	}
+
+	let renderPending = false;
+	/** Keys faster than frames (key repeat, IME commits) share one render and one forced layout. */
+	function scheduleRender(): void {
+		if (renderPending) return;
+		renderPending = true;
+		requestAnimationFrame(() => {
+			renderPending = false;
 			timings?.start('render');
 			render(true);
 			timings?.end('render');
-		}
-		resetSink();
+		});
 	}
 	input.addEventListener('keydown', (event) => {
 		// Escape opens the reader menu; the focus move blurs the sink, which pauses. During composition Escape cancels the IME instead.
@@ -291,7 +305,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		// Tab leaves the sink by default; recording it would pair code Tab with the first char typed after return.
 		if (event.key === 'Tab') return;
 		capsLock = event.getModifierState('CapsLock');
-		if (!capsLock) capsLockNote.hidden = true;
+		if (!capsLock && !capsLockNote.hidden) capsLockNote.hidden = true;
 		const altGraph = event.getModifierState('AltGraph');
 		if (inputAdapter.keyDown({ code: event.code, key: event.key, repeat: event.repeat, shiftKey: event.shiftKey, altKey: event.altKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altGraph })) event.preventDefault();
 	});
