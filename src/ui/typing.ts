@@ -371,7 +371,11 @@ const buffer = new WriteBuffer(
 	},
 );
 const save = (): void => buffer.flush();
-const reader = createReader({ inputAdapter, menuEntry, isShown: () => typingShown, touchSession, onBatch: recordInput, onCorrectKey: () => keySound.play(), onPaginationChange: updatePagination, onPageChange: updatePageButtons });
+const reader = createReader({ inputAdapter, menuEntry, isShown: () => typingShown, touchSession, onBatch: recordInput, onCorrectKey: () => keySound.play(), onPaginationChange: updatePagination, onPageChange: updatePageButtons,
+	loadOps: async index => {
+		const source = book.chapters[index]!;
+		return fromRecord(await loadProgress(bookId, index), book.textHash, source.start, source.end)?.ops;
+	} });
 const { input } = reader;
 // Font settings move the text; the caret and error marks follow it.
 settings.subscribe(reader.refreshLayout);

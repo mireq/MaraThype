@@ -20,9 +20,11 @@ interface ReaderOptions {
 	onCorrectKey: () => void;
 	onPaginationChange?: () => void;
 	onPageChange?: () => void;
+	/** Saved ops of chapter `index` for the browsed pages, or undefined when the chapter has no valid progress. */
+	loadOps?: (index: number) => Promise<Uint8Array | undefined>;
 }
 
-export function createReader({ inputAdapter, menuEntry, isShown, touchSession, onBatch, onCorrectKey, onPaginationChange, onPageChange }: ReaderOptions) {
+export function createReader({ inputAdapter, menuEntry, isShown, touchSession, onBatch, onCorrectKey, onPaginationChange, onPageChange, loadOps }: ReaderOptions) {
 	const reader = document.querySelector<HTMLElement>('#reader')!;
 	const writingArea = reader.parentElement!;
 	const text = document.querySelector<HTMLElement>('#text')!;
@@ -59,6 +61,9 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	let pages: ReturnType<typeof measurePages> | undefined;
 	let preview: { chapter: Chapter; offset: number } | undefined;
 	let pageStarts: number[] = [];
+	let previewRanges: { highlight: Highlight; range: Range }[] = [];
+	// Bumped on each paint and close, so a slow ops load never paints a closed or replaced preview.
+	let previewPaint = 0;
 
 	function openChapter(next: Chapter, nextEngine: Engine, bookChapters: readonly Chapter[] = [next]): void {
 		closePreview();
@@ -190,7 +195,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 					}
 				}
 			}
-			return { source, width, height, starts, positions, columns };
+			return { source, width, height, starts, positions, columns, content };
 		} finally {
 			columns.remove();
 		}
@@ -213,18 +218,45 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	function closePreview(): void {
 		if (!preview) return;
 		preview = undefined;
+		previewPaint++;
+		for (const { highlight, range } of previewRanges) highlight.delete(range);
+		previewRanges = [];
 		writingArea.querySelector('.preview')?.remove();
+	}
+
+	/** Marks typed text and errors on browsed pages, from the engine for the open chapter and from saved progress for others. */
+	async function paintPreview(source: Chapter, content: RenderedParagraph[]): Promise<void> {
+		const paint = ++previewPaint;
+		const ops = source === chapter ? engine.view(source.start, source.end).ops : await loadOps?.(chapters.indexOf(source));
+		if (!ops || paint !== previewPaint) return;
+		const highlights = { correct: readerHighlight('correct'), errors: readerHighlight('errors'), skipped: readerHighlight('skipped') };
+		const stateAt = (position: number) => opState(ops[position - source.start]!);
+		for (const { nodes: runs } of content) {
+			for (const { start, end, node } of runs) {
+				for (let from = start, to = start; from < end; from = to) {
+					const state = stateAt(from);
+					for (to = from + 1; to < end && stateAt(to) === state;) to++;
+					if (!state) continue;
+					const range = document.createRange();
+					range.setStart(node, from - start);
+					range.setEnd(node, to - start);
+					highlights[state].add(range);
+					previewRanges.push({ highlight: highlights[state], range });
+				}
+			}
+		}
 	}
 
 	function browse(source: Chapter, offset = source.start): void {
 		const measured = layout(source);
 		if (!measured) return;
-		const { starts, columns, positions, width } = measured;
+		const { starts, columns, positions, width, content } = measured;
 		const index = starts.findLastIndex(start => start <= offset);
 		if (columns.parentElement !== writingArea) {
 			closePreview();
 			columns.classList.add('preview');
 			writingArea.append(columns);
+			paintPreview(source, content).catch(console.error);
 		}
 		preview = { chapter: source, offset };
 		columns.scrollLeft = positions[index]! * 2 * width;
@@ -289,7 +321,11 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	}
 
 	function characterState(view: View, position: number) {
-		const op = view.ops[position - view.from]! & OP_MASK;
+		return opState(view.ops[position - view.from]!);
+	}
+
+	function opState(value: number) {
+		const op = value & OP_MASK;
 		return op === OP.MATCH || op === OP.ALT ? 'correct' : op === OP.SKIP ? 'skipped' : op === OP.NONE ? null : 'errors';
 	}
 
