@@ -76,7 +76,7 @@
 	--caret-color: var(--color-primary);
 	--error-color: var(--color-accent);
 	--error-background: light-dark(#f6c9b1, #3d2522);
-	--skipped-color: var(--color-primary);
+	--skipped-color: var(--typed-text-color);
 	--extra-color: var(--color-accent);
 	--extra-background: light-dark(#f6c9b1, #3d2522);
 }

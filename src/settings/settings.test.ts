@@ -17,7 +17,7 @@ test('every palette variable of a theme has a color setting, so a custom theme c
 	const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
 	// The `light-dark()` block declares the whole palette; reader colors there derive from it, so sepia sets only the base colors.
 	const theme = css.match(/^:root \{\s*color-scheme: light dark;([^}]+)\}/m)![1]!;
-	const palette = [...theme.matchAll(/^\t(--[\w-]+): light-dark\(|^\t(--[\w-]+): var\(--color-/gm)].map((match) => match[1] ?? match[2]).filter((name) => name !== '--backdrop-color');
+	const palette = [...theme.matchAll(/^\t(--[\w-]+): (?:light-dark|var)\(/gm)].map(match => match[1]).filter(name => name !== '--backdrop-color');
 	const colorVariables = SETTING_KEYS.map((key): SettingDefinition => SETTINGS[key]).filter((definition) => definition.type === 'color').map((definition) => definition.cssVariable);
 	assert.deepEqual(palette.toSorted(), colorVariables.toSorted());
 });
