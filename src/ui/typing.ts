@@ -26,7 +26,7 @@ function visibilityControl(key: 'showChapterProgress' | 'showLiveStats' | 'showL
 
 function choiceLabel(value: string): string {
 	const labels: Record<string, string> = {
-		beam: 'I-beam', jump: 'Jumping', blink: 'Blinking', 'last-minute': 'Last minute',
+		beam: 'I-beam', jump: 'Jumping', blink: 'Blinking', 'last-minute': 'Last minute', system: 'Auto',
 		serif: 'Literata (default)', sans: 'Sans serif', mono: 'Monospace',
 		'dejavu-sans': 'DejaVu Sans', 'eb-garamond': 'EB Garamond', 'ibm-plex-mono': 'IBM Plex Mono',
 		opendyslexic: 'OpenDyslexic', 'pt-sans': 'PT Sans', 'pt-serif': 'PT Serif',
@@ -123,6 +123,13 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand
 		</details>
 		<details class="settings-group" open>
 			<summary class="settings-group__title">Colors</summary>
+			<div class="field">
+				<span class="field__label" id="theme-label">${SETTINGS.theme.label}</span>
+				<div class="field__control"><span class="segmented" role="group" aria-labelledby="theme-label">
+					${SETTINGS.theme.choices.filter(mode => mode !== 'sepia').map(mode =>
+						`<button class="segmented__option" type="button" data-mode="${mode}">${choiceLabel(mode)}</button>`).join('')}
+				</span></div>
+			</div>
 			${colorKeys.map(colorControl).join('')}
 		</details>
 	</div>
@@ -226,6 +233,11 @@ fonts.onkeydown = event => {
 		fontButtons[index + (event.key === 'ArrowDown' ? 1 : -1)]?.focus();
 	}
 };
+for (const button of settingsPanel.querySelectorAll<HTMLButtonElement>('[data-mode]')) {
+	const mode = button.dataset.mode as typeof settings.values.theme;
+	button.onclick = () => settings.set('theme', mode);
+	settings.subscribe(values => button.setAttribute('aria-pressed', String(values.theme === mode)));
+}
 for (const button of settingsPanel.querySelectorAll<HTMLButtonElement>('[data-visibility]')) {
 	const key = button.dataset.visibility as Parameters<typeof visibilityControl>[0];
 	const value = key === 'errorDisplay' ? button.value as 'shown' | 'hidden' : button.value === 'shown';

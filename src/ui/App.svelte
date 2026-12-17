@@ -31,7 +31,7 @@
 <svelte:window onhashchange={() => (route = parseRoute(location.hash))} />
 
 {#if route.screen !== 'typing'}
-<!-- Landing palette and look; the theme settings apply to the typing screen only. -->
+<!-- The landing palette follows the app's color mode. Custom reader colors apply to the typing screen only. -->
 <div class="app-page">
 	<header class="site-header">
 		<div class="wrap site-header__inner">

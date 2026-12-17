@@ -302,6 +302,25 @@ try {
 		await settingsLink.click();
 		await page.waitForURL('**/#/book/alice-in-wonderland/3');
 		assert.ok(await page.isVisible('#settings'));
+		const backgroundOf = (selector: string) => page.locator(selector).evaluate(element => getComputedStyle(element).backgroundColor);
+		await page.emulateMedia({ colorScheme: 'light' });
+		const light = await backgroundOf('body');
+		await page.click('[data-mode="dark"]');
+		const dark = await backgroundOf('body');
+		assert.notEqual(dark, light);
+		await page.click('.typing__menu a[href="#/library"]');
+		await page.waitForSelector('.app-page');
+		await page.reload();
+		assert.equal(await backgroundOf('.app-page'), dark);
+		await settingsLink.click();
+		await page.waitForSelector('[data-mode="dark"][aria-pressed="true"]');
+		await page.emulateMedia({ colorScheme: 'dark' });
+		await page.click('[data-mode="light"]');
+		assert.equal(await backgroundOf('body'), light);
+		await page.click('[data-mode="system"]');
+		assert.equal(await backgroundOf('body'), dark);
+		await page.emulateMedia({ colorScheme: 'light' });
+		assert.equal(await backgroundOf('body'), light);
 	} finally {
 		await browser.close();
 	}
