@@ -28,7 +28,22 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand
 <main class="typing__page"><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Zen-type was updated in another tab. <button id="reload" type="button">Reload</button></p>
 <article class="book-page"><header class="book-page__head"><span id="status" role="status">Loading book…</span></header>
 <div class="book-page__body"><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div></div>
-<footer class="book-page__foot"><span id="chapter-number"></span><span class="meter" aria-hidden="true"><span class="meter__fill" id="chapter-meter"></span></span><span id="chapter-progress"></span></footer></article><p id="capslock" class="hint" role="status" hidden>Caps Lock is on.</p><p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p></main></div>`;
+<footer class="book-page__foot">
+<button id="previous-page" aria-label="Previous page" disabled>‹</button>
+<button id="chapter-number" aria-haspopup="dialog" title="Table of contents and page navigation" disabled></button>
+<span class="meter" aria-hidden="true"><span class="meter__fill" id="chapter-meter"></span></span><span id="chapter-progress"></span>
+<button id="return-to-caret" hidden>Back to typing</button>
+<button id="next-page" aria-label="Next page" disabled>›</button>
+</footer></article><p id="capslock" class="hint" role="status" hidden>Caps Lock is on.</p><p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p></main>
+<dialog id="navigation" aria-labelledby="navigation-title">
+<header><div class="running-head"><span id="navigation-book"></span></div>
+<h2 id="navigation-title">Table of contents</h2><button id="close-navigation" aria-label="Close navigation">✕</button></header>
+<div class="chapter-picker"><div class="navigation-select"><select id="contents" aria-label="Chapter"></select></div><button id="open-chapter">Open</button></div>
+<div class="chapter-actions"><button id="previous-chapter" aria-label="Previous chapter">‹ Previous</button><button id="next-chapter" aria-label="Next chapter">Next ›</button></div>
+<form><div class="navigation-select"><select id="unit" aria-label="Go to"><option value="page">Page</option><option value="percent">Percent</option></select></div>
+<input id="destination" aria-label="Destination" aria-describedby="page-total" type="number" min="1" required>
+<span id="page-total" role="status"></span><button value="accept">Go</button></form>
+</dialog></div>`;
 
 const menuBar = document.querySelector<HTMLElement>('.typing__bar')!;
 const menuEntry = menuBar.querySelector<HTMLElement>('.typing__menu a')!;
@@ -37,7 +52,18 @@ const settingsPanel = document.querySelector<HTMLElement>('#settings')!;
 const settingsToggle = document.querySelector<HTMLButtonElement>('#settings-toggle')!;
 const status = document.querySelector<HTMLElement>('#status')!;
 const sessionLine = document.querySelector<HTMLElement>('.session-line')!;
-const chapterNumber = document.querySelector<HTMLElement>('#chapter-number')!;
+const chapterNumber = document.querySelector<HTMLButtonElement>('#chapter-number')!;
+const previousPage = document.querySelector<HTMLButtonElement>('#previous-page')!;
+const nextPage = document.querySelector<HTMLButtonElement>('#next-page')!;
+const returnToCaret = document.querySelector<HTMLButtonElement>('#return-to-caret')!;
+const navigation = document.querySelector<HTMLDialogElement>('#navigation')!;
+const contents = document.querySelector<HTMLSelectElement>('#contents')!;
+const previousChapter = document.querySelector<HTMLButtonElement>('#previous-chapter')!;
+const nextChapter = document.querySelector<HTMLButtonElement>('#next-chapter')!;
+const unit = document.querySelector<HTMLSelectElement>('#unit')!;
+const destination = document.querySelector<HTMLInputElement>('#destination')!;
+const pageTotal = document.querySelector<HTMLElement>('#page-total')!;
+const go = navigation.querySelector<HTMLButtonElement>('button[value="accept"]')!;
 const readonlyNotice = document.querySelector<HTMLElement>('#readonly')!;
 const takeover = document.querySelector<HTMLButtonElement>('#takeover')!;
 const outdatedNotice = document.querySelector<HTMLElement>('#outdated')!;
@@ -123,10 +149,86 @@ const buffer = new WriteBuffer(
 	(error) => { status.textContent = `Could not save progress: ${String(error)}`; },
 );
 const save = (): void => buffer.flush();
-const reader = createReader({ inputAdapter, menuEntry, isShown: () => typingShown, touchSession, onBatch: batch => buffer.add(batch), onCorrectKey: () => keySound.play() });
+const reader = createReader({ inputAdapter, menuEntry, isShown: () => typingShown, touchSession, onBatch: batch => buffer.add(batch), onCorrectKey: () => keySound.play(), onPaginationChange: updateDestination, onPageChange: updatePageButtons });
 const { input } = reader;
 // Font settings move the text; the caret and error marks follow it.
 settings.subscribe(reader.refreshLayout);
+
+function updatePageButtons(): void {
+	const source = reader.previewChapter ?? book.chapters[chapterIndex];
+	const first = source === book.chapters[0];
+	const last = source === book.chapters.at(-1);
+	const page = first || last ? reader.pagination() : null;
+	const atStart = first && (!page || page.index === 0);
+	const atEnd = last && (!page || page.index === page.starts.length - 1);
+	if (previousPage.disabled !== atStart) previousPage.disabled = atStart;
+	if (nextPage.disabled !== atEnd) nextPage.disabled = atEnd;
+}
+
+function updateNavigation(): void {
+	const index = reader.previewChapter ? book.chapters.indexOf(reader.previewChapter) : chapterIndex;
+	chapterNumber.textContent = `Chapter ${index + 1} of ${book.chapters.length}`;
+	returnToCaret.hidden = !reader.previewChapter;
+}
+
+previousPage.onclick = () => { reader.turnPage(-1); updateNavigation(); };
+nextPage.onclick = () => { reader.turnPage(1); updateNavigation(); };
+returnToCaret.onclick = () => input.focus({ preventScroll: true });
+chapterNumber.onclick = () => {
+	document.querySelector<HTMLElement>('#navigation-book')!.textContent = book.title;
+	contents.replaceChildren(...book.chapters.map((chapter, index) => new Option(`${index + 1}. ${chapter.title}`)));
+	contents.selectedIndex = reader.previewChapter ? book.chapters.indexOf(reader.previewChapter) : chapterIndex;
+	updateChapterButtons();
+	navigation.showModal();
+	destination.value = '';
+	void updateDestination();
+};
+document.querySelector<HTMLButtonElement>('#close-navigation')!.onclick = () => navigation.close();
+function browseChapter(index: number): void {
+	navigation.close();
+	reader.browse(book.chapters[index]!);
+	updateNavigation();
+}
+previousChapter.onclick = () => browseChapter(contents.selectedIndex - 1);
+nextChapter.onclick = () => browseChapter(contents.selectedIndex + 1);
+document.querySelector<HTMLButtonElement>('#open-chapter')!.onclick = () => browseChapter(contents.selectedIndex);
+function updateChapterButtons(): void {
+	previousChapter.disabled = contents.selectedIndex === 0;
+	nextChapter.disabled = contents.selectedIndex === book.chapters.length - 1;
+}
+contents.onchange = updateChapterButtons;
+let countVersion = 0;
+async function updateDestination(): Promise<void> {
+	if (!navigation.open) return;
+	const version = ++countVersion;
+	const percent = unit.value === 'percent';
+	destination.min = percent ? '0' : '1';
+	destination.max = percent ? '100' : '';
+	destination.step = percent ? 'any' : '1';
+	destination.placeholder = '';
+	pageTotal.textContent = percent ? '%' : 'of …';
+	go.disabled = !percent;
+	if (percent) return;
+	const active = () => navigation.open && version === countVersion;
+	const pages = await reader.bookPagination(active);
+	if (!pages || !active()) return;
+	destination.max = String(pages.total);
+	destination.placeholder = String(pages.current);
+	pageTotal.textContent = `of ${pages.total}`;
+	go.disabled = false;
+}
+unit.onchange = () => {
+	destination.value = '';
+	void updateDestination();
+};
+navigation.querySelector('form')!.onsubmit = event => {
+	event.preventDefault();
+	if (go.disabled) return;
+	if (unit.value === 'percent') reader.goToPercent(destination.valueAsNumber);
+	else reader.goToPage(destination.valueAsNumber);
+	navigation.close();
+	updateNavigation();
+};
 
 /** Messages on the `zen-type` channel (S2.8); a flush saves progress and stats together, so `progress` covers both. */
 type TabMessage = { type: 'progress'; bookId: string; chapter: number } | { type: 'stats-updated' };
@@ -248,12 +350,14 @@ async function openChapter(next: ReaderBook, nextId: string, index: number): Pro
 	charStats.restoreFlags(chapter.start, flagsFromRecord(record, chapter.start, chapter.end));
 	status.textContent = `${book.title} · ${book.author}`;
 	// The chapter text starts with its own heading, so the title shows only in the foot.
-	chapterNumber.textContent = `Chapter ${chapterIndex + 1} of ${book.chapters.length}`;
 	reader.openChapter(chapter, engine, book.chapters);
+	chapterNumber.disabled = false;
+	updateNavigation();
 	input.focus({ preventScroll: true });
 }
 
 input.addEventListener('focus', () => {
+	if (!returnToCaret.hidden) updateNavigation();
 	sessionLine.textContent = '';
 	if (pauseWritten) resumedAt = now();
 });
@@ -296,6 +400,8 @@ document.addEventListener('visibilitychange', () => {
 	if (document.visibilityState === 'hidden') pause(MARKER.PAUSE_HIDDEN);
 });
 window.addEventListener('pagehide', save);
+// Give IndexedDB time to finish before a development reload tears down the page.
+import.meta.hot?.on('vite:beforeFullReload', save);
 // Switching to another window saves first, so a takeover there finds current progress.
 window.addEventListener('blur', () => pause(MARKER.PAUSE_BLUR));
 takeover.addEventListener('click', async () => {
@@ -328,7 +434,10 @@ export function showRoute(route: Route): void {
 	if (!typingShown || route.screen === 'typing') sessionLine.textContent = '';
 	typingShown = route.screen === 'typing' && !!CSS.highlights;
 	// Blur pauses the session before the typing page hides.
-	if (!typingShown) input.blur();
+	if (!typingShown) {
+		navigation.close();
+		input.blur();
+	}
 	typingPage.hidden = route.screen !== 'typing';
 	if (route.screen !== 'typing' || !typingShown) return;
 	if (engine && bookId === route.bookId && book.chapters[route.chapter]) {

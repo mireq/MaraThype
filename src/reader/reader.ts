@@ -6,6 +6,7 @@ import { trackPerformance } from './performance.ts';
 
 type Chapter = ReaderBook['chapters'][number];
 const FRAGMENT_CONTEXT = Math.max(...SETTINGS.fragmentLines.choices.map(Number)) - 1;
+const PAGINATION_FRAME_MS = 12;
 type TextRun = { start: number; end: number; node: Text };
 type PaintedRange = { start: number; end: number; highlight: Highlight; range: Range };
 type RenderedParagraph = { blocks: ChildNode[]; nodes: TextRun[]; ranges: PaintedRange[]; previousView?: View };
@@ -17,9 +18,11 @@ interface ReaderOptions {
 	touchSession: () => void;
 	onBatch: (batch: ReturnType<Engine['drain']>) => void;
 	onCorrectKey: () => void;
+	onPaginationChange?: () => void;
+	onPageChange?: () => void;
 }
 
-export function createReader({ inputAdapter, menuEntry, isShown, touchSession, onBatch, onCorrectKey }: ReaderOptions) {
+export function createReader({ inputAdapter, menuEntry, isShown, touchSession, onBatch, onCorrectKey, onPaginationChange, onPageChange }: ReaderOptions) {
 	const reader = document.querySelector<HTMLElement>('#reader')!;
 	const writingArea = reader.parentElement!;
 	const text = document.querySelector<HTMLElement>('#text')!;
@@ -45,11 +48,15 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	let windowStart = -1;
 	let windowEnd = -1;
 	let writingMode: string | undefined;
-	let pages: { width: number; height: number; starts: readonly number[] } | undefined;
+	let pages: ReturnType<typeof measurePages> | undefined;
+	let preview: { chapter: Chapter; offset: number } | undefined;
+	let pageStarts: number[] = [];
 
 	function openChapter(next: Chapter, nextEngine: Engine, bookChapters: readonly Chapter[] = [next]): void {
+		closePreview();
 		chapter = next;
 		chapters = bookChapters;
+		pageStarts = [];
 		pages = undefined;
 		engine = nextEngine;
 		chapterParagraphs = parseChapter(chapter.html, chapter.start).paragraphs;
@@ -98,7 +105,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		});
 	}
 
-	function paragraphNodes(paragraph: Paragraph): RenderedParagraph {
+	function paragraphNodes(paragraph: Paragraph, source: Chapter = chapter): RenderedParagraph {
 		const template = document.createElement('template');
 		template.innerHTML = paragraph.html;
 		template.content.querySelector('hr')?.setAttribute('aria-label', 'Section break');
@@ -111,10 +118,10 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 			runs.push({ start, end, node });
 			start = end;
 		}
-		if (paragraph === chapterParagraphs[0] && chapter.metadataTitle) {
+		if (paragraph.start === source.start && source.metadataTitle) {
 			const heading = document.createElement('h2');
 			heading.className = 'chapter-title';
-			heading.textContent = chapter.title;
+			heading.textContent = source.title;
 			template.content.prepend(heading);
 		}
 		return { blocks: [...template.content.childNodes], nodes: runs, ranges: [] };
@@ -124,17 +131,19 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		return Math.round((left - width / 2) / (2 * width));
 	}
 
-	function measurePages(width: number, height: number) {
+	function measurePages(source: Chapter, width: number, height: number) {
 		const columns = document.createElement('div');
 		columns.className = 'reader-pages';
 		columns.style.height = `${height}px`;
-		const content = chapterParagraphs.map(paragraphNodes);
+		const blocks = source === chapter ? chapterParagraphs : parseChapter(source.html, source.start).paragraphs;
+		const content = blocks.map(block => paragraphNodes(block, source));
 		for (const paragraph of content) columns.append(...paragraph.blocks);
-		reader.append(columns);
+		writingArea.append(columns);
 		try {
 			const origin = columns.getBoundingClientRect().left;
 			const range = document.createRange();
-			const starts = [chapter.start];
+			const starts = [source.start];
+			const positions = [0];
 			let column = 0;
 			for (const { nodes } of content) {
 				for (const { start, node } of nodes) {
@@ -154,23 +163,92 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 							else last = middle;
 						}
 						// A title or section break can occupy a column without a typable character.
-						if (start + first > chapter.start) starts.push(start + first);
 						column = columnAt(first);
+						if (start + first > source.start) {
+							starts.push(start + first);
+							positions.push(column);
+						}
 					}
 				}
 			}
-			return { width, height, starts };
+			return { source, width, height, starts, positions, columns };
 		} finally {
 			columns.remove();
 		}
 	}
 
-	function pagination(offset = engine.cursor()) {
+	function layout(source: Chapter) {
 		const { width, height } = writingArea.getBoundingClientRect();
 		if (!width || !height) return null;
-		if (pages?.width !== width || pages.height !== height) pages = measurePages(width, height);
-		const { starts } = pages;
+		if (pages?.source !== source || pages.width !== width || pages.height !== height) pages = measurePages(source, width, height);
+		return pages;
+	}
+
+	function pagination(offset = preview?.offset ?? engine.cursor()) {
+		const measured = layout(preview?.chapter ?? chapter);
+		if (!measured) return null;
+		const { starts } = measured;
 		return { starts, index: starts.findLastIndex(start => start <= offset) };
+	}
+
+	function closePreview(): void {
+		if (!preview) return;
+		preview = undefined;
+		writingArea.querySelector('.preview')?.remove();
+	}
+
+	function browse(source: Chapter, offset = source.start): void {
+		const measured = layout(source);
+		if (!measured) return;
+		const { starts, columns, positions, width } = measured;
+		const index = starts.findLastIndex(start => start <= offset);
+		if (columns.parentElement !== writingArea) {
+			closePreview();
+			columns.classList.add('preview');
+			writingArea.append(columns);
+		}
+		preview = { chapter: source, offset };
+		columns.scrollLeft = positions[index]! * 2 * width;
+		onPageChange?.();
+	}
+
+	function turnPage(direction: number): void {
+		const current = pagination();
+		if (!current) return;
+		const source = preview?.chapter ?? chapter;
+		const offset = current.starts[current.index + direction];
+		if (offset !== undefined) return browse(source, offset);
+		const adjacent = chapters[chapters.indexOf(source) + direction];
+		if (adjacent) browse(adjacent, direction < 0 ? adjacent.end : adjacent.start);
+	}
+
+	async function bookPagination(active: () => boolean) {
+		const starts = pageStarts;
+		let deadline = performance.now() + PAGINATION_FRAME_MS;
+		for (const source of chapters) {
+			if (source.start <= (starts.at(-1) ?? -1)) continue;
+			if (performance.now() >= deadline) {
+				await new Promise(requestAnimationFrame);
+				if (!active() || starts !== pageStarts) return;
+				deadline = performance.now() + PAGINATION_FRAME_MS;
+			}
+			const measured = layout(source);
+			if (!measured) return;
+			starts.push(...measured.starts);
+		}
+		const offset = preview?.offset ?? engine.cursor();
+		return { current: starts.findLastIndex(start => start <= offset) + 1, total: starts.length };
+	}
+
+	function goToPage(number: number): void {
+		const offset = pageStarts[number - 1];
+		if (offset !== undefined) browse(chapters.findLast(source => source.start <= offset)!, offset);
+	}
+
+	function goToPercent(percent: number): void {
+		const offset = Math.floor(chapters.at(-1)!.end * percent / 100);
+		const source = chapters.findLast(item => item.start <= offset) ?? chapters[0]!;
+		browse(source, Math.max(source.start, offset));
 	}
 
 	function removeParagraph(paragraph: RenderedParagraph): void {
@@ -297,8 +375,8 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 			// Kept paragraphs stay the same DOM nodes; only the edges change.
 			for (; windowStart < first; windowStart++) removeParagraph(rendered.shift()!);
 			for (; windowEnd > last; windowEnd--) removeParagraph(rendered.pop()!);
-			const above = paragraphs.slice(first, windowStart).map(paragraphNodes);
-			const below = paragraphs.slice(windowEnd, last).map(paragraphNodes);
+			const above = paragraphs.slice(first, windowStart).map(block => paragraphNodes(block));
+			const below = paragraphs.slice(windowEnd, last).map(block => paragraphNodes(block));
 			text.prepend(...above.flatMap((paragraph) => paragraph.blocks));
 			text.append(...below.flatMap((paragraph) => paragraph.blocks));
 			rendered = [...above, ...rendered, ...below];
@@ -320,6 +398,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		updateHighlights(view, cursor);
 		extras = view.extras;
 		positionOverlay(cursor);
+		onPageChange?.();
 		// Restart the blink on each move, so the caret stays visible while typing.
 		for (const animation of caret.getAnimations()) if (animation instanceof CSSAnimation) animation.currentTime = 0;
 	}
@@ -452,6 +531,10 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	resetSink();
 	writingArea.addEventListener('click', () => input.focus());
 	input.addEventListener('focus', () => {
+		if (preview) {
+			closePreview();
+			onPageChange?.();
+		}
 		reader.classList.add('focused');
 	});
 	input.addEventListener('blur', () => {
@@ -465,14 +548,24 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 
 	let layoutPending = false;
 	function refreshLayout(): void {
+		pageStarts = [];
 		pages = undefined;
+		refreshPosition();
+		onPaginationChange?.();
+	}
+
+	function refreshPosition(): void {
 		if (layoutPending || !isShown() || !engine) return;
 		layoutPending = true;
 		requestAnimationFrame(() => {
 			layoutPending = false;
 			if (!isShown()) return;
+			if (preview) browse(preview.chapter, preview.offset);
 			if (writingMode !== document.documentElement.dataset.writingMode) render();
-			else positionOverlay(engine.cursor());
+			else {
+				positionOverlay(engine.cursor());
+				if (!preview) onPageChange?.();
+			}
 		});
 	}
 
@@ -483,7 +576,8 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	// A web font can rewrap earlier paragraphs after the first caret measurement.
 	document.fonts.addEventListener('loadingdone', refreshLayout);
 	const LAYOUT_CHECK_INTERVAL_MS = 5_000;
-	setInterval(refreshLayout, LAYOUT_CHECK_INTERVAL_MS);
+	setInterval(() => { if (!preview) refreshPosition(); }, LAYOUT_CHECK_INTERVAL_MS);
 
-	return { input, openChapter, render, refreshLayout, pagination };
+	return { input, openChapter, render, refreshLayout, pagination, bookPagination, browse, turnPage, goToPage, goToPercent,
+		get previewChapter() { return preview?.chapter; } };
 }
