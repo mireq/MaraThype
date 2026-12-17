@@ -1,9 +1,11 @@
 import { parseChapter, type Paragraph, type ReaderBook } from '../book/html.ts';
 import { OP, OP_MASK, type Engine, type View } from '../engine/engine.ts';
+import { SETTINGS } from '../settings/settings.ts';
 import { CapsLockHint, SINK_SENTINEL, type InputAdapter, type TypedInput } from './input.ts';
 import { trackPerformance } from './performance.ts';
 
 type Chapter = ReaderBook['chapters'][number];
+const FRAGMENT_CONTEXT = Math.max(...SETTINGS.fragmentLines.choices.map(Number)) - 1;
 type TextRun = { start: number; end: number; node: Text };
 type PaintedRange = { start: number; end: number; highlight: Highlight; range: Range };
 type RenderedParagraph = { blocks: ChildNode[]; nodes: TextRun[]; ranges: PaintedRange[]; previousView?: View };
@@ -34,20 +36,23 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	let capsLock = false;
 	let engine: Engine;
 	let chapter: Chapter;
+	let chapters: readonly Chapter[];
+	let chapterParagraphs: Paragraph[];
 	let paragraphs: Paragraph[] = [];
 	let nodes: TextRun[] = [];
 	/** Paragraphs in the window, in order; `blocks` are its top-level nodes (a `<p>` and its trailing `<hr>`). */
 	let rendered: RenderedParagraph[] = [];
 	let windowStart = -1;
 	let windowEnd = -1;
-	let paged = false;
+	let writingMode: string | undefined;
 	let pages: { width: number; height: number; starts: readonly number[] } | undefined;
 
-	function openChapter(next: Chapter, nextEngine: Engine): void {
+	function openChapter(next: Chapter, nextEngine: Engine, bookChapters: readonly Chapter[] = [next]): void {
 		chapter = next;
+		chapters = bookChapters;
 		pages = undefined;
 		engine = nextEngine;
-		paragraphs = parseChapter(chapter.html, chapter.start).paragraphs;
+		chapterParagraphs = parseChapter(chapter.html, chapter.start).paragraphs;
 		windowStart = -1;
 		windowEnd = -1;
 		render();
@@ -106,7 +111,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 			runs.push({ start, end, node });
 			start = end;
 		}
-		if (paragraph === paragraphs[0] && chapter.metadataTitle) {
+		if (paragraph === chapterParagraphs[0] && chapter.metadataTitle) {
 			const heading = document.createElement('h2');
 			heading.className = 'chapter-title';
 			heading.textContent = chapter.title;
@@ -123,7 +128,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		const columns = document.createElement('div');
 		columns.className = 'reader-pages';
 		columns.style.height = `${height}px`;
-		const content = paragraphs.map(paragraphNodes);
+		const content = chapterParagraphs.map(paragraphNodes);
 		for (const paragraph of content) columns.append(...paragraph.blocks);
 		reader.append(columns);
 		try {
@@ -191,6 +196,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		};
 		for (const paragraph of rendered) {
 			const { nodes, ranges, previousView } = paragraph;
+			if (nodes[0]!.start < chapter.start || nodes[0]!.start >= chapter.end) continue;
 			paragraph.previousView = view;
 			const limit = Math.min(cursor, nodes.at(-1)!.end);
 			let from = nodes[0]!.start;
@@ -239,6 +245,22 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		}
 	}
 
+	function fragmentParagraphs(): Paragraph[] {
+		const index = chapters.indexOf(chapter);
+		const before: Paragraph[] = [];
+		const after: Paragraph[] = [];
+		// At either end of the book a five-line fragment can need four lines on one side.
+		for (let i = index - 1; i >= 0 && before.length < FRAGMENT_CONTEXT; i--) {
+			const previous = chapters[i]!;
+			before.unshift(...parseChapter(previous.html, previous.start).paragraphs.slice(-FRAGMENT_CONTEXT));
+		}
+		for (let i = index + 1; i < chapters.length && after.length < FRAGMENT_CONTEXT; i++) {
+			const next = chapters[i]!;
+			after.push(...parseChapter(next.html, next.start).paragraphs.slice(0, FRAGMENT_CONTEXT));
+		}
+		return [...before, ...chapterParagraphs, ...after];
+	}
+
 	function render(animate = false): void {
 		reader.classList.toggle('resuming', !animate);
 		const cursor = engine.cursor();
@@ -248,16 +270,23 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		const percent = `${Math.floor(progress * 100)}%`;
 		// Any DOM write under `.typing` invalidates its `:has()` rules, so skip unchanged writes.
 		if (chapterProgress.textContent !== percent) chapterProgress.textContent = percent;
+		const mode = document.documentElement.dataset.writingMode;
+		if (windowStart === -1 || mode !== writingMode) {
+			writingMode = mode;
+			paragraphs = mode === 'fragment' ? fragmentParagraphs() : chapterParagraphs;
+			windowStart = windowEnd = -1;
+		}
 		let current = paragraphs.findIndex((paragraph) => cursor <= paragraph.end);
 		if (current < 0) current = paragraphs.length - 1;
-		paged = document.documentElement.dataset.writingMode === 'pages';
+		const paged = writingMode === 'pages';
+		const fragment = writingMode === 'fragment';
 		// Earlier paragraphs determine the column breaks, even when they are off screen.
-		const first = paged ? 0 : Math.max(0, current - 3);
+		const first = paged ? 0 : Math.max(0, current - (fragment ? FRAGMENT_CONTEXT : 3));
 		const last = paged ? paragraphs.length : Math.min(paragraphs.length, current + 7);
-		if (paged) text.style.top = '';
+		if (paged || fragment) text.style.top = '';
 		const opening = windowStart === -1;
 		if (first !== windowStart || last !== windowEnd) {
-			const previousTop = opening || paged ? undefined : point(cursor)?.top;
+			const previousTop = opening || paged || fragment ? undefined : point(cursor)?.top;
 			if (opening) text.style.top = '';
 			// No overlap (new chapter or a jump): start an empty window at `first`.
 			if (first >= windowEnd || last <= windowStart) {
@@ -295,7 +324,36 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		for (const animation of caret.getAnimations()) if (animation instanceof CSSAnimation) animation.currentTime = 0;
 	}
 
+	function positionFragment(caretRect: DOMRect, bounds: DOMRect): void {
+		const lines: { top: number; bottom: number }[] = [];
+		const range = document.createRange();
+		// Inline formatting can split a single visual line into several text runs.
+		for (const { node } of nodes) {
+			range.selectNodeContents(node);
+			for (const rect of range.getClientRects()) {
+				const last = lines.at(-1);
+				if (last && rect.top + rect.height / 2 < last.bottom) {
+					last.top = Math.min(last.top, rect.top);
+					last.bottom = Math.max(last.bottom, rect.bottom);
+				} else lines.push({ top: rect.top, bottom: rect.bottom });
+			}
+		}
+		if (!lines.length) return;
+		const count = Number(document.documentElement.dataset.fragmentLines ?? SETTINGS.fragmentLines.default);
+		const current = lines.findIndex(line => line.bottom > caretRect.top + caretRect.height / 2);
+		const first = Math.max(0, Math.min(current - Math.floor(count / 2), lines.length - count));
+		const top = lines[first]!.top;
+		const bottom = lines[Math.min(first + count, lines.length) - 1]!.bottom;
+		const height = writingArea.getBoundingClientRect().height;
+		const center = bottom - top <= height ? (top + bottom) / 2 : caretRect.top + caretRect.height / 2;
+		reader.style.clipPath = `inset(${top - bounds.top}px 0 ${bounds.bottom - bottom}px)`;
+		const shift = `translateY(${height / 2 - (center - bounds.top)}px)`;
+		if (reader.style.transform !== shift) reader.classList.add('resuming');
+		reader.style.transform = shift;
+	}
+
 	function positionOverlay(cursor: number): void {
+		if (writingMode !== 'fragment') reader.style.clipPath = '';
 		const bounds = overlay.getBoundingClientRect();
 		const character = characterRect(cursor);
 		const rect = character ?? point(cursor);
@@ -303,7 +361,10 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 			const left = rect.left - bounds.left;
 			let caretLeft = `${left}px`;
 			const top = rect.top - bounds.top;
-			if (paged && bounds.width) {
+			if (writingMode === 'fragment') {
+				positionFragment(rect, bounds);
+				caretLeft = `min(${left}px, calc(${bounds.width}px - 100%))`;
+			} else if (writingMode === 'pages' && bounds.width) {
 				const pageLeft = columnIndex(left, bounds.width) * 2 * bounds.width;
 				const shift = `translateX(${-pageLeft}px)`;
 				if (reader.style.transform !== shift) reader.classList.add('resuming');
@@ -410,7 +471,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		requestAnimationFrame(() => {
 			layoutPending = false;
 			if (!isShown()) return;
-			if (paged !== (document.documentElement.dataset.writingMode === 'pages')) render();
+			if (writingMode !== document.documentElement.dataset.writingMode) render();
 			else positionOverlay(engine.cursor());
 		});
 	}

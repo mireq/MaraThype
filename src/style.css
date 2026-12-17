@@ -253,9 +253,9 @@ main.wrap { padding-block: var(--space-12); }
 #reader { position: relative; display: flow-root; transition: transform 180ms; font: var(--reader-font-size)/var(--reader-line-height) var(--reader-font-family); font-variant-ligatures: none; color: var(--color-pending); cursor: text; }
 #text { position: relative; display: flow-root; }
 .reader-pages { position: absolute; inset: 0 0 auto; visibility: hidden; overflow: clip; }
-[data-writing-mode="pages"] .book-page__body { mask-image: none; }
-[data-writing-mode="pages"] #reader { height: 100%; transition: none; }
-[data-writing-mode="pages"] #text { height: 100%; }
+:is([data-writing-mode="pages"], [data-writing-mode="fragment"]) .book-page__body { mask-image: none; }
+:is([data-writing-mode="pages"], [data-writing-mode="fragment"]) #reader { transition: none; }
+[data-writing-mode="pages"] :is(#reader, #text) { height: 100%; }
 /* Leave room for hanging spaces at the right edge of a line. */
 .reader-pages, [data-writing-mode="pages"] #text { column-count: 1; column-fill: auto; column-gap: 100%; }
 /* Instructions step back while typing; Caps Lock stays loud because it breaks input. */
@@ -272,7 +272,7 @@ main.wrap { padding-block: var(--space-12); }
 	text-wrap: pretty;
 }
 /* Off-screen paragraphs skip layout and paint; `auto` keeps their last rendered height, so the scroll does not jump. */
-:root:not([data-writing-mode="pages"]) #text > :is(p, blockquote, h1, h2, h3, h4, h5, h6):not(.active) {
+:root:not([data-writing-mode="pages"], [data-writing-mode="fragment"]) #text > :is(p, blockquote, h1, h2, h3, h4, h5, h6):not(.active) {
 	content-visibility: auto;
 	contain-intrinsic-block-size: auto 4lh;
 }

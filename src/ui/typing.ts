@@ -370,7 +370,7 @@ async function openChapter(next: ReaderBook, nextId: string, index: number): Pro
 	status.textContent = `${book.title} · ${book.author}`;
 	// The chapter text starts with its own heading, so the title shows only in the foot.
 	chapterNumber.textContent = `Chapter ${chapterIndex + 1} of ${book.chapters.length}`;
-	reader.openChapter(chapter, engine);
+	reader.openChapter(chapter, engine, book.chapters);
 	input.focus({ preventScroll: true });
 }
 

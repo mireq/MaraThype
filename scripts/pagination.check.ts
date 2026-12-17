@@ -60,13 +60,46 @@ try {
 			await frame();
 			area.style.width = '20ch';
 			const wider = reader.pagination();
+			const cursor = engine.cursor();
+			settings.set('writingMode', 'fragment');
+			await frame();
+			const visibleRows = () => {
+				const range = document.createRange();
+				const rows = new Set<number>();
+				for (const block of document.querySelectorAll('#text p')) {
+					range.selectNodeContents(block);
+					for (const rect of range.getClientRects()) {
+						if (document.elementFromPoint(rect.left + 1, rect.top + rect.height / 2)?.closest('p') === block) rows.add(rect.top);
+					}
+				}
+				const caretTop = document.getElementById('caret')!.getBoundingClientRect().top;
+				const lineHeight = parseFloat(getComputedStyle(document.getElementById('text')!).lineHeight);
+				return [...rows].map(top => Math.round((top - caretTop) / lineHeight));
+			};
+			const wrapped = visibleRows();
+			settings.set('fragmentLines', '5');
+			await frame();
+			const five = visibleRows();
+			for (let index = 85; index < line.length; index++) engine.key('a', index);
+			reader.render(true);
+			await Promise.all(document.getElementById('caret')!.getAnimations().map(animation => animation.finished));
+			const lastLine = visibleRows();
+			const verses = Array.from('abcdefg', (letter, index) => ({
+				start: index * 2, end: index * 2 + 1, html: `<p class="verse">${letter}</p>`
+			}));
+			const fragments = verses.map(verse => {
+				reader.openChapter(verse, new Engine('a\nb\nc\nd\ne\nf\ng', { chapter: [verse.start, verse.end] }), verses);
+				return visibleRows();
+			});
+			settings.set('writingMode', 'pages');
+			await frame();
 			const paragraph = line.slice(0, 96);
 			const text = `${paragraph}\n${paragraph}`;
 			reader.openChapter({ start: 0, end: text.length, html: `<p>${paragraph}</p>\n<p>${paragraph}</p>` },
 				new Engine(text, { chapter: [0, text.length] }));
 			reader.input.focus();
-			return { original, boundary, taller, larger, wider, originalLeft, tallerLeft, centered, width: bounds.width, newline: reader.pagination(96),
-				end: reader.pagination(text.length), cursor: engine.cursor(),
+			return { original, boundary, taller, larger, wider, wrapped, five, lastLine, fragments, originalLeft, tallerLeft, centered, width: bounds.width, newline: reader.pagination(96),
+				end: reader.pagination(text.length), cursor,
 				visible: caret.top >= bounds.top && caret.bottom <= bounds.bottom };
 		});
 		assert.deepEqual(result.original, { starts: [17, 57, 97], index: 2 });
@@ -74,6 +107,12 @@ try {
 		assert.deepEqual(result.taller, { starts: [17, 97], index: 1 });
 		assert.deepEqual(result.larger, { starts: [17, 65, 113], index: 1 });
 		assert.deepEqual(result.wider, { starts: [17, 113], index: 0 });
+		assert.deepEqual(result.wrapped, [-1, 0, 1]);
+		assert.deepEqual(result.five, [-2, -1, 0, 1, 2]);
+		assert.deepEqual(result.lastLine, [-4, -3, -2, -1, 0]);
+		assert.deepEqual(result.fragments[0], [0, 1, 2, 3, 4]);
+		assert.deepEqual(result.fragments[3], [-2, -1, 0, 1, 2]);
+		assert.deepEqual(result.fragments[6], [-4, -3, -2, -1, 0]);
 		assert.deepEqual(result.newline, { starts: [0, 97], index: 0 });
 		assert.equal(result.end.index, 1);
 		assert.equal(result.cursor, 102);
