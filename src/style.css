@@ -242,7 +242,10 @@ main.wrap { padding-block: var(--space-12); }
 #text { position: relative; display: flow-root; }
 /* Instructions step back while typing; Caps Lock stays loud because it breaks input. */
 .hint { transition: opacity var(--duration-fast) ease-out; }
-#reader.focused ~ .hint:not(#capslock) { opacity: 0; }
+.typing:has(#reader.focused) .hint:not(#capslock) { opacity: 0; }
+/* Focus mode: opacity, not `display`, so the text does not reflow; Escape still shows the bar. */
+.book-page__head, .book-page__foot { transition: opacity var(--duration) ease-out; }
+[data-focus-mode="true"] .typing:has(#reader.focused) :is(.book-page__head, .book-page__foot) { opacity: 0; }
 #capslock { color: var(--color-accent); }
 #text > :is(p, blockquote, h1, h2, h3, h4, h5, h6) {
 	margin: 0 0 var(--paragraph-spacing);
@@ -308,7 +311,7 @@ main.wrap { padding-block: var(--space-12); }
 #input { position: absolute; left: 0; top: 0; width: 1px; height: 1em; padding: 0; border: 0; opacity: 0; resize: none; }
 ::highlight(correct) { color: var(--typed-text-color); }
 /* Proofreader mark: wavy underline; the background shows slips on spaces. */
-::highlight(errors) { color: var(--error-color); background: var(--error-background); text-decoration: underline wavy var(--error-color); }
+::highlight(errors) { color: var(--error-color); background: var(--error-background); text-decoration: underline wavy var(--error-color) 1.5px; text-underline-offset: .2em; }
 ::highlight(skipped) { color: var(--skipped-color); }
 /* Hidden errors look like typed text; the engine still counts them. */
 [data-error-display="hidden"] ::highlight(errors) { color: var(--typed-text-color); background: none; text-decoration: none; }

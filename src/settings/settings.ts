@@ -29,6 +29,8 @@ export const SETTINGS = {
 	textColor: { type: 'color', group: 'text', label: 'Text color', default: '', cssVariable: '--color-pending' },
 	typedTextColor: { type: 'color', group: 'text', label: 'Typed text color', default: '', cssVariable: '--typed-text-color' },
 	errorDisplay: { type: 'choice', group: 'text', label: 'Errors', default: 'shown', choices: ['shown', 'hidden'], dataAttribute: 'errorDisplay' },
+	// Off by default: the progress foot stays in view while typing (U5.10).
+	focusMode: { type: 'boolean', group: 'text', label: 'Focus mode', default: false, dataAttribute: 'focusMode' },
 	caretColor: { type: 'color', group: 'caret', label: 'Caret color', default: '', cssVariable: '--caret-color' },
 	caretShape: { type: 'choice', group: 'caret', label: 'Caret shape', default: 'beam', choices: ['beam', 'block', 'underline'], dataAttribute: 'caretShape' },
 	caretMovement: { type: 'choice', group: 'caret', label: 'Caret movement', default: 'smooth', choices: ['smooth', 'jump'], dataAttribute: 'caretMovement' },
