@@ -38,6 +38,7 @@ const reviewDialog = document.querySelector<HTMLDialogElement>('#review')!;
 const reviewTitle = document.querySelector<HTMLElement>('#review-title')!;
 const reviewBody = document.querySelector<HTMLElement>('#review-body')!;
 const reader = document.querySelector<HTMLElement>('#reader')!;
+const writingArea = reader.parentElement!;
 const text = document.querySelector<HTMLElement>('#text')!;
 const overlay = document.querySelector<HTMLElement>('#overlay')!;
 const extraMarks: HTMLSpanElement[] = [];
@@ -89,8 +90,6 @@ settings.subscribe((values) => {
 	inputAdapter.allowRepeat = values.allowRepeat;
 	inputAdapter.allowWordDelete = values.allowWordDelete;
 });
-const reducedMotionQuery = matchMedia('(prefers-reduced-motion: reduce)');
-const reducedMotion = (): boolean => settings.values.motion === 'reduce' || (settings.values.motion === 'system' && reducedMotionQuery.matches);
 settings.subscribe((values) => saveSettings(settingsStorage, values));
 // Fires only in other tabs; their re-save writes the same JSON, which fires no further event.
 addEventListener('storage', (event) => {
@@ -389,11 +388,6 @@ function characterRect(pos: number): DOMRect | null {
 	return range.getBoundingClientRect();
 }
 
-/** Width of the char at `pos` for block and underline carets; 0 at a node end or line break, where CSS falls back. */
-function charWidth(pos: number): number {
-	return characterRect(pos)?.width ?? 0;
-}
-
 function positionExtras(): void {
 	while (extraMarks.length > extras.length) extraMarks.pop()!.remove();
 	if (!extras.length || !typingShown) return;
@@ -515,8 +509,10 @@ function render(): void {
 	if (current < 0) current = paragraphs.length - 1;
 	const first = Math.max(0, current - 3);
 	const last = Math.min(paragraphs.length, current + 7);
+	const opening = windowStart === -1;
 	if (first !== windowStart || last !== windowEnd) {
-		const previousTop = point(cursor)?.top;
+		const previousTop = opening ? undefined : point(cursor)?.top;
+		if (opening) text.style.top = '';
 		// No overlap (new chapter or a jump): start an empty window at `first`.
 		if (first >= windowEnd || last <= windowStart) {
 			rendered.forEach(removeParagraph);
@@ -536,7 +532,9 @@ function render(): void {
 		nodes = rendered.flatMap((paragraph) => paragraph.nodes);
 		// The caret top before and after is the measured height change above it.
 		const nextTop = point(cursor)?.top;
-		if (previousTop !== undefined && nextTop !== undefined) window.scrollBy(0, nextTop - previousTop);
+		if (previousTop !== undefined && nextTop !== undefined) {
+			text.style.top = `${parseFloat(text.style.top || '0') + previousTop - nextTop}px`;
+		}
 	}
 	// The typed paragraph always keeps layout, so caret and extra-char measurements never hit skipped content.
 	rendered.forEach((paragraph, index) => paragraph.blocks.forEach((block) => (block as Element).classList?.toggle('active', index === current - windowStart)));
@@ -546,20 +544,27 @@ function render(): void {
 	const view = engine.view(firstNode.start, lastNode.end);
 	updateHighlights(view, cursor);
 	extras = view.extras;
-	const bounds = reader.getBoundingClientRect();
-	const rect = point(cursor);
+	const bounds = overlay.getBoundingClientRect();
+	const character = characterRect(cursor);
+	const rect = character ?? point(cursor);
 	if (rect) {
 		const left = rect.left - bounds.left;
 		const top = rect.top - bounds.top;
+		reader.style.transform = `translateY(${(writingArea.getBoundingClientRect().height - rect.height) / 2 - top}px)`;
 		caret.style.transform = `translate(${left}px, ${top}px)`;
 		caret.style.height = `${rect.height}px`;
-		const width = charWidth(cursor);
+		/** Width of the char at `pos` for block and underline carets; 0 at a node end or line break, where CSS falls back. */
+		const width = character?.width ?? 0;
 		if (width > 0) caret.style.setProperty('--caret-char-width', `${width}px`);
 		else caret.style.removeProperty('--caret-char-width');
 		// Restart the blink on each move, so the caret stays visible while typing.
 		for (const animation of caret.getAnimations()) if (animation instanceof CSSAnimation) animation.currentTime = 0;
 		input.style.transform = `translate(${left}px, ${top}px)`;
-		if (rect.top < 120 || rect.bottom > innerHeight - 100) caret.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'instant' : 'smooth' });
+		if (opening) {
+			for (const animation of [...reader.getAnimations(), ...caret.getAnimations()]) {
+				if (animation instanceof CSSTransition) animation.finish();
+			}
+		}
 	}
 	positionExtras();
 }
@@ -610,7 +615,7 @@ input.addEventListener('beforeinput', (event) => {
 input.addEventListener('compositionstart', () => inputAdapter.compositionStart());
 input.addEventListener('compositionend', (event) => commit(inputAdapter.compositionEnd(event.data)));
 resetSink();
-reader.addEventListener('click', () => input.focus());
+writingArea.addEventListener('click', () => input.focus());
 input.addEventListener('focus', () => {
 	reader.classList.add('focused');
 	if (pauseWritten) resumedAt = now();
@@ -634,7 +639,9 @@ function refreshLayout(): void {
 }
 
 window.addEventListener('resize', refreshLayout);
-new ResizeObserver(positionExtras).observe(text);
+const layoutObserver = new ResizeObserver(refreshLayout);
+layoutObserver.observe(text);
+layoutObserver.observe(writingArea);
 // Font settings move the text; the caret and error marks follow it.
 settings.subscribe(refreshLayout);
 // A web font can rewrap earlier paragraphs after the first caret measurement.
