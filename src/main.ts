@@ -40,6 +40,8 @@ const reviewBody = document.querySelector<HTMLElement>('#review-body')!;
 const reader = document.querySelector<HTMLElement>('#reader')!;
 const text = document.querySelector<HTMLElement>('#text')!;
 const overlay = document.querySelector<HTMLElement>('#overlay')!;
+const extraMarks: HTMLSpanElement[] = [];
+let extras: View['extras'] = [];
 const caret = document.querySelector<HTMLElement>('#caret')!;
 const input = document.querySelector<HTMLTextAreaElement>('#input')!;
 const capsLockNote = document.querySelector<HTMLElement>('#capslock')!;
@@ -378,14 +380,41 @@ function point(pos: number): DOMRect | null {
 	return range.getBoundingClientRect();
 }
 
-/** Width of the char at `pos` for block and underline carets; 0 at a node end or line break, where CSS falls back. */
-function charWidth(pos: number): number {
+function characterRect(pos: number): DOMRect | null {
 	const item = nodes.find((node) => pos >= node.start && pos < node.end);
-	if (!item) return 0;
+	if (!item) return null;
 	const range = document.createRange();
 	range.setStart(item.node, pos - item.start);
 	range.setEnd(item.node, pos - item.start + 1);
-	return range.getBoundingClientRect().width;
+	return range.getBoundingClientRect();
+}
+
+/** Width of the char at `pos` for block and underline carets; 0 at a node end or line break, where CSS falls back. */
+function charWidth(pos: number): number {
+	return characterRect(pos)?.width ?? 0;
+}
+
+function positionExtras(): void {
+	while (extraMarks.length > extras.length) extraMarks.pop()!.remove();
+	if (!extras.length || !typingShown) return;
+	const bounds = overlay.getBoundingClientRect();
+	// A collapsed range can land on the previous line at a soft wrap.
+	const gaps = extras.map(({ pos }) => characterRect(pos) ?? point(pos));
+	extras.forEach(({ text }, index) => {
+		let element = extraMarks[index];
+		if (!element) {
+			element = document.createElement('span');
+			element.className = 'extra';
+			extraMarks.push(element);
+			overlay.append(element);
+		}
+		const rect = gaps[index];
+		element.hidden = !rect;
+		if (!rect) return;
+		if (element.textContent !== text) element.textContent = text;
+		element.style.left = `${rect.left - bounds.left}px`;
+		element.style.top = `${rect.top - bounds.top}px`;
+	});
 }
 
 function paragraphNodes(paragraph: Paragraph): RenderedParagraph {
@@ -516,18 +545,8 @@ function render(): void {
 	if (!firstNode || !lastNode) return;
 	const view = engine.view(firstNode.start, lastNode.end);
 	updateHighlights(view, cursor);
-	overlay.querySelectorAll('.extra').forEach((element) => element.remove());
+	extras = view.extras;
 	const bounds = reader.getBoundingClientRect();
-	for (const extra of view.extras) {
-		const rect = point(extra.pos);
-		if (!rect) continue;
-		const element = document.createElement('span');
-		element.className = 'extra';
-		element.textContent = extra.text;
-		element.style.left = `${rect.left - bounds.left}px`;
-		element.style.top = `${rect.top - bounds.top}px`;
-		overlay.append(element);
-	}
 	const rect = point(cursor);
 	if (rect) {
 		const left = rect.left - bounds.left;
@@ -542,6 +561,7 @@ function render(): void {
 		input.style.transform = `translate(${left}px, ${top}px)`;
 		if (rect.top < 120 || rect.bottom > innerHeight - 100) caret.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'instant' : 'smooth' });
 	}
+	positionExtras();
 }
 
 function resetSink(): void {
@@ -614,6 +634,7 @@ function refreshLayout(): void {
 }
 
 window.addEventListener('resize', refreshLayout);
+new ResizeObserver(positionExtras).observe(text);
 // Font settings move the text; the caret and error marks follow it.
 settings.subscribe(refreshLayout);
 // A web font can rewrap earlier paragraphs after the first caret measurement.

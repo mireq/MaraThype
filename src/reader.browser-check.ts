@@ -60,10 +60,34 @@ async function check(): Promise<void> {
 	assert(chapter.options.length > 1, 'Book did not load');
 	assert(doc.querySelector('#text em'), 'Book formatting missing');
 	const highlights = ['correct', 'errors', 'skipped'].map((name) => [name, win.CSS.highlights.get(name)] as const);
-	const opening = doc.querySelector('#text > :first-child')!.textContent!;
+	const openingBlock = doc.querySelector('#text > :first-child')!;
+	const opening = openingBlock.textContent!;
 	const dedication = opening === 'PREFACE.' ? '' : opening;
 	if (dedication) {
-		send('insertText', dedication);
+		const reader = doc.querySelector<HTMLElement>('#reader')!;
+		const gap = dedication.indexOf('acknowledgment');
+		const next = doc.createRange();
+		next.setStart(openingBlock.firstChild!, gap);
+		next.setEnd(openingBlock.firstChild!, gap + 1);
+		const aligned = () => {
+			const mark = reader.querySelector<HTMLElement>('.extra');
+			const bounds = reader.getBoundingClientRect();
+			const rect = next.getBoundingClientRect();
+			return mark?.textContent === 'X' && Math.abs(mark.offsetLeft - (rect.left - bounds.left)) < 1
+				&& Math.abs(mark.offsetTop - (rect.top - bounds.top)) < 1;
+		};
+		const height = openingBlock.getBoundingClientRect().height;
+		send('insertText', dedication.slice(0, gap) + 'Xacknowledgment');
+		assert(aligned() && openingBlock.getBoundingClientRect().height === height, 'Extra moved the text or missed its gap');
+		reader.style.width = '16em';
+		await until(aligned);
+		assert(openingBlock.getBoundingClientRect().height > height && aligned(), 'Extra lost its gap after wrapping');
+		reader.style.removeProperty('width');
+		await until(aligned);
+		assert(aligned(), 'Extra lost its gap after widening');
+		send('deleteWordBackward');
+		assert(!reader.querySelector('.extra'), 'Deleted extra stayed visible');
+		send('insertText', dedication.slice(gap));
 		const openingRange = [...win.CSS.highlights.get('correct')!][0]!;
 		const lastWords = dedication.split(' ').slice(-3).join(' ');
 		for (let index = 0; index < 3; index++) send('deleteWordBackward');

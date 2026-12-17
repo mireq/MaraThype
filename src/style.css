@@ -295,7 +295,7 @@ main.wrap { padding-block: var(--space-12); }
 .focused #caret { opacity: 1; }
 [data-caret-blink="blink"] .focused #caret { animation: caret-blink 1s step-end infinite; }
 @keyframes caret-blink { 50% { opacity: 0; } }
-.extra { position: absolute; color: var(--extra-color); background: var(--extra-background); font-size: .65em; line-height: 1; transform: translateY(-80%); white-space: pre; }
+.extra { position: absolute; color: var(--extra-color); background: var(--extra-background); font-size: .65em; line-height: 1; transform: translateY(-55%); white-space: pre; }
 #input { position: absolute; left: 0; top: 0; width: 1px; height: 1em; padding: 0; border: 0; opacity: 0; resize: none; }
 ::highlight(correct) { color: var(--typed-text-color); }
 /* Proofreader mark: wavy underline; the background shows slips on spaces. */
