@@ -12,16 +12,22 @@ try {
 		await page.goto(server.resolvedUrls!.local[0]!);
 		const result = await page.evaluate(async () => {
 			const source = '/src';
+			document.querySelectorAll('link[rel="stylesheet"]').forEach(link => link.remove());
 			await import(`${source}/style.css`);
 			const { createReader } = await import(`${source}/reader/reader.ts`);
 			const { InputAdapter } = await import(`${source}/reader/input.ts`);
 			const { Engine } = await import(`${source}/engine/engine.ts`);
+			const { SettingsStore } = await import(`${source}/settings/settings.ts`);
 			document.body.innerHTML = `<div id="area"><div id="reader"><div id="text"></div>
 				<div id="overlay"><span id="caret"></span></div><textarea id="input"></textarea></div></div>
 				<span id="chapter-meter"></span><span id="chapter-progress"></span><span id="capslock"></span>`;
 			const area = document.getElementById('area')!;
+			area.className = 'book-page__body';
 			area.style.cssText = 'width: 10ch; height: 80px; font: 16px monospace; --reader-font-family: monospace; --reader-font-size: 16px; --reader-line-height: 1.25';
-			const reader = createReader({ inputAdapter: new InputAdapter(() => performance.now()), isShown: () => true });
+			const reader = createReader({ inputAdapter: new InputAdapter(() => performance.now()), isShown: () => true,
+				touchSession() {}, onBatch() {}, onCorrectKey() {} });
+			const settings = new SettingsStore(document.documentElement);
+			settings.subscribe(reader.refreshLayout);
 			const start = 17;
 			const line = 'a'.repeat(120);
 			const end = start + line.length;
@@ -30,24 +36,36 @@ try {
 			reader.openChapter({ start, end, html: `<p><em>${line.slice(0, 15)}</em>${line.slice(15)}</p>` }, engine);
 			const original = reader.pagination();
 			const boundary = reader.pagination(start + 40);
-			area.style.height = '160px';
 			const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+			settings.set('writingMode', 'pages');
+			await frame();
+			const pageLeft = () => document.getElementById('reader')!.getBoundingClientRect().left - area.getBoundingClientRect().left;
+			const originalLeft = pageLeft();
+			area.style.height = '160px';
 			await frame();
 			await frame();
 			const taller = reader.pagination();
+			const tallerLeft = pageLeft();
 			area.style.setProperty('--reader-font-size', '20px');
 			reader.refreshLayout();
 			await frame();
 			const caret = document.getElementById('caret')!.getBoundingClientRect();
 			const bounds = area.getBoundingClientRect();
 			const larger = reader.pagination();
+			settings.set('writingMode', 'continuous');
+			await frame();
+			const continuous = document.getElementById('caret')!.getBoundingClientRect();
+			const centered = Math.abs(continuous.top + continuous.bottom - bounds.top - bounds.bottom) < 1;
+			settings.set('writingMode', 'pages');
+			await frame();
 			area.style.width = '20ch';
 			const wider = reader.pagination();
 			const paragraph = line.slice(0, 96);
 			const text = `${paragraph}\n${paragraph}`;
 			reader.openChapter({ start: 0, end: text.length, html: `<p>${paragraph}</p>\n<p>${paragraph}</p>` },
 				new Engine(text, { chapter: [0, text.length] }));
-			return { original, boundary, taller, larger, wider, newline: reader.pagination(96),
+			reader.input.focus();
+			return { original, boundary, taller, larger, wider, originalLeft, tallerLeft, centered, width: bounds.width, newline: reader.pagination(96),
 				end: reader.pagination(text.length), cursor: engine.cursor(),
 				visible: caret.top >= bounds.top && caret.bottom <= bounds.bottom };
 		});
@@ -60,6 +78,31 @@ try {
 		assert.equal(result.end.index, 1);
 		assert.equal(result.cursor, 102);
 		assert.ok(result.visible);
+		assert.ok(result.centered);
+		assert.equal(result.originalLeft, -4 * result.width);
+		assert.equal(result.tallerLeft, -2 * result.width);
+		const waitForPage = async (index: number) => {
+			await page.waitForFunction(expected => {
+				const area = document.getElementById('area')!.getBoundingClientRect();
+				const reader = document.getElementById('reader')!.getBoundingClientRect();
+				const caret = document.getElementById('caret')!.getBoundingClientRect();
+				return reader.left === area.left - expected * 2 * area.width &&
+					caret.left >= area.left && caret.right <= area.right && caret.top >= area.top && caret.bottom <= area.bottom;
+			}, index, { timeout: 2000 });
+		};
+		await page.locator('#area').evaluate(area => area.style.height = '75px');
+		await page.keyboard.type('a'.repeat(47));
+		await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+		await waitForPage(0);
+		await page.keyboard.press('a');
+		await waitForPage(1);
+		await page.locator('#area').evaluate(area => area.style.height = '160px');
+		await waitForPage(0);
+		await page.keyboard.type('a'.repeat(48));
+		await page.keyboard.press('Enter');
+		await waitForPage(1);
+		await page.keyboard.press('Backspace');
+		await waitForPage(0);
 	} finally {
 		await browser.close();
 	}

@@ -40,6 +40,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	let rendered: RenderedParagraph[] = [];
 	let windowStart = -1;
 	let windowEnd = -1;
+	let paged = false;
 	let pages: { width: number; height: number; starts: readonly number[] } | undefined;
 
 	function openChapter(next: Chapter, nextEngine: Engine): void {
@@ -114,12 +115,14 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		return { blocks: [...template.content.childNodes], nodes: runs, ranges: [] };
 	}
 
+	function columnIndex(left: number, width: number): number {
+		return Math.round((left - width / 2) / (2 * width));
+	}
+
 	function measurePages(width: number, height: number) {
 		const columns = document.createElement('div');
 		columns.className = 'reader-pages';
 		columns.style.height = `${height}px`;
-		// Leave room for hanging spaces at the right edge of a line.
-		columns.style.columnGap = `${width}px`;
 		const content = paragraphs.map(paragraphNodes);
 		for (const paragraph of content) columns.append(...paragraph.blocks);
 		reader.append(columns);
@@ -134,7 +137,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 						range.setStart(node, offset);
 						range.setEnd(node, offset + 1);
 						const left = range.getBoundingClientRect().left - origin;
-						return Math.round((left - width / 2) / (2 * width));
+						return columnIndex(left, width);
 					};
 					const lastColumn = columnAt(node.length - 1);
 					let first = 0;
@@ -247,11 +250,14 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		if (chapterProgress.textContent !== percent) chapterProgress.textContent = percent;
 		let current = paragraphs.findIndex((paragraph) => cursor <= paragraph.end);
 		if (current < 0) current = paragraphs.length - 1;
-		const first = Math.max(0, current - 3);
-		const last = Math.min(paragraphs.length, current + 7);
+		paged = document.documentElement.dataset.writingMode === 'pages';
+		// Earlier paragraphs determine the column breaks, even when they are off screen.
+		const first = paged ? 0 : Math.max(0, current - 3);
+		const last = paged ? paragraphs.length : Math.min(paragraphs.length, current + 7);
+		if (paged) text.style.top = '';
 		const opening = windowStart === -1;
 		if (first !== windowStart || last !== windowEnd) {
-			const previousTop = opening ? undefined : point(cursor)?.top;
+			const previousTop = opening || paged ? undefined : point(cursor)?.top;
 			if (opening) text.style.top = '';
 			// No overlap (new chapter or a jump): start an empty window at `first`.
 			if (first >= windowEnd || last <= windowStart) {
@@ -295,9 +301,19 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		const rect = character ?? point(cursor);
 		if (rect) {
 			const left = rect.left - bounds.left;
+			let caretLeft = `${left}px`;
 			const top = rect.top - bounds.top;
-			reader.style.transform = `translateY(${(writingArea.getBoundingClientRect().height - rect.height) / 2 - top}px)`;
-			caret.style.transform = `translate(${left}px, ${top}px)`;
+			if (paged && bounds.width) {
+				const pageLeft = columnIndex(left, bounds.width) * 2 * bounds.width;
+				const shift = `translateX(${-pageLeft}px)`;
+				if (reader.style.transform !== shift) reader.classList.add('resuming');
+				reader.style.transform = shift;
+				// A paragraph break can sit exactly at the clipped right edge.
+				caretLeft = `min(${left}px, calc(${pageLeft + bounds.width}px - 100%))`;
+			} else {
+				reader.style.transform = `translateY(${(writingArea.getBoundingClientRect().height - rect.height) / 2 - top}px)`;
+			}
+			caret.style.transform = `translate(${caretLeft}, ${top}px)`;
 			caret.style.height = `${rect.height}px`;
 			/** Width of the char at `pos` for block and underline carets; 0 at a node end or line break, where CSS falls back. */
 			const width = character?.width ?? 0;
@@ -393,7 +409,9 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		layoutPending = true;
 		requestAnimationFrame(() => {
 			layoutPending = false;
-			if (isShown()) positionOverlay(engine.cursor());
+			if (!isShown()) return;
+			if (paged !== (document.documentElement.dataset.writingMode === 'pages')) render();
+			else positionOverlay(engine.cursor());
 		});
 	}
 
