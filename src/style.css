@@ -245,6 +245,7 @@ main.wrap { padding-block: var(--space-12); }
 /* No ligatures: one typed key must map to one glyph, or "fi" and code-font arrows hide letters from the caret and error marks. */
 #reader { position: relative; display: flow-root; transition: transform 180ms; font: var(--reader-font-size)/var(--reader-line-height) var(--reader-font-family); font-variant-ligatures: none; color: var(--color-pending); cursor: text; }
 #text { position: relative; display: flow-root; }
+.reader-pages { position: absolute; inset: 0 0 auto; visibility: hidden; overflow: clip; column-count: 1; column-fill: auto; }
 /* Instructions step back while typing; Caps Lock stays loud because it breaks input. */
 .hint { transition: opacity var(--duration-fast) ease-out; }
 .typing:has(#reader.focused) .hint:not(#capslock) { opacity: 0; }
@@ -252,7 +253,7 @@ main.wrap { padding-block: var(--space-12); }
 .book-page__head, .book-page__foot { transition: opacity var(--duration) ease-out; }
 [data-focus-mode="true"] .typing:has(#reader.focused) :is(.book-page__head, .book-page__foot) { opacity: 0; }
 #capslock { color: var(--color-accent); }
-#text > :is(p, blockquote, h1, h2, h3, h4, h5, h6) {
+:is(#text, .reader-pages) > :is(p, blockquote, h1, h2, h3, h4, h5, h6) {
 	margin: 0 0 var(--paragraph-spacing);
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
@@ -263,7 +264,7 @@ main.wrap { padding-block: var(--space-12); }
 	content-visibility: auto;
 	contain-intrinsic-block-size: auto 4lh;
 }
-#text > :is(h1, h2, h3, h4, h5, h6) {
+:is(#text, .reader-pages) > :is(h1, h2, h3, h4, h5, h6) {
 	font-size: 1.12em;
 	font-weight: 600;
 	line-height: 1.32;
@@ -272,12 +273,12 @@ main.wrap { padding-block: var(--space-12); }
 	text-wrap: balance;
 	margin-block: .45em 1.25em;
 }
-#text > :is(h1, h2) { font-size: 1.4em; letter-spacing: .01em; }
-#text > .chapter-title { color: var(--color-ink-muted); font: 400 var(--text-sm)/1.5 var(--font-sans); letter-spacing: .09em; }
-#text > blockquote { margin-inline: 5%; border-inline-start: 2px solid var(--color-rule); padding-inline-start: 1em; }
-#text p.verse { margin: 0; text-align: center; }
-#text p.stanza-end { margin-bottom: var(--paragraph-spacing); }
-#text hr {
+:is(#text, .reader-pages) > :is(h1, h2) { font-size: 1.4em; letter-spacing: .01em; }
+:is(#text, .reader-pages) > .chapter-title { color: var(--color-ink-muted); font: 400 var(--text-sm)/1.5 var(--font-sans); letter-spacing: .09em; }
+:is(#text, .reader-pages) > blockquote { margin-inline: 5%; border-inline-start: 2px solid var(--color-rule); padding-inline-start: 1em; }
+:is(#text, .reader-pages) p.verse { margin: 0; text-align: center; }
+:is(#text, .reader-pages) p.stanza-end { margin-bottom: var(--paragraph-spacing); }
+:is(#text, .reader-pages) hr {
 	display: grid;
 	place-items: center;
 	width: min(10em, 60%);
@@ -287,7 +288,7 @@ main.wrap { padding-block: var(--space-12); }
 	color: var(--color-primary);
 	background: linear-gradient(90deg, transparent, currentColor 36%, transparent 36% 64%, currentColor 64%, transparent) center / 100% 1px no-repeat;
 }
-#text hr::before, #text hr::after {
+:is(#text, .reader-pages) hr::before, :is(#text, .reader-pages) hr::after {
 	content: "";
 	grid-area: 1 / 1;
 	width: .52em;
@@ -295,7 +296,7 @@ main.wrap { padding-block: var(--space-12); }
 	transform: rotate(45deg);
 	border: 1px solid;
 }
-#text hr::after {
+:is(#text, .reader-pages) hr::after {
 	width: .18em;
 	height: .18em;
 	border: 0;

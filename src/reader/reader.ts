@@ -40,9 +40,11 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	let rendered: RenderedParagraph[] = [];
 	let windowStart = -1;
 	let windowEnd = -1;
+	let pages: { width: number; height: number; starts: readonly number[] } | undefined;
 
 	function openChapter(next: Chapter, nextEngine: Engine): void {
 		chapter = next;
+		pages = undefined;
 		engine = nextEngine;
 		paragraphs = parseChapter(chapter.html, chapter.start).paragraphs;
 		windowStart = -1;
@@ -110,6 +112,57 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 			template.content.prepend(heading);
 		}
 		return { blocks: [...template.content.childNodes], nodes: runs, ranges: [] };
+	}
+
+	function measurePages(width: number, height: number) {
+		const columns = document.createElement('div');
+		columns.className = 'reader-pages';
+		columns.style.height = `${height}px`;
+		// Leave room for hanging spaces at the right edge of a line.
+		columns.style.columnGap = `${width}px`;
+		const content = paragraphs.map(paragraphNodes);
+		for (const paragraph of content) columns.append(...paragraph.blocks);
+		reader.append(columns);
+		try {
+			const origin = columns.getBoundingClientRect().left;
+			const range = document.createRange();
+			const starts = [chapter.start];
+			let column = 0;
+			for (const { nodes } of content) {
+				for (const { start, node } of nodes) {
+					const columnAt = (offset: number) => {
+						range.setStart(node, offset);
+						range.setEnd(node, offset + 1);
+						const left = range.getBoundingClientRect().left - origin;
+						return Math.round((left - width / 2) / (2 * width));
+					};
+					const lastColumn = columnAt(node.length - 1);
+					let first = 0;
+					while (column < lastColumn) {
+						let last = node.length - 1;
+						while (first < last) {
+							const middle = Math.floor((first + last) / 2);
+							if (columnAt(middle) <= column) first = middle + 1;
+							else last = middle;
+						}
+						// A title or section break can occupy a column without a typable character.
+						if (start + first > chapter.start) starts.push(start + first);
+						column = columnAt(first);
+					}
+				}
+			}
+			return { width, height, starts };
+		} finally {
+			columns.remove();
+		}
+	}
+
+	function pagination(offset = engine.cursor()) {
+		const { width, height } = writingArea.getBoundingClientRect();
+		if (!width || !height) return null;
+		if (pages?.width !== width || pages.height !== height) pages = measurePages(width, height);
+		const { starts } = pages;
+		return { starts, index: starts.findLastIndex(start => start <= offset) };
 	}
 
 	function removeParagraph(paragraph: RenderedParagraph): void {
@@ -335,6 +388,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 
 	let layoutPending = false;
 	function refreshLayout(): void {
+		pages = undefined;
 		if (layoutPending || !isShown() || !engine) return;
 		layoutPending = true;
 		requestAnimationFrame(() => {
@@ -352,5 +406,5 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	const LAYOUT_CHECK_INTERVAL_MS = 5_000;
 	setInterval(refreshLayout, LAYOUT_CHECK_INTERVAL_MS);
 
-	return { input, openChapter, render, refreshLayout };
+	return { input, openChapter, render, refreshLayout, pagination };
 }
