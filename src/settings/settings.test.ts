@@ -46,6 +46,15 @@ const fakeStorage = (): SettingsStorage & { items: Map<string, string> } => {
 	return { items, getItem: (key) => items.get(key) ?? null, setItem: (key, value) => void items.set(key, value) };
 };
 
+test('writing mode defaults to continuous and preserves saved alternatives', () => {
+	const storage = fakeStorage();
+	assert.equal(loadSettings(storage).writingMode, 'continuous');
+	for (const writingMode of ['pages', 'fragment'] as const) {
+		saveSettings(storage, { ...defaultSettings(), writingMode });
+		assert.equal(loadSettings(storage).writingMode, writingMode);
+	}
+});
+
 test('save keeps only changed values and load merges them over defaults', () => {
 	const storage = fakeStorage();
 	saveSettings(storage, { ...defaultSettings(), fontSize: 1.25 });
