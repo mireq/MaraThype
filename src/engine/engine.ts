@@ -275,6 +275,10 @@ export class Engine {
 		return { cursor, op };
 	}
 
+	finishChapter(): void {
+		if (this.cursor() === this.chapterEnd) this.commit(this.typed.length, this.chapterEnd);
+	}
+
 	/** Erase the last key. Reaches the chapter start; returns false there. */
 	backspace(timestamp: number, physical?: PhysicalKey): boolean {
 		if (!this.erase()) return false;

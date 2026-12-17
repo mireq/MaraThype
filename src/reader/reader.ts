@@ -503,9 +503,13 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 					const hidden = !capsLockHint.observe(event.char, engine.text[engine.cursor()], capsLock);
 					if (capsLockNote.hidden !== hidden) capsLockNote.hidden = hidden;
 					timings?.start('engine');
-					const { op } = engine.key(event.char, event.t, event.physical);
+					const { op, cursor } = engine.key(event.char, event.t, event.physical);
 					timings?.end('engine');
 					if (op === OP.MATCH || op === OP.ALT) onCorrectKey();
+					if (cursor === engine.chapterEnd) {
+						engine.finishChapter();
+						break;
+					}
 				}
 			}
 			onBatch(engine.drain());
@@ -547,9 +551,9 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	});
 	input.addEventListener('compositionstart', () => inputAdapter.compositionStart());
 	input.addEventListener('compositionend', (event) => commit(inputAdapter.compositionEnd(event.data)));
-	resetSink();
 	writingArea.addEventListener('click', () => input.focus());
 	input.addEventListener('focus', () => {
+		resetSink();
 		if (preview) {
 			closePreview();
 			onPageChange?.();

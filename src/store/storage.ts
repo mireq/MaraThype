@@ -374,9 +374,10 @@ export async function loadChapterOffsets(bookId: string): Promise<Pick<ProgressR
 }
 
 /** One flush, all or nothing: chapter progress, the session header, the raw chunk, the daily and chapter counts, and the per-char, per-key and per-day unit stats of the flushed events (S2.4). */
-export async function saveFlush(progress: ProgressRecord, session: SessionHeader, chunk: RawChunk | undefined, stats: StatsDelta | undefined, day: string): Promise<void> {
+export async function saveFlush(progress: ProgressRecord, session: SessionHeader, chunk: RawChunk | undefined, stats: StatsDelta | undefined, day: string): Promise<ChapterRecord> {
 	const writes: Write[] = [['progress', progress], ...(chunk ? [['rawChunks', chunk] as Write] : [])];
-	return put(writes, ['meta', 'sessions', 'daily', 'chapters', 'units', 'confusion', 'physKeys', 'dayUnits'], (transaction) => {
+	let chapter!: ChapterRecord;
+	await put(writes, ['meta', 'sessions', 'daily', 'chapters', 'units', 'confusion', 'physKeys', 'dayUnits'], (transaction) => {
 		const meta = transaction.objectStore('meta');
 		const sessions = transaction.objectStore('sessions');
 		const daily = transaction.objectStore('daily');
@@ -405,7 +406,10 @@ export async function saveFlush(progress: ProgressRecord, session: SessionHeader
 			recordRequest.onsuccess = () => daily.put(mergeDaily(recordRequest.result as DailyRecord | undefined, day, deviceId, counts));
 			const { attempts, errors, matchedChars, activeMs } = counts;
 			const chapterRequest = chapters.get([progress.bookId, progress.chapter]);
-			chapterRequest.onsuccess = () => chapters.put(mergeChapter(chapterRequest.result as ChapterRecord | undefined, progress.bookId, progress.chapter, { attempts, errors, matchedChars, activeMs, lastTypedDay: day }));
+			chapterRequest.onsuccess = () => {
+				chapter = mergeChapter(chapterRequest.result as ChapterRecord | undefined, progress.bookId, progress.chapter, { attempts, errors, matchedChars, activeMs, lastTypedDay: day });
+				chapters.put(chapter);
+			};
 		};
 		if (!stats?.units.size) return;
 		const physicalKeys = transaction.objectStore('physKeys');
@@ -446,6 +450,7 @@ export async function saveFlush(progress: ProgressRecord, session: SessionHeader
 			}
 		};
 	});
+	return chapter;
 }
 
 /**

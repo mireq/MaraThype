@@ -39,7 +39,7 @@ test('flushes merge daily, unit and confusion records once per saved batch', asy
 			engine.key(ch, t, { code: `Key${ch.toUpperCase()}`, shift: false, alt: false, repeat: false, composed: false });
 		}
 	};
-	const flush = (session: SessionHeader, progress = toRecord('book', 0, 'hash', engine.state())): Promise<void> =>
+	const flush = (session: SessionHeader, progress = toRecord('book', 0, 'hash', engine.state())): Promise<ChapterRecord> =>
 		saveFlush(progress, { ...session }, undefined, stats.add(engine.drain()), day);
 
 	typeKeys('It xas the best of times, ');
@@ -103,6 +103,24 @@ test('flushes merge daily, unit and confusion records once per saved batch', asy
 	assert.ok(await read<DayUnitRecord>('dayUnits', [nextDay, 3, 'rst']));
 	assert.equal((await read<{ value: string }>('meta', 'lastUnitDay'))!.value, nextDay);
 	assert.equal((await read<ChapterRecord>('chapters', ['book', 0]))!.lastTypedDay, nextDay);
+});
+
+test('finishing a short chapter includes the last keys in the saved totals', async () => {
+	const engine = new Engine(text, { chapter: [0, 5] });
+	const clock = new SessionClock();
+	for (const [index, character] of [...'Txtle'].entries()) {
+		const time = 1000 + index * 100;
+		clock.input(time, 'short', 'hash', engine.cursor(), 1);
+		engine.key(character, time);
+	}
+	engine.finishChapter();
+	const progress = toRecord('short', 0, 'hash', engine.state());
+	const totals = await saveFlush(progress, clock.current!, undefined, new CharStats().add(engine.drain()), day);
+	assert.equal(totals.attempts, 5);
+	assert.equal(totals.errors, 1);
+	assert.equal(totals.matchedChars, 4);
+	assert.equal(totals.activeMs, 400);
+	assert.deepEqual(totals, await read('chapters', ['short', 0]));
 });
 
 test('each chapter saves and resumes at its own offset (B5.6)', async () => {

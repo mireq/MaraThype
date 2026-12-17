@@ -154,6 +154,12 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand
 <form><div class="navigation-select"><select id="unit" aria-label="Go to"><option value="page">Page</option><option value="percent">Percent</option></select></div>
 <input id="destination" aria-label="Destination" aria-describedby="page-total" type="number" min="1" required>
 <span id="page-total" role="status"></span><button value="accept">Go</button></form>
+</dialog>
+<dialog id="chapter-end" aria-labelledby="chapter-end-title" aria-describedby="chapter-result">
+<h2 id="chapter-end-title"></h2>
+<p id="chapter-result" role="status"></p>
+<small>Press any key or click to continue.</small>
+<button value="accept" autofocus></button>
 </dialog></div>`;
 
 const menuBar = document.querySelector<HTMLElement>('.typing__bar')!;
@@ -173,6 +179,8 @@ const previousPage = document.querySelector<HTMLButtonElement>('#previous-page')
 const nextPage = document.querySelector<HTMLButtonElement>('#next-page')!;
 const returnToCaret = document.querySelector<HTMLButtonElement>('#return-to-caret')!;
 const navigation = document.querySelector<HTMLDialogElement>('#navigation')!;
+const chapterEnd = document.querySelector<HTMLDialogElement>('#chapter-end')!;
+const chapterResult = document.querySelector<HTMLElement>('#chapter-result')!;
 const contents = document.querySelector<HTMLSelectElement>('#contents')!;
 const previousChapter = document.querySelector<HTMLButtonElement>('#previous-chapter')!;
 const nextChapter = document.querySelector<HTMLButtonElement>('#next-chapter')!;
@@ -344,14 +352,21 @@ const buffer = new WriteBuffer(
 			console.error(error);
 		}
 		return saveFlush(record, flushed.session, flushed.chunk, flushed.stats, localDay(now()))
-			.then(() => {
+			.then(chapter => {
+				if (chapterEnd.open && chapter.bookId === bookId && chapter.chapter === chapterIndex && offset === state.end) {
+					const errorRate = chapter.attempts ? (100 * chapter.errors / chapter.attempts).toFixed(1) + '%' : '–';
+					chapterResult.textContent = `${Math.round(speed([chapter]).wpm)} WPM · ${errorRate} error rate`;
+				}
 				// The clock adds active time to `session` meanwhile, so take only the flush counts.
 				const { errorsByType, matchedChars, latencyHistogram, series } = flushed.session;
 				Object.assign(session, { errorsByType, matchedChars, latencyHistogram, series });
 				tabs.postMessage({ type: 'progress', bookId: record.bookId, chapter: record.chapter } satisfies TabMessage);
 			});
 	},
-	(error) => { status.textContent = `Could not save progress: ${String(error)}`; },
+	(error) => {
+		status.textContent = `Could not save progress: ${String(error)}`;
+		if (chapterEnd.open) chapterResult.textContent = status.textContent;
+	},
 );
 const save = (): void => buffer.flush();
 const reader = createReader({ inputAdapter, menuEntry, isShown: () => typingShown, touchSession, onBatch: recordInput, onCorrectKey: () => keySound.play(), onPaginationChange: updatePagination, onPageChange: updatePageButtons });
@@ -494,7 +509,24 @@ function recordInput(batch: ReturnType<Engine['drain']>): void {
 	}
 	recentWpm = lastMinuteWpm(recentMatches, sessions.current!.activeMs);
 	updateLiveAids();
+	if (engine.cursor() === engine.chapterEnd && batch.keys.some(key => key.verdict !== OP.NONE)) {
+		chapterEnd.querySelector('h2')!.textContent = `Chapter ${chapterIndex + 1} complete`;
+		chapterResult.textContent = 'Saving…';
+		chapterEnd.querySelector('button')!.textContent = book.chapters[chapterIndex + 1] ? 'Next chapter' : 'Back to chapters';
+		chapterEnd.showModal();
+		save();
+	}
 }
+
+function continueReading(): void {
+	if (book.chapters[chapterIndex + 1]) void openChapter(book, bookId, chapterIndex + 1);
+	else location.hash = routeHash({ screen: 'book', bookId });
+}
+chapterEnd.onclick = continueReading;
+chapterEnd.onkeydown = event => {
+	event.preventDefault();
+	if (!event.repeat) continueReading();
+};
 
 function updateLiveAids(): void {
 	const { showLiveStats, showLiveErrors, showGhost, showMetronome, metronomeTempo } = settings.values;
@@ -601,10 +633,14 @@ async function openChapter(next: ReaderBook, nextId: string, index: number): Pro
 	}
 	catch (error) {
 		// Opening fresh here would overwrite the saved progress on the next save.
-		if (version === openVersion) status.textContent = `Could not load progress: ${String(error)}`;
+		if (version === openVersion) {
+			status.textContent = `Could not load progress: ${String(error)}`;
+			if (chapterEnd.open) chapterResult.textContent = status.textContent;
+		}
 		return;
 	}
 	if (version !== openVersion) return;
+	chapterEnd.close();
 	save();
 	// A marker after a book change would land in the old book's session at an offset of the new book.
 	typedSincePause = false;
@@ -737,6 +773,7 @@ export function showRoute(route: Route): void {
 		previewBeat = false;
 		keySound.setMetronome(0);
 		navigation.close();
+		chapterEnd.close();
 		input.blur();
 	}
 	typingPage.hidden = route.screen !== 'typing';
