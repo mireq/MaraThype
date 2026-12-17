@@ -64,16 +64,28 @@ async function check(): Promise<void> {
 	const dedication = opening === 'PREFACE.' ? '' : opening;
 	if (dedication) {
 		send('insertText', dedication);
+		const openingRange = [...win.CSS.highlights.get('correct')!][0]!;
+		const lastWords = dedication.split(' ').slice(-3).join(' ');
+		for (let index = 0; index < 3; index++) send('deleteWordBackward');
+		assert(openingRange.toString() === dedication.slice(0, -lastWords.length), 'Word deletion did not shrink the committed range');
+		send('insertText', lastWords);
 		send('insertParagraph');
 	}
-	send('insertText', 'PREFACE.');
+	send('insertText', 'PREFACE');
+	const heading = [...win.CSS.highlights.get('correct')!].at(-1)!;
+	send('insertText', '.');
+	assert(heading.toString() === 'PREFACE.', 'Typing did not extend the existing range');
 	assert(ranges('correct') === dedication + 'PREFACE.', 'Typing did not highlight the heading');
 	send('deleteContentBackward');
+	assert(heading.toString() === 'PREFACE', 'Backspace replaced the heading range');
 	assert(ranges('correct') === dedication + 'PREFACE', 'Backspace did not undo typing');
 	send('insertText', '.');
 	send('insertParagraph');
 	assert(doc.querySelectorAll('#text > :not(hr)').length === (dedication ? 9 : 8), 'Paragraph window did not grow');
-	send('insertText', 'Xalt');
+	send('insertText', 'Xal');
+	const error = [...win.CSS.highlights.get('errors')!][0]!;
+	send('insertText', 't');
+	assert(win.CSS.highlights.get('errors')!.has(error), 'Unchanged error range was replaced');
 	const preface = ranges('correct');
 	assert(ranges('errors').includes('W'), 'Error was not highlighted');
 	for (const [name, highlight] of highlights) {
@@ -99,6 +111,10 @@ async function check(): Promise<void> {
 	saves.onmessage = ({ data }) => { if (data.type === 'progress' && data.bookId === book.value) saved = true; };
 	const beforeSplit = data.text.lastIndexOf('\n', split - 1) + 1;
 	send('insertText', data.text.slice(0, beforeSplit));
+	const correct = win.CSS.highlights.get('correct')!;
+	const previous = doc.querySelector('#text .active')!.previousElementSibling!;
+	const committed = [...correct].find(range => previous.contains(range.startContainer))!;
+	assert(previous.querySelector('em') && committed.toString() === previous.textContent, 'Inline formatting split a correct range');
 	// Each send flushes; wait, so the reload below cannot race an older flush.
 	await until(() => saved);
 	saved = false;
@@ -106,6 +122,8 @@ async function check(): Promise<void> {
 	const firstBefore = doc.querySelector('#text > :first-child')!;
 	send('insertText', data.text.slice(beforeSplit, split + 1));
 	assert(kept.isConnected && !firstBefore.isConnected, 'Window shift rebuilt kept paragraphs');
+	assert(correct.has(committed), 'Window shift replaced a committed range');
+	assert([...correct].every(range => range.startContainer.isConnected && !range.collapsed), 'Evicted paragraph left a stale range');
 	assert(doc.querySelector('#text hr'), 'Section break missing after window shift');
 	assert(doc.querySelectorAll('#text p').length <= 10, 'Paragraph window exceeded its limit');
 	assert(ranges('correct').length > 0, 'Typing state lost after window shift');

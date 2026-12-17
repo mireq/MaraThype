@@ -1,5 +1,5 @@
 import { loadBook as fetchBook, uploadPrefix } from './book/books.ts';
-import { Engine, ENGINE_VERSION, OP, OP_MASK } from './engine/engine.ts';
+import { Engine, ENGINE_VERSION, OP, OP_MASK, type View } from './engine/engine.ts';
 import { parseBook, parseChapter, type Paragraph, type ReaderBook } from './book/html.ts';
 import { coverQuality, coverSize } from './book/cover.ts';
 import type { LintIssue, LintReport } from './book/lint.ts';
@@ -61,8 +61,10 @@ let engine: Engine;
 let paragraphs: Paragraph[] = [];
 type TextRun = { start: number; end: number; node: Text };
 let nodes: TextRun[] = [];
+type PaintedRange = { start: number; end: number; highlight: Highlight; range: Range };
+type RenderedParagraph = { blocks: ChildNode[]; nodes: TextRun[]; ranges: PaintedRange[]; previousView?: View };
 /** Paragraphs in the window, in order; `blocks` are its top-level nodes (a `<p>` and its trailing `<hr>`). */
-let rendered: { blocks: ChildNode[]; nodes: TextRun[] }[] = [];
+let rendered: RenderedParagraph[] = [];
 let windowStart = -1;
 let windowEnd = -1;
 let loadVersion = 0;
@@ -386,7 +388,7 @@ function charWidth(pos: number): number {
 	return range.getBoundingClientRect().width;
 }
 
-function paragraphNodes(paragraph: Paragraph): { blocks: ChildNode[]; nodes: TextRun[] } {
+function paragraphNodes(paragraph: Paragraph): RenderedParagraph {
 	const template = document.createElement('template');
 	template.innerHTML = paragraph.html;
 	template.content.querySelector('hr')?.setAttribute('aria-label', 'Section break');
@@ -399,18 +401,78 @@ function paragraphNodes(paragraph: Paragraph): { blocks: ChildNode[]; nodes: Tex
 		runs.push({ start, end, node });
 		start = end;
 	}
-	return { blocks: [...template.content.childNodes], nodes: runs };
+	return { blocks: [...template.content.childNodes], nodes: runs, ranges: [] };
 }
 
-function resetHighlight(name: string): Highlight {
+function removeParagraph(paragraph: RenderedParagraph): void {
+	for (const { highlight, range } of paragraph.ranges) highlight.delete(range);
+	for (const block of paragraph.blocks) block.remove();
+}
+
+function readerHighlight(name: string): Highlight {
 	const highlight = CSS.highlights.get(name);
-	if (highlight) {
-		highlight.clear();
-		return highlight;
-	}
+	if (highlight) return highlight;
 	const created = new Highlight();
 	CSS.highlights.set(name, created);
 	return created;
+}
+
+function updateHighlights(view: View, cursor: number): void {
+	const correct = readerHighlight('correct');
+	const errors = readerHighlight('errors');
+	const skipped = readerHighlight('skipped');
+	const stateAt = (position: number, source = view) => {
+		const op = source.ops[position - source.from]! & OP_MASK;
+		return op === OP.MATCH || op === OP.ALT ? correct : op === OP.SKIP ? skipped : op === OP.NONE ? null : errors;
+	};
+	for (const paragraph of rendered) {
+		const { nodes, ranges, previousView } = paragraph;
+		paragraph.previousView = view;
+		const limit = Math.min(cursor, nodes.at(-1)!.end);
+		let from = nodes[0]!.start;
+		if (previousView) {
+			// Backspace can rewind the anchor. Forward commits can change the old open alignment.
+			from = Math.max(from, Math.min(previousView.anchor, view.anchor));
+			while (from < limit && stateAt(from, previousView) === stateAt(from)) from++;
+			if (from >= limit && (ranges.at(-1)?.end ?? 0) <= limit) continue;
+		}
+		let index = ranges.length;
+		while (index && ranges[index - 1]!.end >= from) index--;
+		// A run may straddle the first change. Keep its start and skip its unchanged prefix.
+		let start = Math.min(from, ranges[index]?.start ?? from);
+		while (start < limit) {
+			const highlight = stateAt(start);
+			let end = Math.max(start + 1, from);
+			while (end < limit && stateAt(end) === highlight) end++;
+			const previous = ranges[index];
+			if (previous && previous.start === start && previous.highlight === highlight) {
+				if (previous.end !== end) {
+					const last = nodes.find(node => node.end >= end)!;
+					previous.range.setEnd(last.node, end - last.start);
+					previous.end = end;
+				}
+				index++;
+			}
+			else if (highlight) {
+				const first = nodes.find(node => node.end > start)!;
+				const last = nodes.find(node => node.end >= end)!;
+				const range = document.createRange();
+				range.setStart(first.node, start - first.start);
+				range.setEnd(last.node, end - last.start);
+				highlight.add(range);
+				ranges.splice(index++, 0, { start, end, highlight, range });
+			}
+			while (index < ranges.length && ranges[index]!.start < end) {
+				const removed = ranges.splice(index, 1)[0]!;
+				removed.highlight.delete(removed.range);
+			}
+			start = end;
+		}
+		while (ranges.length > index) {
+			const removed = ranges.pop()!;
+			removed.highlight.delete(removed.range);
+		}
+	}
 }
 
 function render(): void {
@@ -428,13 +490,13 @@ function render(): void {
 		const previousTop = point(cursor)?.top;
 		// No overlap (new chapter or a jump): start an empty window at `first`.
 		if (first >= windowEnd || last <= windowStart) {
-			text.replaceChildren();
+			rendered.forEach(removeParagraph);
 			rendered = [];
 			windowStart = windowEnd = first;
 		}
 		// Kept paragraphs stay the same DOM nodes; only the edges change.
-		for (; windowStart < first; windowStart++) rendered.shift()!.blocks.forEach((block) => block.remove());
-		for (; windowEnd > last; windowEnd--) rendered.pop()!.blocks.forEach((block) => block.remove());
+		for (; windowStart < first; windowStart++) removeParagraph(rendered.shift()!);
+		for (; windowEnd > last; windowEnd--) removeParagraph(rendered.pop()!);
 		const above = paragraphs.slice(first, windowStart).map(paragraphNodes);
 		const below = paragraphs.slice(windowEnd, last).map(paragraphNodes);
 		text.prepend(...above.flatMap((paragraph) => paragraph.blocks));
@@ -449,29 +511,11 @@ function render(): void {
 	}
 	// The typed paragraph always keeps layout, so caret and extra-char measurements never hit skipped content.
 	rendered.forEach((paragraph, index) => paragraph.blocks.forEach((block) => (block as Element).classList?.toggle('active', index === current - windowStart)));
-	const correct = resetHighlight('correct');
-	const errors = resetHighlight('errors');
-	const skipped = resetHighlight('skipped');
 	const firstNode = nodes[0];
 	const lastNode = nodes.at(-1);
 	if (!firstNode || !lastNode) return;
 	const view = engine.view(firstNode.start, lastNode.end);
-	for (const item of nodes) {
-		let offset = 0;
-		while (offset < item.node.length) {
-			const op = view.ops[item.start + offset - view.from]! & OP_MASK;
-			let end = offset + 1;
-			while (end < item.node.length && (view.ops[item.start + end - view.from]! & OP_MASK) === op) end++;
-			const target = op === OP.MATCH || op === OP.ALT ? correct : op === OP.SKIP ? skipped : op === OP.NONE ? null : errors;
-			if (target) {
-				const range = document.createRange();
-				range.setStart(item.node, offset);
-				range.setEnd(item.node, end);
-				target.add(range);
-			}
-			offset = end;
-		}
-	}
+	updateHighlights(view, cursor);
 	overlay.querySelectorAll('.extra').forEach((element) => element.remove());
 	const bounds = reader.getBoundingClientRect();
 	for (const extra of view.extras) {

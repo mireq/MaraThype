@@ -93,6 +93,7 @@ export interface KeyEvent {
 /** Display state of [from, from + ops.length): op per position plus ERASED; extras are typed chars inserted before pos. */
 export interface View {
 	from: number;
+	anchor: number;
 	ops: Uint8Array;
 	extras: { pos: number; text: string }[];
 }
@@ -375,7 +376,7 @@ export class Engine {
 				}
 			}
 		}
-		return { from, ops, extras };
+		return { from, anchor: this.anchor, ops, extras };
 	}
 
 	/** Committed op events (incl. rewind and retype) and raw keystrokes since the last drain. */
