@@ -1,0 +1,91 @@
+<script lang="ts">
+	import { onDestroy } from 'svelte';
+	import BookCard from './BookCard.svelte';
+	import { filterBooks, loadLibrary, type Shelf } from './library.ts';
+	import { routeHash } from './router.ts';
+	import { addEpub } from './upload.ts';
+
+	const SHELVES: { shelf: Shelf; label: string }[] = [
+		{ shelf: 'all', label: 'All' },
+		{ shelf: 'builtIn', label: 'Built-in' },
+		{ shelf: 'uploaded', label: 'Uploaded' },
+		{ shelf: 'recent', label: 'Recently opened' },
+	];
+	const EPUB_TYPES = '.epub,application/epub+zip';
+
+	let shelf = $state<Shelf>('all');
+	let query = $state('');
+	let uploadStatus = $state('');
+	let dragging = $state(false);
+	const library = loadLibrary();
+	onDestroy(() => void library.then(({ coverUrls }) => coverUrls.forEach(url => URL.revokeObjectURL(url))));
+
+	async function upload(file: File | undefined): Promise<void> {
+		if (!file) return;
+		try {
+			const id = await addEpub(file, (text) => { uploadStatus = text; });
+			// The book page lets the user pick where to start.
+			if (id) location.hash = routeHash({ screen: 'book', bookId: id });
+		}
+		catch (error) {
+			uploadStatus = `Could not open ${file.name}: ${error instanceof Error ? error.message : String(error)}`;
+		}
+	}
+	function chosen(event: Event): void {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		// Cleared, so choosing the same file again fires `change`.
+		input.value = '';
+		void upload(file);
+	}
+	function dropped(event: DragEvent): void {
+		event.preventDefault();
+		dragging = false;
+		void upload(event.dataTransfer?.files[0]);
+	}
+</script>
+
+<div class="page-head">
+	<div>
+		<h1 class="page-head__title">Books</h1>
+		{#await library then { entries }}
+			<p class="page-head__meta">{entries.length} books, {entries.filter(entry => entry.typed !== undefined).length} in progress</p>
+		{/await}
+	</div>
+	<div class="page-head__actions">
+		<label class="search"><span class="visually-hidden">Search books</span><input class="search__input" type="search" placeholder="Title or author" bind:value={query}></label>
+		<label class="button button--quiet file-button">Import EPUB<input class="visually-hidden" type="file" accept={EPUB_TYPES} onchange={chosen}></label>
+	</div>
+</div>
+{#if uploadStatus}<p class="notice library__status" role="status">{uploadStatus}</p>{/if}
+{#await library}
+	<p class="page-head__meta" role="status">Loading books…</p>
+{:then { entries, recentIds }}
+	{@const shown = filterBooks(entries, recentIds, shelf, query)}
+	<div class="segmented library__shelves" role="group" aria-label="Show books">
+		{#each SHELVES as option (option.shelf)}
+			<button class="segmented__option" type="button" aria-pressed={shelf === option.shelf} onclick={() => (shelf = option.shelf)}>{option.label}<span class="segmented__count">{filterBooks(entries, recentIds, option.shelf, query).length}</span></button>
+		{/each}
+	</div>
+	{#if shown.length || shelf === 'uploaded'}
+		<ul class="book-grid">
+			{#each shown as entry (entry.id)}
+				<BookCard {entry} />
+			{/each}
+			{#if shelf === 'uploaded'}
+				<li class="book-grid__item">
+					<label class="dropzone" class:dropzone--active={dragging} ondragover={(event) => { event.preventDefault(); dragging = true; }} ondragleave={() => (dragging = false)} ondrop={dropped}>
+						<span class="dropzone__plus" aria-hidden="true">+</span><span>Drop an EPUB here<br>or choose a file</span>
+						<input class="visually-hidden" type="file" accept={EPUB_TYPES} onchange={chosen}>
+					</label>
+				</li>
+			{/if}
+		</ul>
+	{:else}
+		<div class="empty-state">
+			<span class="empty-state__mark" aria-hidden="true">¶</span>
+			<h2 class="empty-state__title">{query.trim() ? 'No books match' : shelf === 'recent' ? 'No books typed yet' : 'No books here'}</h2>
+			<p class="empty-state__text">{query.trim() ? 'Try another title or author.' : 'Books you type appear here, newest first.'}</p>
+		</div>
+	{/if}
+{/await}

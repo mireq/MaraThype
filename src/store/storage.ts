@@ -359,6 +359,16 @@ export async function loadChapterStats(bookId: string): Promise<ChapterRecord[]>
 	});
 }
 
+/** Saved cursor of each chapter of a book, for the book page (U6.3). */
+// shortcut: reads whole records with their key logs; keep offsets in a small store if the book page gets slow on long books.
+export async function loadChapterOffsets(bookId: string): Promise<Pick<ProgressRecord, 'chapter' | 'textHash' | 'offset'>[]> {
+	const request = (await db()).transaction('progress').objectStore('progress').index('bookId').getAll(bookId);
+	return new Promise((resolve, reject) => {
+		request.onsuccess = () => resolve((request.result as ProgressRecord[]).map(({ chapter, textHash, offset }) => ({ chapter, textHash, ...(offset !== undefined && { offset }) })));
+		request.onerror = () => reject(request.error);
+	});
+}
+
 /** One flush, all or nothing: chapter progress, the session header, the raw chunk, the daily and chapter counts, and the per-char, per-key and per-day unit stats of the flushed events (S2.4). */
 export async function saveFlush(progress: ProgressRecord, session: SessionHeader, chunk: RawChunk | undefined, stats: StatsDelta | undefined, day: string): Promise<void> {
 	const writes: Write[] = [['progress', progress], ...(chunk ? [['rawChunks', chunk] as Write] : [])];
@@ -514,6 +524,39 @@ export async function listStoredBooks(): Promise<{ id: string; title: string }[]
 
 export async function saveStoredBook(id: string, book: StoredBook): Promise<void> {
 	return put([['books', book, id]]);
+}
+
+export async function loadStoredCover(id: string): Promise<Blob | undefined> {
+	const request = (await db()).transaction('covers').objectStore('covers').get(id);
+	return new Promise((resolve, reject) => {
+		request.onsuccess = () => resolve(request.result as Blob | undefined);
+		request.onerror = () => reject(request.error);
+	});
+}
+
+/** Ids of books with saved progress in any chapter; reads keys only, not the key logs. */
+export async function listProgressBookIds(): Promise<string[]> {
+	const request = (await db()).transaction('progress').objectStore('progress').getAllKeys();
+	return new Promise((resolve, reject) => {
+		request.onsuccess = () => resolve([...new Set((request.result as [string, number][]).map(([bookId]) => bookId))]);
+		request.onerror = () => reject(request.error);
+	});
+}
+
+/** Ids of books with recorded typing, most recently typed first (U6.9). */
+export async function listRecentBookIds(limit: number): Promise<string[]> {
+	// Session ids are ULIDs, so walking the store backwards visits the newest sessions first.
+	const request = (await db()).transaction('sessions').objectStore('sessions').openCursor(null, 'prev');
+	const ids = new Set<string>();
+	return new Promise((resolve, reject) => {
+		request.onsuccess = () => {
+			const cursor = request.result;
+			if (cursor) ids.add((cursor.value as SessionHeader).bookId);
+			if (!cursor || ids.size >= limit) resolve([...ids]);
+			else cursor.continue();
+		};
+		request.onerror = () => reject(request.error);
+	});
 }
 
 export async function saveStoredCover(id: string, cover: Blob): Promise<void> {

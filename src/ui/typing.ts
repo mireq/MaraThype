@@ -1,12 +1,10 @@
-import { loadBook as fetchBook, uploadPrefix } from '../book/books.ts';
+import { loadBook as fetchBook } from '../book/books.ts';
 import { Engine, ENGINE_VERSION, OP } from '../engine/engine.ts';
-import { parseBook, type ReaderBook } from '../book/html.ts';
-import { coverQuality, coverSize } from '../book/cover.ts';
-import type { LintIssue, LintReport } from '../book/lint.ts';
-import { databaseEvents, flagsFromRecord, fromRecord, listStoredBooks, loadChapterStats, loadLastChapter, loadProgress, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, rebuildAggregates, saveFlush, saveLastChapter, saveStoredBook, saveStoredCover, SessionClock, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from '../store/storage.ts';
+import type { ReaderBook } from '../book/html.ts';
+import { databaseEvents, flagsFromRecord, fromRecord, loadProgress, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, rebuildAggregates, saveFlush, saveLastChapter, SessionClock, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from '../store/storage.ts';
 import { MARKER, PAUSE_REASON_BY_MARKER, type PauseMarker } from '../store/rawlog.ts';
 import { recordFlush, Recorder } from '../store/recorder.ts';
-import { CharStats, speed } from '../store/stats.ts';
+import { CharStats } from '../store/stats.ts';
 import typingMap from '../engine/typing-map.json';
 import { InputAdapter } from '../reader/input.ts';
 import { createReader } from '../reader/reader.ts';
@@ -19,7 +17,6 @@ import logo from '../../presentation/assets/logo.svg?raw';
 
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Missing #app element');
-// shortcut: book and chapter selects and the EPUB upload sit in the settings panel until the library (U6.1) and book page (U6.3) exist.
 app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand typing__brand" href="#/" aria-label="Zen-type home"><span class="brand__logo" aria-hidden="true">${logo}</span></a>
 <nav class="typing__menu" aria-label="Menu"><a class="app-bar__link" href="#/library">Books</a><a class="app-bar__link" id="chapters-link" href="#/library">Chapters</a>
 <button class="app-bar__link typing__settings-toggle" id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
@@ -27,13 +24,7 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand
 <aside class="settings-panel" id="settings" aria-labelledby="settings-title" hidden><header class="settings-panel__head"><h2 class="settings-panel__title" id="settings-title">Settings</h2><button class="button button--ghost button--small" id="settings-close" type="button" aria-label="Close settings">✕</button></header>
 <section class="settings-group"><h3 class="settings-group__title">Text</h3>
 <div class="field"><span class="field__label" id="font-size-label">Text size</span><div class="field__control"><span class="segmented" role="group" aria-labelledby="font-size-label"><button class="segmented__option" type="button" data-setting="fontSize" data-step="-0.125" aria-label="Smaller text">A−</button><button class="segmented__option" type="button" data-setting="fontSize" data-step="0.125" aria-label="Larger text">A+</button></span></div></div>
-<div class="field"><span class="field__label" id="line-width-label">Line width</span><div class="field__control"><span class="segmented" role="group" aria-labelledby="line-width-label"><button class="segmented__option" type="button" data-setting="lineWidth" data-step="-4">Narrower</button><button class="segmented__option" type="button" data-setting="lineWidth" data-step="4">Wider</button></span></div></div></section>
-<section class="settings-group"><h3 class="settings-group__title">Book</h3>
-<div class="field field--stacked"><label class="field__label" for="book">Book</label><div class="field__control"><select id="book"><option value="pride-and-prejudice">Pride and Prejudice</option><option value="alice-in-wonderland">Alice's Adventures in Wonderland</option><option value="1984">Nineteen Eighty-Four</option></select></div></div>
-<div class="field field--stacked"><label class="field__label" for="chapter">Chapter</label><div class="field__control"><select id="chapter"></select></div></div>
-<div class="field"><span class="field__label">Your own book</span><div class="field__control"><label class="button button--quiet button--small typing__upload">Open EPUB<input class="visually-hidden" id="upload" type="file" accept=".epub,application/epub+zip"></label></div></div></section></aside>
-<dialog id="review" aria-labelledby="review-title"><h2 id="review-title"></h2><div id="review-body"></div>
-<form method="dialog"><button value="cancel">Cancel</button><button value="accept">Add book</button></form></dialog>
+<div class="field"><span class="field__label" id="line-width-label">Line width</span><div class="field__control"><span class="segmented" role="group" aria-labelledby="line-width-label"><button class="segmented__option" type="button" data-setting="lineWidth" data-step="-4">Narrower</button><button class="segmented__option" type="button" data-setting="lineWidth" data-step="4">Wider</button></span></div></div></section></aside>
 <main class="typing__page"><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Zen-type was updated in another tab. <button id="reload" type="button">Reload</button></p>
 <article class="book-page"><header class="book-page__head"><span id="status" role="status">Loading book…</span></header>
 <div class="book-page__body"><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div></div>
@@ -44,12 +35,6 @@ const menuEntry = menuBar.querySelector<HTMLElement>('.typing__menu a')!;
 const chaptersLink = document.querySelector<HTMLAnchorElement>('#chapters-link')!;
 const settingsPanel = document.querySelector<HTMLElement>('#settings')!;
 const settingsToggle = document.querySelector<HTMLButtonElement>('#settings-toggle')!;
-const bookSelect = document.querySelector<HTMLSelectElement>('#book')!;
-const chapterSelect = document.querySelector<HTMLSelectElement>('#chapter')!;
-const upload = document.querySelector<HTMLInputElement>('#upload')!;
-const reviewDialog = document.querySelector<HTMLDialogElement>('#review')!;
-const reviewTitle = document.querySelector<HTMLElement>('#review-title')!;
-const reviewBody = document.querySelector<HTMLElement>('#review-body')!;
 const status = document.querySelector<HTMLElement>('#status')!;
 const sessionLine = document.querySelector<HTMLElement>('.session-line')!;
 const chapterNumber = document.querySelector<HTMLElement>('#chapter-number')!;
@@ -132,7 +117,6 @@ const buffer = new WriteBuffer(
 				// The clock adds active time to `session` meanwhile, so take only the flush counts.
 				const { errorsByType, matchedChars, latencyHistogram, series } = flushed.session;
 				Object.assign(session, { errorsByType, matchedChars, latencyHistogram, series });
-				void labelChapters();
 				tabs.postMessage({ type: 'progress', bookId: record.bookId, chapter: record.chapter } satisfies TabMessage);
 			});
 	},
@@ -150,7 +134,6 @@ const tabs = new BroadcastChannel('zen-type');
 tabs.addEventListener('message', (event: MessageEvent<TabMessage>) => {
 	const message = event.data;
 	if (!engine || (message.type === 'progress' && message.bookId !== bookId)) return;
-	void labelChapters();
 	// A read-only tab follows the writer; a writer never reopens, which would drop its unsaved keys.
 	if (message.type === 'progress' && input.readOnly && message.chapter === chapterIndex) void openChapter(book, bookId, chapterIndex);
 });
@@ -199,135 +182,19 @@ function claimWriter(steal: boolean): Promise<boolean> {
 	});
 }
 
-/** Opens the selected book at `chapter`, or at its last opened chapter. */
-async function loadBook(chapter?: number): Promise<void> {
+/** Opens book `id` at `chapter`; a chapter the book lacks opens the first one. */
+async function loadBook(id: string, chapter: number): Promise<void> {
 	const version = ++loadVersion;
 	status.textContent = 'Loading book…';
 	try {
-		const id = bookSelect.value;
 		const loaded = await fetchBook(id);
-		const lastChapter = await loadLastChapter(id);
 		if (version !== loadVersion) return;
 		chaptersLink.href = routeHash({ screen: 'book', bookId: id });
-		chapterSelect.replaceChildren(...loaded.chapters.map((chapter, index) => new Option(chapter.title, String(index))));
-		// Books opened before S2.5 kept the last chapter in localStorage.
-		chapterSelect.value = String(chapter ?? lastChapter ?? localStorage.getItem(`zen-type:chapter:${id}`) ?? 0);
-		if (chapterSelect.selectedIndex < 0) chapterSelect.selectedIndex = 0;
-		await openChapter(loaded, id, chapterSelect.selectedIndex);
-		void labelChapters();
+		await openChapter(loaded, id, loaded.chapters[chapter] ? chapter : 0);
 	}
 	catch (error) {
 		if (version === loadVersion) status.textContent = `Could not load book: ${String(error)}`;
 	}
-}
-
-/** Adds speed, accuracy and the last typed day to each typed chapter in the chapter list (S3.12). */
-async function labelChapters(): Promise<void> {
-	const labeledId = bookId;
-	const labeledBook = book;
-	let records;
-	try {
-		records = await loadChapterStats(labeledId);
-	}
-	catch (error) {
-		// The list keeps plain titles.
-		console.error(error);
-		return;
-	}
-	// A book switch in progress has already refilled the list.
-	if (labeledId !== bookId || labeledId !== bookSelect.value) return;
-	for (const record of records) {
-		const option = chapterSelect.options[record.chapter];
-		const title = labeledBook.chapters[record.chapter]?.title;
-		if (!option || title === undefined || !record.attempts) continue;
-		const accuracy = Math.round(100 * (1 - record.errors / record.attempts));
-		option.text = `${title} · ${Math.round(speed([record]).wpm)} WPM · ${accuracy}% · ${record.lastTypedDay}`;
-	}
-}
-
-async function uploadBook(file: File): Promise<void> {
-	const version = ++loadVersion;
-	status.textContent = `Cleaning ${file.name}…`;
-	try {
-		// The cleaner and its zip library load only when a user opens a file.
-		const [{ cleanEpub, epubCover }, { lintBook }] = await Promise.all([import('../book/cleaner.ts'), import('../book/lint.ts')]);
-		const bytes = new Uint8Array(await file.arrayBuffer());
-		const html = cleanEpub(bytes, new DOMParser());
-		const cleaned = await parseBook(html);
-		if (!cleaned.text) throw new Error('No text found');
-		const report = await lintBook(cleaned);
-		if (version !== loadVersion) return;
-		status.textContent = `Reviewing ${file.name}…`;
-		if (!await review(file, cleaned, report)) {
-			if (version === loadVersion) status.textContent = `Did not add ${file.name}.`;
-			return;
-		}
-		// The same text reuses its id, so saved progress still applies after a re-upload.
-		const id = `${uploadPrefix}${cleaned.textHash}`;
-		const cover = await resizeCover(epubCover(bytes, new DOMParser()));
-		// Cover first: a failed book save leaves only an unused cover, never a book that lost its cover.
-		if (cover) await saveStoredCover(id, cover);
-		await saveStoredBook(id, { title: cleaned.title, html });
-		if (version !== loadVersion) return;
-		if (!bookSelect.querySelector(`option[value="${id}"]`)) bookSelect.add(new Option(cleaned.title || file.name, id));
-		bookSelect.value = id;
-		await loadBook();
-	}
-	catch (error) {
-		if (version === loadVersion) status.textContent = `Could not open ${file.name}: ${error instanceof Error ? error.message : String(error)}`;
-	}
-}
-
-/** JPEG of the EPUB cover within `coverSize`, never enlarged; undefined without a cover the browser can decode. */
-async function resizeCover(cover: { type: string; bytes: Uint8Array } | undefined): Promise<Blob | undefined> {
-	if (!cover) return undefined;
-	let bitmap: ImageBitmap;
-	try {
-		bitmap = await createImageBitmap(new Blob([cover.bytes as Uint8Array<ArrayBuffer>], { type: cover.type }));
-	}
-	catch {
-		// SVG or a broken image: the library falls back to a generated cover.
-		return undefined;
-	}
-	const scale = Math.min(1, coverSize.width / bitmap.width, coverSize.height / bitmap.height);
-	const canvas = new OffscreenCanvas(Math.max(1, Math.round(bitmap.width * scale)), Math.max(1, Math.round(bitmap.height * scale)));
-	const context = canvas.getContext('2d')!;
-	// JPEG has no alpha; transparent areas become white.
-	context.fillStyle = '#fff';
-	context.fillRect(0, 0, canvas.width, canvas.height);
-	context.imageSmoothingQuality = 'high';
-	context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-	bitmap.close();
-	return canvas.convertToBlob({ type: 'image/jpeg', quality: coverQuality / 100 });
-}
-
-/** Shows the lint report of a cleaned upload; resolves true when the user adds the book. */
-function review(file: File, cleaned: ReaderBook, report: LintReport): Promise<boolean> {
-	// Book text is untrusted, so the report is built with textContent only.
-	const element = (tag: string, text: string, ...children: Node[]): HTMLElement => {
-		const node = document.createElement(tag);
-		node.textContent = text;
-		node.append(...children);
-		return node;
-	};
-	const section = (title: string, items: HTMLElement[]): HTMLElement[] => (items.length ? [element('h3', `${title} (${items.length})`), element('ul', '', ...items)] : []);
-	const issues = (list: LintIssue[]): HTMLElement[] => list.map((issue) => element('li', `${issue.rule} ×${issue.count}`,
-		element('ul', '', ...issue.contexts.map((context) => element('li', context.replace(/\n/g, ' ¶ '))))));
-	const alternatives: Record<string, string[]> = typingMap;
-	const replaced = report.histogram.filter(([char]) => Object.hasOwn(alternatives, char))
-		.map(([char, count]) => element('li', `${char} ×${count} typed as ${alternatives[char]!.join(' or ')}`));
-	reviewTitle.textContent = [cleaned.title || file.name, cleaned.author].filter(Boolean).join(' · ');
-	reviewBody.replaceChildren(
-		element('p', `${cleaned.chapters.length} chapters, ${cleaned.text.length.toLocaleString()} characters. Review the report, then add the book or cancel.`),
-		...section('Errors', issues(report.errors)),
-		...section('Warnings', issues(report.warnings)),
-		...section('Typed with alternatives', replaced),
-		...section('Chapters', report.chapters.map((chapter) => element('li', `${chapter.title} · ${chapter.chars.toLocaleString()} characters`))),
-	);
-	// Escape closes without a button value, which counts as cancel.
-	reviewDialog.returnValue = '';
-	reviewDialog.showModal();
-	return new Promise((resolve) => reviewDialog.addEventListener('close', () => resolve(reviewDialog.returnValue === 'accept'), { once: true }));
 }
 
 async function openChapter(next: ReaderBook, nextId: string, index: number): Promise<void> {
@@ -410,9 +277,6 @@ settingsPanel.addEventListener('keydown', (event) => {
 	showSettings(false);
 	input.focus();
 });
-bookSelect.addEventListener('change', () => { void loadBook(); });
-// While another book loads, the list may belong to it; skip until it has opened.
-chapterSelect.addEventListener('change', () => { if (bookId === bookSelect.value) void openChapter(book, bookId, chapterSelect.selectedIndex); });
 
 /** Focus loss pauses the session; the next input resumes it. */
 function pause(reason: PauseMarker): void {
@@ -450,18 +314,6 @@ databaseEvents.addEventListener('blocked', () => {
 	status.textContent = 'Close other Zen-type tabs to finish the update.';
 });
 document.querySelector<HTMLButtonElement>('#reload')!.addEventListener('click', () => location.reload());
-upload.addEventListener('change', () => {
-	const file = upload.files?.[0];
-	upload.value = '';
-	if (file) void uploadBook(file);
-});
-try {
-	for (const stored of await listStoredBooks()) bookSelect.add(new Option(stored.title, stored.id));
-}
-catch (error) {
-	// Prebuilt books still work without storage.
-	console.error(error);
-}
 if (CSS.highlights) {
 	// Web Locks exist only in secure contexts; without them every tab writes, as before.
 	setWriter(!('locks' in navigator) || await claimWriter(false));
@@ -479,17 +331,16 @@ export function showRoute(route: Route): void {
 	if (!typingShown) input.blur();
 	typingPage.hidden = route.screen !== 'typing';
 	if (route.screen !== 'typing' || !typingShown) return;
-	bookSelect.value = route.bookId;
-	// An unknown book opens the first one.
-	if (bookSelect.selectedIndex < 0) bookSelect.selectedIndex = 0;
-	if (engine && bookId === bookSelect.value && chapterSelect.options[route.chapter]) {
+	if (engine && bookId === route.bookId && book.chapters[route.chapter]) {
+		// A book still loading would open after this route and override it.
+		++loadVersion;
 		if (route.chapter !== chapterIndex) void openChapter(book, bookId, route.chapter);
 		else {
 			reader.render();
 			input.focus({ preventScroll: true });
 		}
 	}
-	else void loadBook(route.chapter);
+	else void loadBook(route.bookId, route.chapter);
 }
 
 // Rebuild from raw (S3.10), run from the browser console after an aggregator fix: `await zenTypeRebuildStats()`.
@@ -500,7 +351,6 @@ Object.assign(globalThis, {
 		save();
 		const result = await rebuildAggregates(fetchBook);
 		tabs.postMessage({ type: 'stats-updated' } satisfies TabMessage);
-		void labelChapters();
 		return result;
 	},
 });

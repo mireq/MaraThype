@@ -12,7 +12,7 @@ const until = async (condition: () => unknown): Promise<void> => {
 };
 const loaded = async (): Promise<void> => {
 	await new Promise<void>((resolve) => frame.addEventListener('load', () => resolve(), { once: true }));
-	await until(() => frame.contentDocument!.querySelector('#chapter option'));
+	await until(() => frame.contentDocument!.querySelector('#text p'));
 };
 
 /** Runs `action` on the app's progress store, opened with the app's own schema. */
@@ -29,7 +29,7 @@ const progressStore = (mode: IDBTransactionMode, action: (store: IDBObjectStore)
 });
 
 async function run(): Promise<void> {
-	frame.srcdoc = `<div id="shell"></div><div id="app" hidden></div>
+	frame.srcdoc = `<div id="shell"></div><div id="app" hidden></div><p class="session-line"></p>
 		<script>delete CSS.highlights; location.hash = '#/book/pride-and-prejudice/1';</script>
 		<script type="module" src="./src/main.ts"></script>`;
 	await until(() => frame.contentDocument!.querySelector('#app:not([hidden]) [role="alert"]'));
@@ -60,12 +60,11 @@ async function check(): Promise<void> {
 	let win = frame.contentWindow! as Window & typeof globalThis;
 	let doc = frame.contentDocument!;
 	const input = doc.querySelector<HTMLTextAreaElement>('#input')!;
-	const book = doc.querySelector<HTMLSelectElement>('#book')!;
-	const chapter = doc.querySelector<HTMLSelectElement>('#chapter')!;
+	const chapterNumber = doc.querySelector<HTMLElement>('#chapter-number')!;
 	const send = (inputType: string, data: string | null = null): boolean => input.dispatchEvent(new win.InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType, data }));
 	const ranges = (name: string): string => [...win.CSS.highlights.get(name) ?? []].map((range) => range.toString()).join('');
 	await until(() => doc.querySelector('#text p'));
-	assert(chapter.options.length > 1, 'Book did not load');
+	assert(/^Chapter 1 of [2-9]/.test(chapterNumber.textContent!), 'Book did not load');
 	assert(doc.querySelector('#text em'), 'Book formatting missing');
 	const highlights = ['correct', 'errors', 'skipped'].map((name) => [name, win.CSS.highlights.get(name)] as const);
 	const openingBlock = doc.querySelector('#text > :first-child')!;
@@ -134,8 +133,7 @@ async function check(): Promise<void> {
 		assert(highlight && win.CSS.highlights.get(name) === highlight, `Missing or replaced highlight: ${name}`);
 	}
 	assert(!send('insertFromPaste', 'paste'), 'Paste was not blocked');
-	chapter.value = '1';
-	chapter.dispatchEvent(new win.Event('change'));
+	win.location.hash = '#/book/pride-and-prejudice/2';
 	await until(() => ranges('correct') === '');
 	input.dispatchEvent(new win.CompositionEvent('compositionstart', { bubbles: true }));
 	send('insertText', 'ignored');
@@ -152,26 +150,23 @@ async function check(): Promise<void> {
 <p>Notes</p>
 </section>
 </article>`) : originalFetch.call(win, url, options);
-	book.add(new win.Option('Example', 'title-test'));
-	book.value = 'title-test';
-	book.dispatchEvent(new win.Event('change'));
+	win.location.hash = '#/book/title-test/1';
 	await until(() => doc.querySelector('.chapter-title'));
 	win.fetch = originalFetch;
 	const metadata = doc.querySelector('.chapter-title');
-	assert(metadata && metadata.textContent === chapter.selectedOptions[0]!.textContent, 'Missing metadata heading');
+	assert(metadata && metadata.textContent === 'Notes', 'Missing metadata heading');
 	send('insertText', 'First');
 	assert(ranges('correct') === 'First', 'Metadata heading consumed typing input');
-	book.value = 'alice-in-wonderland';
-	book.dispatchEvent(new win.Event('change'));
+	win.location.hash = '#/book/alice-in-wonderland/1';
 	const data = await loadBook('alice-in-wonderland', './');
 	await until(() => doc.querySelector('#text')!.textContent!.startsWith(data.text.slice(0, 20)));
-	assert(chapter.options.length === 12, 'Book switch failed');
+	assert(chapterNumber.textContent === 'Chapter 1 of 12', 'Book switch failed');
 	const split = parseChapter(data.chapters[0]!.html).paragraphs.find(paragraph => paragraph.html.endsWith('<hr>'))!.end;
 	assert(doc.querySelector('#text h1, #text h2'), 'Missing chapter heading');
 	assert(!doc.querySelector('.chapter-title'), 'Body heading was repeated');
 	const saves = new BroadcastChannel('zen-type');
 	let saved = false;
-	saves.onmessage = ({ data }) => { if (data.type === 'progress' && data.bookId === book.value) saved = true; };
+	saves.onmessage = ({ data }) => { if (data.type === 'progress' && data.bookId === 'alice-in-wonderland') saved = true; };
 	const beforeSplit = data.text.lastIndexOf('\n', split - 1) + 1;
 	send('insertText', data.text.slice(0, beforeSplit));
 	const correct = win.CSS.highlights.get('correct')!;
@@ -199,10 +194,8 @@ async function check(): Promise<void> {
 	await reloaded;
 	win = frame.contentWindow! as Window & typeof globalThis;
 	doc = frame.contentDocument!;
-	const book2 = doc.querySelector<HTMLSelectElement>('#book')!;
-	const chapter2 = doc.querySelector<HTMLSelectElement>('#chapter')!;
 	await until(() => ranges('correct') === typed);
-	assert(book2.value === 'alice-in-wonderland' && chapter2.value === '0', 'Reload did not reopen the last book and chapter');
+	assert(win.location.hash === '#/book/alice-in-wonderland/1', 'Reload did not reopen the book and chapter');
 	assert(ranges('correct') === typed, 'Reload did not resume the chapter');
 	const readerAfterReload = doc.querySelector('#reader')!;
 	const caretAfterReload = doc.querySelector('#caret')!;
@@ -229,18 +222,25 @@ async function check(): Promise<void> {
 	await doc.fonts.ready;
 	await new Promise(win.requestAnimationFrame.bind(win));
 	assertResume(expected.getBoundingClientRect());
-	book2.value = 'pride-and-prejudice';
-	book2.dispatchEvent(new win.Event('change'));
+	win.location.hash = '#/book/pride-and-prejudice/2';
 	await until(() => ranges('correct') === 'Chapter');
-	assert(chapter2.value === '1' && ranges('correct') === 'Chapter', 'Book switch did not resume its last chapter');
+	assert(ranges('correct') === 'Chapter', 'Book switch did not resume the chapter');
 	const resumedHeading = [...win.CSS.highlights.get('correct')!].at(-1)!;
 	expected.setStart(resumedHeading.endContainer, resumedHeading.endOffset);
 	expected.setEnd(resumedHeading.endContainer, resumedHeading.endOffset + 1);
 	assertResume(expected.getBoundingClientRect());
-	chapter2.value = '0';
-	chapter2.dispatchEvent(new win.Event('change'));
+	win.location.hash = '#/book/pride-and-prejudice/1';
 	await until(() => ranges('correct') === preface);
 	assert(ranges('correct') === preface, 'Other chapter did not resume its own progress');
+	// Book page (U6.3): the last opened chapter is current and both typed chapters show progress.
+	win.location.hash = '#/book/pride-and-prejudice';
+	await until(() => doc.querySelector('.chapter-list__item--current'));
+	const chapterLinks = [...doc.querySelectorAll<HTMLAnchorElement>('.chapter-list__item[href]')];
+	assert(doc.querySelector('.chapter-list__item--current')?.getAttribute('href') === '#/book/pride-and-prejudice/1', 'Book page did not mark the last chapter');
+	assert(chapterLinks.slice(0, 2).every(link => !link.textContent!.includes('Not started')) && chapterLinks[2]!.textContent!.includes('Not started'), 'Book page progress is wrong');
+	chapterLinks[0]!.click();
+	await until(() => !doc.querySelector<HTMLElement>('#app')!.hidden && ranges('correct') === preface);
+	assert(ranges('correct') === preface, 'Chapter link did not resume the chapter');
 	assert(!animated, 'Resuming animated the reader or caret');
 	const second = document.createElement('iframe');
 	second.width = '900';
