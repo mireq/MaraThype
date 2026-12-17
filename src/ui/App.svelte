@@ -29,16 +29,20 @@
 <svelte:window onhashchange={() => (route = parseRoute(location.hash))} />
 
 {#if route.screen !== 'typing'}
-	<header class="app-bar">
-		<a class="brand" href="#/"><span class="brand__logo" aria-hidden="true">{@html logo}</span><span class="brand__name">Zen-type</span></a>
-		<nav class="app-bar__nav" aria-label="App">
-			<a class="app-bar__link" href={routeHash({ screen: 'library' })} aria-current={route.screen === 'library' ? 'page' : undefined}>Books</a>
-			<!-- Settings live in the panel beside the book, so this bar has no settings link. -->
-			{#if chaptersId !== null}
-				<a class="app-bar__link" href={routeHash({ screen: 'book', bookId: chaptersId })} aria-current={route.screen === 'book' ? 'page' : undefined}>Chapters</a>
-			{/if}
-			<a class="app-bar__link" href="../?home">Intro</a>
-		</nav>
+<!-- Landing palette and look; the theme settings apply to the typing screen only. -->
+<div class="app-page">
+	<header class="site-header">
+		<div class="wrap site-header__inner">
+			<a class="brand" href="#/"><span class="brand__logo" aria-hidden="true">{@html logo}</span><span class="brand__name">zen-type</span></a>
+			<nav class="site-header__nav" aria-label="App">
+				<a class="site-header__link" href={routeHash({ screen: 'library' })} aria-current={route.screen === 'library' ? 'page' : undefined}>Books</a>
+				<!-- Settings live in the panel beside the book, so this bar has no settings link. -->
+				{#if chaptersId !== null}
+					<a class="site-header__link" href={routeHash({ screen: 'book', bookId: chaptersId })} aria-current={route.screen === 'book' ? 'page' : undefined}>Chapters</a>
+				{/if}
+				<a class="site-header__link" href="../?home">Intro</a>
+			</nav>
+		</div>
 	</header>
 	<main class="wrap">
 		{#if route.screen === 'book'}
@@ -53,4 +57,11 @@
 			<div class="empty-state"><span class="empty-state__mark" aria-hidden="true">¶</span><h2 class="empty-state__title">{route.screen === 'about' ? 'Coming soon' : 'Nothing here'}</h2><p class="empty-state__text">Choose a book to type in the meantime.</p><a class="button" href={routeHash({ screen: 'home' })}>Choose a book</a></div>
 		{/if}
 	</main>
+	<footer class="site-footer">
+		<div class="wrap site-footer__inner">
+			<p>No tracking. No account. Just words.</p>
+			<p class="site-footer__colophon">Public-domain books, typed slowly.</p>
+		</div>
+	</footer>
+</div>
 {/if}
