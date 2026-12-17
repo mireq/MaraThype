@@ -93,6 +93,16 @@ async function check(): Promise<void> {
 		reader.style.removeProperty('width');
 		await until(aligned);
 		assert(aligned(), 'Extra lost its gap after widening');
+		// A translation changes character positions without notifying ResizeObserver.
+		const text = reader.querySelector<HTMLElement>('#text')!;
+		const caret = reader.querySelector<HTMLElement>('#caret')!;
+		await Promise.all(caret.getAnimations().filter((animation) => animation instanceof win.CSSTransition).map((animation) => animation.finished));
+		const left = caret.getBoundingClientRect().left;
+		text.style.translate = '10px';
+		assert(!aligned(), 'Translation did not move the gap');
+		await new Promise((resolve) => setTimeout(resolve, 5_300));
+		assert(aligned() && Math.abs(caret.getBoundingClientRect().left - left - 10) < 1, 'Periodic layout check missed the caret or extra');
+		text.style.removeProperty('translate');
 		send('deleteWordBackward');
 		assert(!reader.querySelector('.extra'), 'Deleted extra stayed visible');
 		send('insertText', dedication.slice(gap));

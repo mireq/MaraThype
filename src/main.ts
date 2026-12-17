@@ -388,10 +388,9 @@ function characterRect(pos: number): DOMRect | null {
 	return range.getBoundingClientRect();
 }
 
-function positionExtras(): void {
+function positionExtras(bounds: DOMRect): void {
 	while (extraMarks.length > extras.length) extraMarks.pop()!.remove();
 	if (!extras.length || !typingShown) return;
-	const bounds = overlay.getBoundingClientRect();
 	// A collapsed range can land on the previous line at a soft wrap.
 	const gaps = extras.map(({ pos }) => characterRect(pos) ?? point(pos));
 	extras.forEach(({ text }, index) => {
@@ -544,6 +543,12 @@ function render(): void {
 	const view = engine.view(firstNode.start, lastNode.end);
 	updateHighlights(view, cursor);
 	extras = view.extras;
+	positionOverlay(cursor, opening);
+	// Restart the blink on each move, so the caret stays visible while typing.
+	for (const animation of caret.getAnimations()) if (animation instanceof CSSAnimation) animation.currentTime = 0;
+}
+
+function positionOverlay(cursor: number, opening = false): void {
 	const bounds = overlay.getBoundingClientRect();
 	const character = characterRect(cursor);
 	const rect = character ?? point(cursor);
@@ -557,8 +562,6 @@ function render(): void {
 		const width = character?.width ?? 0;
 		if (width > 0) caret.style.setProperty('--caret-char-width', `${width}px`);
 		else caret.style.removeProperty('--caret-char-width');
-		// Restart the blink on each move, so the caret stays visible while typing.
-		for (const animation of caret.getAnimations()) if (animation instanceof CSSAnimation) animation.currentTime = 0;
 		input.style.transform = `translate(${left}px, ${top}px)`;
 		if (opening) {
 			for (const animation of [...reader.getAnimations(), ...caret.getAnimations()]) {
@@ -566,7 +569,7 @@ function render(): void {
 			}
 		}
 	}
-	positionExtras();
+	positionExtras(bounds);
 }
 
 function resetSink(): void {
@@ -634,8 +637,14 @@ menuBar.addEventListener('keydown', (event) => { if (event.key === 'Escape') inp
 bookSelect.addEventListener('change', () => { void loadBook(); });
 // While another book loads, the list may belong to it; skip until it has opened.
 chapterSelect.addEventListener('change', () => { if (bookId === bookSelect.value) void openChapter(book, bookId, chapterSelect.selectedIndex); });
+let layoutPending = false;
 function refreshLayout(): void {
-	if (engine && typingShown) render();
+	if (layoutPending || !typingShown || !engine) return;
+	layoutPending = true;
+	requestAnimationFrame(() => {
+		layoutPending = false;
+		if (typingShown) positionOverlay(engine.cursor());
+	});
 }
 
 window.addEventListener('resize', refreshLayout);
@@ -646,6 +655,8 @@ layoutObserver.observe(writingArea);
 settings.subscribe(refreshLayout);
 // A web font can rewrap earlier paragraphs after the first caret measurement.
 document.fonts.addEventListener('loadingdone', refreshLayout);
+const LAYOUT_CHECK_INTERVAL_MS = 5_000;
+setInterval(refreshLayout, LAYOUT_CHECK_INTERVAL_MS);
 /** Focus loss pauses the session; the next input resumes it. */
 function pause(reason: PauseMarker): void {
 	sessions.pause();
