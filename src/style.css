@@ -56,41 +56,79 @@
 	--dialog-width: 42rem;
 }
 /* Light and dark palettes; `light-dark()` picks by `color-scheme`, so the system theme follows `prefers-color-scheme` without script.
-   Each variable here has a color setting (settings.test.ts); reader colors derive from the base colors, so a theme sets only those. */
+   Theme colors are `--theme-<variable>`; reader colors derive from the base colors, so a theme sets only those. */
 :root {
 	color-scheme: light dark;
-	--color-paper: light-dark(#f7e9d8, #1a1512);
-	--color-surface: light-dark(#fcf4e8, #241c17);
-	--color-ink: light-dark(#2b1b12, #ede3d6);
-	--color-ink-muted: light-dark(#5c4031, #b8a798);
-	--color-pending: light-dark(#6f5747, #9c8b7d);
-	--color-primary: light-dark(#97552a, #e0a872);
-	--color-primary-strong: light-dark(#7a4019, #f0c69c);
-	--color-on-primary: light-dark(#ffffff, #1a1512);
-	--color-accent: light-dark(#b4361e, #f0876a);
-	--color-wash: light-dark(#f1dcc4, #33261d);
-	--color-rule: light-dark(#e6d3bd, #3a2f28);
-	--color-rule-strong: light-dark(#9c7e68, #7d6a5c);
+	--theme-color-paper: light-dark(#f7e9d8, #1a1512);
+	--theme-color-surface: light-dark(#fcf4e8, #241c17);
+	--theme-color-ink: light-dark(#2b1b12, #ede3d6);
+	--theme-color-ink-muted: light-dark(#5c4031, #b8a798);
+	--theme-color-pending: light-dark(#6f5747, #9c8b7d);
+	--theme-color-primary: light-dark(#97552a, #e0a872);
+	--theme-color-primary-strong: light-dark(#7a4019, #f0c69c);
+	--theme-color-on-primary: light-dark(#ffffff, #1a1512);
+	--theme-color-accent: light-dark(#b4361e, #f0876a);
+	--theme-color-wash: light-dark(#f1dcc4, #33261d);
+	--theme-color-rule: light-dark(#e6d3bd, #3a2f28);
+	--theme-color-rule-strong: light-dark(#9c7e68, #7d6a5c);
 	--backdrop-color: light-dark(rgb(43 27 18 / .3), rgb(0 0 0 / .6));
-	--typed-text-color: var(--color-ink);
-	--caret-color: var(--color-primary);
-	--error-color: var(--color-accent);
-	--error-background: light-dark(#f6c9b1, #3d2522);
-	--skipped-color: var(--typed-text-color);
-	--extra-color: var(--color-accent);
-	--extra-background: light-dark(#f6c9b1, #3d2522);
+	--theme-typed-text-color: var(--color-ink);
+	--theme-caret-color: var(--color-primary);
+	--theme-error-color: var(--color-accent);
+	--theme-error-background: light-dark(#f6c9b1, #3d2522);
+	--theme-skipped-color: var(--typed-text-color);
+	--theme-extra-color: var(--color-accent);
+	--theme-extra-background: light-dark(#f6c9b1, #3d2522);
+}
+/* Each variable here has a light and a dark color setting (settings.test.ts), set inline on :root as `--<variable>-light` and `--<variable>-dark`.
+   A setting changes only its own color scheme; the theme color fills the other. */
+:root {
+	--color-paper: light-dark(var(--color-paper-light, var(--theme-color-paper)), var(--color-paper-dark, var(--theme-color-paper)));
+	--color-surface: light-dark(var(--color-surface-light, var(--theme-color-surface)), var(--color-surface-dark, var(--theme-color-surface)));
+	--color-ink: light-dark(var(--color-ink-light, var(--theme-color-ink)), var(--color-ink-dark, var(--theme-color-ink)));
+	--color-ink-muted: light-dark(var(--color-ink-muted-light, var(--theme-color-ink-muted)), var(--color-ink-muted-dark, var(--theme-color-ink-muted)));
+	--color-pending: light-dark(var(--color-pending-light, var(--theme-color-pending)), var(--color-pending-dark, var(--theme-color-pending)));
+	--color-primary: light-dark(var(--color-primary-light, var(--theme-color-primary)), var(--color-primary-dark, var(--theme-color-primary)));
+	--color-primary-strong: light-dark(var(--color-primary-strong-light, var(--theme-color-primary-strong)), var(--color-primary-strong-dark, var(--theme-color-primary-strong)));
+	--color-on-primary: light-dark(var(--color-on-primary-light, var(--theme-color-on-primary)), var(--color-on-primary-dark, var(--theme-color-on-primary)));
+	--color-accent: light-dark(var(--color-accent-light, var(--theme-color-accent)), var(--color-accent-dark, var(--theme-color-accent)));
+	--color-wash: light-dark(var(--color-wash-light, var(--theme-color-wash)), var(--color-wash-dark, var(--theme-color-wash)));
+	--color-rule: light-dark(var(--color-rule-light, var(--theme-color-rule)), var(--color-rule-dark, var(--theme-color-rule)));
+	--color-rule-strong: light-dark(var(--color-rule-strong-light, var(--theme-color-rule-strong)), var(--color-rule-strong-dark, var(--theme-color-rule-strong)));
+	--typed-text-color: light-dark(var(--typed-text-color-light, var(--theme-typed-text-color)), var(--typed-text-color-dark, var(--theme-typed-text-color)));
+	--caret-color: light-dark(var(--caret-color-light, var(--theme-caret-color)), var(--caret-color-dark, var(--theme-caret-color)));
+	--error-color: light-dark(var(--error-color-light, var(--theme-error-color)), var(--error-color-dark, var(--theme-error-color)));
+	--error-background: light-dark(var(--error-background-light, var(--theme-error-background)), var(--error-background-dark, var(--theme-error-background)));
+	--skipped-color: light-dark(var(--skipped-color-light, var(--theme-skipped-color)), var(--skipped-color-dark, var(--theme-skipped-color)));
+	--extra-color: light-dark(var(--extra-color-light, var(--theme-extra-color)), var(--extra-color-dark, var(--theme-extra-color)));
+	--extra-background: light-dark(var(--extra-background-light, var(--theme-extra-background)), var(--extra-background-dark, var(--theme-extra-background)));
+}
+/* Color settings reach only the typing area; the settings panel keeps theme colors, so it stays readable whatever the reader uses. */
+.settings-panel {
+	--color-paper: var(--theme-color-paper);
+	--color-surface: var(--theme-color-surface);
+	--color-ink: var(--theme-color-ink);
+	--color-ink-muted: var(--theme-color-ink-muted);
+	--color-pending: var(--theme-color-pending);
+	--color-primary: var(--theme-color-primary);
+	--color-primary-strong: var(--theme-color-primary-strong);
+	--color-on-primary: var(--theme-color-on-primary);
+	--color-accent: var(--theme-color-accent);
+	--color-wash: var(--theme-color-wash);
+	--color-rule: var(--theme-color-rule);
+	--color-rule-strong: var(--theme-color-rule-strong);
 }
 :root[data-theme="dark"] { color-scheme: dark; }
 :root[data-theme="light"] { color-scheme: light; }
 /* Sepia keeps the light primary and accent. */
 :root[data-theme="sepia"] {
 	color-scheme: light;
-	--color-paper: #efe3cb;
-	--color-surface: #f6ecd8;
-	--color-ink: #3b2c1c;
-	--color-ink-muted: #6a5640;
-	--color-pending: #76624b;
-	--color-rule: #d9c7a6;
+	--theme-color-paper: #efe3cb;
+	--theme-color-surface: #f6ecd8;
+	--theme-color-ink: #3b2c1c;
+	--theme-color-ink-muted: #6a5640;
+	--theme-color-pending: #76624b;
+	--theme-color-rule: #d9c7a6;
 }
 [data-reader-font="serif"] { --reader-font-family: var(--font-serif); }
 [data-reader-font="sans"] { --reader-font-family: var(--font-sans); }
@@ -340,7 +378,7 @@ a { color: inherit; }
 .settings-group[open] .settings-group__title::after { transform: translateY(3px) rotate(225deg); }
 .settings-group__title:hover { color: var(--color-primary); }
 .settings-panel .segmented { background: var(--color-surface); }
-.settings-panel .field[hidden] { display: none; }
+.settings-panel .field[hidden], .settings-panel [data-reset][hidden] { display: none; }
 #font-face { font-family: var(--reader-font-family); max-width: min(14rem, 65vw); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #fonts { width: min(20rem, 100vw - 2 * var(--space-4)); max-height: 45dvh; overscroll-behavior: contain; padding: var(--space-1); border: var(--rule-strong); border-radius: var(--radius); background: var(--color-surface); color: var(--color-ink); box-shadow: var(--shadow-page); }
 @supports (position-area: bottom) {
@@ -560,9 +598,11 @@ main.wrap { padding-block: var(--space-12); }
 .focused #caret { opacity: 1; }
 [data-caret-blink="blink"] .focused #caret { animation: caret-blink 1s step-end infinite; }
 @keyframes caret-blink { 50% { opacity: 0; } }
-.whitespace { position: absolute; display: grid; place-items: center; font-size: .75em; line-height: 1; }
+/* Marks are muted so they guide without competing with letters; a slip on a space stays at full strength. */
+.whitespace { position: absolute; display: grid; place-items: center; font-size: .75em; line-height: 1; opacity: .4; }
 .whitespace.correct, [data-error-display="hidden"] .whitespace.errors { color: var(--typed-text-color); }
-.whitespace.errors { color: var(--error-color); }
+.whitespace.errors { color: var(--error-color); opacity: 1; }
+[data-error-display="hidden"] .whitespace.errors { opacity: .4; }
 .whitespace.skipped { color: var(--skipped-color); }
 .extra { position: absolute; color: var(--extra-color); background: var(--extra-background); font-size: .65em; line-height: 1; transform: translateY(-55%); white-space: pre; }
 #input { position: absolute; left: 0; top: 0; width: 1px; height: 1em; padding: 0; border: 0; opacity: 0; resize: none; }

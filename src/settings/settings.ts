@@ -28,10 +28,10 @@ export const SETTINGS = {
 	fontFace: { type: 'choice', group: 'text', label: 'Font', default: 'serif', choices: ['serif', 'sans', 'mono', 'andika', 'atkinson-hyperlegible', 'bitter', 'charis', 'courier-prime', 'dejavu-sans', 'eb-garamond', 'fira-mono', 'fira-sans', 'gentium-book', 'georgia', 'ibm-plex-mono', 'iosevka', 'lexend', 'lexend-deca', 'libre-baskerville', 'lora', 'merriweather', 'montserrat', 'noto-sans', 'noto-serif', 'open-sans', 'opendyslexic', 'pt-sans', 'pt-serif', 'roboto', 'roboto-mono', 'source-sans', 'source-serif', 'ubuntu', 'ubuntu-mono', 'verdana'], dataAttribute: 'readerFont' },
 	// `system` follows `prefers-color-scheme`; the theme palettes live in style.css.
 	theme: { type: 'choice', group: 'text', label: 'Theme', default: 'system', choices: ['system', 'dark', 'light', 'sepia'], dataAttribute: 'theme' },
-	// Colors override the theme; the default `''` keeps the theme color.
-	backgroundColor: { type: 'color', group: 'text', label: 'Background color', default: '', cssVariable: '--color-paper' },
-	textColor: { type: 'color', group: 'text', label: 'Text color', default: '', cssVariable: '--color-pending' },
-	typedTextColor: { type: 'color', group: 'text', label: 'Typed text color', default: '', cssVariable: '--typed-text-color' },
+	// Colors override the theme in the light color scheme, `…Dark` keys in the dark one; the default `''` keeps the theme color.
+	backgroundColor: { type: 'color', group: 'text', label: 'Background color', default: '', cssVariable: '--color-paper-light' },
+	textColor: { type: 'color', group: 'text', label: 'Text color', default: '', cssVariable: '--color-pending-light' },
+	typedTextColor: { type: 'color', group: 'text', label: 'Typed text color', default: '', cssVariable: '--typed-text-color-light' },
 	errorDisplay: { type: 'choice', group: 'text', label: 'Errors', default: 'shown', choices: ['shown', 'hidden'], dataAttribute: 'errorDisplay' },
 	// Off by default: the progress foot stays in view while typing (U5.10).
 	showReturns: { type: 'boolean', group: 'text', label: 'Return symbols', default: true, dataAttribute: 'showReturns' },
@@ -46,28 +46,48 @@ export const SETTINGS = {
 	ghostPace: { type: 'number', group: 'caret', label: 'Ghost pace', default: 60, min: 1, max: 300, step: 1, unit: 'WPM' },
 	showMetronome: { type: 'boolean', group: 'input', label: 'Metronome', default: false },
 	metronomeTempo: { type: 'number', group: 'input', label: 'Tempo', default: 120, min: 20, max: 600, step: 1, unit: 'BPM' },
-	caretColor: { type: 'color', group: 'caret', label: 'Caret color', default: '', cssVariable: '--caret-color' },
+	caretColor: { type: 'color', group: 'caret', label: 'Caret color', default: '', cssVariable: '--caret-color-light' },
 	caretShape: { type: 'choice', group: 'caret', label: 'Caret shape', default: 'beam', choices: ['beam', 'block', 'underline'], dataAttribute: 'caretShape' },
 	caretMovement: { type: 'choice', group: 'caret', label: 'Caret movement', default: 'smooth', choices: ['smooth', 'jump'], dataAttribute: 'caretMovement' },
 	caretBlink: { type: 'choice', group: 'caret', label: 'Caret blink', default: 'steady', choices: ['steady', 'blink'], dataAttribute: 'caretBlink' },
 	// Custom theme: the chosen preset plus these overrides, one per palette variable in style.css.
 	// `--backdrop-color` has alpha, which `<input type="color">` cannot edit, so it stays theme-only.
 	// Keys removed with the Ink & Proofmark palette (headingColor, hintColor, ruleColor, dialogBackground) drop on load.
-	pageTextColor: { type: 'color', group: 'colors', label: 'Page text color', default: '', cssVariable: '--color-ink' },
-	mutedTextColor: { type: 'color', group: 'colors', label: 'Label color', default: '', cssVariable: '--color-ink-muted' },
-	controlBackground: { type: 'color', group: 'colors', label: 'Panel background', default: '', cssVariable: '--color-surface' },
-	primaryColor: { type: 'color', group: 'colors', label: 'Button and link color', default: '', cssVariable: '--color-primary' },
-	primaryStrongColor: { type: 'color', group: 'colors', label: 'Button hover color', default: '', cssVariable: '--color-primary-strong' },
-	onPrimaryColor: { type: 'color', group: 'colors', label: 'Button text color', default: '', cssVariable: '--color-on-primary' },
-	accentColor: { type: 'color', group: 'colors', label: 'Accent color', default: '', cssVariable: '--color-accent' },
-	washColor: { type: 'color', group: 'colors', label: 'Hover fill color', default: '', cssVariable: '--color-wash' },
-	dividerColor: { type: 'color', group: 'colors', label: 'Hairline color', default: '', cssVariable: '--color-rule' },
-	borderColor: { type: 'color', group: 'colors', label: 'Control border color', default: '', cssVariable: '--color-rule-strong' },
-	errorColor: { type: 'color', group: 'colors', label: 'Error text color', default: '', cssVariable: '--error-color' },
-	errorBackground: { type: 'color', group: 'colors', label: 'Error background', default: '', cssVariable: '--error-background' },
-	skippedColor: { type: 'color', group: 'colors', label: 'Skipped text color', default: '', cssVariable: '--skipped-color' },
-	extraColor: { type: 'color', group: 'colors', label: 'Extra char color', default: '', cssVariable: '--extra-color' },
-	extraBackground: { type: 'color', group: 'colors', label: 'Extra char background', default: '', cssVariable: '--extra-background' },
+	pageTextColor: { type: 'color', group: 'colors', label: 'Page text color', default: '', cssVariable: '--color-ink-light' },
+	mutedTextColor: { type: 'color', group: 'colors', label: 'Label color', default: '', cssVariable: '--color-ink-muted-light' },
+	controlBackground: { type: 'color', group: 'colors', label: 'Panel background', default: '', cssVariable: '--color-surface-light' },
+	primaryColor: { type: 'color', group: 'colors', label: 'Button and link color', default: '', cssVariable: '--color-primary-light' },
+	primaryStrongColor: { type: 'color', group: 'colors', label: 'Button hover color', default: '', cssVariable: '--color-primary-strong-light' },
+	onPrimaryColor: { type: 'color', group: 'colors', label: 'Button text color', default: '', cssVariable: '--color-on-primary-light' },
+	accentColor: { type: 'color', group: 'colors', label: 'Accent color', default: '', cssVariable: '--color-accent-light' },
+	washColor: { type: 'color', group: 'colors', label: 'Hover fill color', default: '', cssVariable: '--color-wash-light' },
+	dividerColor: { type: 'color', group: 'colors', label: 'Hairline color', default: '', cssVariable: '--color-rule-light' },
+	borderColor: { type: 'color', group: 'colors', label: 'Control border color', default: '', cssVariable: '--color-rule-strong-light' },
+	errorColor: { type: 'color', group: 'colors', label: 'Error text color', default: '', cssVariable: '--error-color-light' },
+	errorBackground: { type: 'color', group: 'colors', label: 'Error background', default: '', cssVariable: '--error-background-light' },
+	skippedColor: { type: 'color', group: 'colors', label: 'Skipped text color', default: '', cssVariable: '--skipped-color-light' },
+	extraColor: { type: 'color', group: 'colors', label: 'Extra char color', default: '', cssVariable: '--extra-color-light' },
+	extraBackground: { type: 'color', group: 'colors', label: 'Extra char background', default: '', cssVariable: '--extra-background-light' },
+	// The same colors for the dark color scheme; each key above is its light color.
+	backgroundColorDark: { type: 'color', group: 'text', label: 'Background color', default: '', cssVariable: '--color-paper-dark' },
+	textColorDark: { type: 'color', group: 'text', label: 'Text color', default: '', cssVariable: '--color-pending-dark' },
+	typedTextColorDark: { type: 'color', group: 'text', label: 'Typed text color', default: '', cssVariable: '--typed-text-color-dark' },
+	caretColorDark: { type: 'color', group: 'caret', label: 'Caret color', default: '', cssVariable: '--caret-color-dark' },
+	pageTextColorDark: { type: 'color', group: 'colors', label: 'Page text color', default: '', cssVariable: '--color-ink-dark' },
+	mutedTextColorDark: { type: 'color', group: 'colors', label: 'Label color', default: '', cssVariable: '--color-ink-muted-dark' },
+	controlBackgroundDark: { type: 'color', group: 'colors', label: 'Panel background', default: '', cssVariable: '--color-surface-dark' },
+	primaryColorDark: { type: 'color', group: 'colors', label: 'Button and link color', default: '', cssVariable: '--color-primary-dark' },
+	primaryStrongColorDark: { type: 'color', group: 'colors', label: 'Button hover color', default: '', cssVariable: '--color-primary-strong-dark' },
+	onPrimaryColorDark: { type: 'color', group: 'colors', label: 'Button text color', default: '', cssVariable: '--color-on-primary-dark' },
+	accentColorDark: { type: 'color', group: 'colors', label: 'Accent color', default: '', cssVariable: '--color-accent-dark' },
+	washColorDark: { type: 'color', group: 'colors', label: 'Hover fill color', default: '', cssVariable: '--color-wash-dark' },
+	dividerColorDark: { type: 'color', group: 'colors', label: 'Hairline color', default: '', cssVariable: '--color-rule-dark' },
+	borderColorDark: { type: 'color', group: 'colors', label: 'Control border color', default: '', cssVariable: '--color-rule-strong-dark' },
+	errorColorDark: { type: 'color', group: 'colors', label: 'Error text color', default: '', cssVariable: '--error-color-dark' },
+	errorBackgroundDark: { type: 'color', group: 'colors', label: 'Error background', default: '', cssVariable: '--error-background-dark' },
+	skippedColorDark: { type: 'color', group: 'colors', label: 'Skipped text color', default: '', cssVariable: '--skipped-color-dark' },
+	extraColorDark: { type: 'color', group: 'colors', label: 'Extra char color', default: '', cssVariable: '--extra-color-dark' },
+	extraBackgroundDark: { type: 'color', group: 'colors', label: 'Extra char background', default: '', cssVariable: '--extra-background-dark' },
 	allowRepeat: { type: 'boolean', group: 'input', label: 'Repeat held keys', default: false },
 	allowWordDelete: { type: 'boolean', group: 'input', label: 'Ctrl+Backspace deletes a word', default: true },
 	// Off by default (U5.6); sounds only on correct keys, never on errors.
@@ -120,7 +140,8 @@ export function normalizeSettings(raw: unknown): Settings {
 
 export const SETTINGS_STORAGE_KEY = 'zen-type:settings';
 // Bump with a migration in `loadSettings` when a key is renamed or a value changes meaning; additions need no bump.
-export const SETTINGS_FORMAT_VERSION = 1;
+// Version 2: color keys hold the light color, `…Dark` keys the dark one; a version 1 color applied in both.
+export const SETTINGS_FORMAT_VERSION = 2;
 
 /** The part of `Storage` persistence uses, so tests pass a fake. */
 export type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>;
@@ -141,7 +162,14 @@ export function parseSettings(text: string): Settings | undefined {
 		return undefined;
 	}
 	if (typeof parsed !== 'object' || parsed === null || !('values' in parsed)) return undefined;
-	return normalizeSettings(parsed.values);
+	const values = parsed.values;
+	if (!('version' in parsed) || typeof parsed.version !== 'number' || parsed.version < 2) {
+		if (typeof values !== 'object' || values === null) return normalizeSettings(values);
+		const colors = values as Record<string, unknown>;
+		const darkColors = Object.fromEntries(Object.keys(colors).filter((key) => `${key}Dark` in SETTINGS).map((key) => [`${key}Dark`, colors[key]]));
+		return normalizeSettings({ ...darkColors, ...colors });
+	}
+	return normalizeSettings(values);
 }
 
 /** Saved settings over the defaults; missing, broken or unreadable storage gives the defaults. */

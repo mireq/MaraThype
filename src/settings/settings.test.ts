@@ -13,13 +13,21 @@ test('every default is a valid value of its own definition', () => {
 	for (const key of SETTING_KEYS) assert.equal(coerceSetting(key, defaults[key]), defaults[key], key);
 });
 
-test('every palette variable of a theme has a color setting, so a custom theme can change it', () => {
+test('every theme color has a light and a dark color setting, so a custom theme can change it', () => {
 	const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
-	// The `light-dark()` block declares the whole palette; reader colors there derive from it, so sepia sets only the base colors.
-	const theme = css.match(/^:root \{\s*color-scheme: light dark;([^}]+)\}/m)![1]!;
-	const palette = [...theme.matchAll(/^\t(--[\w-]+): (?:light-dark|var)\(/gm)].map(match => match[1]).filter(name => name !== '--backdrop-color');
+	const themeColors = [...css.matchAll(/^\t--theme-([\w-]+): /gm)].map(match => match[1]);
+	const palette = [...new Set(themeColors)].flatMap(name => [`--${name}-light`, `--${name}-dark`]);
 	const colorVariables = SETTING_KEYS.map((key): SettingDefinition => SETTINGS[key]).filter((definition) => definition.type === 'color').map((definition) => definition.cssVariable);
 	assert.deepEqual(palette.toSorted(), colorVariables.toSorted());
+	for (const name of themeColors) assert.ok(css.includes(`light-dark(var(--${name}-light, var(--theme-${name})), var(--${name}-dark, var(--theme-${name})))`), name);
+});
+
+test('a version 1 color applies in both color schemes', () => {
+	const values = parseSettings(JSON.stringify({ version: 1, values: { backgroundColor: '#101010' } }))!;
+	assert.equal(values.backgroundColor, '#101010');
+	assert.equal(values.backgroundColorDark, '#101010');
+	const current = parseSettings(JSON.stringify({ version: 2, values: { backgroundColor: '#101010' } }))!;
+	assert.equal(current.backgroundColorDark, '');
 });
 
 test('coerce clamps numbers and rejects wrong shapes', () => {
@@ -96,7 +104,8 @@ test('store applies on start and on change, and notifies subscribers', () => {
 	const target = fakeTarget();
 	const store = new SettingsStore(target);
 	// Theme colors by default: the empty value removes the inline override.
-	assert.equal(target.properties.get('--caret-color'), '');
+	assert.equal(target.properties.get('--caret-color-light'), '');
+	assert.equal(target.properties.get('--caret-color-dark'), '');
 	assert.equal(target.dataset['theme'], 'system');
 	const seen: Settings[] = [];
 	const unsubscribe = store.subscribe((values) => seen.push(values));

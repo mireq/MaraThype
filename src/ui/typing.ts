@@ -49,8 +49,8 @@ function paceControl(key: 'ghostPace' | 'metronomeTempo'): string {
 const colorKeys = ['backgroundColor', 'pageTextColor', 'textColor', 'typedTextColor', 'caretColor'] as const;
 function colorControl(key: typeof colorKeys[number]): string {
 	return `<div class="field"><label class="field__label" for="${key}">${SETTINGS[key].label}</label>
-		<div class="field__control"><button class="button button--ghost button--small" type="button" aria-label="Reset ${SETTINGS[key].label}" data-reset="${key}">Reset</button>
-		<input type="color" id="${key}" style="color:var(${SETTINGS[key].cssVariable})"></div></div>`;
+		<div class="field__control"><button class="button button--ghost button--small" type="button" aria-label="Reset ${SETTINGS[key].label}" title="Reset to theme color" data-reset="${key}" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+		<input type="color" id="${key}" style="color:var(${SETTINGS[key].cssVariable.replace(/^--(.*)-light$/, '--theme-$1')})"></div></div>`;
 }
 
 const app = document.querySelector<HTMLElement>('#app');
@@ -279,17 +279,24 @@ for (const field of settingsPanel.querySelectorAll<HTMLInputElement>('[data-pace
 	});
 }
 const palette = document.createElement('canvas').getContext('2d')!;
+const prefersDark = matchMedia('(prefers-color-scheme: dark)');
+// Pickers edit the colors of the scheme in use; sepia is a light theme.
+const colorKey = (key: typeof colorKeys[number]) => {
+	const { theme } = settings.values;
+	return theme === 'dark' || (theme === 'system' && prefersDark.matches) ? `${key}Dark` as const : key;
+};
 const syncColors: (() => void)[] = [];
 for (const key of colorKeys) {
 	const picker = settingsPanel.querySelector<HTMLInputElement>(`#${key}`)!;
 	const reset = settingsPanel.querySelector<HTMLButtonElement>(`[data-reset="${key}"]`)!;
-	picker.oninput = () => settings.set(key, picker.value);
-	reset.onclick = () => settings.set(key, '');
+	picker.oninput = () => settings.set(colorKey(key), picker.value);
+	reset.onclick = () => settings.set(colorKey(key), '');
 	const syncColor = () => {
-		reset.disabled = !settings.values[key];
+		const value = settings.values[colorKey(key)];
+		reset.hidden = !value;
 		// Native color inputs need hex even when the theme uses light-dark().
 		palette.fillStyle = getComputedStyle(picker).color;
-		picker.value = settings.values[key] || palette.fillStyle;
+		picker.value = value || palette.fillStyle;
 	};
 	syncColors.push(syncColor);
 }
@@ -297,7 +304,7 @@ function refreshColors(): void {
 	if (!settingsPanel.hidden) for (const syncColor of syncColors) syncColor();
 }
 settings.subscribe(refreshColors);
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refreshColors);
+prefersDark.addEventListener('change', refreshColors);
 showPosition.onclick = () => settings.set('showPosition', true);
 hidePosition.onclick = () => settings.set('showPosition', false);
 settings.subscribe((values) => {
