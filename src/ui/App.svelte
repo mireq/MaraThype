@@ -8,12 +8,7 @@
 	let route = $state(parseRoute(location.hash));
 	$effect(() => onroute(route));
 
-	const NAVIGATION = [
-		{ screen: 'library', label: 'Library' },
-		{ screen: 'settings', label: 'Settings' },
-		{ screen: 'about', label: 'About' },
-	] as const;
-	const TITLES: Record<Route['screen'], string> = { home: 'Welcome back', library: 'Library', book: 'Book', typing: '', settings: 'Settings', about: 'About', missing: 'Page not found' };
+	const TITLES: Record<Route['screen'], string> = { home: 'Welcome back', library: 'Library', book: 'Book', typing: '', about: 'About', missing: 'Page not found' };
 
 	// shortcut: placeholder screens until U6.1, U6.3, U6.6, U6.9 and U6.10; each only links to the typing page.
 	async function continueHash(bookId: string): Promise<string> {
@@ -36,9 +31,9 @@
 	<header class="app-bar">
 		<a class="brand" href="#/"><span class="brand__logo" aria-hidden="true">{@html logo}</span><span class="brand__name">Zen-type</span></a>
 		<nav class="app-bar__nav" aria-label="App">
-			{#each NAVIGATION as link (link.screen)}
-				<a class="app-bar__link" href={routeHash({ screen: link.screen })} aria-current={route.screen === link.screen ? 'page' : undefined}>{link.label}</a>
-			{/each}
+			<a class="app-bar__link" href={routeHash({ screen: 'library' })} aria-current={route.screen === 'library' ? 'page' : undefined}>Books</a>
+			<!-- Settings live in the panel beside the book, so this bar has no settings link. -->
+			<a class="app-bar__link" href={routeHash({ screen: 'book', bookId: route.screen === 'book' ? route.bookId : lastBookId() })} aria-current={route.screen === 'book' ? 'page' : undefined}>Chapters</a>
 			<a class="app-bar__link" href="../?home">Intro</a>
 		</nav>
 	</header>

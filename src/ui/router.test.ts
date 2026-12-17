@@ -6,14 +6,13 @@ test('parses every screen', () => {
 	assert.deepEqual(parseRoute(''), { screen: 'home' });
 	assert.deepEqual(parseRoute('#/'), { screen: 'home' });
 	assert.deepEqual(parseRoute('#/library?shelf=uploaded'), { screen: 'library' });
-	assert.deepEqual(parseRoute('#/settings'), { screen: 'settings' });
 	assert.deepEqual(parseRoute('#/about'), { screen: 'about' });
 	assert.deepEqual(parseRoute('#/book/upload%3Aabc'), { screen: 'book', bookId: 'upload:abc' });
 	assert.deepEqual(parseRoute('#/book/1984/4'), { screen: 'typing', bookId: '1984', chapter: 3 });
 });
 
 test('rejects unknown and malformed paths', () => {
-	for (const hash of ['#/nope', '#/library/x', '#/book', '#/book/a/0', '#/book/a/01', '#/book/a/x', '#/book/a/1/b', '#/book/%E0'])
+	for (const hash of ['#/nope', '#/settings', '#/library/x', '#/book', '#/book/a/0', '#/book/a/01', '#/book/a/x', '#/book/a/1/b', '#/book/%E0'])
 		assert.deepEqual(parseRoute(hash), { screen: 'missing' }, hash);
 });
 

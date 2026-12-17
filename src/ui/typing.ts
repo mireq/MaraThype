@@ -14,16 +14,24 @@ import { sessionSummary } from './session.ts';
 import { KeySound } from '../reader/sound.ts';
 import { loadSettings, saveSettings, SETTINGS, SETTINGS_STORAGE_KEY, SettingsStore, type SettingsStorage } from '../settings/settings.ts';
 import { routeHash, type Route } from './router.ts';
+// Inlined, not an image, so the logo follows the theme colors.
+import logo from '../../presentation/assets/logo.svg?raw';
 
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Missing #app element');
-// shortcut: book and chapter selects and the EPUB upload stay in the bar until the library (U6.1) and book page (U6.3) exist.
-app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="button button--ghost button--small" href="#/library">Library</a>
-<label class="typing__field"><span class="visually-hidden">Book</span><select id="book"><option value="pride-and-prejudice">Pride and Prejudice</option><option value="alice-in-wonderland">Alice's Adventures in Wonderland</option><option value="1984">Nineteen Eighty-Four</option></select></label>
-<label class="typing__field"><span class="visually-hidden">Chapter</span><select id="chapter"></select></label>
-<nav class="typing__menu" aria-label="Menu"><span class="typing__steps" role="group" aria-label="Text size"><button class="button button--ghost button--small" type="button" data-setting="fontSize" data-step="-0.125" aria-label="Smaller text">A−</button><button class="button button--ghost button--small" type="button" data-setting="fontSize" data-step="0.125" aria-label="Larger text">A+</button></span>
-<span class="typing__steps" role="group" aria-label="Line width"><button class="button button--ghost button--small" type="button" data-setting="lineWidth" data-step="-4">Narrower</button><button class="button button--ghost button--small" type="button" data-setting="lineWidth" data-step="4">Wider</button></span>
-<label class="button button--ghost button--small typing__upload">Open EPUB<input class="visually-hidden" id="upload" type="file" accept=".epub,application/epub+zip"></label><a class="button button--ghost button--small" href="#/settings">Settings</a></nav></header>
+// shortcut: book and chapter selects and the EPUB upload sit in the settings panel until the library (U6.1) and book page (U6.3) exist.
+app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand typing__brand" href="#/" aria-label="Zen-type home"><span class="brand__logo" aria-hidden="true">${logo}</span></a>
+<nav class="typing__menu" aria-label="Menu"><a class="app-bar__link" href="#/library">Books</a><a class="app-bar__link" id="chapters-link" href="#/library">Chapters</a>
+<button class="app-bar__link typing__settings-toggle" id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
+<a class="app-bar__link" href="../?home">Intro</a></nav></header>
+<aside class="settings-panel" id="settings" aria-labelledby="settings-title" hidden><header class="settings-panel__head"><h2 class="settings-panel__title" id="settings-title">Settings</h2><button class="button button--ghost button--small" id="settings-close" type="button" aria-label="Close settings">✕</button></header>
+<section class="settings-group"><h3 class="settings-group__title">Text</h3>
+<div class="field"><span class="field__label" id="font-size-label">Text size</span><div class="field__control"><span class="segmented" role="group" aria-labelledby="font-size-label"><button class="segmented__option" type="button" data-setting="fontSize" data-step="-0.125" aria-label="Smaller text">A−</button><button class="segmented__option" type="button" data-setting="fontSize" data-step="0.125" aria-label="Larger text">A+</button></span></div></div>
+<div class="field"><span class="field__label" id="line-width-label">Line width</span><div class="field__control"><span class="segmented" role="group" aria-labelledby="line-width-label"><button class="segmented__option" type="button" data-setting="lineWidth" data-step="-4">Narrower</button><button class="segmented__option" type="button" data-setting="lineWidth" data-step="4">Wider</button></span></div></div></section>
+<section class="settings-group"><h3 class="settings-group__title">Book</h3>
+<div class="field field--stacked"><label class="field__label" for="book">Book</label><div class="field__control"><select id="book"><option value="pride-and-prejudice">Pride and Prejudice</option><option value="alice-in-wonderland">Alice's Adventures in Wonderland</option><option value="1984">Nineteen Eighty-Four</option></select></div></div>
+<div class="field field--stacked"><label class="field__label" for="chapter">Chapter</label><div class="field__control"><select id="chapter"></select></div></div>
+<div class="field"><span class="field__label">Your own book</span><div class="field__control"><label class="button button--quiet button--small typing__upload">Open EPUB<input class="visually-hidden" id="upload" type="file" accept=".epub,application/epub+zip"></label></div></div></section></aside>
 <dialog id="review" aria-labelledby="review-title"><h2 id="review-title"></h2><div id="review-body"></div>
 <form method="dialog"><button value="cancel">Cancel</button><button value="accept">Add book</button></form></dialog>
 <main class="typing__page"><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Zen-type was updated in another tab. <button id="reload" type="button">Reload</button></p>
@@ -32,7 +40,10 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="butto
 <footer class="book-page__foot"><span id="chapter-number"></span><span class="meter" aria-hidden="true"><span class="meter__fill" id="chapter-meter"></span></span><span id="chapter-progress"></span></footer></article><p id="capslock" class="hint" role="status" hidden>Caps Lock is on.</p><p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p></main></div>`;
 
 const menuBar = document.querySelector<HTMLElement>('.typing__bar')!;
-const menuEntry = menuBar.querySelector<HTMLElement>('a')!;
+const menuEntry = menuBar.querySelector<HTMLElement>('.typing__menu a')!;
+const chaptersLink = document.querySelector<HTMLAnchorElement>('#chapters-link')!;
+const settingsPanel = document.querySelector<HTMLElement>('#settings')!;
+const settingsToggle = document.querySelector<HTMLButtonElement>('#settings-toggle')!;
 const bookSelect = document.querySelector<HTMLSelectElement>('#book')!;
 const chapterSelect = document.querySelector<HTMLSelectElement>('#chapter')!;
 const upload = document.querySelector<HTMLInputElement>('#upload')!;
@@ -77,7 +88,7 @@ settings.subscribe((values) => {
 });
 settings.subscribe((values) => saveSettings(settingsStorage, values));
 // A-/A+ and line width buttons (U5.8): `set` clamps to the registry range; a button at its limit is disabled.
-const stepButtons = [...menuBar.querySelectorAll<HTMLButtonElement>('button[data-step]')];
+const stepButtons = [...settingsPanel.querySelectorAll<HTMLButtonElement>('button[data-step]')];
 const stepKey = (button: HTMLButtonElement) => button.dataset.setting as 'fontSize' | 'lineWidth';
 for (const button of stepButtons) {
 	button.addEventListener('click', () => settings.set(stepKey(button), settings.values[stepKey(button)] + Number(button.dataset.step)));
@@ -197,6 +208,7 @@ async function loadBook(chapter?: number): Promise<void> {
 		const loaded = await fetchBook(id);
 		const lastChapter = await loadLastChapter(id);
 		if (version !== loadVersion) return;
+		chaptersLink.href = routeHash({ screen: 'book', bookId: id });
 		chapterSelect.replaceChildren(...loaded.chapters.map((chapter, index) => new Option(chapter.title, String(index))));
 		// Books opened before S2.5 kept the last chapter in localStorage.
 		chapterSelect.value = String(chapter ?? lastChapter ?? localStorage.getItem(`zen-type:chapter:${id}`) ?? 0);
@@ -383,6 +395,21 @@ input.addEventListener('blur', () => {
 });
 // Escape in the menu goes back to typing, so the key toggles between text and menu.
 menuBar.addEventListener('keydown', (event) => { if (event.key === 'Escape') input.focus(); });
+// The panel is not modal: the book stays visible and takes each change live (U6.6).
+function showSettings(shown: boolean): void {
+	settingsPanel.hidden = !shown;
+	settingsToggle.setAttribute('aria-expanded', String(shown));
+}
+settingsToggle.addEventListener('click', () => showSettings(settingsToggle.getAttribute('aria-expanded') !== 'true'));
+document.querySelector<HTMLButtonElement>('#settings-close')!.addEventListener('click', () => {
+	showSettings(false);
+	input.focus();
+});
+settingsPanel.addEventListener('keydown', (event) => {
+	if (event.key !== 'Escape') return;
+	showSettings(false);
+	input.focus();
+});
 bookSelect.addEventListener('change', () => { void loadBook(); });
 // While another book loads, the list may belong to it; skip until it has opened.
 chapterSelect.addEventListener('change', () => { if (bookId === bookSelect.value) void openChapter(book, bookId, chapterSelect.selectedIndex); });
