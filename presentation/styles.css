@@ -14,7 +14,7 @@
 	--color-primary-strong: #7a4019;
 	--color-on-primary: #ffffff;
 	--color-accent: #b4361e;
-	/* Bark brown of the logo crown: italic emphasis, section numbers, ribbon, current item. */
+	/* Bark brown complements the green logo crown: italic emphasis, section numbers, ribbon, current item. */
 	--color-leaf: #8a4a1f;
 	--color-wash: #f1dcc4;
 	--color-rule: #e6d3bd;
@@ -188,6 +188,7 @@ img { display: block; max-width: 100%; height: auto; }
 
 /* ---------- Button ---------- */
 .button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 44px; padding: var(--space-2) var(--space-5); border: 1px solid var(--color-primary); border-radius: var(--radius-sm); background: var(--color-primary); color: var(--color-on-primary); font: 600 var(--text-sm)/1.2 var(--font-sans); text-decoration: none; cursor: pointer; transition: background-color var(--duration-fast) ease-out, border-color var(--duration-fast) ease-out, color var(--duration-fast) ease-out; }
+.site-header .button, .hero .button, .closing .button { --color-primary: #4a5a1c; --color-primary-strong: #364314; }
 .button:hover { background: var(--color-primary-strong); border-color: var(--color-primary-strong); }
 .button:active { transform: translateY(1px); }
 .button:disabled, .button[aria-disabled="true"] { opacity: .45; cursor: not-allowed; transform: none; }

@@ -147,7 +147,7 @@ a { color: inherit; }
 
 /* ---------- Brand ---------- */
 .brand { display: inline-flex; align-items: center; gap: var(--space-3); text-decoration: none; }
-.brand__logo { --logo-ink: var(--color-ink); --logo-leaf: light-dark(#9a5a2c, #e0a872); display: block; height: 34px; }
+.brand__logo { --logo-ink: var(--color-ink); --logo-leaf: light-dark(#627317, #a3b85a); display: block; height: 34px; }
 .brand__logo svg { display: block; width: auto; height: 100%; }
 .brand__name { font: 600 1.15rem/1 var(--font-serif); letter-spacing: -.01em; }
 
