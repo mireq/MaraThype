@@ -59,6 +59,7 @@ async function check(): Promise<void> {
 	await until(() => doc.querySelector('#text p'));
 	assert(chapter.options.length > 1, 'Book did not load');
 	assert(doc.querySelector('#text em'), 'Book formatting missing');
+	const highlights = ['correct', 'errors', 'skipped'].map((name) => [name, win.CSS.highlights.get(name)] as const);
 	const opening = doc.querySelector('#text > :first-child')!.textContent!;
 	const dedication = opening === 'PREFACE.' ? '' : opening;
 	if (dedication) {
@@ -75,6 +76,9 @@ async function check(): Promise<void> {
 	send('insertText', 'Xalt');
 	const preface = ranges('correct');
 	assert(ranges('errors').includes('W'), 'Error was not highlighted');
+	for (const [name, highlight] of highlights) {
+		assert(highlight && win.CSS.highlights.get(name) === highlight, `Missing or replaced highlight: ${name}`);
+	}
 	assert(!send('insertFromPaste', 'paste'), 'Paste was not blocked');
 	chapter.value = '1';
 	chapter.dispatchEvent(new win.Event('change'));

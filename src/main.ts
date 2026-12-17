@@ -402,6 +402,17 @@ function paragraphNodes(paragraph: Paragraph): { blocks: ChildNode[]; nodes: Tex
 	return { blocks: [...template.content.childNodes], nodes: runs };
 }
 
+function resetHighlight(name: string): Highlight {
+	const highlight = CSS.highlights.get(name);
+	if (highlight) {
+		highlight.clear();
+		return highlight;
+	}
+	const created = new Highlight();
+	CSS.highlights.set(name, created);
+	return created;
+}
+
 function render(): void {
 	const cursor = engine.cursor();
 	// shortcut: always shown; becomes a U10 setting with the other typing-page items.
@@ -438,13 +449,13 @@ function render(): void {
 	}
 	// The typed paragraph always keeps layout, so caret and extra-char measurements never hit skipped content.
 	rendered.forEach((paragraph, index) => paragraph.blocks.forEach((block) => (block as Element).classList?.toggle('active', index === current - windowStart)));
+	const correct = resetHighlight('correct');
+	const errors = resetHighlight('errors');
+	const skipped = resetHighlight('skipped');
 	const firstNode = nodes[0];
 	const lastNode = nodes.at(-1);
 	if (!firstNode || !lastNode) return;
 	const view = engine.view(firstNode.start, lastNode.end);
-	const correct = new Highlight();
-	const errors = new Highlight();
-	const skipped = new Highlight();
 	for (const item of nodes) {
 		let offset = 0;
 		while (offset < item.node.length) {
@@ -461,9 +472,6 @@ function render(): void {
 			offset = end;
 		}
 	}
-	CSS.highlights.set('correct', correct);
-	CSS.highlights.set('errors', errors);
-	CSS.highlights.set('skipped', skipped);
 	overlay.querySelectorAll('.extra').forEach((element) => element.remove());
 	const bounds = reader.getBoundingClientRect();
 	for (const extra of view.extras) {
