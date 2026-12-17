@@ -1,4 +1,12 @@
 import type { ChapterState } from '../engine/engine.ts';
+import { speed } from '../store/stats.ts';
+
+export const minuteMs = 60_000;
+
+export function lastMinuteWpm(matches: number[], activeMs: number): number {
+	while (matches.length && matches[0]! <= activeMs - minuteMs) matches.shift();
+	return speed([{ matchedChars: matches.length, activeMs: Math.min(minuteMs, activeMs) }]).wpm;
+}
 
 const wordsPerPage = 250;
 

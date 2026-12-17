@@ -92,6 +92,7 @@
 	--color-pending: #76624b;
 	--color-rule: #d9c7a6;
 }
+[data-reader-font="serif"] { --reader-font-family: var(--font-serif); }
 [data-reader-font="sans"] { --reader-font-family: var(--font-sans); }
 [data-reader-font="mono"] { --reader-font-family: var(--font-mono); }
 /* Reader font choices; files come from scripts/fonts.ts (reader-fonts.css). */
@@ -339,6 +340,19 @@ a { color: inherit; }
 .settings-group[open] .settings-group__title::after { transform: translateY(3px) rotate(225deg); }
 .settings-group__title:hover { color: var(--color-primary); }
 .settings-panel .segmented { background: var(--color-surface); }
+.settings-panel .field[hidden] { display: none; }
+#font-face { font-family: var(--reader-font-family); max-width: min(14rem, 65vw); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#fonts { width: min(20rem, 100vw - 2 * var(--space-4)); max-height: 45dvh; overscroll-behavior: contain; padding: var(--space-1); border: var(--rule-strong); border-radius: var(--radius); background: var(--color-surface); color: var(--color-ink); box-shadow: var(--shadow-page); }
+@supports (position-area: bottom) {
+	#fonts { inset: auto; margin: 0; position-area: bottom span-left; position-try-fallbacks: flip-block; }
+}
+#fonts button { display: block; width: 100%; text-align: left; border: 0; font-size: var(--text-xs); color: var(--color-ink-muted); }
+#fonts button:is(:hover, :focus, [aria-pressed="true"]) { background: var(--color-wash); }
+#fonts button span { display: block; font: var(--text-lg)/1.5 var(--reader-font-family); color: var(--color-ink); }
+.settings-panel select { min-width: 0; max-width: min(12rem, 45vw); }
+.settings-panel input { height: 40px; padding-inline: var(--space-2); background: var(--color-surface); color: var(--color-ink); border: var(--rule-strong); border-radius: var(--radius); font: inherit; }
+.settings-panel input[type="number"] { width: 5rem; }
+.settings-panel input[type="color"] { width: 3rem; padding: 3px; cursor: pointer; }
 .settings-panel .segmented .segmented__option { min-height: 34px; min-width: 3rem; }
 .typing:has(> .settings-panel:not([hidden])) { padding-right: var(--settings-width); }
 @media (max-width: 40rem) {
@@ -378,6 +392,7 @@ a { color: inherit; }
 .book-page { margin-block: var(--space-4); }
 .book-page__head, .book-page__foot { display: flex; justify-content: space-between; gap: var(--space-4); font-size: var(--text-xs); letter-spacing: .09em; text-transform: uppercase; color: var(--color-ink-muted); }
 .book-page__head { flex-direction: column; gap: 0; }
+#live-aids:not([hidden]) { display: flex; align-items: center; gap: var(--space-3); min-height: 1.5rem; font-variant-numeric: tabular-nums; text-transform: none; letter-spacing: normal; }
 #book-position:not([hidden]) { display: flex; align-items: baseline; gap: var(--space-3); margin-bottom: var(--space-2); letter-spacing: normal; text-transform: none; }
 #chapter-name { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: italic var(--text-base)/1.5 var(--font-serif); color: var(--color-ink); }
 #page-number { white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -429,6 +444,7 @@ main.wrap { padding-block: var(--space-12); }
 .reader-pages.preview { visibility: visible; overflow: hidden; color: var(--color-ink); }
 .book-page__body:has(.preview) { mask-image: none; }
 .book-page__body:has(.preview) :is(#text, #overlay) { visibility: hidden; }
+[data-show-chapter-progress="false"] .book-page :is(.meter, #chapter-progress),
 .book-page:has(.preview) :is(.meter, #chapter-progress) { display: none; }
 .book-page__foot button:not(.button) { padding: 0 var(--space-1); min-height: 32px; border: none; background: transparent; color: inherit; }
 .book-page__foot button:enabled:hover { color: var(--color-primary); }
@@ -443,7 +459,7 @@ main.wrap { padding-block: var(--space-12); }
 .chapter-picker, .chapter-actions, #navigation form { display: flex; align-items: center; gap: var(--space-3); }
 .navigation-select { position: relative; }
 .navigation-select::after { content: ""; position: absolute; right: 1rem; top: 50%; width: .5rem; height: .5rem; border: solid var(--color-primary); border-width: 0 2px 2px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
-#navigation select { appearance: none; padding-right: 2.5rem; height: 44px; }
+.navigation-select :is(select, button) { appearance: none; padding-right: 2.5rem; height: 44px; }
 #navigation :is(#open-chapter, button[value="accept"]) { height: 44px; }
 .chapter-picker .navigation-select { flex: 1; min-width: 0; }
 #contents { width: 100%; max-width: none; }
@@ -460,7 +476,7 @@ main.wrap { padding-block: var(--space-12); }
 	#navigation { padding: var(--space-4); }
 	#navigation form { gap: var(--space-2); }
 	#navigation button { padding-inline: var(--space-2); }
-	#navigation select { padding-inline: var(--space-2) 2rem; }
+	.navigation-select :is(select, button) { padding-inline: var(--space-2) 2rem; }
 	.navigation-select::after { right: .75rem; }
 	#destination { appearance: textfield; padding-inline: var(--space-1); }
 	#destination::-webkit-inner-spin-button { appearance: none; }
@@ -532,6 +548,7 @@ main.wrap { padding-block: var(--space-12); }
 	box-shadow: -.72em .72em, .72em -.72em;
 }
 #overlay { position: absolute; inset: 0; pointer-events: none; }
+#ghost { position: absolute; inset: 0 auto auto 0; width: var(--caret-width); background: var(--color-accent); opacity: .65; }
 #caret { position: absolute; left: 0; top: 0; width: var(--caret-width); background: var(--caret-color); opacity: var(--caret-idle-opacity); transition: transform var(--caret-transition); }
 /* The caret sits over the text, so a block is translucent and an underline paints only its bottom `--caret-width`. */
 [data-caret-shape="block"] #caret { width: var(--caret-char-width, .5em); background: color-mix(in srgb, var(--caret-color) 40%, transparent); }

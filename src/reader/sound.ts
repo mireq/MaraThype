@@ -5,6 +5,11 @@ const CLICK_PITCH = 700;
 // Envelope time constant; the tick is near silent after about 5 of them.
 const CLICK_DECAY_SECONDS = 0.006;
 const CLICK_VOLUME = 0.12;
+const SECONDS_PER_MINUTE = 60;
+const BEAT_PITCH = 1200;
+const BEAT_SECONDS = 0.075;
+const BEAT_DECAY_SECONDS = 0.014;
+const BEAT_VOLUME = 0.2;
 
 /** Samples of a muted wooden tick: a low tone with a little noise, exponential decay. */
 export function clickSamples(sampleRate: number): Float32Array<ArrayBuffer> {
@@ -21,6 +26,8 @@ export class KeySound {
 	private enabledValue = false;
 	private context: AudioContext | undefined;
 	private click: AudioBuffer | undefined;
+	private beat: AudioBufferSourceNode | undefined;
+	private tempo = 0;
 
 	get enabled(): boolean {
 		return this.enabledValue;
@@ -29,12 +36,45 @@ export class KeySound {
 	/** Off suspends the context, so no audio thread runs while the sound is unused. */
 	set enabled(value: boolean) {
 		this.enabledValue = value;
-		if (!value) void this.context?.suspend();
+		if (!value && !this.beat) void this.context?.suspend();
 	}
 
 	/** Call only for a correct key. Creates the context on the first one: typing gave the page user activation, so autoplay rules allow it. */
 	play(): void {
 		if (!this.enabledValue || typeof AudioContext === 'undefined') return;
+		const context = this.audioContext();
+		const source = context.createBufferSource();
+		source.buffer = this.click!;
+		source.connect(context.destination);
+		source.start();
+	}
+
+	setMetronome(tempo: number): void {
+		if (tempo === this.tempo || typeof AudioContext === 'undefined') return;
+		this.tempo = tempo;
+		this.beat?.stop();
+		this.beat = undefined;
+		if (!tempo) {
+			if (!this.enabled) void this.context?.suspend();
+			return;
+		}
+		// Loop on the audio thread so typing and layout cannot delay the beat.
+		const context = this.audioContext();
+		const frames = Math.round(context.sampleRate * SECONDS_PER_MINUTE / tempo);
+		const buffer = context.createBuffer(1, frames, context.sampleRate);
+		const samples = buffer.getChannelData(0);
+		for (let index = 0; index < BEAT_SECONDS * context.sampleRate; index++) {
+			const time = index / context.sampleRate;
+			samples[index] = BEAT_VOLUME * Math.sin(2 * Math.PI * BEAT_PITCH * time) * Math.exp(-time / BEAT_DECAY_SECONDS);
+		}
+		this.beat = context.createBufferSource();
+		this.beat.buffer = buffer;
+		this.beat.loop = true;
+		this.beat.connect(context.destination);
+		this.beat.start();
+	}
+
+	private audioContext(): AudioContext {
 		if (this.context === undefined) {
 			this.context = new AudioContext();
 			const samples = clickSamples(this.context.sampleRate);
@@ -42,9 +82,6 @@ export class KeySound {
 			this.click.copyToChannel(samples, 0);
 		}
 		if (this.context.state === 'suspended') void this.context.resume();
-		const source = this.context.createBufferSource();
-		source.buffer = this.click!;
-		source.connect(this.context.destination);
-		source.start();
+		return this.context;
 	}
 }

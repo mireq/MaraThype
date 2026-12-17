@@ -4,16 +4,49 @@ import type { ReaderBook } from '../book/html.ts';
 import { databaseEvents, flagsFromRecord, fromRecord, loadProgress, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, rebuildAggregates, saveFlush, saveLastChapter, SessionClock, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from '../store/storage.ts';
 import { MARKER, PAUSE_REASON_BY_MARKER, type PauseMarker } from '../store/rawlog.ts';
 import { recordFlush, Recorder } from '../store/recorder.ts';
-import { CharStats } from '../store/stats.ts';
+import { CharStats, speed } from '../store/stats.ts';
 import typingMap from '../engine/typing-map.json';
 import { InputAdapter } from '../reader/input.ts';
 import { createReader } from '../reader/reader.ts';
-import { sessionSummary } from './session.ts';
+import { lastMinuteWpm, minuteMs, sessionSummary } from './session.ts';
 import { KeySound } from '../reader/sound.ts';
 import { loadSettings, saveSettings, SETTINGS, SETTINGS_STORAGE_KEY, SettingsStore, type SettingsStorage } from '../settings/settings.ts';
 import { routeHash, type Route } from './router.ts';
 // Inlined, not an image, so the logo follows the theme colors.
 import logo from '../../presentation/assets/logo.svg?raw';
+
+function visibilityControl(key: 'showChapterProgress' | 'showLiveStats' | 'showLiveErrors' | 'showGhost' | 'showMetronome' | 'keySound' | 'errorDisplay'): string {
+	const audio = key === 'keySound' || key === 'showMetronome';
+	return `<div class="field"><span class="field__label" id="${key}-label">${SETTINGS[key].label}</span>
+		<div class="field__control"><span class="segmented" role="group" aria-labelledby="${key}-label">
+			<button class="segmented__option" type="button" data-visibility="${key}" value="shown">${audio ? 'On' : 'Show'}</button>
+			<button class="segmented__option" type="button" data-visibility="${key}" value="hidden">${audio ? 'Off' : 'Hide'}</button>
+		</span></div></div>`;
+}
+
+function choiceLabel(value: string): string {
+	const labels: Record<string, string> = { beam: 'I-beam', jump: 'Jumping', blink: 'Blinking', sans: 'Sans serif', mono: 'Monospace', 'last-minute': 'Last minute' };
+	return labels[value] ?? value.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+}
+
+function choiceControl(key: 'caretShape' | 'caretMovement' | 'caretBlink' | 'wpmWindow'): string {
+	return `<label class="field"><span class="field__label">${SETTINGS[key].label}</span>
+		<span class="navigation-select"><select data-choice="${key}">${SETTINGS[key].choices.map(value =>
+			`<option value="${value}">${choiceLabel(value)}</option>`).join('')}</select></span></label>`;
+}
+
+function paceControl(key: 'ghostPace' | 'metronomeTempo'): string {
+	const { label, min, max, step, unit } = SETTINGS[key];
+	return `<label class="field"><span class="field__label">${label}</span>
+		<span class="field__control"><input type="number" data-pace="${key}" min="${min}" max="${max}" step="${step}">${unit}</span></label>`;
+}
+
+const colorKeys = ['backgroundColor', 'pageTextColor', 'textColor', 'typedTextColor', 'caretColor'] as const;
+function colorControl(key: typeof colorKeys[number]): string {
+	return `<div class="field"><label class="field__label" for="${key}">${SETTINGS[key].label}</label>
+		<div class="field__control"><button class="button button--ghost button--small" type="button" aria-label="Reset ${SETTINGS[key].label}" data-reset="${key}">Reset</button>
+		<input type="color" id="${key}" style="color:var(${SETTINGS[key].cssVariable})"></div></div>`;
+}
 
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Missing #app element');
@@ -31,6 +64,13 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand
 		<details class="settings-group" open>
 			<summary class="settings-group__title">Text</summary>
 			<div class="field">
+				<label class="field__label" id="font-label" for="font-face">${SETTINGS.fontFace.label}</label>
+				<span class="navigation-select"><button type="button" id="font-face" popovertarget="fonts" aria-labelledby="font-label font-face"></button></span>
+				<div id="fonts" popover role="group" aria-labelledby="font-label">
+					${SETTINGS.fontFace.choices.map(value => `<button type="button" data-reader-font="${value}">${choiceLabel(value)}<span aria-hidden="true">The quick fox 123</span></button>`).join('')}
+				</div>
+			</div>
+			<div class="field">
 				<div><span class="field__label" id="font-size-label">Text size</span><output class="field__hint" id="text-size" aria-labelledby="font-size-label"></output></div>
 				<div class="field__control"><span class="segmented" role="group" aria-labelledby="font-size-label">
 					<button class="segmented__option" type="button" data-setting="fontSize" data-step="-0.125" aria-label="Smaller text">A−</button>
@@ -44,6 +84,7 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand
 					<button class="segmented__option" type="button" data-setting="lineWidth" data-step="4">Wider</button>
 				</span></div>
 			</div>
+			${visibilityControl('errorDisplay')}
 		</details>
 		<details class="settings-group" open>
 			<summary class="settings-group__title">Progress</summary>
@@ -54,12 +95,38 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand
 					<button class="segmented__option" type="button" id="hide-position">Hide</button>
 				</span></div>
 			</div>
+			${visibilityControl('showChapterProgress')}
+			${visibilityControl('showLiveStats')}
+			${choiceControl('wpmWindow')}
+			${visibilityControl('showLiveErrors')}
+		</details>
+		<details class="settings-group" open>
+			<summary class="settings-group__title">Caret</summary>
+			${choiceControl('caretShape')}
+			${choiceControl('caretMovement')}
+			${choiceControl('caretBlink')}
+		</details>
+		<details class="settings-group" open>
+			<summary class="settings-group__title">Pacing</summary>
+			${visibilityControl('showGhost')}
+			${paceControl('ghostPace')}
+		</details>
+		<details class="settings-group" open>
+			<summary class="settings-group__title">Sound</summary>
+			${visibilityControl('keySound')}
+			${visibilityControl('showMetronome')}
+			${paceControl('metronomeTempo')}
+		</details>
+		<details class="settings-group" open>
+			<summary class="settings-group__title">Colors</summary>
+			${colorKeys.map(colorControl).join('')}
 		</details>
 	</div>
 </aside>
 <main class="typing__page"><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Zen-type was updated in another tab. <button id="reload" type="button">Reload</button></p>
 <article class="book-page"><header class="book-page__head"><span id="status" role="status">Loading book…</span>
-<div id="book-position" hidden><span id="chapter-name"></span><span id="page-number"></span></div></header>
+<div id="book-position" hidden><span id="chapter-name"></span><span id="page-number"></span></div>
+<div id="live-aids" hidden><span id="live-stats"></span><span id="live-errors"></span></div></header>
 <div class="book-page__body"><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div></div>
 <footer class="book-page__foot">
 <button id="previous-page" aria-label="Previous page" disabled>‹</button>
@@ -121,6 +188,7 @@ let lastTime = 0;
 const now = (): number => (lastTime = Math.max(performance.timeOrigin + performance.now(), lastTime + 0.001));
 const inputAdapter = new InputAdapter(now);
 const keySound = new KeySound();
+let previewBeat = false;
 // Reading `localStorage` throws when the browser blocks site storage; settings then live for this page load only.
 let settingsStorage: SettingsStorage = { getItem: () => null, setItem: () => {} };
 try {
@@ -130,6 +198,80 @@ catch (error) {
 	console.error(error);
 }
 const settings = new SettingsStore(document.documentElement, loadSettings(settingsStorage));
+const fonts = settingsPanel.querySelector<HTMLElement>('#fonts')!;
+const fontFace = settingsPanel.querySelector<HTMLButtonElement>('#font-face')!;
+const fontButtons = [...fonts.querySelectorAll('button')];
+for (const button of fontButtons) {
+	button.onclick = () => {
+		settings.set('fontFace', button.dataset.readerFont as typeof settings.values.fontFace);
+		fonts.hidePopover();
+		fontFace.focus();
+	};
+}
+settings.subscribe(values => {
+	fontFace.textContent = choiceLabel(values.fontFace);
+	for (const button of fontButtons) button.setAttribute('aria-pressed', String(button.dataset.readerFont === values.fontFace));
+});
+fonts.ontoggle = () => {
+	if (fonts.matches(':popover-open')) fonts.querySelector<HTMLButtonElement>('[aria-pressed="true"]')!.focus();
+};
+fonts.onkeydown = event => {
+	const index = fontButtons.indexOf(event.target as HTMLButtonElement);
+	if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+		event.preventDefault();
+		fontButtons[index + (event.key === 'ArrowDown' ? 1 : -1)]?.focus();
+	}
+};
+for (const button of settingsPanel.querySelectorAll<HTMLButtonElement>('[data-visibility]')) {
+	const key = button.dataset.visibility as Parameters<typeof visibilityControl>[0];
+	const value = key === 'errorDisplay' ? button.value as 'shown' | 'hidden' : button.value === 'shown';
+	button.onclick = () => {
+		if (key === 'showMetronome') previewBeat = value === true;
+		settings.set(key, value);
+		if (key === 'showMetronome') updateLiveAids();
+	};
+	settings.subscribe(values => button.setAttribute('aria-pressed', String(values[key] === value)));
+}
+for (const select of settingsPanel.querySelectorAll<HTMLSelectElement>('[data-choice]')) {
+	const key = select.dataset.choice as Parameters<typeof choiceControl>[0];
+	select.onchange = () => settings.set(key, SETTINGS[key].choices[select.selectedIndex]!);
+	settings.subscribe(values => {
+		select.value = values[key];
+		if (key === 'wpmWindow') select.closest('label')!.hidden = !values.showLiveStats;
+	});
+}
+for (const field of settingsPanel.querySelectorAll<HTMLInputElement>('[data-pace]')) {
+	const key = field.dataset.pace as Parameters<typeof paceControl>[0];
+	field.onchange = () => {
+		if (key === 'metronomeTempo') previewBeat = settings.values.showMetronome;
+		settings.set(key, Math.round(field.valueAsNumber));
+		field.valueAsNumber = settings.values[key];
+	};
+	settings.subscribe(values => {
+		field.valueAsNumber = values[key];
+		if (key === 'ghostPace') field.closest('label')!.hidden = !values.showGhost;
+	});
+}
+const palette = document.createElement('canvas').getContext('2d')!;
+const syncColors: (() => void)[] = [];
+for (const key of colorKeys) {
+	const picker = settingsPanel.querySelector<HTMLInputElement>(`#${key}`)!;
+	const reset = settingsPanel.querySelector<HTMLButtonElement>(`[data-reset="${key}"]`)!;
+	picker.oninput = () => settings.set(key, picker.value);
+	reset.onclick = () => settings.set(key, '');
+	const syncColor = () => {
+		reset.disabled = !settings.values[key];
+		// Native color inputs need hex even when the theme uses light-dark().
+		palette.fillStyle = getComputedStyle(picker).color;
+		picker.value = settings.values[key] || palette.fillStyle;
+	};
+	syncColors.push(syncColor);
+}
+function refreshColors(): void {
+	if (!settingsPanel.hidden) for (const syncColor of syncColors) syncColor();
+}
+settings.subscribe(refreshColors);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refreshColors);
 showPosition.onclick = () => settings.set('showPosition', true);
 hidePosition.onclick = () => settings.set('showPosition', false);
 settings.subscribe((values) => {
@@ -196,7 +338,7 @@ const buffer = new WriteBuffer(
 	(error) => { status.textContent = `Could not save progress: ${String(error)}`; },
 );
 const save = (): void => buffer.flush();
-const reader = createReader({ inputAdapter, menuEntry, isShown: () => typingShown, touchSession, onBatch: batch => buffer.add(batch), onCorrectKey: () => keySound.play(), onPaginationChange: updatePagination, onPageChange: updatePageButtons });
+const reader = createReader({ inputAdapter, menuEntry, isShown: () => typingShown, touchSession, onBatch: recordInput, onCorrectKey: () => keySound.play(), onPaginationChange: updatePagination, onPageChange: updatePageButtons });
 const { input } = reader;
 // Font settings move the text; the caret and error marks follow it.
 settings.subscribe(reader.refreshLayout);
@@ -312,11 +454,78 @@ let typedSincePause = false;
 let sessionStartKeys: number | undefined;
 let pauseWritten = false;
 let resumedAt: number | undefined;
+const liveAids = document.querySelector<HTMLElement>('#live-aids')!;
+const liveStats = document.querySelector<HTMLElement>('#live-stats')!;
+const liveErrors = document.querySelector<HTMLElement>('#live-errors')!;
+const recentMatches: number[] = [];
+let recentWpm = 0;
+const charactersPerWord = 5;
+let attempts = 0;
+let errors = 0;
+let ghostStart = 0;
+let chapterStartMs = 0;
+let lastInput = 0;
+let pacingTimer: number | undefined;
+
+function recordInput(batch: ReturnType<Engine['drain']>): void {
+	buffer.add(batch);
+	// Committed stats lag behind the open alignment. Live feedback uses each key's immediate verdict.
+	for (const { verdict } of batch.keys) {
+		if (verdict === OP.NONE) continue;
+		attempts++;
+		if (verdict === OP.MATCH || verdict === OP.ALT) recentMatches.push(sessions.current!.activeMs);
+		else errors++;
+	}
+	recentWpm = lastMinuteWpm(recentMatches, sessions.current!.activeMs);
+	updateLiveAids();
+}
+
+function updateLiveAids(): void {
+	const { showLiveStats, showLiveErrors, showGhost, showMetronome, metronomeTempo } = settings.values;
+	const session = sessions.current;
+	const started = session && sessionStartKeys !== undefined;
+	liveStats.hidden = !showLiveStats;
+	liveErrors.hidden = !showLiveErrors;
+	if (started && showLiveStats) {
+		const matchedChars = attempts - errors;
+		const wpm = settings.values.wpmWindow === 'last-minute' ? recentWpm : speed([{ matchedChars, activeMs: session.activeMs }]).wpm;
+		const accuracy = attempts ? Math.round(100 * matchedChars / attempts) + '%' : '–';
+		liveStats.textContent = `${Math.round(wpm)} WPM · ${accuracy} accuracy`;
+	}
+	if (started && showLiveErrors) liveErrors.textContent = `${errors} ${errors === 1 ? 'error' : 'errors'}`;
+	clearTimeout(pacingTimer);
+	liveAids.hidden = !started || (!showLiveStats && !showLiveErrors);
+	const idleAfter = showGhost || showMetronome ? sessions.idleThreshold : 0;
+	function tick(): void {
+		const elapsed = performance.now() - lastInput;
+		const remaining = idleAfter - elapsed;
+		const running = started && typedSincePause && remaining > 0;
+		keySound.setMetronome((running || previewBeat) && showMetronome ? metronomeTempo : 0);
+		let delay = remaining;
+		if (running && showGhost) {
+			const active = session!.activeMs - chapterStartMs + elapsed;
+			const interval = minuteMs / (settings.values.ghostPace * charactersPerWord);
+			reader.positionGhost(ghostStart + Math.floor(active / interval));
+			delay = Math.min(delay, interval - active % interval);
+		} else reader.positionGhost();
+		if (running) pacingTimer = window.setTimeout(tick, Math.ceil(delay));
+	}
+	tick();
+}
+settings.subscribe(updateLiveAids);
 
 /** Call before each input; starts a session and its recorder when the input opens one. */
 function touchSession(): void {
+	previewBeat = false;
 	const header = sessions.input(now(), bookId, book.textHash, engine.cursor(), ENGINE_VERSION);
+	lastInput = performance.now();
+	if (header) {
+		attempts = errors = 0;
+		recentMatches.length = 0;
+	}
 	if (header || sessionStartKeys === undefined) {
+		ghostStart = engine.cursor();
+		chapterStartMs = sessions.current!.activeMs;
 		const { keys, open } = engine.state();
 		sessionStartKeys = keys.code.length + open.code.length;
 	}
@@ -383,6 +592,7 @@ async function openChapter(next: ReaderBook, nextId: string, index: number): Pro
 	// A marker after a book change would land in the old book's session at an offset of the new book.
 	typedSincePause = false;
 	sessionStartKeys = undefined;
+	updateLiveAids();
 	sessionLine.textContent = '';
 	pauseWritten = false;
 	book = next;
@@ -436,6 +646,7 @@ menuBar.addEventListener('keydown', (event) => { if (event.key === 'Escape') inp
 // The panel is not modal: the book stays visible and takes each change live (U6.6).
 function showSettings(shown: boolean): void {
 	settingsPanel.hidden = !shown;
+	refreshColors();
 	settingsToggle.setAttribute('aria-expanded', String(shown));
 }
 settingsToggle.addEventListener('click', () => showSettings(settingsToggle.getAttribute('aria-expanded') !== 'true'));
@@ -445,12 +656,15 @@ document.querySelector<HTMLButtonElement>('#settings-close')!.addEventListener('
 });
 settingsPanel.addEventListener('keydown', (event) => {
 	if (event.key !== 'Escape') return;
+	if (fonts.matches(':popover-open')) return;
+	if (CSS.supports('selector(:open)') && settingsPanel.querySelector('select:open')) return;
 	showSettings(false);
 	input.focus();
 });
 
 /** Focus loss pauses the session; the next input resumes it. */
 function pause(reason: PauseMarker): void {
+	previewBeat = false;
 	sessions.pause();
 	const startKeys = typedSincePause ? sessionStartKeys : undefined;
 	// The marker sits after the keys before the pause, so stats and replay exclude the next latency.
@@ -460,6 +674,7 @@ function pause(reason: PauseMarker): void {
 	}
 	typedSincePause = false;
 	resumedAt = undefined;
+	updateLiveAids();
 	save();
 	if (startKeys !== undefined) sessionLine.textContent = sessionSummary(engine.state(), startKeys, chapterIndex);
 }
@@ -502,6 +717,8 @@ export function showRoute(route: Route): void {
 	typingShown = route.screen === 'typing' && !!CSS.highlights;
 	// Blur pauses the session before the typing page hides.
 	if (!typingShown) {
+		previewBeat = false;
+		keySound.setMetronome(0);
 		navigation.close();
 		input.blur();
 	}

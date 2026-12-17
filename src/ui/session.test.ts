@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine } from '../engine/engine.ts';
-import { sessionSummary } from './session.ts';
+import { lastMinuteWpm, sessionSummary } from './session.ts';
+
+test('rolling WPM uses elapsed active time and drops matches a minute old', () => {
+	const matches = [0, 1000, 2000, 3000, 4000];
+	assert.equal(lastMinuteWpm(matches, 5000), 12);
+	assert.equal(lastMinuteWpm(matches, 61000), 0.6);
+	assert.equal(lastMinuteWpm(matches, 64000), 0);
+});
 
 test('session summary excludes restored and erased keys across the engine commit boundary', () => {
 	const previous = 'Before ';

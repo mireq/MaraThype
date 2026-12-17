@@ -157,6 +157,10 @@ try {
 		assert.ok(await page.isHidden('#book-position'));
 		await page.click('#settings-toggle');
 		assert.ok(await page.isVisible('#hide-position[aria-pressed=true]'));
+		const background = await page.inputValue('#backgroundColor');
+		await page.fill('#backgroundColor', '#123456');
+		await page.click('[data-reset="backgroundColor"]');
+		assert.equal(await page.inputValue('#backgroundColor'), background);
 		await page.click('#show-position');
 		assert.ok(await page.isVisible('#show-position[aria-pressed=true]'));
 		await page.click('#settings-close');
@@ -231,6 +235,61 @@ try {
 		await page.click('#hide-position');
 		assert.ok(await page.isHidden('#book-position'));
 		assert.ok(await page.isVisible('#hide-position[aria-pressed=true]'));
+		assert.ok(await page.isHidden('#live-aids'));
+		await page.click('[data-visibility="showChapterProgress"][value="hidden"]');
+		assert.ok(await page.isHidden('#chapter-progress'));
+		assert.ok(await page.isVisible('#chapter-number'));
+		assert.ok(await page.isHidden('[data-pace="ghostPace"]'));
+		assert.ok(await page.isHidden('[data-choice="wpmWindow"]'));
+		await page.click('#font-face');
+		const previews = page.locator('#fonts button span');
+		assert.ok(await previews.first().isVisible());
+		assert.notEqual(await previews.nth(0).evaluate(node => getComputedStyle(node).fontFamily),
+			await previews.nth(1).evaluate(node => getComputedStyle(node).fontFamily));
+		await page.click('#fonts [data-reader-font="mono"]');
+		assert.equal(await page.getAttribute('html', 'data-reader-font'), 'mono');
+		for (const key of ['showLiveStats', 'showLiveErrors', 'showGhost']) {
+			await page.click(`[data-visibility="${key}"][value="shown"]`);
+		}
+		assert.ok(await page.isVisible('[data-pace="ghostPace"]'));
+		await page.selectOption('[data-choice="wpmWindow"]', 'last-minute');
+		await page.evaluate(() => {
+			const start = AudioBufferSourceNode.prototype.start;
+			AudioBufferSourceNode.prototype.start = function (...args) {
+				const peak = this.buffer!.getChannelData(0).reduce((maximum, sample) => Math.max(maximum, sample), 0);
+				if (this.loop) {
+					document.body.dataset.beat = String(this.buffer!.duration);
+					document.body.dataset.beatPeak = String(peak);
+					this.onended = () => delete document.body.dataset.beat;
+				} else document.body.dataset.keyPeak = String(peak);
+				start.apply(this, args);
+			};
+		});
+		await page.fill('[data-pace="metronomeTempo"]', '90');
+		await page.click('[data-visibility="showMetronome"][value="shown"]');
+		assert.ok(Number(await page.getAttribute('body', 'data-beat-peak')) > 0);
+		assert.ok(await page.isHidden('#live-aids'));
+		await page.click('[data-visibility="keySound"][value="shown"]');
+		await page.click('#settings-close');
+		await page.keyboard.type((await page.locator('#text').textContent())!.slice(2, 3));
+		await page.keyboard.type('x');
+		await page.waitForSelector('#ghost', { timeout: 2000 });
+		const start = await page.locator('#ghost').evaluate(element => element.style.transform);
+		await page.waitForFunction(initial => document.getElementById('ghost')!.style.transform !== initial, start, { timeout: 2000 });
+		assert.ok(await page.isVisible('#live-stats'));
+		assert.ok(await page.isVisible('#live-errors'));
+		const keyPeak = Number(await page.getAttribute('body', 'data-key-peak'));
+		assert.ok(keyPeak > 0 && keyPeak < Number(await page.getAttribute('body', 'data-beat-peak')));
+		assert.ok(Math.abs(Number(await page.getAttribute('body', 'data-beat')) - 60 / 90) < 0.001);
+		await page.click('#settings-toggle');
+		assert.ok(await page.isHidden('#ghost'));
+		await page.waitForSelector('body[data-beat]', { state: 'detached', timeout: 1000 });
+		await page.reload();
+		await page.waitForSelector('#text p');
+		await page.click('#settings-toggle');
+		assert.equal(await page.inputValue('[data-pace="metronomeTempo"]'), '90');
+		assert.equal(await page.inputValue('[data-choice="wpmWindow"]'), 'last-minute');
+		assert.ok(await page.isHidden('#chapter-progress'));
 	} finally {
 		await browser.close();
 	}

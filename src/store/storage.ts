@@ -219,6 +219,10 @@ export class IdleDetector {
 
 /** Starts a session at the first input after page load, after a book change, or after SESSION_IDLE_MS without input. */
 export class SessionClock {
+	get idleThreshold(): number {
+		return this.idle.threshold();
+	}
+
 	current: SessionHeader | undefined;
 	private last = 0;
 	private readonly idle = new IdleDetector();

@@ -30,6 +30,10 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	const extraMarks: HTMLSpanElement[] = [];
 	let extras: View['extras'] = [];
 	const caret = document.querySelector<HTMLElement>('#caret')!;
+	const ghost = document.createElement('span');
+	ghost.id = 'ghost';
+	ghost.hidden = true;
+	caret.after(ghost);
 	const input = document.querySelector<HTMLTextAreaElement>('#input')!;
 	const timings = import.meta.env.DEV && new URLSearchParams(location.search).has('perf') ? trackPerformance(input) : undefined;
 	const capsLockNote = document.querySelector<HTMLElement>('#capslock')!;
@@ -82,6 +86,15 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		range.setStart(item.node, pos - item.start);
 		range.setEnd(item.node, pos - item.start + 1);
 		return range.getBoundingClientRect();
+	}
+
+	function positionGhost(offset?: number): void {
+		const rect = offset === undefined || offset >= chapter.end ? null : characterRect(offset);
+		ghost.hidden = !rect;
+		if (!rect) return;
+		const bounds = overlay.getBoundingClientRect();
+		ghost.style.transform = `translate(${rect.left - bounds.left}px, ${rect.top - bounds.top}px)`;
+		ghost.style.height = `${rect.height}px`;
 	}
 
 	function positionExtras(bounds: DOMRect): void {
@@ -585,6 +598,6 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	const LAYOUT_CHECK_INTERVAL_MS = 5_000;
 	setInterval(() => { if (!preview) refreshPosition(); }, LAYOUT_CHECK_INTERVAL_MS);
 
-	return { input, openChapter, render, refreshLayout, pagination, bookPagination, currentPage, browse, turnPage, goToPage, goToPercent,
+	return { input, openChapter, render, refreshLayout, positionGhost, pagination, bookPagination, currentPage, browse, turnPage, goToPage, goToPercent,
 		get previewChapter() { return preview?.chapter; } };
 }
