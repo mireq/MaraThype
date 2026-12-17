@@ -10,6 +10,7 @@ import { CharStats, speed } from '../store/stats.ts';
 import typingMap from '../engine/typing-map.json';
 import { InputAdapter } from '../reader/input.ts';
 import { createReader } from '../reader/reader.ts';
+import { KeySound } from '../reader/sound.ts';
 import { loadSettings, saveSettings, SETTINGS, SETTINGS_STORAGE_KEY, SettingsStore, type SettingsStorage } from '../settings/settings.ts';
 import { routeHash, type Route } from './router.ts';
 
@@ -57,6 +58,7 @@ let lastTime = 0;
 // Strictly increasing, so an op's `t` names exactly one keystroke (recorder); coarse browser timers repeat values.
 const now = (): number => (lastTime = Math.max(performance.timeOrigin + performance.now(), lastTime + 0.001));
 const inputAdapter = new InputAdapter(now);
+const keySound = new KeySound();
 // Reading `localStorage` throws when the browser blocks site storage; settings then live for this page load only.
 let settingsStorage: SettingsStorage = { getItem: () => null, setItem: () => {} };
 try {
@@ -69,6 +71,7 @@ const settings = new SettingsStore(document.documentElement, loadSettings(settin
 settings.subscribe((values) => {
 	inputAdapter.allowRepeat = values.allowRepeat;
 	inputAdapter.allowWordDelete = values.allowWordDelete;
+	keySound.enabled = values.keySound;
 });
 settings.subscribe((values) => saveSettings(settingsStorage, values));
 // A-/A+ and line width buttons (U5.8): `set` clamps to the registry range; a button at its limit is disabled.
@@ -123,7 +126,7 @@ const buffer = new WriteBuffer(
 	(error) => { status.textContent = `Could not save progress: ${String(error)}`; },
 );
 const save = (): void => buffer.flush();
-const reader = createReader({ inputAdapter, menuEntry, isShown: () => typingShown, touchSession, onBatch: batch => buffer.add(batch) });
+const reader = createReader({ inputAdapter, menuEntry, isShown: () => typingShown, touchSession, onBatch: batch => buffer.add(batch), onCorrectKey: () => keySound.play() });
 const { input } = reader;
 // Font settings move the text; the caret and error marks follow it.
 settings.subscribe(reader.refreshLayout);

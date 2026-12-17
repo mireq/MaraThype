@@ -14,9 +14,10 @@ interface ReaderOptions {
 	isShown: () => boolean;
 	touchSession: () => void;
 	onBatch: (batch: ReturnType<Engine['drain']>) => void;
+	onCorrectKey: () => void;
 }
 
-export function createReader({ inputAdapter, menuEntry, isShown, touchSession, onBatch }: ReaderOptions) {
+export function createReader({ inputAdapter, menuEntry, isShown, touchSession, onBatch, onCorrectKey }: ReaderOptions) {
 	const reader = document.querySelector<HTMLElement>('#reader')!;
 	const writingArea = reader.parentElement!;
 	const text = document.querySelector<HTMLElement>('#text')!;
@@ -268,14 +269,16 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 					timings?.start('engine');
 					if (event.cmd === 'deleteWord') engine.deleteWord(event.t, event.physical);
 					else engine.backspace(event.t, event.physical);
+					timings?.end('engine');
 				}
 				else {
 					const hidden = !capsLockHint.observe(event.char, engine.text[engine.cursor()], capsLock);
 					if (capsLockNote.hidden !== hidden) capsLockNote.hidden = hidden;
 					timings?.start('engine');
-					engine.key(event.char, event.t, event.physical);
+					const { op } = engine.key(event.char, event.t, event.physical);
+					timings?.end('engine');
+					if (op === OP.MATCH || op === OP.ALT) onCorrectKey();
 				}
-				timings?.end('engine');
 			}
 			onBatch(engine.drain());
 			scheduleRender();
