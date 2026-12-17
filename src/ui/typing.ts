@@ -21,11 +21,42 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand
 <nav class="typing__menu" aria-label="Menu"><a class="app-bar__link" href="#/library">Books</a><a class="app-bar__link" id="chapters-link" href="#/library">Chapters</a>
 <button class="app-bar__link typing__settings-toggle" id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
 <a class="app-bar__link" href="../?home">Intro</a></nav></header>
-<aside class="settings-panel" id="settings" aria-labelledby="settings-title" hidden><header class="settings-panel__head"><h2 class="settings-panel__title" id="settings-title">Settings</h2><button class="button button--ghost button--small" id="settings-close" type="button" aria-label="Close settings">✕</button></header>
-<section class="settings-group"><h3 class="settings-group__title">Text</h3>
-<div class="field"><span class="field__label" id="font-size-label">Text size</span><div class="field__control"><span class="segmented" role="group" aria-labelledby="font-size-label"><button class="segmented__option" type="button" data-setting="fontSize" data-step="-0.125" aria-label="Smaller text">A−</button><button class="segmented__option" type="button" data-setting="fontSize" data-step="0.125" aria-label="Larger text">A+</button></span></div></div>
-<div class="field"><span class="field__label" id="line-width-label">Line width</span><div class="field__control"><span class="segmented" role="group" aria-labelledby="line-width-label"><button class="segmented__option" type="button" data-setting="lineWidth" data-step="-4">Narrower</button><button class="segmented__option" type="button" data-setting="lineWidth" data-step="4">Wider</button></span></div></div>
-<div class="field"><span class="field__label" id="position-label">${SETTINGS.showPosition.label}</span><div class="field__control"><span class="segmented" role="group" aria-labelledby="position-label"><button class="segmented__option" type="button" id="show-position">Show</button><button class="segmented__option" type="button" id="hide-position">Hide</button></span></div></div></section></aside>
+<aside class="settings-panel" id="settings" aria-labelledby="settings-title" hidden>
+	<header class="settings-panel__head">
+		<div><h2 class="page-head__title" id="settings-title">Settings</h2>
+		<p class="page-head__meta">Changes save automatically on this device.</p></div>
+		<button class="button button--ghost button--small" id="settings-close" type="button" aria-label="Close settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+	</header>
+	<div class="settings-layout">
+		<details class="settings-group" open>
+			<summary class="settings-group__title">Text</summary>
+			<div class="field">
+				<div><span class="field__label" id="font-size-label">Text size</span><output class="field__hint" id="text-size" aria-labelledby="font-size-label"></output></div>
+				<div class="field__control"><span class="segmented" role="group" aria-labelledby="font-size-label">
+					<button class="segmented__option" type="button" data-setting="fontSize" data-step="-0.125" aria-label="Smaller text">A−</button>
+					<button class="segmented__option" type="button" data-setting="fontSize" data-step="0.125" aria-label="Larger text">A+</button>
+				</span></div>
+			</div>
+			<div class="field">
+				<div><span class="field__label" id="line-width-label">${SETTINGS.lineWidth.label}</span><output class="field__hint" id="line-width" aria-labelledby="line-width-label"></output></div>
+				<div class="field__control"><span class="segmented" role="group" aria-labelledby="line-width-label">
+					<button class="segmented__option" type="button" data-setting="lineWidth" data-step="-4">Narrower</button>
+					<button class="segmented__option" type="button" data-setting="lineWidth" data-step="4">Wider</button>
+				</span></div>
+			</div>
+		</details>
+		<details class="settings-group" open>
+			<summary class="settings-group__title">Progress</summary>
+			<div class="field">
+				<div><span class="field__label" id="position-label">${SETTINGS.showPosition.label}</span><p class="field__hint">Above the book text</p></div>
+				<div class="field__control"><span class="segmented" role="group" aria-labelledby="position-label">
+					<button class="segmented__option" type="button" id="show-position">Show</button>
+					<button class="segmented__option" type="button" id="hide-position">Hide</button>
+				</span></div>
+			</div>
+		</details>
+	</div>
+</aside>
 <main class="typing__page"><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Zen-type was updated in another tab. <button id="reload" type="button">Reload</button></p>
 <article class="book-page"><header class="book-page__head"><span id="status" role="status">Loading book…</span>
 <div id="book-position" hidden><span id="chapter-name"></span><span id="page-number"></span></div></header>
@@ -112,11 +143,15 @@ settings.subscribe((values) => {
 settings.subscribe((values) => saveSettings(settingsStorage, values));
 // A-/A+ and line width buttons (U5.8): `set` clamps to the registry range; a button at its limit is disabled.
 const stepButtons = [...settingsPanel.querySelectorAll<HTMLButtonElement>('button[data-step]')];
+const textSize = settingsPanel.querySelector<HTMLOutputElement>('#text-size')!;
+const lineWidth = settingsPanel.querySelector<HTMLOutputElement>('#line-width')!;
 const stepKey = (button: HTMLButtonElement) => button.dataset.setting as 'fontSize' | 'lineWidth';
 for (const button of stepButtons) {
 	button.addEventListener('click', () => settings.set(stepKey(button), settings.values[stepKey(button)] + Number(button.dataset.step)));
 }
 settings.subscribe((values) => {
+	textSize.value = `${values.fontSize} ${SETTINGS.fontSize.unit}`;
+	lineWidth.value = `${values.lineWidth} ${SETTINGS.lineWidth.unit}`;
 	for (const button of stepButtons) {
 		const definition = SETTINGS[stepKey(button)];
 		button.disabled = Number(button.dataset.step) < 0 ? values[stepKey(button)] <= definition.min : values[stepKey(button)] >= definition.max;
