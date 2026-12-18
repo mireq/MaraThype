@@ -45,7 +45,7 @@ export const SETTINGS = {
 	focusMode: { type: 'boolean', group: 'text', label: 'Focus mode', default: false, dataAttribute: 'focusMode' },
 	showPosition: { type: 'boolean', group: 'text', label: 'Page and chapter', default: false },
 	showChapterProgress: { type: 'boolean', group: 'text', label: 'Chapter progress', default: true, dataAttribute: 'showChapterProgress' },
-	showLiveStats: { type: 'boolean', group: 'text', label: 'WPM and accuracy', default: false },
+	showLiveStats: { type: 'boolean', group: 'text', label: 'WPM and accuracy', default: true },
 	wpmWindow: { type: 'choice', group: 'text', label: 'WPM', default: 'average', choices: ['average', 'last-minute'] },
 	showLiveErrors: { type: 'boolean', group: 'text', label: 'Error count', default: false },
 	showGhost: { type: 'boolean', group: 'caret', label: 'Ghost cursor', default: false },
