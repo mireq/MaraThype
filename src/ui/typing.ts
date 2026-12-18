@@ -175,7 +175,11 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand
 <main class="typing__page"><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Zen-type was updated in another tab. <button id="reload" type="button">Reload</button></p>
 <article class="book-page"><header class="book-page__head"><span id="status" role="status">Loading book…</span>
 <div id="book-position" hidden><span id="chapter-name"></span><span id="page-number"></span></div>
-<div id="live-aids" hidden><span id="live-stats"></span><span id="live-errors"></span></div></header>
+<div id="live-aids" hidden>
+	<span class="tag"><strong id="live-wpm"></strong> wpm</span>
+	<span class="tag"><strong id="live-accuracy"></strong> accuracy</span>
+	<span class="tag"><strong id="live-errors"></strong> <span id="error-label"></span></span>
+</div></header>
 <div class="book-page__body"><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div></div>
 <footer class="book-page__foot">
 <button id="previous-page" aria-label="Previous page" disabled>‹</button>
@@ -606,8 +610,10 @@ let sessionStartKeys: number | undefined;
 let pauseWritten = false;
 let resumedAt: number | undefined;
 const liveAids = document.querySelector<HTMLElement>('#live-aids')!;
-const liveStats = document.querySelector<HTMLElement>('#live-stats')!;
+const liveWpm = document.querySelector<HTMLElement>('#live-wpm')!;
+const liveAccuracy = document.querySelector<HTMLElement>('#live-accuracy')!;
 const liveErrors = document.querySelector<HTMLElement>('#live-errors')!;
+const errorLabel = document.querySelector<HTMLElement>('#error-label')!;
 const recentMatches: number[] = [];
 let recentWpm = 0;
 const charactersPerWord = 5;
@@ -652,15 +658,19 @@ function updateLiveAids(): void {
 	const { showLiveStats, showLiveErrors, showGhost, showMetronome, metronomeTempo } = settings.values;
 	const session = sessions.current;
 	const started = session && sessionStartKeys !== undefined;
-	liveStats.hidden = !showLiveStats;
-	liveErrors.hidden = !showLiveErrors;
+	liveWpm.parentElement!.hidden = liveAccuracy.parentElement!.hidden = !showLiveStats;
+	liveErrors.parentElement!.hidden = !showLiveErrors;
 	if (started && showLiveStats) {
 		const matchedChars = attempts - errors;
 		const wpm = settings.values.wpmWindow === 'last-minute' ? recentWpm : speed([{ matchedChars, activeMs: session.activeMs }]).wpm;
 		const accuracy = attempts ? Math.round(100 * matchedChars / attempts) + '%' : '–';
-		liveStats.textContent = `${Math.round(wpm)} WPM · ${accuracy} accuracy`;
+		liveWpm.textContent = String(Math.round(wpm));
+		liveAccuracy.textContent = accuracy;
 	}
-	if (started && showLiveErrors) liveErrors.textContent = `${errors} ${errors === 1 ? 'error' : 'errors'}`;
+	if (started && showLiveErrors) {
+		liveErrors.textContent = String(errors);
+		errorLabel.textContent = errors === 1 ? 'error' : 'errors';
+	}
 	clearTimeout(pacingTimer);
 	liveAids.hidden = !started || (!showLiveStats && !showLiveErrors);
 	const idleAfter = showGhost || showMetronome ? sessions.idleThreshold : 0;
