@@ -187,7 +187,7 @@ export class Engine {
 	readonly chapterStart: number;
 	readonly chapterEnd: number;
 	private readonly tuning: Tuning;
-	private readonly alternatives: CompiledMap;
+	private alternatives: CompiledMap;
 	private readonly chapterState: ChapterState;
 	private anchor: number;
 	private typed: number[];
@@ -239,6 +239,11 @@ export class Engine {
 		this.typed = this.chapterState.open.code.slice();
 		this.times = this.chapterState.open.t.slice();
 		this.rebuildAlignment();
+	}
+
+	/** Swap the typing map; keys already typed keep their verdicts. */
+	setAlternatives(alternatives: Alternatives): void {
+		this.alternatives = compileAlternatives(alternatives);
 	}
 
 	/** Global position of the next char to type. */

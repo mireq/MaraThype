@@ -1,5 +1,5 @@
 import { loadBook as fetchBook } from '../book/books.ts';
-import { Engine, ENGINE_VERSION, OP } from '../engine/engine.ts';
+import { type Alternatives, Engine, ENGINE_VERSION, OP } from '../engine/engine.ts';
 import type { ReaderBook } from '../book/html.ts';
 import { databaseEvents, flagsFromRecord, fromRecord, loadLastChapter, loadProgress, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, rebuildAggregates, saveFlush, saveLastChapter, SessionClock, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from '../store/storage.ts';
 import { MARKER, PAUSE_REASON_BY_MARKER, type PauseMarker } from '../store/rawlog.ts';
@@ -15,8 +15,8 @@ import { routeHash, type Route } from './router.ts';
 // Inlined, not an image, so the logo follows the theme colors.
 import logo from '../../presentation/assets/logo.svg?raw';
 
-function visibilityControl(key: 'showReturns' | 'showSpaces' | 'showChapterProgress' | 'showLiveStats' | 'showLiveErrors' | 'showGhost' | 'showMetronome' | 'keySound' | 'errorDisplay'): string {
-	const audio = key === 'keySound' || key === 'showMetronome';
+function visibilityControl(key: 'showReturns' | 'showSpaces' | 'showChapterProgress' | 'showLiveStats' | 'showLiveErrors' | 'showGhost' | 'showMetronome' | 'keySound' | 'allowStandIns' | 'errorDisplay'): string {
+	const audio = key === 'keySound' || key === 'showMetronome' || key === 'allowStandIns';
 	return `<div class="field"><span class="field__label" id="${key}-label">${SETTINGS[key].label}</span>
 		<div class="field__control"><span class="segmented" role="group" aria-labelledby="${key}-label">
 			<button class="segmented__option" type="button" data-visibility="${key}" value="shown">${audio ? 'On' : 'Show'}</button>
@@ -100,6 +100,7 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand
 			${visibilityControl('showReturns')}
 			${visibilityControl('showSpaces')}
 			${visibilityControl('errorDisplay')}
+			${visibilityControl('allowStandIns')}
 		</details>
 		<details class="settings-group" open>
 			<summary class="settings-group__title">Progress</summary>
@@ -368,6 +369,15 @@ settings.subscribe((values) => {
 	inputAdapter.allowRepeat = values.allowRepeat;
 	inputAdapter.allowWordDelete = values.allowWordDelete;
 	keySound.enabled = values.keySound;
+});
+// Stand-ins switch live; keys already typed keep their verdicts. Recompile only on a real change.
+const NO_ALTERNATIVES: Alternatives = {};
+let alternatives: Alternatives = typingMap;
+settings.subscribe((values) => {
+	const chosen = values.allowStandIns ? typingMap : NO_ALTERNATIVES;
+	if (chosen === alternatives) return;
+	alternatives = chosen;
+	engine?.setAlternatives(alternatives);
 });
 settings.subscribe((values) => saveSettings(settingsStorage, values));
 // Settings file (U10.7): same JSON as storage, so an import runs the storage migrations.
@@ -771,11 +781,11 @@ async function openChapter(next: ReaderBook, nextId: string, index: number): Pro
 	}
 	const state = stateFromMirror(mirror, record, bookId, chapterIndex, book.textHash, chapter.start, chapter.end) ?? fromRecord(record, book.textHash, chapter.start, chapter.end);
 	try {
-		engine = new Engine(book.text, { chapter: [chapter.start, chapter.end], alternatives: typingMap, ...(state && { state }) });
+		engine = new Engine(book.text, { chapter: [chapter.start, chapter.end], alternatives, ...(state && { state }) });
 	}
 	catch {
 		// Saved state the engine rejects starts the chapter fresh; the next save replaces it.
-		engine = new Engine(book.text, { chapter: [chapter.start, chapter.end], alternatives: typingMap });
+		engine = new Engine(book.text, { chapter: [chapter.start, chapter.end], alternatives });
 	}
 	// A fresh engine emits no retype, so flags saved with a rejected state do no harm.
 	charStats.restoreFlags(chapter.start, flagsFromRecord(record, chapter.start, chapter.end));

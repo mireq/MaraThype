@@ -46,6 +46,15 @@ test('types character policy alternatives, including ones sharing a prefix', () 
 	}
 });
 
+test('without alternatives a stand-in is an error, and swapping the map back accepts it', () => {
+	const e = new Engine('„a„', { chapter: [0, 3], alternatives: typingMap });
+	e.setAlternatives({});
+	assert.notEqual(e.key('"', 0).op, OP.MATCH);
+	assert.equal(e.key('a', 0).op, OP.MATCH);
+	e.setAlternatives(typingMap);
+	assert.equal(e.key('"', 0).op, OP.MATCH);
+});
+
 // [text, typed, cursor, ops or null]
 const cases: [string, string, number, string | null][] = [
 	['hello world', 'helo', 4, '...s'],

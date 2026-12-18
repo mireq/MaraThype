@@ -94,6 +94,8 @@ export const SETTINGS = {
 	extraBackgroundDark: { type: 'color', group: 'colors', label: 'Extra char background', default: '', cssVariable: '--extra-background-dark' },
 	allowRepeat: { type: 'boolean', group: 'input', label: 'Repeat held keys', default: false },
 	allowWordDelete: { type: 'boolean', group: 'input', label: 'Ctrl+Backspace deletes a word', default: true },
+	// Off: typographic chars (`„`, `—`, `æ`) need the exact char, no ASCII stand-in.
+	allowStandIns: { type: 'boolean', group: 'input', label: 'ASCII stand-ins', default: true },
 	// Off by default (U5.6); sounds only on correct keys, never on errors.
 	keySound: { type: 'boolean', group: 'input', label: 'Key sound', default: false },
 	// `system` follows `prefers-reduced-motion`.
