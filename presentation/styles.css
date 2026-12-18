@@ -264,7 +264,8 @@ img { display: block; max-width: 100%; height: auto; }
 .hero__note { font-size: var(--text-sm); color: var(--color-ink-muted); }
 
 /* ---------- Book page (typing demo, reader preview) ---------- */
-.book-page { position: relative; background: var(--color-surface); border: var(--rule); border-radius: var(--radius-sm); box-shadow: var(--shadow-page); }
+.book-page { position: relative; background: var(--color-surface); border: var(--rule); border-radius: var(--radius-sm); box-shadow: var(--shadow-page); text-decoration: none; }
+.book-page:focus-visible { box-shadow: var(--focus-ring); }
 .book-page__ribbon { position: absolute; top: -6px; right: var(--space-10); width: 22px; height: 76px; background: var(--color-leaf); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); }
 .book-page__head, .book-page__foot { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-5) var(--space-10) 0; font-size: var(--text-xs); letter-spacing: .09em; text-transform: uppercase; color: var(--color-ink-muted); }
 .book-page__ribbon ~ .book-page__head { padding-right: calc(var(--space-10) + 40px); }
