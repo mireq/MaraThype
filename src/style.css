@@ -120,8 +120,9 @@
 }
 :root[data-theme="dark"] { color-scheme: dark; }
 :root[data-theme="light"] { color-scheme: light; }
+/* Color schemes (U5.11) come after the theme rules: a single-variant scheme sets its own `color-scheme`. */
 /* Sepia keeps the light primary and accent. */
-:root[data-theme="sepia"] {
+:root[data-color-scheme="sepia"] {
 	color-scheme: light;
 	--theme-color-paper: #efe3cb;
 	--theme-color-surface: #f6ecd8;
@@ -129,6 +130,147 @@
 	--theme-color-ink-muted: #6a5640;
 	--theme-color-pending: #76624b;
 	--theme-color-rule: #d9c7a6;
+}
+:root[data-color-scheme="high-contrast"] {
+	--theme-color-paper: light-dark(#ffffff, #000000);
+	--theme-color-surface: light-dark(#f2f2f2, #0d0d0d);
+	--theme-color-ink: light-dark(#000000, #ffffff);
+	--theme-color-ink-muted: light-dark(#1f1f1f, #e6e6e6);
+	--theme-color-pending: light-dark(#4a4a4a, #b3b3b3);
+	--theme-color-primary: light-dark(#0040b0, #ffd400);
+	--theme-color-primary-strong: light-dark(#002a80, #ffe866);
+	--theme-color-on-primary: light-dark(#ffffff, #000000);
+	--theme-color-accent: light-dark(#b00020, #ff5c7a);
+	--theme-color-wash: light-dark(#e0e8ff, #262626);
+	--theme-color-rule: light-dark(#9a9a9a, #4d4d4d);
+	--theme-color-rule-strong: light-dark(#333333, #cccccc);
+	--theme-error-background: light-dark(#ffd6dc, #4d0010);
+	--theme-extra-background: light-dark(#ffd6dc, #4d0010);
+}
+/* Hue schemes: one hue each, the same lightness and chroma steps give both variants. */
+:root:is([data-color-scheme="green"], [data-color-scheme="blue"], [data-color-scheme="purple"], [data-color-scheme="red"], [data-color-scheme="yellow"], [data-color-scheme="gray"], [data-color-scheme="olive"], [data-color-scheme="orange"]) {
+	--scheme-chroma: 1;
+	--scheme-accent-hue: 30;
+	--theme-color-paper: light-dark(oklch(.97 calc(var(--scheme-chroma) * .015) var(--scheme-hue)), oklch(.2 calc(var(--scheme-chroma) * .03) var(--scheme-hue)));
+	--theme-color-surface: light-dark(oklch(.99 calc(var(--scheme-chroma) * .008) var(--scheme-hue)), oklch(.24 calc(var(--scheme-chroma) * .035) var(--scheme-hue)));
+	--theme-color-ink: light-dark(oklch(.25 calc(var(--scheme-chroma) * .04) var(--scheme-hue)), oklch(.94 calc(var(--scheme-chroma) * .02) var(--scheme-hue)));
+	--theme-color-ink-muted: light-dark(oklch(.42 calc(var(--scheme-chroma) * .05) var(--scheme-hue)), oklch(.8 calc(var(--scheme-chroma) * .04) var(--scheme-hue)));
+	--theme-color-pending: light-dark(oklch(.5 calc(var(--scheme-chroma) * .05) var(--scheme-hue)), oklch(.65 calc(var(--scheme-chroma) * .05) var(--scheme-hue)));
+	--theme-color-primary: light-dark(oklch(.5 calc(var(--scheme-chroma) * .13) var(--scheme-hue)), oklch(.78 calc(var(--scheme-chroma) * .13) var(--scheme-hue)));
+	--theme-color-primary-strong: light-dark(oklch(.42 calc(var(--scheme-chroma) * .12) var(--scheme-hue)), oklch(.86 calc(var(--scheme-chroma) * .1) var(--scheme-hue)));
+	--theme-color-on-primary: light-dark(#ffffff, oklch(.2 calc(var(--scheme-chroma) * .03) var(--scheme-hue)));
+	--theme-color-accent: light-dark(oklch(.53 .19 var(--scheme-accent-hue)), oklch(.74 .16 var(--scheme-accent-hue)));
+	--theme-color-wash: light-dark(oklch(.92 calc(var(--scheme-chroma) * .035) var(--scheme-hue)), oklch(.3 calc(var(--scheme-chroma) * .05) var(--scheme-hue)));
+	--theme-color-rule: light-dark(oklch(.89 calc(var(--scheme-chroma) * .025) var(--scheme-hue)), oklch(.3 calc(var(--scheme-chroma) * .03) var(--scheme-hue)));
+	--theme-color-rule-strong: light-dark(oklch(.6 calc(var(--scheme-chroma) * .04) var(--scheme-hue)), oklch(.56 calc(var(--scheme-chroma) * .04) var(--scheme-hue)));
+	--theme-error-background: light-dark(oklch(.9 .06 var(--scheme-accent-hue)), oklch(.32 .07 var(--scheme-accent-hue)));
+	--theme-extra-background: light-dark(oklch(.9 .06 var(--scheme-accent-hue)), oklch(.32 .07 var(--scheme-accent-hue)));
+}
+:root[data-color-scheme="green"] { --scheme-hue: 150; }
+:root[data-color-scheme="blue"] { --scheme-hue: 255; }
+:root[data-color-scheme="purple"] { --scheme-hue: 300; }
+/* Errors need a hue apart from the scheme's own. */
+:root[data-color-scheme="red"] { --scheme-hue: 25; --scheme-accent-hue: 85; }
+/* Light yellow paper with yellow buttons reads poorly, so yellow is dark only. */
+:root[data-color-scheme="yellow"] { --scheme-hue: 95; color-scheme: dark; }
+:root[data-color-scheme="gray"] { --scheme-hue: 260; --scheme-chroma: .15; }
+:root[data-color-scheme="olive"] { --scheme-hue: 115; --scheme-chroma: .7; }
+:root[data-color-scheme="orange"] { --scheme-hue: 55; --scheme-accent-hue: 350; }
+/* Turbo Vision: the original CGA text-mode colors, blue desktop, yellow typed text, cyan buttons. */
+:root[data-color-scheme="turbo-vision"] {
+	color-scheme: dark;
+	--theme-color-paper: #0000aa;
+	--theme-color-surface: #000080;
+	--theme-color-ink: #ffffff;
+	--theme-color-ink-muted: #55ffff;
+	--theme-color-pending: #aaaaaa;
+	--theme-color-primary: #00aaaa;
+	--theme-color-primary-strong: #55ffff;
+	--theme-color-on-primary: #000000;
+	--theme-color-accent: #ff5555;
+	--theme-color-wash: #0000d0;
+	--theme-color-rule: #5555ff;
+	--theme-color-rule-strong: #55ffff;
+	--theme-typed-text-color: #ffff55;
+	--theme-caret-color: #ffff55;
+	--theme-error-background: #aa0000;
+	--theme-extra-background: #aa0000;
+}
+/* Matrix has no official palette: own phosphor greens, amber errors. */
+:root[data-color-scheme="matrix"] {
+	color-scheme: dark;
+	--theme-color-paper: #020a04;
+	--theme-color-surface: #06140a;
+	--theme-color-ink: #b8ffcc;
+	--theme-color-ink-muted: #4fd36f;
+	--theme-color-pending: #2f8f4a;
+	--theme-color-primary: #22e05a;
+	--theme-color-primary-strong: #7dff9e;
+	--theme-color-on-primary: #020a04;
+	--theme-color-accent: #ffb347;
+	--theme-color-wash: #0c2414;
+	--theme-color-rule: #0f2a17;
+	--theme-color-rule-strong: #2f8f4a;
+	--theme-typed-text-color: #3dff6e;
+	--theme-error-background: #2a2306;
+	--theme-extra-background: #2a2306;
+}
+/* Dracula official palette (MIT, see THIRD_PARTY_NOTICES.md); pending text is lighter than the spec's comment color for contrast. */
+:root[data-color-scheme="dracula"] {
+	color-scheme: dark;
+	--theme-color-paper: #282a36;
+	--theme-color-surface: #21222c;
+	--theme-color-ink: #f8f8f2;
+	--theme-color-ink-muted: #bdc3e0;
+	--theme-color-pending: #9aa3c9;
+	--theme-color-primary: #bd93f9;
+	--theme-color-primary-strong: #ff79c6;
+	--theme-color-on-primary: #282a36;
+	--theme-color-accent: #ff5555;
+	--theme-color-wash: #44475a;
+	--theme-color-rule: #44475a;
+	--theme-color-rule-strong: #6272a4;
+	--theme-caret-color: #ff79c6;
+	--theme-error-background: #4d2a36;
+	--theme-extra-background: #4d2a36;
+}
+/* Catppuccin Latte and Mocha official palettes (MIT, see THIRD_PARTY_NOTICES.md). */
+:root[data-color-scheme="catppuccin"] {
+	--theme-color-paper: light-dark(#eff1f5, #1e1e2e);
+	--theme-color-surface: light-dark(#e6e9ef, #181825);
+	--theme-color-ink: light-dark(#4c4f69, #cdd6f4);
+	--theme-color-ink-muted: light-dark(#5c5f77, #bac2de);
+	--theme-color-pending: light-dark(#5c5f77, #9399b2);
+	--theme-color-primary: light-dark(#8839ef, #cba6f7);
+	--theme-color-primary-strong: light-dark(#7287fd, #f5c2e7);
+	--theme-color-on-primary: light-dark(#eff1f5, #1e1e2e);
+	--theme-color-accent: light-dark(#d20f39, #f38ba8);
+	--theme-color-wash: light-dark(#ccd0da, #313244);
+	--theme-color-rule: light-dark(#ccd0da, #313244);
+	--theme-color-rule-strong: light-dark(#7c7f93, #6c7086);
+	--theme-typed-text-color: light-dark(#1e1e2e, #ffffff);
+	--theme-caret-color: light-dark(#dc8a78, #f5e0dc);
+	--theme-error-background: light-dark(#f5d0d9, #45273a);
+	--theme-extra-background: light-dark(#f5d0d9, #45273a);
+}
+/* Solarized official palette (MIT, see THIRD_PARTY_NOTICES.md); its low-contrast greys move one step for readable pending text. */
+:root[data-color-scheme="solarized"] {
+	--theme-color-paper: light-dark(#fdf6e3, #002b36);
+	--theme-color-surface: light-dark(#eee8d5, #073642);
+	--theme-color-ink: light-dark(#002b36, #eee8d5);
+	--theme-color-ink-muted: light-dark(#073642, #93a1a1);
+	--theme-color-pending: light-dark(#586e75, #839496);
+	/* Solarized blue under its own text color is 3.4:1, so buttons take a darker blue (light) and cyan (dark). */
+	--theme-color-primary: light-dark(#1f6fa8, #2aa198);
+	--theme-color-primary-strong: light-dark(#155a8a, #6fc9c0);
+	--theme-color-on-primary: light-dark(#fdf6e3, #002b36);
+	--theme-color-accent: light-dark(#dc322f, #dc322f);
+	--theme-color-wash: light-dark(#eee8d5, #073642);
+	--theme-color-rule: light-dark(#eee8d5, #073642);
+	--theme-color-rule-strong: light-dark(#657b83, #839496);
+	--theme-caret-color: light-dark(#cb4b16, #b58900);
+	--theme-error-background: light-dark(#f5d5c8, #3b2a2a);
+	--theme-extra-background: light-dark(#f5d5c8, #3b2a2a);
 }
 [data-reader-font="serif"] { --reader-font-family: var(--font-serif); }
 [data-reader-font="sans"] { --reader-font-family: var(--font-sans); }
@@ -215,6 +357,10 @@ a { color: inherit; }
 	--wave-sand-middle: light-dark(#e6d3bd, #3d2e24);
 	--wave-sand-end: light-dark(#f1dcc4, #2b2019);
 	--wave-crest: light-dark(#faf0e3, #5c4330);
+	/* These resolve where declared, so on :root they would take the reader's color scheme. */
+	--rule: 1px solid var(--color-rule);
+	--rule-strong: 1px solid var(--color-rule-strong);
+	--focus-ring: 0 0 0 2px light-dark(var(--color-surface), var(--color-paper)), 0 0 0 4px var(--color-primary);
 	display: flex;
 	flex-direction: column;
 	min-height: 100dvh;

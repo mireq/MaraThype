@@ -27,7 +27,9 @@ export const SETTINGS = {
 	lineWidth: { type: 'number', group: 'text', label: 'Line width', default: 66, min: 40, max: 100, step: 1, unit: 'ch', cssVariable: '--line-width' },
 	fontFace: { type: 'choice', group: 'text', label: 'Font', default: 'serif', choices: ['serif', 'sans', 'mono', 'andika', 'atkinson-hyperlegible', 'bitter', 'charis', 'courier-prime', 'dejavu-sans', 'eb-garamond', 'fira-mono', 'fira-sans', 'gentium-book', 'georgia', 'ibm-plex-mono', 'iosevka', 'lexend', 'lexend-deca', 'libre-baskerville', 'lora', 'merriweather', 'montserrat', 'noto-sans', 'noto-serif', 'open-sans', 'opendyslexic', 'pt-sans', 'pt-serif', 'roboto', 'roboto-mono', 'source-sans', 'source-serif', 'ubuntu', 'ubuntu-mono', 'verdana'], dataAttribute: 'readerFont' },
 	// `system` follows `prefers-color-scheme`; the theme palettes live in style.css.
-	theme: { type: 'choice', group: 'text', label: 'Theme', default: 'system', choices: ['system', 'dark', 'light', 'sepia'], dataAttribute: 'theme' },
+	theme: { type: 'choice', group: 'text', label: 'Theme', default: 'system', choices: ['system', 'dark', 'light'], dataAttribute: 'theme' },
+	// Palette presets in style.css; a single-variant scheme sets its own `color-scheme` and ignores `theme`.
+	colorScheme: { type: 'choice', group: 'text', label: 'Color scheme', default: 'default', choices: ['default', 'high-contrast', 'sepia', 'green', 'blue', 'purple', 'red', 'yellow', 'gray', 'olive', 'orange', 'turbo-vision', 'matrix', 'dracula', 'catppuccin', 'solarized'], dataAttribute: 'colorScheme' },
 	// Colors override the theme in the light color scheme, `…Dark` keys in the dark one; the default `''` keeps the theme color.
 	backgroundColor: { type: 'color', group: 'text', label: 'Background color', default: '', cssVariable: '--color-paper-light' },
 	textColor: { type: 'color', group: 'text', label: 'Text color', default: '', cssVariable: '--color-pending-light' },
@@ -141,7 +143,8 @@ export function normalizeSettings(raw: unknown): Settings {
 export const SETTINGS_STORAGE_KEY = 'zen-type:settings';
 // Bump with a migration in `loadSettings` when a key is renamed or a value changes meaning; additions need no bump.
 // Version 2: color keys hold the light color, `…Dark` keys the dark one; a version 1 color applied in both.
-export const SETTINGS_FORMAT_VERSION = 2;
+// Version 3: sepia moved from `theme` to `colorScheme`.
+export const SETTINGS_FORMAT_VERSION = 3;
 
 /** The part of `Storage` persistence uses, so tests pass a fake. */
 export type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>;
@@ -163,13 +166,15 @@ export function parseSettings(text: string): Settings | undefined {
 	}
 	if (typeof parsed !== 'object' || parsed === null || !('values' in parsed)) return undefined;
 	const values = parsed.values;
-	if (!('version' in parsed) || typeof parsed.version !== 'number' || parsed.version < 2) {
-		if (typeof values !== 'object' || values === null) return normalizeSettings(values);
-		const colors = values as Record<string, unknown>;
-		const darkColors = Object.fromEntries(Object.keys(colors).filter((key) => `${key}Dark` in SETTINGS).map((key) => [`${key}Dark`, colors[key]]));
-		return normalizeSettings({ ...darkColors, ...colors });
+	if (typeof values !== 'object' || values === null) return normalizeSettings(values);
+	const version = 'version' in parsed && typeof parsed.version === 'number' ? parsed.version : 1;
+	let migrated = values as Record<string, unknown>;
+	if (version < 2) {
+		const darkColors = Object.fromEntries(Object.keys(migrated).filter((key) => `${key}Dark` in SETTINGS).map((key) => [`${key}Dark`, migrated[key]]));
+		migrated = { ...darkColors, ...migrated };
 	}
-	return normalizeSettings(values);
+	if (version < 3 && migrated['theme'] === 'sepia') migrated = { ...migrated, theme: 'light', colorScheme: 'sepia' };
+	return normalizeSettings(migrated);
 }
 
 /** Saved settings over the defaults; missing, broken or unreadable storage gives the defaults. */

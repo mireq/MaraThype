@@ -34,7 +34,7 @@ function choiceLabel(value: string): string {
 	return labels[value] ?? value.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 }
 
-function choiceControl(key: 'caretShape' | 'caretMovement' | 'caretBlink' | 'wpmWindow'): string {
+function choiceControl(key: 'caretShape' | 'caretMovement' | 'caretBlink' | 'wpmWindow' | 'colorScheme'): string {
 	return `<label class="field"><span class="field__label">${SETTINGS[key].label}</span>
 		<span class="navigation-select"><select data-choice="${key}">${SETTINGS[key].choices.map(value =>
 			`<option value="${value}">${choiceLabel(value)}</option>`).join('')}</select></span></label>`;
@@ -128,10 +128,11 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand
 			<div class="field">
 				<span class="field__label" id="theme-label">${SETTINGS.theme.label}</span>
 				<div class="field__control"><span class="segmented" role="group" aria-labelledby="theme-label">
-					${SETTINGS.theme.choices.filter(mode => mode !== 'sepia').map(mode =>
+					${SETTINGS.theme.choices.map(mode =>
 						`<button class="segmented__option" type="button" data-mode="${mode}">${choiceLabel(mode)}</button>`).join('')}
 				</span></div>
 			</div>
+			${choiceControl('colorScheme')}
 			${colorKeys.map(colorControl).join('')}
 		</details>
 	</div>
@@ -278,12 +279,12 @@ for (const field of settingsPanel.querySelectorAll<HTMLInputElement>('[data-pace
 		if (key === 'ghostPace') field.closest('label')!.hidden = !values.showGhost;
 	});
 }
-const palette = document.createElement('canvas').getContext('2d')!;
+const palette = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })!;
 const prefersDark = matchMedia('(prefers-color-scheme: dark)');
-// Pickers edit the colors of the scheme in use; sepia is a light theme.
+// Pickers edit the colors of the variant in use; read from CSS, because single-variant color schemes set their own `color-scheme`.
 const colorKey = (key: typeof colorKeys[number]) => {
-	const { theme } = settings.values;
-	return theme === 'dark' || (theme === 'system' && prefersDark.matches) ? `${key}Dark` as const : key;
+	const { colorScheme } = getComputedStyle(document.documentElement);
+	return colorScheme === 'dark' || (colorScheme !== 'light' && prefersDark.matches) ? `${key}Dark` as const : key;
 };
 const syncColors: (() => void)[] = [];
 for (const key of colorKeys) {
@@ -294,9 +295,11 @@ for (const key of colorKeys) {
 	const syncColor = () => {
 		const value = settings.values[colorKey(key)];
 		reset.hidden = !value;
-		// Native color inputs need hex even when the theme uses light-dark().
+		// Native color inputs need hex even when the theme uses light-dark() or oklch(); a drawn pixel is always sRGB.
 		palette.fillStyle = getComputedStyle(picker).color;
-		picker.value = value || palette.fillStyle;
+		palette.fillRect(0, 0, 1, 1);
+		const [red, green, blue] = palette.getImageData(0, 0, 1, 1).data;
+		picker.value = value || `#${[red, green, blue].map(channel => channel!.toString(16).padStart(2, '0')).join('')}`;
 	};
 	syncColors.push(syncColor);
 }

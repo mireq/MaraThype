@@ -30,6 +30,12 @@ test('a version 1 color applies in both color schemes', () => {
 	assert.equal(current.backgroundColorDark, '');
 });
 
+test('a version 2 sepia theme becomes the light sepia color scheme', () => {
+	const values = parseSettings(JSON.stringify({ version: 2, values: { theme: 'sepia' } }))!;
+	assert.equal(values.theme, 'light');
+	assert.equal(values.colorScheme, 'sepia');
+});
+
 test('coerce clamps numbers and rejects wrong shapes', () => {
 	assert.equal(coerceSetting('fontSize', 99), 3);
 	assert.equal(coerceSetting('fontSize', Number.NaN), undefined);
