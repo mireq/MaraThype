@@ -404,6 +404,8 @@ a { color: inherit; }
 .site-footer__inner > p { margin-block: 0; }
 .site-footer__colophon { margin-left: auto; font: italic var(--text-sm)/1.4 var(--font-serif); }
 @media (max-width: 600px) {
+	.wrap.site-header__inner, .wrap.typing__bar { width: calc(100% - 2 * var(--space-5)); }
+	.typing__menu .app-bar__link { padding-inline: var(--space-1); }
 	.site-header__inner { flex-wrap: wrap; row-gap: var(--space-2); padding-block: var(--space-3); }
 	.site-header__nav { gap: var(--space-4); }
 	.site-footer__colophon { margin-left: 0; }
@@ -504,14 +506,13 @@ a { color: inherit; }
 
 /* ---------- Typing screen (hot path: no transitions on glyphs) ---------- */
 .typing { min-height: 100vh; background: var(--color-paper); color: var(--color-ink); }
+/* Previous menu behavior: Hidden while typing; hover or keyboard focus brings it back. */
 /* Translucent so the text scrolls under it without a hard edge. */
-.typing__bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--page-gutter); background: var(--color-paper); font-size: var(--text-sm); color: var(--color-ink-muted); transition: opacity var(--duration) ease-out; }
+.typing__bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding-block: var(--space-3); background: var(--color-paper); font-size: var(--text-sm); color: var(--color-ink-muted); }
 /* The logo steps back so the book text stays the brightest thing on the page. */
 .typing__brand { opacity: .55; transition: opacity var(--duration-fast) ease-out; }
 .typing__brand:hover { opacity: 1; }
 .typing__brand .brand__logo { height: 26px; }
-/* Hidden while typing; hover or keyboard focus brings it back. */
-.typing:has(#reader.focused) .typing__bar:not(:hover, :focus-within) { opacity: 0; }
 .typing__menu { display: flex; align-items: center; gap: var(--space-1); margin-left: auto; }
 /* `.app-bar__link` look on a button, so the reset drops the control border. */
 .typing__settings-toggle.app-bar__link { display: inline-flex; align-items: center; gap: var(--space-2); border: 0; background: transparent; color: var(--color-ink-muted); font: inherit; font-size: var(--text-sm); cursor: pointer; }
@@ -594,27 +595,29 @@ a { color: inherit; }
 .segmented .segmented__option:disabled { opacity: .4; cursor: not-allowed; }
 .session-line { position: sticky; bottom: 0; margin: 0; padding: calc(var(--space-4) - .15em) var(--page-gutter) calc(var(--space-4) + .15em); border-block: var(--rule-strong); background: var(--color-paper); text-align: center; font: italic var(--text-lg)/1.3 var(--font-serif); }
 .session-line:empty { display: none; }
-#app:not([hidden]) + .session-line { position: fixed; inset: auto 0 0; }
+#app:not([hidden]) + .session-line { position: fixed; inset: auto 0 0; min-height: calc(32px + 2 * var(--space-4)); pointer-events: none; }
+#app:has(.book-page__foot:is(:hover, :focus-within)) + .session-line { visibility: hidden; }
 #app:has(+ .session-line:not(:empty)) .hint:not(#capslock) { visibility: hidden; }
 .file-button:has(:focus-visible), .dropzone:has(:focus-visible) { box-shadow: var(--focus-ring); }
 /* The page takes the reader font so `ch` in `--line-width` measures book text; the notes around the text go back to the UI font. */
-.typing__page { width: min(100% - 2 * var(--page-gutter), var(--line-width)); margin: 0 auto; padding-block: var(--space-12); font-size: var(--reader-font-size); font-family: var(--reader-font-family); }
+.typing__page { width: min(100% - 2 * var(--page-gutter), var(--line-width)); margin: 0 auto; font-size: var(--reader-font-size); font-family: var(--reader-font-family); }
 .typing__page > p, .book-page__head, .book-page__foot { font-family: var(--font-sans); }
 /* Running head and progress foot from the landing preview (presentation/styles.css), without the page card. */
-.book-page { margin-block: var(--space-4); }
+.book-page { margin-top: var(--space-4); }
 .book-page__head, .book-page__foot { display: flex; justify-content: space-between; gap: var(--space-4); font-size: var(--text-xs); letter-spacing: .09em; text-transform: uppercase; color: var(--color-ink-muted); }
-.book-page__head { flex-direction: column; gap: 0; }
-#live-aids:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: 1.5rem; font-variant-numeric: tabular-nums; text-transform: none; letter-spacing: normal; }
+.book-page__head { flex-wrap: wrap; align-items: center; row-gap: 0; }
+#live-aids:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-2) auto; min-height: 1.5rem; font-variant-numeric: tabular-nums; text-transform: none; letter-spacing: normal; }
 #live-aids .tag { align-items: baseline; gap: .375rem; padding: .375rem var(--space-3); border: none; border-radius: var(--radius); background: var(--color-wash); }
 #live-aids .tag[hidden] { display: none; }
 #live-aids strong { font-size: var(--text-lg); line-height: 1.1; }
 #live-aids .tag:has(#live-wpm) { background: var(--color-primary); color: var(--color-on-primary); }
-#live-accuracy { color: var(--color-ink); }
+#live-accuracy { min-width: 4.6ch; text-align: center; color: var(--color-ink); }
 #live-errors { color: var(--color-accent); }
+#error-label { min-width: 3em; }
 @media (max-width: 650px) {
 	#live-aids .tag { padding-inline: var(--space-2); gap: var(--space-1); }
 }
-#book-position:not([hidden]) { display: flex; align-items: baseline; gap: var(--space-3); margin-bottom: var(--space-2); letter-spacing: normal; text-transform: none; }
+#book-position:not([hidden]) { order: 1; width: 100%; display: flex; align-items: baseline; gap: var(--space-3); margin-bottom: var(--space-2); letter-spacing: normal; text-transform: none; }
 #chapter-name { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: italic var(--text-base)/1.5 var(--font-serif); color: var(--color-ink); }
 #page-number { white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Sticky: the text is taller than the screen, and progress must stay in view while typing. */
@@ -627,11 +630,10 @@ a { color: inherit; }
 	contain: size;
 	overflow: clip;
 	cursor: text;
-	--edge-fade: min(1.75em, 17.5%);
+	--edge-fade: min(.875em, 8.75%);
 	mask-image: linear-gradient(transparent, black var(--edge-fade), black calc(100% - var(--edge-fade)), transparent);
 }
 @media (max-height: 500px) {
-	#app .typing__page { padding-block: 0; }
 	#app .book-page { margin-block: 0; }
 }
 .meter { display: block; flex: 1; height: 3px; background: var(--color-rule); border-radius: 2px; overflow: hidden; }
@@ -706,6 +708,7 @@ main.wrap { padding-block: var(--space-12); }
 	#destination::-webkit-inner-spin-button { appearance: none; }
 }
 @media (max-width: 370px) {
+	#live-aids:not([hidden]) { gap: var(--space-1); }
 	#navigation form { font-size: var(--text-xs); }
 	#navigation #unit { field-sizing: content; }
 }
@@ -716,6 +719,8 @@ main.wrap { padding-block: var(--space-12); }
 .reader-pages, [data-writing-mode="pages"] #text { column-count: 1; column-fill: auto; column-gap: 100%; }
 /* Instructions step back while typing; Caps Lock stays loud because it breaks input. */
 .hint { transition: opacity var(--duration-fast) ease-out; }
+.book-page__foot .hint { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; background: var(--color-paper); text-align: center; pointer-events: none; }
+.book-page__foot:is(:hover, :focus-within) .hint { opacity: 0; }
 .typing:has(#reader.focused) .hint:not(#capslock) { opacity: 0; }
 /* Focus mode: opacity, not `display`, so the text does not reflow; Escape still shows the bar. */
 .book-page__head, .book-page__foot { transition: opacity var(--duration) ease-out; }
@@ -797,7 +802,7 @@ main.wrap { padding-block: var(--space-12); }
 /* Hidden errors look like typed text; the engine still counts them. */
 [data-error-display="hidden"] ::highlight(errors) { color: var(--typed-text-color); background: none; text-decoration: none; }
 [data-error-display="hidden"] .extra { display: none; }
-@media (max-width: 650px) { .typing__bar { position: static; } .typing__page, main.wrap { padding-block: var(--space-8); } #reader { font-size: calc(var(--reader-font-size) * .8); } }
+@media (max-width: 650px) { main.wrap { padding-block: var(--space-8); } #reader { font-size: calc(var(--reader-font-size) * .8); } }
 
 /* ---------- Motion ---------- */
 /* `:root` lifts specificity above the blink and widget rules. */

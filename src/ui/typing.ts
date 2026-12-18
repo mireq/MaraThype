@@ -64,7 +64,7 @@ function colorControl(key: typeof colorKeys[number]): string {
 
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Missing #app element');
-app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand typing__brand" href="#/" aria-label="Zen-type home"><span class="brand__logo" aria-hidden="true">${logo}</span></a>
+app.innerHTML = `<div class="typing"><header class="wrap typing__bar"><a class="brand typing__brand" href="#/" aria-label="Zen-type home"><span class="brand__logo" aria-hidden="true">${logo}</span></a>
 <nav class="typing__menu" aria-label="Menu"><a class="app-bar__link" href="#/library">Books</a><a class="app-bar__link" id="chapters-link" href="#/library">Chapters</a>
 <button class="app-bar__link typing__settings-toggle" id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
 <a class="app-bar__link" href="../?home">Intro</a></nav></header>
@@ -181,13 +181,15 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand
 	<span class="tag"><strong id="live-errors"></strong> <span id="error-label"></span></span>
 </div></header>
 <div class="book-page__body"><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div></div>
+<p id="capslock" class="hint" role="status" hidden>Caps Lock is on.</p>
 <footer class="book-page__foot">
 <button id="previous-page" aria-label="Previous page" disabled>‹</button>
 <button id="chapter-number" aria-haspopup="dialog" title="Table of contents and page navigation" disabled></button>
 <span class="meter" aria-hidden="true"><span class="meter__fill" id="chapter-meter"></span></span><span id="chapter-progress"></span>
 <button id="return-to-caret" hidden>Back to typing</button>
 <button id="next-page" aria-label="Next page" disabled>›</button>
-</footer></article><p id="capslock" class="hint" role="status" hidden>Caps Lock is on.</p><p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p></main>
+<p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p>
+</footer></article></main>
 <dialog id="navigation" aria-labelledby="navigation-title">
 <header><div class="running-head"><span id="navigation-book"></span></div>
 <h2 id="navigation-title">Table of contents</h2><button id="close-navigation" aria-label="Close navigation">✕</button></header>
@@ -660,7 +662,12 @@ function updateLiveAids(): void {
 	const started = session && sessionStartKeys !== undefined;
 	liveWpm.parentElement!.hidden = liveAccuracy.parentElement!.hidden = !showLiveStats;
 	liveErrors.parentElement!.hidden = !showLiveErrors;
-	if (started && showLiveStats) {
+	if (!started) {
+		liveWpm.textContent = '0';
+		liveAccuracy.textContent = '100%';
+		liveErrors.textContent = '0';
+		errorLabel.textContent = 'errors';
+	} else if (showLiveStats) {
 		const matchedChars = attempts - errors;
 		const wpm = settings.values.wpmWindow === 'last-minute' ? recentWpm : speed([{ matchedChars, activeMs: session.activeMs }]).wpm;
 		const accuracy = attempts ? Math.round(100 * matchedChars / attempts) + '%' : '–';
@@ -672,7 +679,8 @@ function updateLiveAids(): void {
 		errorLabel.textContent = errors === 1 ? 'error' : 'errors';
 	}
 	clearTimeout(pacingTimer);
-	liveAids.hidden = !started || (!showLiveStats && !showLiveErrors);
+	liveAids.hidden = !showLiveStats && !showLiveErrors;
+	liveAids.style.visibility = started ? '' : 'hidden';
 	const idleAfter = showGhost || showMetronome ? sessions.idleThreshold : 0;
 	function tick(): void {
 		const elapsed = performance.now() - lastInput;
