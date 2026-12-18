@@ -10,7 +10,7 @@ import { InputAdapter } from '../reader/input.ts';
 import { createReader } from '../reader/reader.ts';
 import { lastMinuteWpm, minuteMs, sessionSummary } from './session.ts';
 import { KeySound } from '../reader/sound.ts';
-import { loadSettings, saveSettings, SETTINGS, SETTINGS_STORAGE_KEY, SettingsStore, type SettingsStorage } from '../settings/settings.ts';
+import { loadSettings, parseSettings, saveSettings, serializeSettings, SETTINGS, SETTINGS_STORAGE_KEY, SettingsStore, type SettingsStorage } from '../settings/settings.ts';
 import { routeHash, type Route } from './router.ts';
 // Inlined, not an image, so the logo follows the theme colors.
 import logo from '../../presentation/assets/logo.svg?raw';
@@ -151,6 +151,17 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand
 			<div class="scheme-list" id="scheme-list" role="group" aria-label="${SETTINGS.colorScheme.label}">${SETTINGS.colorScheme.choices.map(schemeOption).join('')}</div>
 			${colorKeys.map(colorControl).join('')}
 		</details>
+		<details class="settings-group" open>
+			<summary class="settings-group__title">Settings file</summary>
+			<div class="field">
+				<span class="field__label">JSON file</span>
+				<div class="field__control">
+					<button class="button button--quiet button--small" id="settings-export" type="button">Export</button>
+					<label class="button button--quiet button--small file-button">Import<input class="visually-hidden" id="settings-import" type="file" accept=".json,application/json"></label>
+				</div>
+			</div>
+			<p class="hint" id="settings-file-status" role="status"></p>
+		</details>
 	</div>
 </aside>
 <main class="typing__page"><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Zen-type was updated in another tab. <button id="reload" type="button">Reload</button></p>
@@ -179,6 +190,11 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand
 <p id="chapter-result" role="status"></p>
 <small>Press any key or click to continue.</small>
 <button value="accept" autofocus></button>
+</dialog>
+<dialog id="settings-import-confirm" aria-labelledby="settings-import-title" aria-describedby="settings-import-text">
+<h2 id="settings-import-title">Replace settings?</h2>
+<p id="settings-import-text"></p>
+<form method="dialog"><button value="cancel" autofocus>Cancel</button><button value="accept">Replace settings</button></form>
 </dialog></div>`;
 
 const menuBar = document.querySelector<HTMLElement>('.typing__bar')!;
@@ -354,6 +370,40 @@ settings.subscribe((values) => {
 	keySound.enabled = values.keySound;
 });
 settings.subscribe((values) => saveSettings(settingsStorage, values));
+// Settings file (U10.7): same JSON as storage, so an import runs the storage migrations.
+const settingsFileStatus = settingsPanel.querySelector<HTMLElement>('#settings-file-status')!;
+const importConfirm = document.querySelector<HTMLDialogElement>('#settings-import-confirm')!;
+settingsPanel.querySelector<HTMLButtonElement>('#settings-export')!.onclick = () => {
+	const link = document.createElement('a');
+	link.href = URL.createObjectURL(new Blob([serializeSettings(settings.values)], { type: 'application/json' }));
+	link.download = 'zen-type-settings.json';
+	link.click();
+	URL.revokeObjectURL(link.href);
+	settingsFileStatus.textContent = 'Exported settings.';
+};
+settingsPanel.querySelector<HTMLInputElement>('#settings-import')!.onchange = async event => {
+	const input = event.currentTarget as HTMLInputElement;
+	const file = input.files?.[0];
+	// Cleared, so choosing the same file again fires `change`.
+	input.value = '';
+	if (!file) return;
+	const values = parseSettings(await file.text());
+	if (!values) {
+		settingsFileStatus.textContent = `${file.name} is not a settings file.`;
+		return;
+	}
+	importConfirm.querySelector('#settings-import-text')!.textContent = `Settings from ${file.name} replace all current settings. Export first to keep them.`;
+	// Escape closes without a button value, which counts as cancel.
+	importConfirm.returnValue = '';
+	importConfirm.showModal();
+	await new Promise(resolve => importConfirm.addEventListener('close', resolve, { once: true }));
+	if (importConfirm.returnValue !== 'accept') {
+		settingsFileStatus.textContent = 'Import cancelled.';
+		return;
+	}
+	settings.replaceAll(values);
+	settingsFileStatus.textContent = `Imported settings from ${file.name}.`;
+};
 // A-/A+ and line width buttons (U5.8): `set` clamps to the registry range; a button at its limit is disabled.
 const stepButtons = [...settingsPanel.querySelectorAll<HTMLButtonElement>('button[data-step]')];
 const textSize = settingsPanel.querySelector<HTMLOutputElement>('#text-size')!;
