@@ -97,6 +97,13 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand
 					<button class="segmented__option" type="button" data-setting="lineWidth" data-step="4">Wider</button>
 				</span></div>
 			</div>
+			<div class="field">
+				<div><span class="field__label" id="word-spacing-label">${SETTINGS.wordSpacing.label}</span><output class="field__hint" id="word-spacing" aria-labelledby="word-spacing-label"></output></div>
+				<div class="field__control"><span class="segmented" role="group" aria-labelledby="word-spacing-label">
+					<button class="segmented__option" type="button" data-setting="wordSpacing" data-step="-0.125">Tighter</button>
+					<button class="segmented__option" type="button" data-setting="wordSpacing" data-step="0.125">Wider</button>
+				</span></div>
+			</div>
 			${visibilityControl('showReturns')}
 			${visibilityControl('showSpaces')}
 			${visibilityControl('errorDisplay')}
@@ -414,17 +421,19 @@ settingsPanel.querySelector<HTMLInputElement>('#settings-import')!.onchange = as
 	settings.replaceAll(values);
 	settingsFileStatus.textContent = `Imported settings from ${file.name}.`;
 };
-// A-/A+ and line width buttons (U5.8): `set` clamps to the registry range; a button at its limit is disabled.
+// A-/A+, line width (U5.8) and word spacing buttons: `set` clamps to the registry range; a button at its limit is disabled.
 const stepButtons = [...settingsPanel.querySelectorAll<HTMLButtonElement>('button[data-step]')];
 const textSize = settingsPanel.querySelector<HTMLOutputElement>('#text-size')!;
 const lineWidth = settingsPanel.querySelector<HTMLOutputElement>('#line-width')!;
-const stepKey = (button: HTMLButtonElement) => button.dataset.setting as 'fontSize' | 'lineWidth';
+const wordSpacing = settingsPanel.querySelector<HTMLOutputElement>('#word-spacing')!;
+const stepKey = (button: HTMLButtonElement) => button.dataset.setting as 'fontSize' | 'lineWidth' | 'wordSpacing';
 for (const button of stepButtons) {
 	button.addEventListener('click', () => settings.set(stepKey(button), settings.values[stepKey(button)] + Number(button.dataset.step)));
 }
 settings.subscribe((values) => {
 	textSize.value = `${values.fontSize} ${SETTINGS.fontSize.unit}`;
 	lineWidth.value = `${values.lineWidth} ${SETTINGS.lineWidth.unit}`;
+	wordSpacing.value = `+${values.wordSpacing} ${SETTINGS.wordSpacing.unit}`;
 	for (const button of stepButtons) {
 		const definition = SETTINGS[stepKey(button)];
 		button.disabled = Number(button.dataset.step) < 0 ? values[stepKey(button)] <= definition.min : values[stepKey(button)] >= definition.max;

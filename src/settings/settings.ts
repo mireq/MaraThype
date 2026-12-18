@@ -25,6 +25,8 @@ export const SETTINGS = {
 	fontSize: { type: 'number', group: 'text', label: 'Font size', default: 2, min: 0.8, max: 3, step: 0.05, unit: 'rem', cssVariable: '--reader-font-size' },
 	// `ch` of the reader font, so the width holds the same number of letters at every font size.
 	lineWidth: { type: 'number', group: 'text', label: 'Line width', default: 66, min: 40, max: 100, step: 1, unit: 'ch', cssVariable: '--line-width' },
+	// Extra space added to each space between words; 0 keeps the font's own spacing.
+	wordSpacing: { type: 'number', group: 'text', label: 'Word spacing', default: 0, min: 0, max: 1, step: 0.125, unit: 'em', cssVariable: '--word-spacing' },
 	fontFace: { type: 'choice', group: 'text', label: 'Font', default: 'serif', choices: ['serif', 'sans', 'mono', 'andika', 'atkinson-hyperlegible', 'bitter', 'charis', 'courier-prime', 'dejavu-sans', 'eb-garamond', 'fira-mono', 'fira-sans', 'gentium-book', 'georgia', 'ibm-plex-mono', 'iosevka', 'lexend', 'lexend-deca', 'libre-baskerville', 'lora', 'merriweather', 'montserrat', 'noto-sans', 'noto-serif', 'open-sans', 'opendyslexic', 'pt-sans', 'pt-serif', 'roboto', 'roboto-mono', 'source-sans', 'source-serif', 'ubuntu', 'ubuntu-mono', 'verdana'], dataAttribute: 'readerFont' },
 	// `system` follows `prefers-color-scheme`; the theme palettes live in style.css.
 	theme: { type: 'choice', group: 'text', label: 'Theme', default: 'system', choices: ['system', 'dark', 'light'], dataAttribute: 'theme' },

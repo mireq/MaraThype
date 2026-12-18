@@ -1,7 +1,7 @@
 /* "Ink & Proofmark" style, ported from presentation/styles.css; rules and widget markup: presentation/STYLE.md. */
 @import "./fonts/fonts.css";
 @import "./fonts/reader-fonts.css";
-/* Settings write `--reader-font-size` and `--line-width` on :root, and palette variables when the user overrides the theme (settings.ts). */
+/* Settings write `--reader-font-size`, `--line-width` and `--word-spacing` on :root, and palette variables when the user overrides the theme (settings.ts). */
 :root { --reader-font-family: var(--font-serif); --reader-line-height: 1.6; --paragraph-spacing: 1.3em; --caret-width: 2px; --caret-transition: 70ms; --caret-idle-opacity: .35; }
 /* Design tokens: never a raw color, size or space in a rule; use a token. */
 :root {
@@ -652,7 +652,7 @@ main.wrap { padding-block: var(--space-12); }
 /* `:not([hidden])` keeps the attribute working, since `display` would override it. */
 #readonly:not([hidden]), #outdated:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border: var(--rule); border-left: 3px solid var(--color-primary); border-radius: var(--radius-sm); background: var(--color-surface); }
 /* No ligatures: one typed key must map to one glyph, or "fi" and code-font arrows hide letters from the caret and error marks. */
-#reader, .reader-pages { font: var(--reader-font-size)/var(--reader-line-height) var(--reader-font-family); font-variant-ligatures: none; }
+#reader, .reader-pages { font: var(--reader-font-size)/var(--reader-line-height) var(--reader-font-family); font-variant-ligatures: none; word-spacing: var(--word-spacing); }
 #reader { position: relative; display: flow-root; transition: transform 180ms; color: var(--color-pending); cursor: text; }
 #text { position: relative; display: flow-root; }
 .reader-pages { position: absolute; inset: 0 0 auto; visibility: hidden; overflow: clip; }
