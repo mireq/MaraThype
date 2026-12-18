@@ -56,8 +56,9 @@
 	--dialog-width: 42rem;
 }
 /* Light and dark palettes; `light-dark()` picks by `color-scheme`, so the system theme follows `prefers-color-scheme` without script.
-   Theme colors are `--theme-<variable>`; reader colors derive from the base colors, so a theme sets only those. */
-:root {
+   Theme colors are `--theme-<variable>`; reader colors derive from the base colors, so a theme sets only those.
+   A scheme preview restarts from these defaults, so it never inherits the scheme in use. */
+:root, .scheme-preview {
 	color-scheme: light dark;
 	--theme-color-paper: light-dark(#f7e9d8, #1a1512);
 	--theme-color-surface: light-dark(#fcf4e8, #241c17);
@@ -103,8 +104,9 @@
 	--extra-color: light-dark(var(--extra-color-light, var(--theme-extra-color)), var(--extra-color-dark, var(--theme-extra-color)));
 	--extra-background: light-dark(var(--extra-background-light, var(--theme-extra-background)), var(--extra-background-dark, var(--theme-extra-background)));
 }
-/* Color settings reach only the typing area; the settings panel keeps theme colors, so it stays readable whatever the reader uses. */
-.settings-panel {
+/* Color settings reach only the typing area; the settings panel keeps theme colors, so it stays readable whatever the reader uses.
+   The color scheme palette and scheme previews ignore them too. */
+.settings-panel, .scheme-preview, :root[data-color-mode="scheme"] {
 	--color-paper: var(--theme-color-paper);
 	--color-surface: var(--theme-color-surface);
 	--color-ink: var(--theme-color-ink);
@@ -118,11 +120,20 @@
 	--color-rule: var(--theme-color-rule);
 	--color-rule-strong: var(--theme-color-rule-strong);
 }
+.scheme-preview, :root[data-color-mode="scheme"] {
+	--typed-text-color: var(--theme-typed-text-color);
+	--caret-color: var(--theme-caret-color);
+	--error-color: var(--theme-error-color);
+	--error-background: var(--theme-error-background);
+	--skipped-color: var(--theme-skipped-color);
+	--extra-color: var(--theme-extra-color);
+	--extra-background: var(--theme-extra-background);
+}
 :root[data-theme="dark"] { color-scheme: dark; }
 :root[data-theme="light"] { color-scheme: light; }
 /* Color schemes (U5.11) come after the theme rules: a single-variant scheme sets its own `color-scheme`. */
 /* Sepia keeps the light primary and accent. */
-:root[data-color-scheme="sepia"] {
+:is(:root, .scheme-preview)[data-color-scheme="sepia"] {
 	color-scheme: light;
 	--theme-color-paper: #efe3cb;
 	--theme-color-surface: #f6ecd8;
@@ -131,7 +142,7 @@
 	--theme-color-pending: #76624b;
 	--theme-color-rule: #d9c7a6;
 }
-:root[data-color-scheme="high-contrast"] {
+:is(:root, .scheme-preview)[data-color-scheme="high-contrast"] {
 	--theme-color-paper: light-dark(#ffffff, #000000);
 	--theme-color-surface: light-dark(#f2f2f2, #0d0d0d);
 	--theme-color-ink: light-dark(#000000, #ffffff);
@@ -148,7 +159,7 @@
 	--theme-extra-background: light-dark(#ffd6dc, #4d0010);
 }
 /* Hue schemes: one hue each, the same lightness and chroma steps give both variants. */
-:root:is([data-color-scheme="green"], [data-color-scheme="blue"], [data-color-scheme="purple"], [data-color-scheme="red"], [data-color-scheme="yellow"], [data-color-scheme="gray"], [data-color-scheme="olive"], [data-color-scheme="orange"]) {
+:is(:root, .scheme-preview):is([data-color-scheme="green"], [data-color-scheme="blue"], [data-color-scheme="purple"], [data-color-scheme="red"], [data-color-scheme="yellow"], [data-color-scheme="gray"], [data-color-scheme="olive"], [data-color-scheme="orange"]) {
 	--scheme-chroma: 1;
 	--scheme-accent-hue: 30;
 	--theme-color-paper: light-dark(oklch(.97 calc(var(--scheme-chroma) * .015) var(--scheme-hue)), oklch(.2 calc(var(--scheme-chroma) * .03) var(--scheme-hue)));
@@ -166,18 +177,18 @@
 	--theme-error-background: light-dark(oklch(.9 .06 var(--scheme-accent-hue)), oklch(.32 .07 var(--scheme-accent-hue)));
 	--theme-extra-background: light-dark(oklch(.9 .06 var(--scheme-accent-hue)), oklch(.32 .07 var(--scheme-accent-hue)));
 }
-:root[data-color-scheme="green"] { --scheme-hue: 150; }
-:root[data-color-scheme="blue"] { --scheme-hue: 255; }
-:root[data-color-scheme="purple"] { --scheme-hue: 300; }
+:is(:root, .scheme-preview)[data-color-scheme="green"] { --scheme-hue: 150; }
+:is(:root, .scheme-preview)[data-color-scheme="blue"] { --scheme-hue: 255; }
+:is(:root, .scheme-preview)[data-color-scheme="purple"] { --scheme-hue: 300; }
 /* Errors need a hue apart from the scheme's own. */
-:root[data-color-scheme="red"] { --scheme-hue: 25; --scheme-accent-hue: 85; }
+:is(:root, .scheme-preview)[data-color-scheme="red"] { --scheme-hue: 25; --scheme-accent-hue: 85; }
 /* Light yellow paper with yellow buttons reads poorly, so yellow is dark only. */
-:root[data-color-scheme="yellow"] { --scheme-hue: 95; color-scheme: dark; }
-:root[data-color-scheme="gray"] { --scheme-hue: 260; --scheme-chroma: .15; }
-:root[data-color-scheme="olive"] { --scheme-hue: 115; --scheme-chroma: .7; }
-:root[data-color-scheme="orange"] { --scheme-hue: 55; --scheme-accent-hue: 350; }
+:is(:root, .scheme-preview)[data-color-scheme="yellow"] { --scheme-hue: 95; color-scheme: dark; }
+:is(:root, .scheme-preview)[data-color-scheme="gray"] { --scheme-hue: 260; --scheme-chroma: .15; }
+:is(:root, .scheme-preview)[data-color-scheme="olive"] { --scheme-hue: 115; --scheme-chroma: .7; }
+:is(:root, .scheme-preview)[data-color-scheme="orange"] { --scheme-hue: 55; --scheme-accent-hue: 350; }
 /* Turbo Vision: the original CGA text-mode colors, blue desktop, yellow typed text, cyan buttons. */
-:root[data-color-scheme="turbo-vision"] {
+:is(:root, .scheme-preview)[data-color-scheme="turbo-vision"] {
 	color-scheme: dark;
 	--theme-color-paper: #0000aa;
 	--theme-color-surface: #000080;
@@ -197,7 +208,7 @@
 	--theme-extra-background: #aa0000;
 }
 /* Matrix has no official palette: own phosphor greens, amber errors. */
-:root[data-color-scheme="matrix"] {
+:is(:root, .scheme-preview)[data-color-scheme="matrix"] {
 	color-scheme: dark;
 	--theme-color-paper: #020a04;
 	--theme-color-surface: #06140a;
@@ -216,7 +227,7 @@
 	--theme-extra-background: #2a2306;
 }
 /* Dracula official palette (MIT, see THIRD_PARTY_NOTICES.md); pending text is lighter than the spec's comment color for contrast. */
-:root[data-color-scheme="dracula"] {
+:is(:root, .scheme-preview)[data-color-scheme="dracula"] {
 	color-scheme: dark;
 	--theme-color-paper: #282a36;
 	--theme-color-surface: #21222c;
@@ -235,7 +246,7 @@
 	--theme-extra-background: #4d2a36;
 }
 /* Catppuccin Latte and Mocha official palettes (MIT, see THIRD_PARTY_NOTICES.md). */
-:root[data-color-scheme="catppuccin"] {
+:is(:root, .scheme-preview)[data-color-scheme="catppuccin"] {
 	--theme-color-paper: light-dark(#eff1f5, #1e1e2e);
 	--theme-color-surface: light-dark(#e6e9ef, #181825);
 	--theme-color-ink: light-dark(#4c4f69, #cdd6f4);
@@ -254,7 +265,7 @@
 	--theme-extra-background: light-dark(#f5d0d9, #45273a);
 }
 /* Solarized official palette (MIT, see THIRD_PARTY_NOTICES.md); its low-contrast greys move one step for readable pending text. */
-:root[data-color-scheme="solarized"] {
+:is(:root, .scheme-preview)[data-color-scheme="solarized"] {
 	--theme-color-paper: light-dark(#fdf6e3, #002b36);
 	--theme-color-surface: light-dark(#eee8d5, #073642);
 	--theme-color-ink: light-dark(#002b36, #eee8d5);
@@ -533,6 +544,24 @@ a { color: inherit; }
 #fonts button { display: block; width: 100%; text-align: left; border: 0; font-size: var(--text-xs); color: var(--color-ink-muted); }
 #fonts button:is(:hover, :focus, [aria-pressed="true"]) { background: var(--color-wash); }
 #fonts button span { display: block; font: var(--text-lg)/1.5 var(--reader-font-family); color: var(--color-ink); }
+/* Scheme previews: each shows the reader in its own palette; the option frame keeps panel colors, so the selection reads on every scheme. */
+.scheme-list:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--space-2); padding-block: var(--space-4); border-bottom: var(--rule); }
+/* Two classes outrank the shared `button:not(.button)` control look. */
+.scheme-list .scheme-option { display: block; padding: 3px; border: 2px solid transparent; border-radius: calc(var(--radius) + 5px); background: transparent; }
+.scheme-list .scheme-option:hover { border-color: var(--color-rule-strong); }
+.scheme-list .scheme-option[aria-pressed="true"] { border-color: var(--color-primary); }
+.scheme-preview { display: grid; overflow: hidden; border: var(--rule); border-radius: var(--radius); }
+.scheme-preview__variant { grid-area: 1 / 1; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--color-paper); color: var(--color-pending); font: var(--text-xs)/1.5 var(--font-sans); text-align: left; }
+/* Paired schemes: light variant above the diagonal, dark below; a single-variant scheme fills the whole button. */
+.scheme-preview:not([data-single-variant]) .scheme-preview__variant:first-child { color-scheme: light; }
+.scheme-preview:not([data-single-variant]) .scheme-preview__variant:last-child { color-scheme: dark; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.scheme-preview[data-single-variant] .scheme-preview__variant:last-child { display: none; }
+.scheme-preview__name { font-weight: 600; color: var(--color-ink); }
+.scheme-preview__text { overflow: hidden; white-space: nowrap; font-family: var(--reader-font-family); }
+.scheme-preview__typed { color: var(--typed-text-color); }
+.scheme-preview__error { color: var(--error-color); background: var(--error-background); }
+.scheme-preview__caret { display: inline-block; width: var(--caret-width); height: 1.2em; vertical-align: text-bottom; background: var(--caret-color); }
+.scheme-preview__foot { display: flex; align-items: center; gap: var(--space-2); color: var(--color-ink-muted); font-variant-numeric: tabular-nums; }
 .settings-panel select { min-width: 0; max-width: min(12rem, 45vw); }
 .settings-panel input { height: 40px; padding-inline: var(--space-2); background: var(--color-surface); color: var(--color-ink); border: var(--rule-strong); border-radius: var(--radius); font: inherit; }
 .settings-panel input[type="number"] { width: 5rem; }

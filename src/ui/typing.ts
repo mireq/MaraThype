@@ -26,7 +26,7 @@ function visibilityControl(key: 'showReturns' | 'showSpaces' | 'showChapterProgr
 
 function choiceLabel(value: string): string {
 	const labels: Record<string, string> = {
-		beam: 'I-beam', jump: 'Jumping', blink: 'Blinking', 'last-minute': 'Last minute', system: 'Auto',
+		beam: 'I-beam', jump: 'Jumping', blink: 'Blinking', 'last-minute': 'Last minute', system: 'Auto', scheme: 'Color scheme', custom: 'Custom colors',
 		serif: 'Literata (default)', sans: 'Sans serif', mono: 'Monospace',
 		'dejavu-sans': 'DejaVu Sans', 'eb-garamond': 'EB Garamond', 'ibm-plex-mono': 'IBM Plex Mono',
 		opendyslexic: 'OpenDyslexic', 'pt-sans': 'PT Sans', 'pt-serif': 'PT Serif',
@@ -34,7 +34,7 @@ function choiceLabel(value: string): string {
 	return labels[value] ?? value.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 }
 
-function choiceControl(key: 'caretShape' | 'caretMovement' | 'caretBlink' | 'wpmWindow' | 'colorScheme'): string {
+function choiceControl(key: 'caretShape' | 'caretMovement' | 'caretBlink' | 'wpmWindow'): string {
 	return `<label class="field"><span class="field__label">${SETTINGS[key].label}</span>
 		<span class="navigation-select"><select data-choice="${key}">${SETTINGS[key].choices.map(value =>
 			`<option value="${value}">${choiceLabel(value)}</option>`).join('')}</select></span></label>`;
@@ -46,7 +46,16 @@ function paceControl(key: 'ghostPace' | 'metronomeTempo'): string {
 		<span class="field__control"><input type="number" data-pace="${key}" min="${min}" max="${max}" step="${step}">${unit}</span></label>`;
 }
 
-const colorKeys = ['backgroundColor', 'pageTextColor', 'textColor', 'typedTextColor', 'caretColor'] as const;
+// Both variants share the markup; CSS gives each its color scheme and cuts the dark one diagonally.
+function schemeOption(scheme: typeof SETTINGS.colorScheme.choices[number]): string {
+	const variant = `<span class="scheme-preview__variant"><span class="scheme-preview__name">${choiceLabel(scheme)}</span>
+		<span class="scheme-preview__text"><span class="scheme-preview__typed">It is a truth univ</span><span class="scheme-preview__error">a</span><span class="scheme-preview__caret"></span>rsally acknowledged</span>
+		<span class="scheme-preview__foot">64 WPM<span class="meter"><span class="meter__fill" style="--value: .4"></span></span>40%</span></span>`;
+	return `<button class="scheme-option" type="button" data-scheme="${scheme}" aria-label="${choiceLabel(scheme)}"><span class="scheme-preview" data-color-scheme="${scheme}">${variant}${variant}</span></button>`;
+}
+
+// Reader colors first, then the progress and live stats around the text.
+const colorKeys = ['backgroundColor', 'pageTextColor', 'textColor', 'typedTextColor', 'caretColor', 'errorColor', 'errorBackground', 'mutedTextColor', 'primaryColor', 'dividerColor'] as const;
 function colorControl(key: typeof colorKeys[number]): string {
 	return `<div class="field"><label class="field__label" for="${key}">${SETTINGS[key].label}</label>
 		<div class="field__control"><button class="button button--ghost button--small" type="button" aria-label="Reset ${SETTINGS[key].label}" title="Reset to theme color" data-reset="${key}" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
@@ -132,7 +141,14 @@ app.innerHTML = `<div class="typing"><header class="typing__bar"><a class="brand
 						`<button class="segmented__option" type="button" data-mode="${mode}">${choiceLabel(mode)}</button>`).join('')}
 				</span></div>
 			</div>
-			${choiceControl('colorScheme')}
+			<div class="field">
+				<span class="field__label" id="color-mode-label">${SETTINGS.colorMode.label}</span>
+				<div class="field__control"><span class="segmented" role="group" aria-labelledby="color-mode-label">
+					${SETTINGS.colorMode.choices.map(mode =>
+						`<button class="segmented__option" type="button" data-colors="${mode}">${choiceLabel(mode)}</button>`).join('')}
+				</span></div>
+			</div>
+			<div class="scheme-list" id="scheme-list" role="group" aria-label="${SETTINGS.colorScheme.label}">${SETTINGS.colorScheme.choices.map(schemeOption).join('')}</div>
 			${colorKeys.map(colorControl).join('')}
 		</details>
 	</div>
@@ -249,6 +265,24 @@ for (const button of settingsPanel.querySelectorAll<HTMLButtonElement>('[data-mo
 	button.onclick = () => settings.set('theme', mode);
 	settings.subscribe(values => button.setAttribute('aria-pressed', String(values.theme === mode)));
 }
+const schemeList = settingsPanel.querySelector<HTMLElement>('#scheme-list')!;
+for (const button of settingsPanel.querySelectorAll<HTMLButtonElement>('[data-colors]')) {
+	const mode = button.dataset.colors as typeof settings.values.colorMode;
+	button.onclick = () => settings.set('colorMode', mode);
+	settings.subscribe(values => button.setAttribute('aria-pressed', String(values.colorMode === mode)));
+}
+settings.subscribe(values => schemeList.hidden = values.colorMode !== 'scheme');
+for (const button of schemeList.querySelectorAll<HTMLButtonElement>('[data-scheme]')) {
+	const scheme = button.dataset.scheme as typeof settings.values.colorScheme;
+	button.onclick = () => settings.set('colorScheme', scheme);
+	settings.subscribe(values => button.setAttribute('aria-pressed', String(values.colorScheme === scheme)));
+}
+// A single-variant scheme sets its own `color-scheme`; the others keep the preview default `light dark`.
+function markSingleVariantSchemes(): void {
+	for (const preview of schemeList.querySelectorAll<HTMLElement>('.scheme-preview')) {
+		preview.toggleAttribute('data-single-variant', getComputedStyle(preview).colorScheme !== 'light dark');
+	}
+}
 for (const button of settingsPanel.querySelectorAll<HTMLButtonElement>('[data-visibility]')) {
 	const key = button.dataset.visibility as Parameters<typeof visibilityControl>[0];
 	const value = key === 'errorDisplay' ? button.value as 'shown' | 'hidden' : button.value === 'shown';
@@ -292,6 +326,7 @@ for (const key of colorKeys) {
 	const reset = settingsPanel.querySelector<HTMLButtonElement>(`[data-reset="${key}"]`)!;
 	picker.oninput = () => settings.set(colorKey(key), picker.value);
 	reset.onclick = () => settings.set(colorKey(key), '');
+	settings.subscribe(values => picker.closest<HTMLElement>('.field')!.hidden = values.colorMode !== 'custom');
 	const syncColor = () => {
 		const value = settings.values[colorKey(key)];
 		reset.hidden = !value;
@@ -715,6 +750,7 @@ menuBar.addEventListener('keydown', (event) => { if (event.key === 'Escape') inp
 // The panel is not modal: the book stays visible and takes each change live (U6.6).
 function showSettings(shown: boolean): void {
 	settingsPanel.hidden = !shown;
+	if (shown) markSingleVariantSchemes();
 	refreshColors();
 	settingsToggle.setAttribute('aria-expanded', String(shown));
 }

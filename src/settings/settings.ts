@@ -30,6 +30,8 @@ export const SETTINGS = {
 	theme: { type: 'choice', group: 'text', label: 'Theme', default: 'system', choices: ['system', 'dark', 'light'], dataAttribute: 'theme' },
 	// Palette presets in style.css; a single-variant scheme sets its own `color-scheme` and ignores `theme`.
 	colorScheme: { type: 'choice', group: 'text', label: 'Color scheme', default: 'default', choices: ['default', 'high-contrast', 'sepia', 'green', 'blue', 'purple', 'red', 'yellow', 'gray', 'olive', 'orange', 'turbo-vision', 'matrix', 'dracula', 'catppuccin', 'solarized'], dataAttribute: 'colorScheme' },
+	// `scheme` shows the color scheme alone; `custom` puts the color settings below over it.
+	colorMode: { type: 'choice', group: 'text', label: 'Palette', default: 'scheme', choices: ['scheme', 'custom'], dataAttribute: 'colorMode' },
 	// Colors override the theme in the light color scheme, `…Dark` keys in the dark one; the default `''` keeps the theme color.
 	backgroundColor: { type: 'color', group: 'text', label: 'Background color', default: '', cssVariable: '--color-paper-light' },
 	textColor: { type: 'color', group: 'text', label: 'Text color', default: '', cssVariable: '--color-pending-light' },
@@ -144,7 +146,8 @@ export const SETTINGS_STORAGE_KEY = 'zen-type:settings';
 // Bump with a migration in `loadSettings` when a key is renamed or a value changes meaning; additions need no bump.
 // Version 2: color keys hold the light color, `…Dark` keys the dark one; a version 1 color applied in both.
 // Version 3: sepia moved from `theme` to `colorScheme`.
-export const SETTINGS_FORMAT_VERSION = 3;
+// Version 4: color settings apply only with `colorMode: 'custom'`; saved colors switch it on.
+export const SETTINGS_FORMAT_VERSION = 4;
 
 /** The part of `Storage` persistence uses, so tests pass a fake. */
 export type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>;
@@ -174,6 +177,7 @@ export function parseSettings(text: string): Settings | undefined {
 		migrated = { ...darkColors, ...migrated };
 	}
 	if (version < 3 && migrated['theme'] === 'sepia') migrated = { ...migrated, theme: 'light', colorScheme: 'sepia' };
+	if (version < 4 && SETTING_KEYS.some((key) => SETTINGS[key].type === 'color' && migrated[key])) migrated = { ...migrated, colorMode: 'custom' };
 	return normalizeSettings(migrated);
 }
 

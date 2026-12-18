@@ -36,6 +36,12 @@ test('a version 2 sepia theme becomes the light sepia color scheme', () => {
 	assert.equal(values.colorScheme, 'sepia');
 });
 
+test('saved colors before version 4 keep showing as custom colors', () => {
+	assert.equal(parseSettings(JSON.stringify({ version: 3, values: { caretColorDark: '#ff0000' } }))!.colorMode, 'custom');
+	assert.equal(parseSettings(JSON.stringify({ version: 3, values: { colorScheme: 'blue' } }))!.colorMode, 'scheme');
+	assert.equal(parseSettings(JSON.stringify({ version: 4, values: { caretColorDark: '#ff0000' } }))!.colorMode, 'scheme');
+});
+
 test('coerce clamps numbers and rejects wrong shapes', () => {
 	assert.equal(coerceSetting('fontSize', 99), 3);
 	assert.equal(coerceSetting('fontSize', Number.NaN), undefined);
