@@ -283,6 +283,83 @@
 	--theme-error-background: light-dark(#f5d5c8, #3b2a2a);
 	--theme-extra-background: light-dark(#f5d5c8, #3b2a2a);
 }
+/* Bold schemes: own palettes in the spirit of Monkeytype's louder themes, none copied. A saturated paper sits mid-lightness, so only light text on a deep tone reaches 4.5:1. */
+:is(:root, .scheme-preview)[data-color-scheme="pink"] {
+	color-scheme: dark;
+	--theme-color-paper: #a3104f;
+	--theme-color-surface: #8a0c43;
+	--theme-color-ink: #ffffff;
+	--theme-color-ink-muted: #ffd1e3;
+	--theme-color-pending: #ffbad6;
+	--theme-color-primary: #5cf2ff;
+	--theme-color-primary-strong: #b3f9ff;
+	--theme-color-on-primary: #4a0624;
+	--theme-color-accent: #ffe14a;
+	--theme-color-wash: #b8235f;
+	--theme-color-rule: #c23a72;
+	--theme-color-rule-strong: #ff8fbd;
+	--theme-caret-color: #5cf2ff;
+	--theme-error-background: #6e0833;
+	--theme-extra-background: #6e0833;
+}
+:is(:root, .scheme-preview)[data-color-scheme="crimson"] {
+	color-scheme: dark;
+	--theme-color-paper: #9e1b1b;
+	--theme-color-surface: #861616;
+	--theme-color-ink: #fff4e0;
+	--theme-color-ink-muted: #ffd9b8;
+	--theme-color-pending: #ffc9a8;
+	--theme-color-primary: #ffd23f;
+	--theme-color-primary-strong: #fff08a;
+	--theme-color-on-primary: #5a0e0e;
+	/* Errors cannot be red on red paper. */
+	--theme-color-accent: #8ef6ff;
+	--theme-color-wash: #b22a24;
+	--theme-color-rule: #b8382f;
+	--theme-color-rule-strong: #ff9a7a;
+	--theme-typed-text-color: #ffe14a;
+	--theme-caret-color: #ffffff;
+	--theme-error-background: #5c0a0a;
+	--theme-extra-background: #5c0a0a;
+}
+:is(:root, .scheme-preview)[data-color-scheme="neon"] {
+	color-scheme: dark;
+	--theme-color-paper: #0b0614;
+	--theme-color-surface: #140a22;
+	--theme-color-ink: #f4eaff;
+	--theme-color-ink-muted: #c9a8ff;
+	--theme-color-pending: #9b7fd1;
+	--theme-color-primary: #d36bff;
+	--theme-color-primary-strong: #ff4fd8;
+	--theme-color-on-primary: #0b0614;
+	--theme-color-accent: #ff5a5a;
+	--theme-color-wash: #24123a;
+	--theme-color-rule: #2a1840;
+	--theme-color-rule-strong: #7a55b0;
+	--theme-typed-text-color: #39ffe0;
+	--theme-caret-color: #ff4fd8;
+	--theme-error-background: #3a0a1e;
+	--theme-extra-background: #3a0a1e;
+}
+/* Pastel: mint paper with pink buttons, dusky lilac paper with mint buttons. */
+:is(:root, .scheme-preview)[data-color-scheme="pastel"] {
+	--theme-color-paper: light-dark(#e3f4ee, #2a2438);
+	--theme-color-surface: light-dark(#f1faf6, #322b42);
+	--theme-color-ink: light-dark(#3a2a4a, #f3eafa);
+	--theme-color-ink-muted: light-dark(#5a4870, #d6c8e6);
+	--theme-color-pending: light-dark(#6d5f80, #a99bbd);
+	--theme-color-primary: light-dark(#f4a7b9, #a8e6cf);
+	--theme-color-primary-strong: light-dark(#e78aa0, #ffd3b6);
+	--theme-color-on-primary: light-dark(#3a2a4a, #2a2438);
+	--theme-color-accent: light-dark(#c2304f, #ff8fa3);
+	--theme-color-wash: light-dark(#fbe3e8, #3a3150);
+	--theme-color-rule: light-dark(#c7e4d8, #3d3452);
+	--theme-color-rule-strong: light-dark(#5f8a7a, #8a7aa3);
+	--theme-typed-text-color: light-dark(#2a1d38, #fff5fa);
+	--theme-caret-color: light-dark(#d0506e, #ffd3b6);
+	--theme-error-background: light-dark(#f8cdd6, #4a2a3c);
+	--theme-extra-background: light-dark(#f8cdd6, #4a2a3c);
+}
 [data-reader-font="serif"] { --reader-font-family: var(--font-serif); }
 [data-reader-font="sans"] { --reader-font-family: var(--font-sans); }
 [data-reader-font="mono"] { --reader-font-family: var(--font-mono); }
