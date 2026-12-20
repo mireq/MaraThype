@@ -4,6 +4,7 @@
 	import { filterBooks, loadLibrary, type Shelf } from './library.ts';
 	import { routeHash } from './router.ts';
 	import { addEpub } from './upload.ts';
+	import { exportBackup, importBackup, localDay, PROGRESS_MIRROR_KEY } from '../store/storage.ts';
 
 	const SHELVES: { shelf: Shelf; label: string }[] = [
 		{ shelf: 'all', label: 'All' },
@@ -12,6 +13,7 @@
 		{ shelf: 'recent', label: 'Recently opened' },
 	];
 	const EPUB_TYPES = '.epub,application/epub+zip';
+	const BACKUP_TYPES = '.gz,.json,application/gzip,application/json';
 
 	let shelf = $state<Shelf>('all');
 	let query = $state('');
@@ -43,6 +45,41 @@
 		dragging = false;
 		void upload(event.dataTransfer?.files[0]);
 	}
+	async function downloadBackup(): Promise<void> {
+		try {
+			const backup = await exportBackup();
+			const link = document.createElement('a');
+			link.href = URL.createObjectURL(backup);
+			link.download = `backup-${localDay(Date.now())}.zen-type.json${backup.type === 'application/gzip' ? '.gz' : ''}`;
+			link.click();
+			setTimeout(() => URL.revokeObjectURL(link.href));
+		}
+		catch (error) {
+			uploadStatus = `Could not export the backup: ${error instanceof Error ? error.message : String(error)}`;
+		}
+	}
+	async function restoreBackup(event: Event): Promise<void> {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = '';
+		if (!file || !confirm('Replace all books, progress and statistics on this device with this backup?')) return;
+		try {
+			uploadStatus = 'Restoring the backup…';
+			await importBackup(file);
+		}
+		catch (error) {
+			uploadStatus = `Could not restore ${file.name}: ${error instanceof Error ? error.message : String(error)}`;
+			return;
+		}
+		try {
+			// A mirror newer than the restored progress would win over it on the next load.
+			localStorage.removeItem(PROGRESS_MIRROR_KEY);
+		}
+		catch {
+			// Blocked site storage holds no mirror.
+		}
+		location.reload();
+	}
 </script>
 
 <div class="page-head">
@@ -55,6 +92,8 @@
 	<div class="page-head__actions">
 		<label class="search"><span class="visually-hidden">Search books</span><input class="search__input" type="search" placeholder="Title or author" bind:value={query}></label>
 		<label class="button button--quiet file-button">Import EPUB<input class="visually-hidden" type="file" accept={EPUB_TYPES} onchange={chosen}></label>
+		<button class="button button--quiet" type="button" onclick={downloadBackup}>Export backup</button>
+		<label class="button button--quiet file-button">Restore backup<input class="visually-hidden" type="file" accept={BACKUP_TYPES} onchange={restoreBackup}></label>
 	</div>
 </div>
 {#if uploadStatus}<p class="notice library__status" role="status">{uploadStatus}</p>{/if}

@@ -1,6 +1,7 @@
 import type { CleanBook } from '../book/cleaner.ts';
 import type { BookText } from '../book/html.ts';
 import { type ChapterState, type KeyEvent, OP, type OpEvent } from '../engine/engine.ts';
+import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, decodeBackup, encodeBackup, type StoreRecords } from './backup.ts';
 import type { RawChunk } from './recorder.ts';
 import { replayChunks, type RebuiltAggregates } from './rebuild.ts';
 import { addSeriesActiveTime, dayUnitDeltas, LATENCY_BUCKETS, mergeChapter, mergeConfusion, mergeDaily, mergeDayUnit, mergePhysicalKey, mergeUnit, trigramsOverCap, type ChapterRecord, type ConfusionRecord, type DailyCounts, type DailyRecord, type DayUnitRecord, type ErrorType, type PhysicalKeyCounts, type SessionSeries, type StatsDelta, type UnitRecord } from './stats.ts';
@@ -269,6 +270,7 @@ type Migration =(db: IDBDatabase, transaction: IDBTransaction) => void;
 /**
  * Schema changes in order: the step at index N upgrades the database from version N to N + 1.
  * Append new steps at the end; never change a step that has shipped.
+ * Imported backups run through these steps too (`importBackup`): a step that changes record shapes must convert the records, and a new version needs a `backup-fixtures/v<N>.json`.
  */
 const migrations: Migration[] = [
 	// Version 1: reading progress per chapter.
@@ -302,9 +304,9 @@ const migrations: Migration[] = [
 
 export const DB_VERSION = migrations.length;
 
-/** Runs every step newer than `oldVersion`, oldest first; runs inside `onupgradeneeded`. */
-export function upgrade(request: IDBOpenDBRequest, oldVersion: number): void {
-	for (const migrate of migrations.slice(oldVersion)) migrate(request.result, request.transaction!);
+/** Runs every step from `oldVersion` up to `newVersion`, oldest first; runs inside `onupgradeneeded`. */
+export function upgrade(request: IDBOpenDBRequest, oldVersion: number, newVersion = DB_VERSION): void {
+	for (const migrate of migrations.slice(oldVersion, newVersion)) migrate(request.result, request.transaction!);
 }
 
 let database: Promise<IDBDatabase> | undefined;
@@ -570,6 +572,111 @@ export async function listRecentBookIds(limit: number): Promise<string[]> {
 
 export async function saveStoredCover(id: string, cover: Blob): Promise<void> {
 	return put([['covers', cover, id]]);
+}
+
+/** Every store of this device as a backup file (S6.1, S6.2). */
+export async function exportBackup(): Promise<Blob> {
+	// shortcut: holds the whole database in memory twice (records and JSON); stream store by store if backups pass about 100 MB.
+	const stores = await readStores(await db());
+	const device = stores.meta?.find(([key]) => key === DEVICE_ID_NAME)?.[1] as { value: string } | undefined;
+	return encodeBackup({ header: { format: BACKUP_FORMAT, formatVersion: BACKUP_FORMAT_VERSION, schemaVersion: DB_VERSION, exportedAt: Date.now(), deviceId: device?.value ?? null }, stores });
+}
+
+/** Staging database where an imported backup is written at its own schema version and upgraded by `migrations`. */
+const IMPORT_DATABASE = 'zen-type-import';
+
+/**
+ * Replaces every store with the backup `file` (S6.3, S6.4, S6.6), in one transaction; this device keeps its device id.
+ * Throws a message for the user when the file is damaged or newer than the app; then nothing changes.
+ * Reload the page afterwards: open screens hold the old progress.
+ */
+export async function importBackup(file: Blob): Promise<void> {
+	const { header, stores } = await decodeBackup(file, DB_VERSION);
+	await requestResult(indexedDB.deleteDatabase(IMPORT_DATABASE));
+	let records: Record<string, StoreRecords>;
+	try {
+		const staging = await openImportDatabase(header.schemaVersion);
+		try {
+			const unknown = Object.keys(stores).filter((name) => !staging.objectStoreNames.contains(name));
+			if (unknown.length) throw new Error(`The backup has unknown stores: ${unknown.join(', ')}.`);
+			await commitWrites(staging, stores);
+		}
+		finally {
+			staging.close();
+		}
+		const upgraded = await openImportDatabase(DB_VERSION);
+		try {
+			records = await readStores(upgraded);
+		}
+		finally {
+			upgraded.close();
+		}
+	}
+	finally {
+		await requestResult(indexedDB.deleteDatabase(IMPORT_DATABASE));
+	}
+	const database = await db();
+	await put([], Array.from(database.objectStoreNames), (transaction) => {
+		const meta = transaction.objectStore('meta');
+		const deviceRequest = meta.get(DEVICE_ID_NAME);
+		deviceRequest.onsuccess = () => {
+			for (const name of Array.from(transaction.objectStoreNames)) transaction.objectStore(name).clear();
+			putRecords(transaction, records);
+			// Daily records are keyed by device, so this device must not take over the exporting device's id.
+			if (deviceRequest.result) meta.put(deviceRequest.result);
+		};
+	});
+}
+
+function openImportDatabase(version: number): Promise<IDBDatabase> {
+	return new Promise((resolve, reject) => {
+		const request = indexedDB.open(IMPORT_DATABASE, version);
+		request.onupgradeneeded = (event) => upgrade(request, event.oldVersion, version);
+		request.onsuccess = () => resolve(request.result);
+		request.onerror = () => reject(request.error);
+	});
+}
+
+/** Every record of every store of `database`, read in one transaction. */
+async function readStores(database: IDBDatabase): Promise<Record<string, StoreRecords>> {
+	const names = Array.from(database.objectStoreNames);
+	const transaction = database.transaction(names);
+	const read = await Promise.all(names.map((name) => {
+		const store = transaction.objectStore(name);
+		return Promise.all([requestResult<IDBValidKey[]>(store.getAllKeys()), requestResult<unknown[]>(store.getAll())]);
+	}));
+	return Object.fromEntries(names.map((name, i) => [name, read[i]![0].map((key, j): StoreRecords[number] => [key, read[i]![1][j]])]));
+}
+
+function putRecords(transaction: IDBTransaction, stores: Record<string, StoreRecords>): void {
+	for (const [name, records] of Object.entries(stores)) {
+		const store = transaction.objectStore(name);
+		// Stores with a key path take the key from the value and reject an explicit one.
+		for (const [key, value] of records) store.keyPath === null ? store.put(value, key) : store.put(value);
+	}
+}
+
+function commitWrites(database: IDBDatabase, stores: Record<string, StoreRecords>): Promise<void> {
+	const transaction = database.transaction(Array.from(database.objectStoreNames), 'readwrite');
+	return new Promise((resolve, reject) => {
+		transaction.oncomplete = () => resolve();
+		transaction.onerror = () => reject(transaction.error);
+		transaction.onabort = () => reject(transaction.error);
+		try {
+			putRecords(transaction, stores);
+		}
+		catch (error) {
+			transaction.abort();
+			reject(error instanceof Error ? new Error(`The backup has a damaged record: ${error.message}`) : error);
+		}
+	});
+}
+
+function requestResult<T>(request: IDBRequest<T> | IDBOpenDBRequest): Promise<T> {
+	return new Promise((resolve, reject) => {
+		request.onsuccess = () => resolve(request.result as T);
+		request.onerror = () => reject(request.error);
+	});
 }
 
 type Write = [store: string, value: unknown, key?: IDBValidKey];

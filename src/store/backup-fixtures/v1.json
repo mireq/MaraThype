@@ -1,0 +1,37 @@
+{
+	"header": {
+		"format": "zen-type-backup",
+		"formatVersion": 1,
+		"schemaVersion": 1,
+		"exportedAt": 1765702800000,
+		"deviceId": null
+	},
+	"stores": {
+		"progress": [
+			[
+				["book", 0],
+				{
+					"bookId": "book",
+					"chapter": 0,
+					"textHash": "hash",
+					"start": 6,
+					"end": 9,
+					"anchor": 7,
+					"emittedEnd": 7,
+					"ops": { "$bytes": "AQAA", "type": "Uint8Array" },
+					"keys": {
+						"code": { "$bytes": "AAA=", "type": "Uint16Array" },
+						"t": { "$bytes": "AAAAAAAA8D8=", "type": "Float64Array" },
+						"pos": { "$bytes": "BgAAAA==", "type": "Uint32Array" },
+						"op": { "$bytes": "AQ==", "type": "Uint8Array" }
+					},
+					"open": {
+						"code": { "$bytes": "", "type": "Uint16Array" },
+						"t": { "$bytes": "", "type": "Float64Array" }
+					},
+					"updatedAt": 1765702800000
+				}
+			]
+		]
+	}
+}

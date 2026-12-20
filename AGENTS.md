@@ -28,6 +28,7 @@ Typing trainer that types through whole books in the browser. Browser-only: data
 - Names: whole words that say what the value is, for fields, variables, constants and test helpers. Example: `decayedAttempts`, not `dn`; `latencyHistogram`, not `hist`. Keep math symbols in specs only, with a mapping to the code names. Short names are fine only for loop indexes and tiny callbacks, and for existing engine event fields (`t`, `pos`).
 - Modules in `src/engine/`, `src/store/` and `src/book/` other than `store/storage.ts` and `book/books.ts` stay pure: no DOM, no IndexedDB.
 - Persisted formats (op codes, raw log kinds, key code table, store schemas) never renumber or reorder; only append. Schema changes go as a new step at the end of `migrations` in `storage.ts`.
+- Every backup ever exported must stay importable: imports run the same `migrations`, so a step that changes record shapes converts existing records. After a schema bump, run `WRITE_BACKUP_FIXTURE=1 node --test src/store/backup.idb.test.ts` to add `src/store/backup-fixtures/v<N>.json`; never edit old fixtures.
 - One flush is one IndexedDB transaction: progress, session, raw chunk and aggregates are saved all or nothing.
 - A known shortcut gets a comment: `shortcut: <the limit>, <when to upgrade>`.
 - Comments say why, not what.

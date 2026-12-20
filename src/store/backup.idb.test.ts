@@ -1,0 +1,127 @@
+import 'fake-indexeddb/auto';
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { test } from 'node:test';
+import type { CleanBook } from '../book/cleaner.ts';
+import { Engine } from '../engine/engine.ts';
+import { decodeBackup } from './backup.ts';
+import { recordFlush, Recorder } from './recorder.ts';
+import { CharStats } from './stats.ts';
+import { DB_VERSION, exportBackup, importBackup, loadLastChapter, loadStoredCover, localDay, saveFlush, saveLastChapter, saveStoredBook, saveStoredCover, SessionClock, toRecord } from './storage.ts';
+
+const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
+const book = { title: 'Book', text, chapters: [{ title: 'One', start: 6, end: 88 }], marks: [], textHash: 'hash' } as unknown as CleanBook;
+const fixtures = new URL('./backup-fixtures/', import.meta.url);
+
+async function readStores(): Promise<Record<string, [IDBValidKey, unknown][]>> {
+	const database = await new Promise<IDBDatabase>((resolve, reject) => {
+		const request = indexedDB.open('zen-type');
+		request.onsuccess = () => resolve(request.result);
+		request.onerror = () => reject(request.error);
+	});
+	try {
+		const names = Array.from(database.objectStoreNames);
+		const transaction = database.transaction(names);
+		const entries = await Promise.all(names.map((name) => new Promise<[string, [IDBValidKey, unknown][]]>((resolve, reject) => {
+			const store = transaction.objectStore(name);
+			const keys = store.getAllKeys();
+			const values = store.getAll();
+			values.onsuccess = () => resolve([name, keys.result.map((key, i) => [key, values.result[i]])]);
+			values.onerror = () => reject(values.error);
+		})));
+		return Object.fromEntries(entries);
+	}
+	finally {
+		database.close();
+	}
+}
+
+/** One typed session with a raw chunk, an uploaded book with a cover and a last chapter: a record in every store. */
+async function seed(): Promise<void> {
+	const engine = new Engine(text, { chapter: [6, 88] });
+	const clock = new SessionClock();
+	const charStats = new CharStats();
+	let recorder: Recorder | undefined;
+	let t = new Date(2026, 11, 14, 10).getTime();
+	for (const key of 'It xas the best of times, ') {
+		const header = clock.input(t += 120, 'book', 'hash', engine.cursor(), 1);
+		if (header) recorder = new Recorder(header);
+		engine.key(key, t, { code: key === ' ' ? 'Space' : `Key${key.toUpperCase()}`, shift: false, alt: false, repeat: false, composed: false });
+	}
+	const flushed = recordFlush(engine.drain(), recorder!, charStats, clock.current!);
+	await saveFlush(toRecord('book', 0, 'hash', engine.state(), charStats.flags(6, 88)), flushed.session, flushed.chunk, flushed.stats, localDay(t));
+	await saveStoredBook('book', book);
+	await saveStoredCover('book', new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' }));
+	await saveLastChapter('book', 0);
+}
+
+async function setDeviceId(value: string): Promise<void> {
+	const database = await new Promise<IDBDatabase>((resolve, reject) => {
+		const request = indexedDB.open('zen-type');
+		request.onsuccess = () => resolve(request.result);
+		request.onerror = () => reject(request.error);
+	});
+	const transaction = database.transaction('meta', 'readwrite');
+	transaction.objectStore('meta').put({ name: 'deviceId', value });
+	await new Promise((resolve) => { transaction.oncomplete = resolve; });
+	database.close();
+}
+
+test('export then import restores every store, binary values included, and keeps this device id', async () => {
+	await seed();
+	const exported = await readStores();
+	for (const [name, records] of Object.entries(exported)) assert.ok(records.length, `seed leaves ${name} empty`);
+	const backup = await exportBackup();
+	assert.equal(backup.type, 'application/gzip');
+
+	await saveLastChapter('book', 5);
+	await saveStoredBook('other', { title: 'Other', html: '<p>x</p>' });
+	await setDeviceId('local');
+	await importBackup(backup);
+
+	const imported = await readStores();
+	const deviceRecord = (records: [IDBValidKey, unknown][]) => records.find(([key]) => key === 'deviceId');
+	assert.deepEqual(deviceRecord(imported.meta!), ['deviceId', { name: 'deviceId', value: 'local' }]);
+	const withoutDevice = (stores: typeof exported) => ({ ...stores, meta: stores.meta!.filter(([key]) => key !== 'deviceId') });
+	assert.deepEqual(withoutDevice(imported), withoutDevice(exported));
+	assert.equal(await loadLastChapter('book'), 0);
+	const progress = imported.progress![0]![1] as { keys: { t: unknown } };
+	assert.ok(progress.keys.t instanceof Float64Array);
+	const cover = await loadStoredCover('book');
+	assert.deepEqual(new Uint8Array(await cover!.arrayBuffer()), new Uint8Array([0xff, 0xd8, 0xff]));
+	assert.equal(cover!.type, 'image/jpeg');
+
+	// Run with WRITE_BACKUP_FIXTURE=1 after a schema change to add the fixture of the new version.
+	if (process.env.WRITE_BACKUP_FIXTURE) {
+		const json = await new Response(backup.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+		writeFileSync(new URL(`v${DB_VERSION}.json`, fixtures), JSON.stringify(JSON.parse(json), null, '\t') + '\n');
+	}
+});
+
+test('backups of every shipped schema version import', async () => {
+	assert.ok(existsSync(new URL(`v${DB_VERSION}.json`, fixtures)), `No backup fixture for schema ${DB_VERSION}: run this test with WRITE_BACKUP_FIXTURE=1, and keep the old fixtures importing`);
+	for (const file of readdirSync(fixtures)) {
+		const json = readFileSync(new URL(file, fixtures), 'utf8');
+		await importBackup(new Blob([json]));
+		const stores = await readStores();
+		assert.equal(Object.keys(stores).length, 12, file);
+		const { header, stores: saved } = await decodeBackup(new Blob([json]), DB_VERSION);
+		for (const [name, records] of Object.entries(saved)) {
+			if (name === 'meta') continue;
+			assert.equal(stores[name]!.length, records.length, `${file} ${name} (schema ${header.schemaVersion})`);
+		}
+	}
+});
+
+test('a newer, damaged or foreign file is rejected and changes nothing', async () => {
+	await seed();
+	const before = await readStores();
+	const header = { format: 'zen-type-backup', formatVersion: 1, schemaVersion: DB_VERSION, exportedAt: 0, deviceId: null };
+	const file = (value: unknown) => new Blob([JSON.stringify(value)]);
+	await assert.rejects(importBackup(file({ header: { ...header, schemaVersion: DB_VERSION + 1 }, stores: {} })), /newer version/);
+	await assert.rejects(importBackup(file({ header: { ...header, formatVersion: 2 }, stores: {} })), /newer version/);
+	await assert.rejects(importBackup(new Blob(['PK\u0003\u0004'])), /not a Zen Type backup/);
+	await assert.rejects(importBackup(file({ header, stores: { songs: [] } })), /unknown stores: songs/);
+	await assert.rejects(importBackup(file({ header, stores: { progress: [[1, { bookId: 'book' }]] } })), /damaged record/);
+	assert.deepEqual(await readStores(), before);
+});
