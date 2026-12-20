@@ -13,7 +13,10 @@ export interface BookEntry {
 	lastChapter?: number;
 }
 
-export type Shelf = 'all' | 'builtIn' | 'uploaded' | 'recent';
+/** Cover of a prebuilt book, served beside its text. */
+export const builtInCoverUrl = (id: string): string => `../books/${encodeURIComponent(id)}.jpg`;
+
+export type Shelf ='all' | 'builtIn' | 'uploaded' | 'recent';
 
 /** How many recently typed books the shelves list. */
 export const RECENT_LIMIT = 12;
@@ -52,7 +55,7 @@ export async function loadLibrary(): Promise<{ entries: BookEntry[]; recentIds: 
 		if (cover) coverUrls.push(cover);
 		return { ...book, author: '', uploaded: true, ...(cover && { cover }) };
 	}));
-	const books: BookEntry[] = [...builtInBooks.map(book => ({ ...book, uploaded: false, cover: `../books/${encodeURIComponent(book.id)}.jpg` })), ...uploadedEntries];
+	const books: BookEntry[] = [...builtInBooks.map(book => ({ ...book, uploaded: false, cover: builtInCoverUrl(book.id) })), ...uploadedEntries];
 	const inProgress = new Set(progressIds);
 	const entries = await Promise.all(books.map(entry => (inProgress.has(entry.id) ? withProgress(entry) : entry)));
 	// Books in progress first; the sort is stable, so each group keeps its order.

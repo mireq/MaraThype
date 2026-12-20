@@ -74,7 +74,6 @@
 		</svg>
 		<div class="wrap site-footer__inner">
 			<p>No tracking. No account. Just words.</p>
-			<p class="site-footer__colophon">Public-domain books, typed slowly.</p>
 		</div>
 	</footer>
 </div>
