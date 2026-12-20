@@ -574,12 +574,12 @@ export async function saveStoredCover(id: string, cover: Blob): Promise<void> {
 	return put([['covers', cover, id]]);
 }
 
-/** Every store of this device as a backup file (S6.1, S6.2). */
-export async function exportBackup(): Promise<Blob> {
+/** Every store of this device as a backup file (S6.1, S6.2), with the `serializeSettings` text when given (U10.7). */
+export async function exportBackup(settings?: string): Promise<Blob> {
 	// shortcut: holds the whole database in memory twice (records and JSON); stream store by store if backups pass about 100 MB.
 	const stores = await readStores(await db());
 	const device = stores.meta?.find(([key]) => key === DEVICE_ID_NAME)?.[1] as { value: string } | undefined;
-	return encodeBackup({ header: { format: BACKUP_FORMAT, formatVersion: BACKUP_FORMAT_VERSION, schemaVersion: DB_VERSION, exportedAt: Date.now(), deviceId: device?.value ?? null }, stores });
+	return encodeBackup({ header: { format: BACKUP_FORMAT, formatVersion: BACKUP_FORMAT_VERSION, schemaVersion: DB_VERSION, exportedAt: Date.now(), deviceId: device?.value ?? null }, stores, settings });
 }
 
 /** Staging database where an imported backup is written at its own schema version and upgraded by `migrations`. */
@@ -589,9 +589,10 @@ const IMPORT_DATABASE = 'zen-type-import';
  * Replaces every store with the backup `file` (S6.3, S6.4, S6.6), in one transaction; this device keeps its device id.
  * Throws a message for the user when the file is damaged or newer than the app; then nothing changes.
  * Reload the page afterwards: open screens hold the old progress.
+ * Returns the backup's settings text for the caller to apply; settings live outside IndexedDB.
  */
-export async function importBackup(file: Blob): Promise<void> {
-	const { header, stores } = await decodeBackup(file, DB_VERSION);
+export async function importBackup(file: Blob): Promise<string | undefined> {
+	const { header, stores, settings } = await decodeBackup(file, DB_VERSION);
 	await requestResult(indexedDB.deleteDatabase(IMPORT_DATABASE));
 	let records: Record<string, StoreRecords>;
 	try {
@@ -626,6 +627,7 @@ export async function importBackup(file: Blob): Promise<void> {
 			if (deviceRequest.result) meta.put(deviceRequest.result);
 		};
 	});
+	return settings;
 }
 
 function openImportDatabase(version: number): Promise<IDBDatabase> {

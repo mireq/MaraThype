@@ -5,6 +5,7 @@
 	import { routeHash } from './router.ts';
 	import { addEpub } from './upload.ts';
 	import { exportBackup, importBackup, localDay, PROGRESS_MIRROR_KEY } from '../store/storage.ts';
+	import { loadSettings, parseSettings, saveSettings, serializeSettings } from '../settings/settings.ts';
 
 	const SHELVES: { shelf: Shelf; label: string }[] = [
 		{ shelf: 'all', label: 'All' },
@@ -46,8 +47,15 @@
 		void upload(event.dataTransfer?.files[0]);
 	}
 	async function downloadBackup(): Promise<void> {
+		let settingsText: string | undefined;
 		try {
-			const backup = await exportBackup();
+			settingsText = serializeSettings(loadSettings(localStorage));
+		}
+		catch {
+			// Blocked site storage holds no settings; the backup goes without them.
+		}
+		try {
+			const backup = await exportBackup(settingsText);
 			const link = document.createElement('a');
 			link.href = URL.createObjectURL(backup);
 			link.download = `backup-${localDay(Date.now())}.zen-type.json${backup.type === 'application/gzip' ? '.gz' : ''}`;
@@ -62,10 +70,11 @@
 		const input = event.currentTarget as HTMLInputElement;
 		const file = input.files?.[0];
 		input.value = '';
-		if (!file || !confirm('Replace all books, progress and statistics on this device with this backup?')) return;
+		if (!file || !confirm('Replace all books, progress, statistics and settings on this device with this backup?')) return;
+		let settingsText: string | undefined;
 		try {
 			uploadStatus = 'Restoring the backup…';
-			await importBackup(file);
+			settingsText = await importBackup(file);
 		}
 		catch (error) {
 			uploadStatus = `Could not restore ${file.name}: ${error instanceof Error ? error.message : String(error)}`;
@@ -74,15 +83,18 @@
 		try {
 			// A mirror newer than the restored progress would win over it on the next load.
 			localStorage.removeItem(PROGRESS_MIRROR_KEY);
+			// Backups made before U10.7, or with damaged settings, keep the current settings.
+			const settings = settingsText === undefined ? undefined : parseSettings(settingsText);
+			if (settings) saveSettings(localStorage, settings);
 		}
 		catch {
-			// Blocked site storage holds no mirror.
+			// Blocked site storage holds no mirror and no settings.
 		}
 		location.reload();
 	}
 </script>
 
-<div class="page-head">
+<div class="page-head page-head--dunes">
 	<div>
 		<h1 class="page-head__title">Books</h1>
 		{#await library then { entries }}

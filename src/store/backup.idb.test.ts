@@ -71,12 +71,15 @@ test('export then import restores every store, binary values included, and keeps
 	await seed();
 	const exported = await readStores();
 	for (const [name, records] of Object.entries(exported)) assert.ok(records.length, `seed leaves ${name} empty`);
-	const backup = await exportBackup();
+	const settings = JSON.stringify({ version: 4, values: { theme: 'dark' } });
+	const backup = await exportBackup(settings);
 	assert.equal(backup.type, 'application/gzip');
 
 	await saveLastChapter('book', 5);
 	await saveStoredBook('other', { title: 'Other', html: '<p>x</p>' });
 	await setDeviceId('local');
+	assert.equal(await importBackup(backup), settings);
+	assert.equal(await importBackup(await exportBackup()), undefined);
 	await importBackup(backup);
 
 	const imported = await readStores();

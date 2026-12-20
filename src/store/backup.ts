@@ -21,6 +21,8 @@ export type StoreRecords = [key: IDBValidKey, value: unknown][];
 export interface Backup {
 	header: BackupHeader;
 	stores: Record<string, StoreRecords>;
+	/** `serializeSettings` text (U10.7); stored as its JSON object in the file. Optional, so old files and old apps still read the file without a format bump. */
+	settings: string | undefined;
 }
 
 // Persisted tag names: never rename.
@@ -77,7 +79,8 @@ function fromBase64(text: string): Uint8Array<ArrayBuffer> {
 export async function encodeBackup(backup: Backup): Promise<Blob> {
 	const stores: Record<string, unknown> = {};
 	for (const [name, records] of Object.entries(backup.stores)) stores[name] = await toJsonValue(records);
-	const json = new Blob([JSON.stringify({ header: backup.header, stores })], { type: 'application/json' });
+	const settings = backup.settings === undefined ? undefined : JSON.parse(backup.settings) as unknown;
+	const json = new Blob([JSON.stringify({ header: backup.header, stores, settings })], { type: 'application/json' });
 	if (typeof CompressionStream === 'undefined') return json;
 	return new Response(json.stream().pipeThrough(new CompressionStream('gzip')), { headers: { 'Content-Type': 'application/gzip' } }).blob();
 }
@@ -94,7 +97,7 @@ export async function decodeBackup(file: Blob, appSchemaVersion: number): Promis
 	catch {
 		throw new Error('The file is not a Zen Type backup.');
 	}
-	const { header, stores } = (parsed ?? {}) as Partial<Backup>;
+	const { header, stores, settings } = (parsed ?? {}) as Partial<Omit<Backup, 'settings'>> & { settings?: unknown };
 	if (header?.format !== BACKUP_FORMAT || !stores || typeof stores !== 'object') throw new Error('The file is not a Zen Type backup.');
 	const { formatVersion, schemaVersion } = header;
 	if (!Number.isInteger(formatVersion) || !Number.isInteger(schemaVersion) || formatVersion < 1 || schemaVersion < 1) throw new Error('The backup header is damaged.');
@@ -104,5 +107,5 @@ export async function decodeBackup(file: Blob, appSchemaVersion: number): Promis
 		if (!Array.isArray(records) || !records.every((record) => Array.isArray(record) && record.length === 2)) throw new Error(`The backup store ${name} is damaged.`);
 		decoded[name] = fromJsonValue(records) as StoreRecords;
 	}
-	return { header, stores: decoded };
+	return { header, stores: decoded, settings: settings === undefined ? undefined : JSON.stringify(settings) };
 }
