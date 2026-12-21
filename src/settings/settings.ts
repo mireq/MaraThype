@@ -147,6 +147,7 @@ export function normalizeSettings(raw: unknown): Settings {
 }
 
 export const SETTINGS_STORAGE_KEY = 'zen-type:settings';
+export const SETTINGS_UPDATED_KEY = 'zen-type:settings-updated';
 // Bump with a migration in `loadSettings` when a key is renamed or a value changes meaning; additions need no bump.
 // Version 2: color keys hold the light color, `…Dark` keys the dark one; a version 1 color applied in both.
 // Version 3: sepia moved from `theme` to `colorScheme`.
@@ -199,7 +200,15 @@ export function loadSettings(storage: SettingsStorage): Settings {
 
 export function saveSettings(storage: SettingsStorage, values: Settings): void {
 	try {
-		storage.setItem(SETTINGS_STORAGE_KEY, serializeSettings(values));
+		const text = serializeSettings(values);
+		const previous = storage.getItem(SETTINGS_STORAGE_KEY);
+		if (previous === text) {
+			// Settings saved before sync should beat untouched defaults on a new device.
+			if (storage.getItem(SETTINGS_UPDATED_KEY) === null && text !== serializeSettings(defaultSettings())) storage.setItem(SETTINGS_UPDATED_KEY, '1');
+			return;
+		}
+		storage.setItem(SETTINGS_STORAGE_KEY, text);
+		if (previous !== null || text !== serializeSettings(defaultSettings())) storage.setItem(SETTINGS_UPDATED_KEY, String(Date.now()));
 	}
 	catch (error) {
 		// Quota or disabled storage: the settings still apply for this page load.

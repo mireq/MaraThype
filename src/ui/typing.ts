@@ -909,6 +909,17 @@ else {
 	<p class="empty-state__text">This browser can’t highlight typed text. Update it or open Zen-type in a recent version of Chrome, Firefox, Safari or Edge.</p>
 	<a class="button" href="#/">Back to home</a></div></main>`;
 }
+let refreshAfterSync = false;
+
+export function canSync(): boolean {
+	return !typingShown && !input.readOnly;
+}
+
+export function syncedHistory(): void {
+	refreshAfterSync = true;
+	settings.replaceAll(loadSettings(settingsStorage));
+}
+
 export function showRoute(route: Route): void {
 	if (!typingShown || route.screen === 'typing') sessionLine.textContent = '';
 	typingShown = route.screen === 'typing' && !!CSS.highlights;
@@ -924,7 +935,7 @@ export function showRoute(route: Route): void {
 	if (route.screen !== 'typing' || !typingShown) return;
 	showSettings(!!route.settings);
 	const chapter = route.chapter ?? chapterIndex;
-	if (engine && bookId === route.bookId && book.chapters[chapter]) {
+	if (!refreshAfterSync && engine && bookId === route.bookId && book.chapters[chapter]) {
 		// A book still loading would open after this route and override it.
 		++loadVersion;
 		if (chapter !== chapterIndex) void openChapter(book, bookId, chapter);
@@ -935,7 +946,10 @@ export function showRoute(route: Route): void {
 			input.focus({ preventScroll: true });
 		}
 	}
-	else void loadBook(route.bookId, route.chapter);
+	else {
+		refreshAfterSync = false;
+		void loadBook(route.bookId, route.chapter);
+	}
 }
 
 // Rebuild from raw (S3.10), run from the browser console after an aggregator fix: `await zenTypeRebuildStats()`.

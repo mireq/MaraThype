@@ -11,6 +11,7 @@ import { addSeriesActiveTime, dayUnitDeltas, LATENCY_BUCKETS, mergeChapter, merg
 const CHAR_COUNTER_NAME = 'globalCharCounter';
 const WEAK_GRAMS_NAME = 'weakGrams';
 const DEVICE_ID_NAME = 'deviceId';
+const SYNC_REBUILD = 'syncRebuild';
 /** `meta` record name of the day the last `dayUnits` write went to; its trigrams are capped once a write goes to another day. */
 const LAST_UNIT_DAY_NAME = 'lastUnitDay';
 /** `meta` record name prefix of the last opened chapter of a book; the book id follows. */
@@ -365,7 +366,7 @@ export async function loadLastChapter(bookId: string): Promise<number | undefine
 }
 
 export async function saveLastChapter(bookId: string, chapter: number): Promise<void> {
-	return put([['meta', { name: LAST_CHAPTER_PREFIX + bookId, value: chapter }]]);
+	return put([['meta', { name: LAST_CHAPTER_PREFIX + bookId, value: chapter, updatedAt: Date.now() }]]);
 }
 
 export async function loadTrainingNeeds(): Promise<TrainingNeeds> {
@@ -415,7 +416,8 @@ export async function saveFlush(progress: ProgressRecord, session: SessionHeader
 		const chapters = transaction.objectStore('chapters');
 		// The stored header holds the active time earlier flushes already counted; read it before the put.
 		const savedRequest = sessions.get(session.sessionId);
-		sessions.put(session);
+		const updatedAt = progress.updatedAt ?? Date.now();
+		sessions.put({ ...session, updatedAt });
 		const deviceRequest = meta.get(DEVICE_ID_NAME);
 		// Requests run in order, so `savedRequest` is done here.
 		deviceRequest.onsuccess = () => {
@@ -488,7 +490,7 @@ export async function saveFlush(progress: ProgressRecord, session: SessionHeader
  * Rebuild from raw (S3.10): replaces `units`, `confusion`, `physKeys`, `daily`, `chapters`, `dayUnits`, the global char counter and the session summaries with a replay of `rawChunks`, in one transaction.
  * Run it in the writer tab before typing: the open session's header in memory still holds the old summary. Returns the sessions that could not be replayed.
  */
-export async function rebuildAggregates(loadBook: (bookId: string) => Promise<BookText>): Promise<{ replayed: number; skipped: RebuiltAggregates['skipped'] }> {
+export async function rebuildAggregates(loadBook: (bookId: string) => Promise<BookText>, syncing = false): Promise<{ replayed: number; skipped: RebuiltAggregates['skipped'] }> {
 	const listRequest = (await db()).transaction('sessions').objectStore('sessions').getAll();
 	const listed = await new Promise<SessionHeader[]>((resolve, reject) => {
 		listRequest.onsuccess = () => resolve(listRequest.result as SessionHeader[]);
@@ -502,7 +504,7 @@ export async function rebuildAggregates(loadBook: (bookId: string) => Promise<Bo
 		}
 		catch (error) {
 			// Its sessions come back as skipped.
-			console.error(error);
+			if (!syncing) console.error(error);
 		}
 	}
 	let result: RebuiltAggregates | undefined;
@@ -512,6 +514,7 @@ export async function rebuildAggregates(loadBook: (bookId: string) => Promise<Bo
 		// Read again inside the transaction, so a flush saved after the first read is not lost.
 		const sessionsRequest = sessions.getAll();
 		const chunksRequest = transaction.objectStore('rawChunks').getAll();
+		const countedChapters = syncing ? transaction.objectStore('chapters').getAllKeys() : undefined;
 		const deviceRequest = meta.get(DEVICE_ID_NAME);
 		// Requests run in order, so the sessions and chunks are read here.
 		deviceRequest.onsuccess = () => {
@@ -525,16 +528,26 @@ export async function rebuildAggregates(loadBook: (bookId: string) => Promise<Bo
 				return book?.textHash === contentHash ? book : undefined;
 			};
 			result = replayChunks(sessionsRequest.result as SessionHeader[], chunksRequest.result as RawChunk[], bookOf, deviceId);
+			// Never replace locally counted sessions with an incomplete replay.
+			if (countedChapters && result.sessions.length !== sessionsRequest.result.length) {
+				const countedBooks = new Set(countedChapters.result.map(key => (key as IDBValidKey[])[0]));
+				const replayed = new Set(result.sessions.map(session => session.sessionId));
+				if (sessionsRequest.result.some(session => !replayed.has(session.sessionId) && countedBooks.has(session.bookId))) return;
+			}
+			else meta.delete(SYNC_REBUILD);
 			// shortcut: clears daily records of every device; keep other devices' days once S6.5 imports them.
-			for (const store of ['units', 'confusion', 'physKeys', 'daily', 'chapters', 'dayUnits']) transaction.objectStore(store).clear();
+			for (const store of ['units', 'confusion', 'physKeys', 'daily', 'chapters', 'dayUnits']) {
+				if (!syncing || store !== 'daily') transaction.objectStore(store).clear();
+			}
 			for (const store of [['units', result.units], ['confusion', result.confusions], ['physKeys', result.physicalKeys], ['daily', result.daily], ['chapters', result.chapters], ['dayUnits', result.dayUnits]] as const) {
+				if (syncing && store[0] === 'daily') continue;
 				for (const record of store[1].values()) transaction.objectStore(store[0]).put(record);
 			}
 			meta.put({ name: CHAR_COUNTER_NAME, value: result.charCounter });
 			meta.delete(WEAK_GRAMS_NAME);
 			if (result.lastUnitDay === undefined) meta.delete(LAST_UNIT_DAY_NAME);
 			else meta.put({ name: LAST_UNIT_DAY_NAME, value: result.lastUnitDay });
-			for (const header of result.sessions) sessions.put(header);
+			if (!syncing) for (const header of result.sessions) sessions.put(header);
 		};
 	});
 	return { replayed: result!.sessions.length, skipped: result!.skipped };
@@ -604,6 +617,81 @@ export async function saveStoredCover(id: string, cover: Blob): Promise<void> {
 	return put([['covers', cover, id]]);
 }
 
+const HISTORY_STORES = ['progress', 'sessions', 'rawChunks', 'daily', 'meta'];
+const BOOK_STORES = ['books', 'covers'];
+
+export async function needsSyncRebuild(): Promise<boolean> {
+	const request = (await db()).transaction('meta').objectStore('meta').getKey(SYNC_REBUILD);
+	return await requestResult(request) !== undefined;
+}
+
+export async function syncSnapshot(books: boolean, settings?: string): Promise<Blob> {
+	const stores = await readStores(await db(), books ? BOOK_STORES : HISTORY_STORES, IDBKeyRange.bound(LAST_CHAPTER_PREFIX, LAST_CHAPTER_PREFIX + '\uffff'));
+	if (!books) {
+		// The remapping context contains a verbatim excerpt.
+		for (const [, record] of stores.progress!) delete (record as ProgressRecord).context;
+	}
+	return encodeBackup({ header: { format: BACKUP_FORMAT, formatVersion: BACKUP_FORMAT_VERSION, schemaVersion: DB_VERSION, exportedAt: Date.now(), deviceId: null }, stores, settings });
+}
+
+export async function mergeSnapshot(stores: Record<string, StoreRecords>, books: boolean): Promise<boolean> {
+	const names = books ? BOOK_STORES : HISTORY_STORES;
+	if (Object.keys(stores).length !== names.length || names.some(name => !Array.isArray(stores[name]))) throw new Error('Invalid sync stores.');
+	let changed = false;
+	await put([], names, transaction => {
+		let rebuild = false;
+		for (const name of names) {
+			const store = transaction.objectStore(name);
+			for (const [key, value] of stores[name]!) {
+				if (!value || typeof value !== 'object') throw new Error('Invalid sync record.');
+				const updatedAt = Reflect.get(value, 'updatedAt');
+				if (updatedAt !== undefined && !Number.isFinite(updatedAt)) throw new Error('Invalid sync time.');
+				if (Array.isArray(store.keyPath)) {
+					const fields = store.keyPath.map(field => Reflect.get(value, field));
+					if (indexedDB.cmp(key, fields)) throw new Error('Invalid sync key.');
+				}
+				else if (store.keyPath && Reflect.get(value, store.keyPath) !== key) throw new Error('Invalid sync key.');
+				if (name === 'meta' && (typeof key !== 'string' || !key.startsWith(LAST_CHAPTER_PREFIX) || !Number.isInteger(Reflect.get(value, 'value')))) throw new Error('Invalid chapter.');
+				if (name === 'sessions') {
+					const session = value as SessionHeader;
+					if (typeof session.bookId !== 'string' || typeof session.sessionId !== 'string' || !Number.isFinite(session.startedAt) || !Number.isFinite(session.activeMs)) throw new Error('Invalid session.');
+				}
+				if (name === 'daily') {
+					const day = value as DailyRecord;
+					if (![day.attempts, day.errors, day.sessions, day.activeMs, day.matchedChars].every(Number.isFinite)) throw new Error('Invalid daily totals.');
+				}
+				if (name === 'progress') {
+					const record = value as ProgressRecord;
+					if (!fromRecord(record, record.textHash, record.start, record.end)) throw new Error('Invalid progress.');
+				}
+				if (name === 'rawChunks' && !((value as RawChunk).keys instanceof Uint8Array && (value as RawChunk).ops instanceof Uint8Array)) throw new Error('Invalid typing history.');
+				if (name === 'covers' && !(value instanceof Blob)) throw new Error('Invalid cover.');
+				const request = store.get(key);
+				request.onsuccess = () => {
+					const current = request.result;
+					if (current && name === 'daily') {
+						// Only the owning device advances this day's counters.
+						const day = value as DailyRecord;
+						if (day.sessions <= current.sessions && day.activeMs <= current.activeMs && day.attempts <= current.attempts) return;
+					}
+					else if (current) {
+						if (books || name === 'rawChunks') return;
+						if (!Number.isFinite(updatedAt) || updatedAt <= (current.updatedAt ?? 0)) return;
+					}
+					if (!rebuild && (name === 'rawChunks' || name === 'sessions')) {
+						transaction.objectStore('meta').put({ name: SYNC_REBUILD });
+						rebuild = true;
+					}
+					changed = true;
+					if (store.keyPath === null) store.put(value, key);
+					else store.put(value);
+				};
+			}
+		}
+	});
+	return changed;
+}
+
 /** Every store of this device as a backup file (S6.1, S6.2), with the `serializeSettings` text when given (U10.7). */
 export async function exportBackup(settings?: string): Promise<Blob> {
 	// shortcut: holds the whole database in memory twice (records and JSON); stream store by store if backups pass about 100 MB.
@@ -670,12 +758,12 @@ function openImportDatabase(version: number): Promise<IDBDatabase> {
 }
 
 /** Every record of every store of `database`, read in one transaction. */
-async function readStores(database: IDBDatabase): Promise<Record<string, StoreRecords>> {
-	const names = Array.from(database.objectStoreNames);
+async function readStores(database: IDBDatabase, names = Array.from(database.objectStoreNames), metaRange?: IDBKeyRange): Promise<Record<string, StoreRecords>> {
 	const transaction = database.transaction(names);
 	const read = await Promise.all(names.map((name) => {
 		const store = transaction.objectStore(name);
-		return Promise.all([requestResult<IDBValidKey[]>(store.getAllKeys()), requestResult<unknown[]>(store.getAll())]);
+		const range = name === 'meta' ? metaRange : undefined;
+		return Promise.all([requestResult<IDBValidKey[]>(store.getAllKeys(range)), requestResult<unknown[]>(store.getAll(range))]);
 	}));
 	return Object.fromEntries(names.map((name, i) => [name, read[i]![0].map((key, j): StoreRecords[number] => [key, read[i]![1][j]])]));
 }
@@ -728,7 +816,10 @@ async function put(writes: Write[], updateStores: string[] = [], update?: (trans
 	// Requests made in `update` callbacks need an open transaction; then it commits on its own. A throwing callback aborts it.
 	if (!update) transaction.commit();
 	return new Promise((resolve, reject) => {
-		transaction.oncomplete = () => resolve();
+		transaction.oncomplete = () => {
+			if (writes.length) databaseEvents.dispatchEvent(new Event(writes.some(([name]) => BOOK_STORES.includes(name)) ? 'book-saved' : 'saved'));
+			resolve();
+		};
 		transaction.onerror = () => reject(transaction.error);
 		transaction.onabort = () => reject(transaction.error);
 	});

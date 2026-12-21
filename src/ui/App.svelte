@@ -4,11 +4,14 @@
 	import BookPage from './BookPage.svelte';
 	import HomePage from './HomePage.svelte';
 	import LibraryPage from './LibraryPage.svelte';
+	import GoogleSync from './GoogleSync.svelte';
+	import { syncedHistory } from './typing.ts';
 	// Inlined, not an image, so the logo follows the theme colors.
 	import logo from '../../presentation/assets/logo.svg?raw';
 
 	let { onroute }: { onroute: (route: Route) => void } = $props();
 	let route = $state(parseRoute(location.hash));
+	let revision = $state(0);
 	$effect(() => onroute(route));
 
 	const TITLES: Partial<Record<Route['screen'], string>> = { about: 'About', missing: 'Page not found' };
@@ -30,9 +33,8 @@
 
 <svelte:window onhashchange={() => (route = parseRoute(location.hash))} />
 
-{#if route.screen !== 'typing'}
 <!-- The landing palette follows the app's color mode. Custom reader colors apply to the typing screen only. -->
-<div class="app-page">
+<div class="app-page" hidden={route.screen === 'typing'}>
 	<header class="site-header">
 		<div class="wrap site-header__inner">
 			<a class="brand" href="#/"><span class="brand__logo" aria-hidden="true">{@html logo}</span><span class="brand__name">zen-type</span></a>
@@ -44,10 +46,15 @@
 				<!-- Settings live in the panel beside the book, so the link opens the reader too. -->
 				<a class="site-header__link" href={settingsHref}>Settings</a>
 				<a class="site-header__link" href="../?home">Intro</a>
+				{#if import.meta.env.VITE_GOOGLE_CLIENT_ID}
+					<GoogleSync clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID} typing={route.screen === 'typing'} refresh={() => { syncedHistory(); revision++; }} />
+				{/if}
 			</nav>
 		</div>
 	</header>
+	{#if route.screen !== 'typing'}
 	<main class="wrap">
+		{#key revision}
 		{#if route.screen === 'book'}
 			<BookPage bookId={route.bookId} />
 		{:else if route.screen === 'library'}
@@ -59,6 +66,7 @@
 			<div class="page-head"><h1 class="page-head__title">{TITLES[route.screen]}</h1></div>
 			<div class="empty-state"><span class="empty-state__mark" aria-hidden="true">¶</span><h2 class="empty-state__title">{route.screen === 'about' ? 'Coming soon' : 'Nothing here'}</h2><p class="empty-state__text">Choose a book to type in the meantime.</p><a class="button" href={routeHash({ screen: 'home' })}>Choose a book</a></div>
 		{/if}
+		{/key}
 	</main>
 	<footer class="site-footer">
 		<svg class="site-footer__wave" viewBox="0 0 896 115" preserveAspectRatio="none" aria-hidden="true">
@@ -76,5 +84,5 @@
 			<p>No tracking. No account required. Just words.</p>
 		</div>
 	</footer>
+	{/if}
 </div>
-{/if}
