@@ -2,6 +2,7 @@
 export type Route =
 	| { screen: 'home' }
 	| { screen: 'library' }
+	| { screen: 'catalog' }
 	| { screen: 'book'; bookId: string }
 	| { screen: 'typing'; bookId: string; chapter: number; settings?: true }
 	| { screen: 'typing'; bookId: string; settings: true; chapter?: undefined }
@@ -9,7 +10,7 @@ export type Route =
 	| { screen: 'missing' };
 
 // Settings are a panel beside the book, not a screen.
-const SINGLE_SCREENS = new Set(['library', 'about']);
+const SINGLE_SCREENS = new Set(['library', 'catalog', 'about']);
 
 export function parseRoute(hash: string): Route {
 	let parts: string[];
@@ -21,7 +22,7 @@ export function parseRoute(hash: string): Route {
 	}
 	const [first, bookId, chapter, ...rest] = parts;
 	if (first === undefined) return { screen: 'home' };
-	if (SINGLE_SCREENS.has(first) && bookId === undefined) return { screen: first as 'library' | 'about' };
+	if (SINGLE_SCREENS.has(first) && bookId === undefined) return { screen: first as 'library' | 'catalog' | 'about' };
 	if (first !== 'book' || bookId === undefined || rest.length) return { screen: 'missing' };
 	const panel = new URLSearchParams(hash.split('?')[1]).has('settings') ? { settings: true as const } : {};
 	if (chapter === undefined) return panel.settings ? { screen: 'typing', bookId, settings: true } : { screen: 'book', bookId };

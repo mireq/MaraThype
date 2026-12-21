@@ -1,8 +1,9 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { BookEntry } from './library.ts';
 	import { routeHash } from './router.ts';
 
-	let { entry }: { entry: BookEntry } = $props();
+	let { entry, action }: { entry: BookEntry; action?: Snippet } = $props();
 </script>
 
 <li class="book-grid__item book-card">
@@ -21,7 +22,9 @@
 			{#if entry.lastChapter !== undefined}Continue from chapter&nbsp;{entry.lastChapter + 1}{:else}Not started{/if}
 		</span>
 		{#if entry.typed !== undefined}<span class="book-card__meta"><span class="meter" aria-hidden="true"><span class="meter__fill" style:--value={entry.typed}></span></span>{Math.floor(entry.typed * 100)}%</span>{/if}
-		{#if entry.lastChapter !== undefined}
+		{#if action}
+			{@render action()}
+		{:else if entry.lastChapter !== undefined}
 			<a class="button button--small book-card__action" href={routeHash({ screen: 'typing', bookId: entry.id, chapter: entry.lastChapter })} aria-label="Continue {entry.title}, chapter {entry.lastChapter + 1}">Continue</a>
 		{:else}
 			<a class="button button--quiet button--small book-card__action" href={routeHash({ screen: 'typing', bookId: entry.id, chapter: 0 })} aria-label="Start typing {entry.title}">Start</a>
