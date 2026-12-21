@@ -112,6 +112,7 @@ test('an idle gap and a pause exclude the next latency', () => {
 
 test('decayed counters weigh older chars down and merge across batches', () => {
 	const unitDelta = (attempts: number, decayedAttempts: number): UnitDelta => ({
+		attemptCounters: [0],
 		attempts,
 		errors: 0,
 		corrected: 0,
@@ -126,6 +127,8 @@ test('decayed counters weigh older chars down and merge across batches', () => {
 	assert.equal(first.charCounterAtUpdate, 10);
 	const second = mergeUnit(first, 'a', unitDelta(1, 1), 10 + HALF_LIFE);
 	assert.equal(second.attempts, 2);
+	assert.deepEqual(second.attemptCounters, [10, 10 + HALF_LIFE]);
+	assert.deepEqual(first.attemptCounters, [10]);
 	assert.equal(second.decayedAttempts, 1.5, 'one half-life halves the old count');
 	assert.equal(second.errorsByType.omission, 2);
 	assert.equal(second.latencyHistogram[0], 2);

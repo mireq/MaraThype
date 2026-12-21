@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine } from '../engine/engine.ts';
 import { CharStats, DAY_TRIGRAM_CAP, PHYSICAL_KEY_ORDER, type ChapterRecord, type ConfusionRecord, type DailyRecord, type DayUnitRecord, type PhysicalKeyCounts, type UnitRecord } from './stats.ts';
-import { fromRecord, listRecentBookIds, loadLastChapter, loadProgress, PROGRESS_CONTEXT_CHARS, saveFlush, saveLastChapter, SessionClock, toRecord, type SessionHeader } from './storage.ts';
+import { fromRecord, listRecentBookIds, loadLastChapter, loadProgress, loadTrainingNeeds, PROGRESS_CONTEXT_CHARS, saveFlush, saveLastChapter, SessionClock, toRecord, type SessionHeader } from './storage.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
 const chapter = [6, 88] as const;
@@ -166,4 +166,28 @@ test('recent books come from sessions, newest first and once each (U6.9)', async
 	}
 	assert.deepEqual(await listRecentBookIds(2), ['recent-c', 'recent-a']);
 	assert.deepEqual((await listRecentBookIds(10)).slice(0, 3), ['recent-c', 'recent-a', 'recent-b']);
+});
+
+test('training needs use committed positions across flushes and persist weak grams', async () => {
+	const passage = 'abcq '.repeat(24);
+	const engine = new Engine(passage, { chapter: [0, passage.length] });
+	const clock = new SessionClock();
+	const stats = new CharStats();
+	let t = 100_000;
+	for (const end of [60, passage.length]) {
+		for (const letter of passage.slice(end - 60, end)) {
+			t += letter === 'q' ? 500 : 100;
+			clock.input(t, 'training', 'hash', engine.cursor(), 1);
+			engine.key(letter, t);
+		}
+		if (end === passage.length) engine.finishChapter();
+		await saveFlush(toRecord('training', 0, 'hash', engine.state()), { ...clock.current! }, undefined, stats.add(engine.drain()), day);
+	}
+	const training = await loadTrainingNeeds();
+	assert.equal(training.chars[0]!.gram, 'q');
+	assert.equal(training.chars[0]!.attempts, 24);
+	assert.equal(training.bigrams[0]!.gram, 'cq');
+	assert.equal(training.trigrams[0]!.gram, 'bcq');
+	assert.ok((await read<{ value: string[] }>('meta', 'weakGrams'))!.value.includes('bcq'));
+	assert.deepEqual(await loadTrainingNeeds(), training);
 });

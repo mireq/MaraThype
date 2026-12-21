@@ -3,11 +3,13 @@ import type { BookText } from '../book/html.ts';
 import { type ChapterState, type KeyEvent, OP, type OpEvent } from '../engine/engine.ts';
 import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, decodeBackup, encodeBackup, type StoreRecords } from './backup.ts';
 import type { RawChunk } from './recorder.ts';
+import { scoreWeakKeys, type TrainingNeeds } from './weakKeys.ts';
 import { replayChunks, type RebuiltAggregates } from './rebuild.ts';
 import { addSeriesActiveTime, dayUnitDeltas, LATENCY_BUCKETS, mergeChapter, mergeConfusion, mergeDaily, mergeDayUnit, mergePhysicalKey, mergeUnit, trigramsOverCap, type ChapterRecord, type ConfusionRecord, type DailyCounts, type DailyRecord, type DayUnitRecord, type ErrorType, type PhysicalKeyCounts, type SessionSeries, type StatsDelta, type UnitRecord } from './stats.ts';
 
 /** `meta` record name of the global committed-char counter that drives decay. */
 const CHAR_COUNTER_NAME = 'globalCharCounter';
+const WEAK_GRAMS_NAME = 'weakGrams';
 const DEVICE_ID_NAME = 'deviceId';
 /** `meta` record name of the day the last `dayUnits` write went to; its trigrams are capped once a write goes to another day. */
 const LAST_UNIT_DAY_NAME = 'lastUnitDay';
@@ -300,6 +302,16 @@ const migrations: Migration[] = [
 		db.createObjectStore('confusion', { keyPath: ['expected', 'typed'] }).createIndex('expected', 'expected');
 		db.createObjectStore('physKeys', { keyPath: 'code' });
 	},
+	// Version 5: lifetime counts cannot date individual attempts.
+	(_database, transaction) => {
+		const request = transaction.objectStore('units').openCursor();
+		request.onsuccess = () => {
+			const cursor = request.result;
+			if (!cursor) return;
+			cursor.update({ ...cursor.value, attemptCounters: [] });
+			cursor.continue();
+		};
+	},
 ];
 
 export const DB_VERSION = migrations.length;
@@ -354,6 +366,23 @@ export async function loadLastChapter(bookId: string): Promise<number | undefine
 
 export async function saveLastChapter(bookId: string, chapter: number): Promise<void> {
 	return put([['meta', { name: LAST_CHAPTER_PREFIX + bookId, value: chapter }]]);
+}
+
+export async function loadTrainingNeeds(): Promise<TrainingNeeds> {
+	let training!: TrainingNeeds;
+	await put([], ['meta', 'units', 'confusion'], transaction => {
+		const meta = transaction.objectStore('meta');
+		const counter = meta.get(CHAR_COUNTER_NAME);
+		const previous = meta.get(WEAK_GRAMS_NAME);
+		const units = transaction.objectStore('units').getAll();
+		const confusion = transaction.objectStore('confusion').getAll();
+		confusion.onsuccess = () => {
+			const result = scoreWeakKeys(units.result, confusion.result, counter.result?.value ?? 0, new Set(previous.result?.value));
+			meta.put({ name: WEAK_GRAMS_NAME, value: result.weakGrams });
+			training = result.training;
+		};
+	});
+	return training;
 }
 
 /** Per-chapter aggregates of one book (S3.12). */
@@ -502,6 +531,7 @@ export async function rebuildAggregates(loadBook: (bookId: string) => Promise<Bo
 				for (const record of store[1].values()) transaction.objectStore(store[0]).put(record);
 			}
 			meta.put({ name: CHAR_COUNTER_NAME, value: result.charCounter });
+			meta.delete(WEAK_GRAMS_NAME);
 			if (result.lastUnitDay === undefined) meta.delete(LAST_UNIT_DAY_NAME);
 			else meta.put({ name: LAST_UNIT_DAY_NAME, value: result.lastUnitDay });
 			for (const header of result.sessions) sessions.put(header);

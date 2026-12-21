@@ -9,8 +9,9 @@ import { recordFlush, Recorder } from './recorder.ts';
 import { CharStats } from './stats.ts';
 import { DB_VERSION, exportBackup, importBackup, loadLastChapter, loadStoredCover, localDay, saveFlush, saveLastChapter, saveStoredBook, saveStoredCover, SessionClock, toRecord } from './storage.ts';
 
-const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
-const book = { title: 'Book', text, chapters: [{ title: 'One', start: 6, end: 88 }], marks: [], textHash: 'hash' } as unknown as CleanBook;
+const text = 'Title\naaaa\nNext';
+const chapter = [6, 10] as const;
+const book = { title: 'Book', text, chapters: [{ title: 'One', start: chapter[0], end: chapter[1] }], marks: [], textHash: 'hash' } as unknown as CleanBook;
 const fixtures = new URL('./backup-fixtures/', import.meta.url);
 
 async function readStores(): Promise<Record<string, [IDBValidKey, unknown][]>> {
@@ -38,18 +39,19 @@ async function readStores(): Promise<Record<string, [IDBValidKey, unknown][]>> {
 
 /** One typed session with a raw chunk, an uploaded book with a cover and a last chapter: a record in every store. */
 async function seed(): Promise<void> {
-	const engine = new Engine(text, { chapter: [6, 88] });
+	const engine = new Engine(text, { chapter });
 	const clock = new SessionClock();
 	const charStats = new CharStats();
 	let recorder: Recorder | undefined;
 	let t = new Date(2026, 11, 14, 10).getTime();
-	for (const key of 'It xas the best of times, ') {
+	for (const key of 'aaax') {
 		const header = clock.input(t += 120, 'book', 'hash', engine.cursor(), 1);
 		if (header) recorder = new Recorder(header);
 		engine.key(key, t, { code: key === ' ' ? 'Space' : `Key${key.toUpperCase()}`, shift: false, alt: false, repeat: false, composed: false });
 	}
+	engine.finishChapter();
 	const flushed = recordFlush(engine.drain(), recorder!, charStats, clock.current!);
-	await saveFlush(toRecord('book', 0, 'hash', engine.state(), charStats.flags(6, 88)), flushed.session, flushed.chunk, flushed.stats, localDay(t));
+	await saveFlush(toRecord('book', 0, 'hash', engine.state(), charStats.flags(...chapter)), flushed.session, flushed.chunk, flushed.stats, localDay(t));
 	await saveStoredBook('book', book);
 	await saveStoredCover('book', new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' }));
 	await saveLastChapter('book', 0);
@@ -97,7 +99,7 @@ test('export then import restores every store, binary values included, and keeps
 	// Run with WRITE_BACKUP_FIXTURE=1 after a schema change to add the fixture of the new version.
 	if (process.env.WRITE_BACKUP_FIXTURE) {
 		const json = await new Response(backup.stream().pipeThrough(new DecompressionStream('gzip'))).text();
-		writeFileSync(new URL(`v${DB_VERSION}.json`, fixtures), JSON.stringify(JSON.parse(json), null, '\t') + '\n');
+		writeFileSync(new URL(`v${DB_VERSION}.json`, fixtures), json + '\n');
 	}
 });
 
@@ -109,6 +111,11 @@ test('backups of every shipped schema version import', async () => {
 		const stores = await readStores();
 		assert.equal(Object.keys(stores).length, 12, file);
 		const { header, stores: saved } = await decodeBackup(new Blob([json]), DB_VERSION);
+		for (const [, unit] of stores.units!) {
+			const { attemptCounters } = unit as { attemptCounters: number[] };
+			assert.ok(Array.isArray(attemptCounters));
+			if (header.schemaVersion < 5) assert.deepEqual(attemptCounters, []);
+		}
 		for (const [name, records] of Object.entries(saved)) {
 			if (name === 'meta') continue;
 			assert.equal(stores[name]!.length, records.length, `${file} ${name} (schema ${header.schemaVersion})`);

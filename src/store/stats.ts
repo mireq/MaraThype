@@ -6,6 +6,7 @@ import { IdleDetector, type Batch } from './storage.ts';
 
 /** Decay half-life in committed chars (weak-unit score). */
 export const HALF_LIFE = 20_000;
+export const MIN_RECENT_ATTEMPTS = 20;
 /** Latency histogram: log buckets from 30 ms, ratio 1.125; the last bucket also holds slower keys. */
 export const LATENCY_BUCKETS = 40;
 const LATENCY_MIN_MS = 30;
@@ -19,6 +20,7 @@ export type ErrorType = 'substitution' | 'omission' | 'insertion' | 'transpositi
 
 /** Counts of one unit; decayed fields are decayed to the end of their batch. */
 export interface UnitDelta {
+	attemptCounters: number[]; // Last attempts relative to the batch end, absolute in stored records.
 	attempts: number;
 	errors: number; // error positions, at most one per position
 	corrected: number; // mistakes fixed by backspace; still errors
@@ -130,9 +132,11 @@ const GRAM_FLAGS_SHIFT = 2;
  * undefined at the first commit. Returns the flags after this commit.
  * A retype adds no attempt and no latency, and an error or a correction only if the position had none (S1.8).
  */
-function addPosition(delta: UnitDelta, counted: number | undefined, type: ErrorType | undefined, erased: boolean, latency: number, weight: number): number {
+function addPosition(delta: UnitDelta, counted: number | undefined, type: ErrorType | undefined, erased: boolean, latency: number, weight: number, attempt: number): number {
 	let flags = counted ?? 0;
 	if (counted === undefined) {
+		delta.attemptCounters.push(attempt);
+		if (delta.attemptCounters.length > MIN_RECENT_ATTEMPTS) delta.attemptCounters.shift();
 		delta.attempts++;
 		delta.decayedAttempts += weight;
 		if (latency > 0) {
@@ -217,6 +221,7 @@ export class CharStats {
 			let delta = units.get(gram);
 			if (!delta) {
 				delta = {
+					attemptCounters: [],
 					attempts: 0,
 					errors: 0,
 					corrected: 0,
@@ -294,7 +299,7 @@ export class CharStats {
 			// Weight relative to the batch start; scaled to the batch end below.
 			const weight = 2 ** (attempts / HALF_LIFE);
 			const latencySample = !event.retype && !error && !afterError && correct(event.op) ? latency : 0;
-			const charFlags = addPosition(unit(event.expected), counted === undefined ? undefined : counted & (ERRORED | CORRECTED), type, event.erased, latencySample, weight);
+			const charFlags = addPosition(unit(event.expected), counted === undefined ? undefined : counted & (ERRORED | CORRECTED), type, event.erased, latencySample, weight, attempts);
 			// Same rule as the error count: a position typed wrong again after a wipe is not a new error.
 			// shortcut: a substitution fixed by backspace leaves no typed char in the ops, so it is not counted. Read it from the erased keys if corrected confusions matter.
 			if (event.op === OP.SUB && event.typed !== null && countedError) {
@@ -323,7 +328,7 @@ export class CharStats {
 				const gram = earlier.map(({ expected }) => expected).join('') + event.expected;
 				if (!GRAM_CHARS.test(gram)) continue;
 				// Bigram and trigram at one position get the same error, so one flag set covers both.
-				gramFlags |= addPosition(unit(gram), countedGrams, gramType, event.erased, earlier.every(({ clean }) => clean) ? latencySample : 0, weight);
+				gramFlags |= addPosition(unit(gram), countedGrams, gramType, event.erased, earlier.every(({ clean }) => clean) ? latencySample : 0, weight, attempts);
 			}
 			this.positionFlags[event.pos] = charFlags | (gramFlags << GRAM_FLAGS_SHIFT);
 			this.recent.push({ pos: event.pos, expected: event.expected, clean: !error && correct(event.op) });
@@ -331,6 +336,7 @@ export class CharStats {
 		}
 		const scale = 2 ** (-attempts / HALF_LIFE);
 		for (const delta of units.values()) {
+			delta.attemptCounters = delta.attemptCounters.map(counter => counter - attempts);
 			delta.decayedAttempts *= scale;
 			delta.decayedErrors *= scale;
 			delta.decayedLogLatencySum *= scale;
@@ -383,6 +389,16 @@ export function speed(records: readonly { matchedChars: number; activeMs: number
 	}
 	const cpm = activeMs > 0 ? 60_000 * matchedChars / activeMs : 0;
 	return { cpm, wpm: cpm / 5 };
+}
+
+// shortcut: histogram centers approximate log intervals, keep raw samples if finer resolution is needed.
+export function medianLogLatency(histogram: readonly number[]): number | undefined {
+	const total = histogram.reduce((sum, count) => sum + count, 0);
+	if (!total) return undefined;
+	let seen = 0;
+	for (const [bucket, count] of histogram.entries()) {
+		if ((seen += count) * 2 >= total) return Math.log(LATENCY_MIN_MS) + (bucket + 0.5) * Math.log(LATENCY_BUCKET_RATIO);
+	}
 }
 
 /** Rhythm: median absolute deviation of ln(inter-key interval) over the latency samples; lower is steadier; undefined without samples. */
@@ -506,11 +522,13 @@ export function addErrorCounts(total: Partial<Record<ErrorType, number>>, more: 
 
 /** Adds a batch delta to the stored record; `charCounter` is the global char counter after the batch. */
 export function mergeUnit(record: UnitRecord | undefined, gram: string, delta: UnitDelta, charCounter: number): UnitRecord {
-	if (!record) return { order: gram.length, gram, ...delta, charCounterAtUpdate: charCounter };
+	const attemptCounters = delta.attemptCounters.map(counter => charCounter + counter);
+	if (!record) return { order: gram.length, gram, ...delta, attemptCounters, charCounterAtUpdate: charCounter };
 	const decay = 2 ** (-(charCounter - record.charCounterAtUpdate) / HALF_LIFE);
 	const errorsByType = addErrorCounts({ ...record.errorsByType }, delta.errorsByType);
 	return {
 		...record,
+		attemptCounters: record.attemptCounters.concat(attemptCounters).slice(-MIN_RECENT_ATTEMPTS),
 		attempts: record.attempts + delta.attempts,
 		errors: record.errors + delta.errors,
 		corrected: record.corrected + delta.corrected,
