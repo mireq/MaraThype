@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { saveStoredBook, listStoredBooks } from '../store/storage.ts';
 import { bookHtml, parseBook, parseChapter } from './html.ts';
 import { test } from 'node:test';
-import { downloadBook, listDownloadedBookIds, loadBook } from './books.ts';
+import { downloadBook, isBookDownloaded, loadBook } from './books.ts';
 
 Object.assign(globalThis, { document: new DOMParser().parseFromString('', 'text/html') });
 
@@ -64,10 +64,10 @@ test('downloaded book loads without the network; a fallback page is not stored',
 	let page = '<!doctype html><html><body>App</body></html>';
 	const network = t.mock.method(globalThis, 'fetch', async () => new Response(page));
 	await assert.rejects(downloadBook('1984', './'));
-	assert.deepEqual(await listDownloadedBookIds('./'), []);
+	assert.equal(await isBookDownloaded('1984', './'), false);
 	page = '<article lang="en" data-title="Title" data-author="">\n<section aria-label="Title">\n<h1>Title</h1>\n<p>Text</p>\n</section>\n</article>';
 	await downloadBook('1984', './');
-	assert.deepEqual(await listDownloadedBookIds('./'), ['1984']);
+	assert.equal(await isBookDownloaded('1984', './'), true);
 	network.mock.mockImplementation(async () => { throw new Error('Offline'); });
 	assert.equal((await loadBook('1984', './')).text, 'Title\nText');
 });

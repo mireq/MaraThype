@@ -493,7 +493,7 @@ a { color: inherit; }
 	.wrap.site-header__inner, .wrap.typing__bar { width: calc(100% - 2 * var(--space-5)); }
 	.typing__menu .app-bar__link { padding-inline: var(--space-1); }
 	.site-header__inner { flex-wrap: wrap; row-gap: var(--space-2); padding-block: var(--space-3); }
-	.site-header__nav { flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+	.site-header__nav { gap: var(--space-4); }
 	.site-footer__colophon { margin-left: 0; }
 }
 
@@ -588,7 +588,8 @@ a { color: inherit; }
 .book-hero__progress { display: flex; align-items: center; gap: var(--space-4); max-width: 34rem; margin: var(--space-4) 0 0; font-size: var(--text-sm); color: var(--color-ink-muted); font-variant-numeric: tabular-nums; }
 .book-hero__progress .meter, .chapter-list .meter { height: 5px; border-radius: 3px; }
 .book-hero__progress .meter__fill, .chapter-list .meter__fill { background: var(--color-cta); }
-.book-hero .page-head__actions { align-self: start; margin-top: var(--space-8); }
+.book-hero .page-head__actions { flex-direction: column; align-self: start; margin-top: var(--space-8); }
+.book-hero__download { display: grid; gap: var(--space-2); max-width: 14rem; font-size: var(--text-xs); color: var(--color-ink-muted); text-align: center; font-variant-numeric: tabular-nums; }
 .book-facts { display: flex; flex-wrap: wrap; justify-content: center; margin: 0 0 var(--space-6); padding: 0; list-style: none; font-weight: 600; font-variant-numeric: tabular-nums; }
 .book-facts > li { padding-inline: var(--space-8); }
 .book-facts > li + li { border-left: 1px solid var(--band-rule); }

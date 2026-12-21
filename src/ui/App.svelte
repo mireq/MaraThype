@@ -2,7 +2,6 @@
 	import { parseRoute, routeHash, type Route } from './router.ts';
 	import { defaultBookId } from '../book/books.ts';
 	import BookPage from './BookPage.svelte';
-	import CatalogPage from './CatalogPage.svelte';
 	import HomePage from './HomePage.svelte';
 	import LibraryPage from './LibraryPage.svelte';
 	// Inlined, not an image, so the logo follows the theme colors.
@@ -39,7 +38,6 @@
 			<a class="brand" href="#/"><span class="brand__logo" aria-hidden="true">{@html logo}</span><span class="brand__name">zen-type</span></a>
 			<nav class="site-header__nav" aria-label="App">
 				<a class="site-header__link" href={routeHash({ screen: 'library' })} aria-current={route.screen === 'library' ? 'page' : undefined}>Books</a>
-				<a class="site-header__link" href={routeHash({ screen: 'catalog' })} aria-current={route.screen === 'catalog' ? 'page' : undefined}>Catalog</a>
 				{#if chaptersId !== null}
 					<a class="site-header__link" href={routeHash({ screen: 'book', bookId: chaptersId })} aria-current={route.screen === 'book' ? 'page' : undefined}>Chapters</a>
 				{/if}
@@ -54,8 +52,6 @@
 			<BookPage bookId={route.bookId} />
 		{:else if route.screen === 'library'}
 			<LibraryPage />
-		{:else if route.screen === 'catalog'}
-			<CatalogPage />
 		{:else if route.screen === 'home'}
 			<HomePage />
 		{:else}

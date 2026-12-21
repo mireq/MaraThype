@@ -29,13 +29,12 @@ export async function bookSize(id: string, base = '../'): Promise<number | undef
 	}
 }
 
-/** Ids of the prebuilt books kept on this device. */
-export async function listDownloadedBookIds(base = '../'): Promise<string[]> {
+/** Whether a prebuilt book is kept on this device. */
+export async function isBookDownloaded(id: string, base = '../'): Promise<boolean> {
 	// Browsers offer no Cache API on insecure origins.
-	if (!globalThis.caches) return [];
+	if (!globalThis.caches) return false;
 	const cache = await caches.open(bookCacheName);
-	const found = await Promise.all(builtInBooks.map(async ({ id }) => (await cache.match(bookUrl(id, base)) ? [id] : [])));
-	return found.flat();
+	return await cache.match(bookUrl(id, base)) !== undefined;
 }
 
 /** Keeps a prebuilt book on this device; a repeated download replaces the old copy. */
