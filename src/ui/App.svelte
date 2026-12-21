@@ -73,7 +73,7 @@
 			<path class="site-footer__wave-front" d="M0 52 C147 12 244 85 374 85 S596 27 716 27 Q804 27 896 68 V115 H0Z" />
 		</svg>
 		<div class="wrap site-footer__inner">
-			<p>No tracking. No account. Just words.</p>
+			<p>No tracking. No account required. Just words.</p>
 		</div>
 	</footer>
 </div>
