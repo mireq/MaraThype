@@ -59,7 +59,7 @@ const colorKeys = ['backgroundColor', 'pageTextColor', 'textColor', 'typedTextCo
 function colorControl(key: typeof colorKeys[number]): string {
 	return `<div class="field"><label class="field__label" for="${key}">${SETTINGS[key].label}</label>
 		<div class="field__control"><button class="button button--ghost button--small" type="button" aria-label="Reset ${SETTINGS[key].label}" title="Reset to theme color" data-reset="${key}" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
-		<input type="color" id="${key}" style="color:var(${SETTINGS[key].cssVariable.replace(/^--(.*)-light$/, '--theme-$1')})"></div></div>`;
+		<input type="color" id="${key}"></div></div>`;
 }
 
 const app = document.querySelector<HTMLElement>('#app');
@@ -344,6 +344,9 @@ for (const field of settingsPanel.querySelectorAll<HTMLInputElement>('[data-pace
 	});
 }
 const palette = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })!;
+// Resolve swatches in the reader's palette even when settings use the opposite mode.
+palette.canvas.hidden = true;
+document.body.append(palette.canvas);
 const prefersDark = matchMedia('(prefers-color-scheme: dark)');
 // Pickers edit the colors of the variant in use; read from CSS, because single-variant color schemes set their own `color-scheme`.
 const colorKey = (key: typeof colorKeys[number]) => {
@@ -357,11 +360,13 @@ for (const key of colorKeys) {
 	picker.oninput = () => settings.set(colorKey(key), picker.value);
 	reset.onclick = () => settings.set(colorKey(key), '');
 	settings.subscribe(values => picker.closest<HTMLElement>('.field')!.hidden = values.colorMode !== 'custom');
+	const themeColor = SETTINGS[key].cssVariable.replace(/^--(.*)-light$/, '--theme-$1');
 	const syncColor = () => {
 		const value = settings.values[colorKey(key)];
 		reset.hidden = !value;
 		// Native color inputs need hex even when the theme uses light-dark() or oklch(); a drawn pixel is always sRGB.
-		palette.fillStyle = getComputedStyle(picker).color;
+		palette.canvas.style.color = `var(${themeColor})`;
+		palette.fillStyle = getComputedStyle(palette.canvas).color;
 		palette.fillRect(0, 0, 1, 1);
 		const [red, green, blue] = palette.getImageData(0, 0, 1, 1).data;
 		picker.value = value || `#${[red, green, blue].map(channel => channel!.toString(16).padStart(2, '0')).join('')}`;

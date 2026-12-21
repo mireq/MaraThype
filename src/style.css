@@ -106,7 +106,7 @@
 }
 /* Color settings reach only the typing area; the settings panel keeps theme colors, so it stays readable whatever the reader uses.
    The color scheme palette and scheme previews ignore them too. */
-.settings-panel, .scheme-preview, :root[data-color-mode="scheme"] {
+.scheme-preview, :root[data-color-mode="scheme"] {
 	--color-paper: var(--theme-color-paper);
 	--color-surface: var(--theme-color-surface);
 	--color-ink: var(--theme-color-ink);
@@ -119,8 +119,6 @@
 	--color-wash: var(--theme-color-wash);
 	--color-rule: var(--theme-color-rule);
 	--color-rule-strong: var(--theme-color-rule-strong);
-}
-.scheme-preview, :root[data-color-mode="scheme"] {
 	--typed-text-color: var(--theme-typed-text-color);
 	--caret-color: var(--theme-caret-color);
 	--error-color: var(--theme-error-color);
@@ -129,8 +127,8 @@
 	--extra-color: var(--theme-extra-color);
 	--extra-background: var(--theme-extra-background);
 }
-:root[data-theme="dark"] { color-scheme: dark; }
-:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; --settings-mode: dark; }
+:root[data-theme="light"] { color-scheme: light; --settings-mode: light; }
 /* Color schemes (U5.11) come after the theme rules: a single-variant scheme sets its own `color-scheme`. */
 /* Sepia keeps the light primary and accent. */
 :is(:root, .scheme-preview)[data-color-scheme="sepia"] {
@@ -421,9 +419,12 @@ a { color: inherit; }
 .brand__name { font: 600 1.15rem/1 var(--font-serif); letter-spacing: -.01em; }
 
 /* ---------- App pages ---------- */
+:is(.settings-panel, .typing__settings-toggle, #settings-import-confirm) {
+	color-scheme: var(--settings-mode, light dark);
+}
 /* Landing light and dark palettes (presentation/styles.css `:root`, `.theme-dark`) re-declared here, so sepia and color overrides on :root reach only the typing screen.
    Light or dark still follows `color-scheme` from :root: the system, or the theme setting. */
-.app-page {
+.app-page, .settings-panel, .typing__settings-toggle, #settings-import-confirm {
 	--color-paper: light-dark(#f7e9d8, #1a1512);
 	--color-surface: light-dark(#fcf4e8, #241c17);
 	--color-ink: light-dark(#2b1b12, #ede3d6);
@@ -456,6 +457,8 @@ a { color: inherit; }
 	--rule: 1px solid var(--color-rule);
 	--rule-strong: 1px solid var(--color-rule-strong);
 	--focus-ring: 0 0 0 2px light-dark(var(--color-surface), var(--color-paper)), 0 0 0 4px var(--color-primary);
+}
+.app-page {
 	display: flex;
 	flex-direction: column;
 	min-height: 100dvh;
@@ -663,7 +666,7 @@ a { color: inherit; }
 .typing__brand .brand__logo { height: 26px; }
 .typing__menu { display: flex; align-items: center; gap: var(--space-1); margin-left: auto; }
 /* `.app-bar__link` look on a button, so the reset drops the control border. */
-.typing__settings-toggle.app-bar__link { display: inline-flex; align-items: center; gap: var(--space-2); border: 0; background: transparent; color: var(--color-ink-muted); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.typing__settings-toggle.app-bar__link { display: inline-flex; align-items: center; gap: var(--space-2); border: 0; background: var(--color-paper); color: var(--color-ink-muted); font: inherit; font-size: var(--text-sm); cursor: pointer; }
 .typing__settings-toggle.app-bar__link:hover { background: var(--color-wash); color: var(--color-ink); }
 .typing__settings-toggle[aria-expanded="true"] { color: var(--color-ink); background: var(--color-wash); }
 .icon { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
