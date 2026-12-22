@@ -60,14 +60,15 @@ test('counted flags round-trip with the progress, and missing or malformed flags
 /** Runs `upgrade` on a fake database that already has `existing` stores; returns every store with its indexes. */
 function upgradeFrom(oldVersion: number, existing: string[]): Map<string, string[]> {
 	const stores = new Map<string, string[]>(existing.map((name) => [name, []]));
-	const store = (name: string) => ({ createIndex: (index: string) => void stores.get(name)!.push(index) });
+	// The fake cursor request never fires, so record-converting steps see empty stores.
+	const store = (name: string) => ({ createIndex: (index: string) => void stores.get(name)!.push(index), openCursor: () => ({}) });
 	const result = { createObjectStore: (name: string) => { assert.ok(!stores.has(name), `${name} created twice`); stores.set(name, []); return store(name); } };
 	upgrade({ result, transaction: { objectStore: store } } as unknown as IDBOpenDBRequest, oldVersion);
 	return stores;
 }
 
 test('upgrade builds the same schema from scratch and from version 3', () => {
-	assert.equal(DB_VERSION, 4);
+	assert.equal(DB_VERSION, 5);
 	const fresh = upgradeFrom(0, []);
 	assert.deepEqual(upgradeFrom(3, ['progress', 'books', 'covers']), fresh);
 	assert.deepEqual([...fresh.keys()].sort(), ['books', 'chapters', 'confusion', 'covers', 'daily', 'dayUnits', 'meta', 'physKeys', 'progress', 'rawChunks', 'sessions', 'units']);
