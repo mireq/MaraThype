@@ -83,7 +83,7 @@ app.innerHTML = `<div class="typing"><header class="wrap typing__bar"><a class="
 <span class="meter" aria-hidden="true"><span class="meter__fill" id="chapter-meter"></span></span><span id="chapter-progress"></span>
 <div id="live-aids" hidden>
 	<span class="tag"><strong id="live-wpm"></strong> wpm</span>
-	<span class="tag"><strong id="live-accuracy"></strong><span class="visually-hidden">accuracy</span></span>
+	<span class="tag"><strong id="live-accuracy"></strong> accuracy</span>
 	<span class="tag"><strong id="live-errors"></strong> <span id="error-label"></span></span>
 </div>
 <nav class="typing__menu" aria-label="Menu">
