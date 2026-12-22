@@ -652,6 +652,15 @@ a { color: inherit; }
 .stat { display: grid; justify-items: center; gap: 2px; }
 .stat__value { font: var(--text-xl)/1 var(--font-serif); font-variant-numeric: tabular-nums; color: var(--color-ink); }
 .stat__label { font-size: var(--text-xs); letter-spacing: .09em; text-transform: uppercase; color: var(--color-ink-muted); }
+/* Daily activity bar: one column per week, Monday on top. */
+.activity { display: grid; grid-template-rows: repeat(7, auto); grid-auto-flow: column; grid-auto-columns: minmax(8px, 1fr); gap: 2px; overflow-x: auto; padding: 2px; }
+/* Prefixed to win over the global button:not(.button) style. */
+.activity .activity__day { aspect-ratio: 1; padding: 0; border: 0; border-radius: 2px; background: color-mix(in srgb, var(--color-rule) 60%, var(--color-surface)); }
+.activity .activity__day--level-1 { background: color-mix(in srgb, var(--color-primary) 35%, var(--color-surface)); }
+.activity .activity__day--level-2 { background: color-mix(in srgb, var(--color-primary) 55%, var(--color-surface)); }
+.activity .activity__day--level-3 { background: color-mix(in srgb, var(--color-primary) 80%, var(--color-surface)); }
+.activity .activity__day--level-4 { background: var(--color-primary); }
+.activity .activity__day[aria-pressed="true"] { outline: 2px solid var(--color-ink); outline-offset: 1px; }
 .stats__combo-facts { margin-left: var(--space-2); font-size: var(--text-xs); color: var(--color-ink-muted); }
 .stats__table { margin-top: var(--space-4); font-size: var(--text-sm); }
 .stats__table summary { cursor: pointer; color: var(--color-ink-muted); }

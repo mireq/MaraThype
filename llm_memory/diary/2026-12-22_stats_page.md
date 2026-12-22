@@ -101,3 +101,10 @@
 # Chart appearance
 - Applied the proposed speed gradient and horizontal grid to session and progress charts. Session charts use elapsed minutes and seconds, accent dots and dashed guides. The popup legend sits beside the heading. A single sample spans one five-second bucket.
 - TypeScript and git diff --check passed. Checked synthetic sessions in isolated Chrome at 1280px light and 390px dark, including one sample. Asserted five elapsed times in the popup table. Mobile session chart had 18px above and 19px below the visible content. No real typing session tested.
+
+# Daily activity bar (U12.10)
+- `activityDays` in `src/store/views.ts` fills every day of a range from `dayTotals` (the `daily` store, `attempts` as chars). It shades 4 levels relative to the busiest day, Monday-first weekday. Test added in `views.test.ts`.
+- `StatsPage.svelte` loads the last 365 days with `loadDaily` on its own, independent of the picked range, and reloads on `revision`. Only the overall page shows it, not chapter scope (daily records are not per chapter).
+- Typed days are buttons with an aria-label and aria-pressed. Empty days are aria-hidden spans. A click sets the range to that day; a second click restores `defaultRange`. Keys and sessions follow the range. Combinations stay all-time as before.
+- CSS: `.activity` grid, 7 rows, column flow. Selectors are prefixed with `.activity` because the global `button:not(.button)` style won. Narrow screens scroll the bar, and an attachment scrolls it to the latest weeks.
+- Checked in isolated Chrome with seeded `daily` records at 1048px and 400px, light theme. Click filtered to one day, and a second click restored the year. 15 views tests and TypeScript passed. svelte-check shows one older error in `App.svelte:74` (scope prop with exactOptionalPropertyTypes), not in this change. Dark mode, month labels and real sessions were not checked.

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LATENCY_BUCKETS, latencyBucket, PHYSICAL_KEY_ORDER, WORD_ORDER, type ChapterRecord, type DailyRecord, type DayUnitRecord } from './stats.ts';
 import { BEAT_PHASE_BUCKETS, SessionClock, type SessionHeader } from './storage.ts';
-import { chapterRecordsSinceReset, combinations, dayTotals, defaultRange, errorTypeBreakdown, hesitationPoints, keyboardMap, metronomeAccuracy, MIN_WORD_ATTEMPTS, PAGE_CHARS, problemWords, warmUpCurve, MIN_KEY_SAMPLES, progressPoints, sampleWords, sessionChart } from './views.ts';
+import { activityDays, chapterRecordsSinceReset, combinations, dayTotals, defaultRange, errorTypeBreakdown, hesitationPoints, keyboardMap, metronomeAccuracy, MIN_WORD_ATTEMPTS, PAGE_CHARS, problemWords, warmUpCurve, MIN_KEY_SAMPLES, progressPoints, sampleWords, sessionChart } from './views.ts';
 import type { TrainingNeeds } from './weakKeys.ts';
 
 test('session chart smooths speed over the trailing 30 s and keeps errors per bucket', () => {
@@ -93,6 +93,11 @@ test('day totals sum devices per day, oldest first, with pages and accuracy', ()
 	assert.equal(totals[1]!.pages, 1800 / PAGE_CHARS);
 	assert.equal(totals[1]!.accuracy, 0.99);
 	assert.equal(totals[1]!.wpm, (1800 - 18) / 2 / 5);
+});
+
+test('activity days fill the range and shade days against the busiest one', () => {
+	const days = activityDays(dayTotals([daily('2026-12-21', 'a', 100, 0, {}), daily('2026-12-22', 'a', 400, 0, {})]), { from: '2026-12-20', to: '2026-12-22' });
+	assert.deepEqual(days.map(({ day, weekday, chars, level }) => [day, weekday, chars, level]), [['2026-12-20', 6, 0, 0], ['2026-12-21', 0, 100, 1], ['2026-12-22', 1, 400, 4]]);
 });
 
 test('error-type breakdown sums the range, most common first', () => {

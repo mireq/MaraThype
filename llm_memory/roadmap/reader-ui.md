@@ -220,7 +220,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
 - [x] U12.7 Chapter statistics: progress and session charts plus chapter totals for the open chapter, from a link in the typing bar (user, 2026-12-22). Decision: a session counts in the chapter where it started; keys and combinations stay book-wide. — [diary](../diary/2026-12-22_stats_page.md)
 - [x] U12.8 Current session statistics from a button in the typing bar: totals, speed and slips chart, kinds of slips (user, 2026-12-22). Decision: a popup over the current screen, not a page; no route (user, 2026-12-22). Unchecked: dark mode, narrow width, a real typed session.
 - [x] U12.9 Chart style: value axes start at 0, smoothed lines, slips as dots, no legend (user, 2026-12-22). — [diary](../diary/2026-12-22_stats_page.md) — [diary](../diary/2026-12-22_stats_page.md)
-- [ ] U12.10 Add a GitHub-style daily activity bar to Statistics. Color each day by the number of characters typed. Clicking a day filters all statistics to that day (user, 2026-12-22).
+- [x] U12.10 Add a GitHub-style daily activity bar to Statistics. Color each day by the number of characters typed. Clicking a day filters all statistics to that day (user, 2026-12-22). Decision: the bar always shows the last year; a second click on the day restores it. Combinations stay all-time. Unchecked: dark mode. — [diary](../diary/2026-12-22_stats_page.md)
 
 ## U13. Live aids while typing (all optional)
 - [x] U13.1 Timer starts at the first keystroke and pauses on idle; nothing is shown unless live statistics are on (user, 2026-12-09). — [diary](../diary/2026-12-17_settings_panel.md)

@@ -192,6 +192,28 @@ export function dayTotals(dailyRecords: readonly DailyRecord[]): DayTotal[] {
 	})).filter(total => total.chars > 0 || total.activeMs > 0).sort((a, b) => a.day.localeCompare(b.day));
 }
 
+const ACTIVITY_LEVELS = 4;
+
+export interface ActivityDay {
+	day: string;
+	weekday: number; // 0 Monday to 6 Sunday
+	chars: number;
+	level: number; // 0 without typing, then 1 to ACTIVITY_LEVELS relative to the busiest day
+}
+
+/** Every day of the range for the daily activity bar, oldest first, including days without typing. */
+export function activityDays(totals: readonly DayTotal[], { from, to }: DayRange): ActivityDay[] {
+	const chars = new Map(totals.map(total => [total.day, total.chars]));
+	const busiest = Math.max(0, ...chars.values());
+	const days: ActivityDay[] = [];
+	for (const date = new Date(`${from}T00:00`); localDay(date.getTime()) <= to; date.setDate(date.getDate() + 1)) {
+		const day = localDay(date.getTime());
+		const dayChars = chars.get(day) ?? 0;
+		days.push({ day, weekday: (date.getDay() + 6) % 7, chars: dayChars, level: dayChars > 0 ? Math.ceil(dayChars / busiest * ACTIVITY_LEVELS) : 0 });
+	}
+	return days;
+}
+
 /** Error-type breakdown (S9.5): counts per type over the daily records of the range, and each type's share of all typed errors. */
 export function errorTypeBreakdown(dailyRecords: readonly Pick<DailyRecord, 'errorsByType'>[]):{ type: ErrorType; count: number; share: number }[] {
 	const counts: Partial<Record<ErrorType, number>> = {};

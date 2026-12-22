@@ -2,8 +2,8 @@
 	import { untrack } from 'svelte';
 	import { defaultBookId, loadBook } from '../book/books.ts';
 	import { PHYSICAL_KEY_ORDER, speed } from '../store/stats.ts';
-	import { loadBookSessions, loadChapterResets, loadChapterStats, loadDayUnits, loadSessions, loadTrainingNeeds } from '../store/storage.ts';
-	import { chapterRecordsSinceReset, combinations, defaultRange, keyboardMap, progressPoints, sessionInChapter, type DayRange } from '../store/views.ts';
+	import { loadBookSessions, loadChapterResets, loadChapterStats, loadDaily, loadDayUnits, loadSessions, loadTrainingNeeds } from '../store/storage.ts';
+	import { activityDays, chapterRecordsSinceReset, combinations, dayTotals, defaultRange, keyboardMap, progressPoints, sessionInChapter, type ActivityDay, type DayRange } from '../store/views.ts';
 	import Chart, { axis, fromZero, round, speedFill, type ChartOptions } from './Chart.svelte';
 	import SessionChart from './SessionChart.svelte';
 	import { heatLevel, KEYBOARD_ROWS, layoutLabels } from './keyboard.ts';
@@ -69,6 +69,19 @@
 		void next.then(() => { if (next === latest) page = next; }, console.error);
 	});
 
+	// The activity bar always shows the last year, so a picked day keeps its neighbors in view.
+	let activity = $state.raw<ActivityDay[]>([]);
+	$effect(() => {
+		void revision;
+		if (scope) return;
+		const year = defaultRange(Date.now());
+		loadDaily(year.from, year.to).then(records => { activity = activityDays(dayTotals(records), year); }, console.error);
+	});
+
+	function pickDay(day: string) {
+		range = range.from === day && range.to === day ? defaultRange(Date.now()) : { from: day, to: day };
+	}
+
 	function setRange(edge: 'from' | 'to', value: string) {
 		// An emptied or reversed date keeps the previous range.
 		const next = { ...range, [edge]: value };
@@ -106,6 +119,22 @@
 		<label class="stats__date"><span class="label">To</span><input type="date" value={range.to} min={range.from} onchange={(event) => setRange('to', event.currentTarget.value)}></label>
 	</div>
 </div>
+
+{#if activity.some(entry => entry.chars > 0)}
+	<!-- A narrow screen scrolls the bar; it opens on the latest weeks. -->
+	<div class="activity" {@attach (node) => { node.scrollLeft = node.scrollWidth; }} role="group" aria-label="Characters typed per day; pick a day to show only that day">
+		{#each activity as entry, index (entry.day)}
+			{@const style = index === 0 ? `grid-row-start: ${entry.weekday + 1}` : undefined}
+			{@const label = `${date.format(new Date(`${entry.day}T00:00`))}: ${entry.chars.toLocaleString()} characters`}
+			{#if entry.chars > 0}
+				<button class={['activity__day', `activity__day--level-${entry.level}`]} type="button" {style} title={label} aria-label={label} aria-pressed={range.from === entry.day && range.to === entry.day} onclick={() => pickDay(entry.day)}></button>
+			{:else}
+				<span class="activity__day" {style} title={label} aria-hidden="true"></span>
+			{/if}
+		{/each}
+	</div>
+	<p class="stats__note muted">Darker days have more characters typed. Pick a day to show only that day; pick it again for the whole year.</p>
+{/if}
 
 {#await page}
 	<p class="page-head__meta" role="status">Loading statistics…</p>
