@@ -1,0 +1,21 @@
+# 2026-12-22 Word speed praise (U15)
+
+## Done
+- `src/reader/wordSpeed.ts` (pure): `WordSpeed` class. `key(text, cursor, correct, t)` returns praise when a correct whitespace key ends a word; `edit(t)` marks the word as edited; `restart()` on chapter open.
+- Word time = active ms from the previous word's trailing space to this word's trailing space, summed from `IdleDetector` gaps (`store/storage.ts`). An idle gap inside the word makes it untimed (no speed). First word of a chapter has no speed.
+- WPM = chars (word plus leading and trailing space) / 5 per minute.
+- Threshold: 75th percentile of the last 50 word speeds (includes edited and wrong words). No praise before 10 recorded words. Stars: 1 "nice" above p75, 2 "great" above p90, 3 "wow" faster than every recent word.
+- Clean = every key in the word returned MATCH or ALT, and no backspace or word delete.
+- Setting `showWordPraise` (boolean, default off, `data-show-word-praise`), Show/Hide in Typing tab after Next word.
+- `reader.ts`: `addPraise` creates `.praise` span in the overlay (text "293 nice" plus `.praise__stars`); `positionPraise` places labels above `characterRect(word start)` every overlay pass. A new label that overlaps a shown label, or has no rect, is removed. Labels cleared on `openChapter`. Labels made only while the setting is on.
+- CSS: `.praise` primary color, .45em, `translateY(-90%)`; hidden unless `data-show-word-praise="true"`.
+
+## Checked
+- `wordSpeed.test.ts` pass 3. `settings.test.ts` + `imports.test.ts` pass 16. `tsc` clean.
+- Browser (isolated context, Alice ch. 1, synthetic beforeinput at 40 ms per key on every 4th word, else 110 to 140 ms): 12 labels, about 293 WPM, on fast words; screenshot shows labels in the line gap above word starts, no overlap. Hide sets `display: none`.
+
+## Warnings
+- Overlap is checked only when a label is placed. After a relayout (font size, line width) old labels can overlap each other.
+- Labels do not check overlap with mistyped popups.
+- Words with 1:N alternatives may get no praise if a non-final key returns another op.
+- Label bottom touches descenders of the line above at large line heights not checked; checked only default theme and font.

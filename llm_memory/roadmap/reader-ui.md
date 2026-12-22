@@ -20,7 +20,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
 13. [ ] U8 Offline / PWA (0 of 5) — needs the final asset layout and the B book URLs.
 14. [ ] U11 Reader mode (0 of 2) — cheap once the text surface and U16 pagination exist.
 15. [ ] U13 Live aids (5 of 10) — beat accuracy needs recorded keystroke offsets.
-16. [ ] U15 Word speed praise (0 of 7) — needs the U13.1 timer and the U10 settings switch.
+16. [x] U15 Word speed praise (7 of 7) — [diary](../diary/2026-12-22_word_praise.md)
 17. [ ] U12 Statistics charts (9 of 12) — the U12.5 drill and U12.10 daily activity bar remain. — [diary](../diary/2026-12-22_stats_page.md)
 18. [ ] U14 Mobile layout (0 of 4) — secondary target, after desktop is solid.
 19. [ ] U9 Test automation (0 of 7) — grows with each epic; the full cross-browser matrix is last.
@@ -237,13 +237,13 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
 
 ## U15. Word speed praise (optional, not in PoC)
 Idea from TypingClub per-word labels, cut down to stay calm (user, 2026-12-09). Only the word speed label; no other TypingClub UI.
-- [ ] U15.1 Word speed: time from the end of the previous word to the end of this word; counts the trailing space (needs U13.1).
-- [ ] U15.2 Label only on words clearly faster than the user's own current speed, as motivation. Decision: never on every word. Decision: about 25% of words get a label, so the threshold is the 75th percentile of the user's recent word speeds (user, 2026-12-09).
-- [ ] U15.3 No label on words with an error or with any edit (backspace inside the word).
-- [ ] U15.4 Label sits above the word start: speed number, "wow" or similar praise, 1–3 tiny stars by how much faster than the user. Labels stay once shown.
-- [ ] U15.5 Labels never overlap: check against existing labels before placing; skip the label if there is no free space.
-- [ ] U15.6 No next-word marker and no other extra info.
-- [ ] U15.7 On/off setting in U10 (needs U10.1). Decision: off by default (user, 2026-12-09).
+- [x] U15.1 Word speed: time from the end of the previous word to the end of this word; counts the trailing space (needs U13.1). Decision: words with an idle gap inside get no speed. — [diary](../diary/2026-12-22_word_praise.md)
+- [x] U15.2 Label only on words clearly faster than the user's own current speed, as motivation. Decision: never on every word. Decision: about 25% of words get a label, so the threshold is the 75th percentile of the user's recent word speeds (user, 2026-12-09). Decision: last 50 words, no label before 10. — [diary](../diary/2026-12-22_word_praise.md)
+- [x] U15.3 No label on words with an error or with any edit (backspace inside the word). — [diary](../diary/2026-12-22_word_praise.md)
+- [x] U15.4 Label sits above the word start: speed number, "wow" or similar praise, 1–3 tiny stars by how much faster than the user. Labels stay once shown. Decision: 1 star nice (above 75th percentile), 2 great (above 90th), 3 wow (faster than all recent words). — [diary](../diary/2026-12-22_word_praise.md)
+- [x] U15.5 Labels never overlap: check against existing labels before placing; skip the label if there is no free space. Unchecked: labels can overlap after a relayout (font size change). — [diary](../diary/2026-12-22_word_praise.md)
+- [x] U15.6 No next-word marker and no other extra info.
+- [x] U15.7 On/off setting in U10 (needs U10.1). Decision: off by default (user, 2026-12-09). — [diary](../diary/2026-12-22_word_praise.md)
 
 ## U16. Writing modes and navigation
 Added 2026-12-09: navigation inside a book was missing from the roadmap.

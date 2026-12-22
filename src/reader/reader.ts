@@ -3,6 +3,7 @@ import { OP, OP_MASK, type Engine, type View } from '../engine/engine.ts';
 import { SETTINGS } from '../settings/settings.ts';
 import { CapsLockHint, SINK_SENTINEL, type InputAdapter, type TypedInput } from './input.ts';
 import { trackPerformance } from './performance.ts';
+import { WordSpeed, type WordPraise } from './wordSpeed.ts';
 
 type Chapter = ReaderBook['chapters'][number];
 const FRAGMENT_CONTEXT = Math.max(...SETTINGS.fragmentLines.choices.map(Number)) - 1;
@@ -34,6 +35,9 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	const whitespace = document.createElement('span');
 	overlay.prepend(whitespace);
 	const marks: { position: number; element: HTMLSpanElement }[] = [];
+	const wordSpeed = new WordSpeed();
+	/** Praise labels of this chapter; they stay once shown (U15.4). `placed` is false until checked for overlap. */
+	const praiseLabels: { pos: number; element: HTMLSpanElement; placed: boolean }[] = [];
 	let measureWhitespace = true;
 	let currentView: View;
 	/** Start of the word before the one being typed; the recent error display hides errors before it (U13.8). */
@@ -75,6 +79,8 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		pageStarts = [];
 		pages = undefined;
 		engine = nextEngine;
+		wordSpeed.restart();
+		praiseLabels.splice(0).forEach(label => label.element.remove());
 		chapterParagraphs = parseChapter(chapter.html, chapter.start).paragraphs;
 		windowStart = -1;
 		windowEnd = -1;
@@ -132,6 +138,42 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 			element.style.left = `${rect.left - bounds.left + (className === 'mistyped' ? rect.width / 2 : 0)}px`;
 			element.style.top = `${rect.top - bounds.top}px`;
 		});
+	}
+
+	function addPraise({ pos, wpm, stars, praise }: WordPraise): void {
+		const element = document.createElement('span');
+		element.className = 'praise';
+		const starMarks = document.createElement('span');
+		starMarks.className = 'praise__stars';
+		starMarks.textContent = '★'.repeat(stars);
+		element.append(`${Math.round(wpm)} ${praise} `, starMarks);
+		overlay.append(element);
+		praiseLabels.push({ pos, element, placed: false });
+	}
+
+	/** Labels sit above the word start; a new label that would overlap a shown one is dropped (U15.5). */
+	function positionPraise(bounds: DOMRect): void {
+		if (!praiseLabels.length || !isShown()) return;
+		const starts = praiseLabels.map(({ pos }) => characterRect(pos));
+		praiseLabels.forEach(({ element }, index) => {
+			const rect = starts[index];
+			element.hidden = !rect;
+			if (!rect) return;
+			element.style.left = `${rect.left - bounds.left}px`;
+			element.style.top = `${rect.top - bounds.top}px`;
+		});
+		const shown = praiseLabels.filter(label => label.placed && !label.element.hidden).map(label => label.element.getBoundingClientRect());
+		for (const label of praiseLabels.filter(label => !label.placed)) {
+			const rect = label.element.getBoundingClientRect();
+			const overlaps = shown.some(other => rect.left < other.right && other.left < rect.right && rect.top < other.bottom && other.top < rect.bottom);
+			if (label.element.hidden || overlaps) {
+				label.element.remove();
+				praiseLabels.splice(praiseLabels.indexOf(label), 1);
+				continue;
+			}
+			label.placed = true;
+			shown.push(rect);
+		}
 	}
 
 	function paragraphNodes(paragraph: Paragraph, source: Chapter = chapter): RenderedParagraph {
@@ -628,6 +670,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		positionWhitespace(bounds, cursor);
 		positionMarks(currentView.extras, extraMarks, 'extra', bounds);
 		positionMarks(currentView.substitutions, mistypedMarks, 'mistyped', bounds);
+		positionPraise(bounds);
 	}
 
 	function resetSink(): void {
@@ -645,6 +688,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 					if (event.cmd === 'deleteWord') engine.deleteWord(event.t, event.physical);
 					else engine.backspace(event.t, event.physical);
 					timings?.end('engine');
+					wordSpeed.edit(event.t);
 				}
 				else {
 					const hidden = !capsLockHint.observe(event.char, engine.text[engine.cursor()], capsLock);
@@ -652,7 +696,11 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 					timings?.start('engine');
 					const { op, cursor } = engine.key(event.char, event.t, event.physical);
 					timings?.end('engine');
-					if (op === OP.MATCH || op === OP.ALT) onCorrectKey();
+					const correct = op === OP.MATCH || op === OP.ALT;
+					if (correct) onCorrectKey();
+					const praise = wordSpeed.key(engine.text, cursor, correct, event.t);
+					// Off: no labels made, so switching on later shows none from the hidden time.
+					if (praise && document.documentElement.dataset.showWordPraise === 'true') addPraise(praise);
 					if (cursor === engine.chapterEnd) {
 						engine.finishChapter();
 						break;

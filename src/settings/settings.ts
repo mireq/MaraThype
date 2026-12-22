@@ -44,6 +44,8 @@ export const SETTINGS = {
 	showSpaces: { type: 'boolean', group: 'text', label: 'Space marks', default: false, dataAttribute: 'showSpaces' },
 	// The word after the one being typed, so the eye can read ahead (U13.7).
 	showNextWord: { type: 'boolean', group: 'text', label: 'Next word', default: false, dataAttribute: 'showNextWord' },
+	// Praise above words clearly faster than the user's recent words (U15).
+	showWordPraise: { type: 'boolean', group: 'text', label: 'Word speed praise', default: false, dataAttribute: 'showWordPraise' },
 	focusMode: { type: 'boolean', group: 'text', label: 'Focus mode', default: false, dataAttribute: 'focusMode' },
 	showPosition: { type: 'boolean', group: 'text', label: 'Page and chapter', default: false },
 	showChapterProgress: { type: 'boolean', group: 'text', label: 'Chapter progress', default: true, dataAttribute: 'showChapterProgress' },

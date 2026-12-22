@@ -15,7 +15,7 @@ import { routeHash, type Route } from './router.ts';
 // Inlined, not an image, so the logo follows the theme colors.
 import logo from '../../presentation/assets/logo.svg?raw';
 
-function visibilityControl(key: 'showReturns' | 'showSpaces' | 'showNextWord' |'showChapterProgress' | 'showLiveStats' | 'showLiveErrors' | 'showGhost' | 'showMetronome' | 'keySound' | 'allowStandIns' | 'errorDisplay'): string {
+function visibilityControl(key: 'showReturns' | 'showSpaces' | 'showNextWord' | 'showWordPraise' | 'showChapterProgress' | 'showLiveStats' | 'showLiveErrors' | 'showGhost' | 'showMetronome' | 'keySound' | 'allowStandIns' | 'errorDisplay'): string {
 	const audio = key === 'keySound' || key === 'showMetronome' || key === 'allowStandIns';
 	return `<div class="field"><span class="field__label" id="${key}-label">${SETTINGS[key].label}</span>
 		<div class="field__control"><span class="segmented" role="group" aria-labelledby="${key}-label">
@@ -146,6 +146,7 @@ app.innerHTML = `<div class="typing"><header class="wrap typing__bar"><a class="
 		${visibilityControl('showReturns')}
 		${visibilityControl('showSpaces')}
 		${visibilityControl('showNextWord')}
+		${visibilityControl('showWordPraise')}
 		${visibilityControl('errorDisplay')}
 		${visibilityControl('allowStandIns')}
 		<h3>Caret</h3>
