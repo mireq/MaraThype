@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine } from '../engine/engine.ts';
 import { CharStats, DAY_TRIGRAM_CAP, PHYSICAL_KEY_ORDER, type ChapterRecord, type ConfusionRecord, type DailyRecord, type DayUnitRecord, type PhysicalKeyCounts, type UnitRecord } from './stats.ts';
-import { fromRecord, listRecentBookIds, loadLastChapter, loadProgress, loadTrainingNeeds, PROGRESS_CONTEXT_CHARS, saveFlush, saveLastChapter, SessionClock, toRecord, type SessionHeader } from './storage.ts';
+import { fromRecord, listRecentBookIds, loadDayUnits, loadLastChapter, loadProgress, loadSessions, loadTrainingNeeds, PROGRESS_CONTEXT_CHARS, saveFlush, saveLastChapter, SessionClock, toRecord, type SessionHeader } from './storage.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
 const chapter = [6, 88] as const;
@@ -190,4 +190,24 @@ test('training needs use committed positions across flushes and persist weak gra
 	assert.equal(training.trigrams[0]!.gram, 'bcq');
 	assert.ok((await read<{ value: string[] }>('meta', 'weakGrams'))!.value.includes('bcq'));
 	assert.deepEqual(await loadTrainingNeeds(), training);
+});
+
+test('range loaders read sessions by day and one unit order per day (S9)', async () => {
+	const unit = (unitDay: string, order: number, gram: string): DayUnitRecord => ({ day: unitDay, order, gram, attempts: 1, errors: 0, latencyHistogram: [] });
+	const units = ['2100-01-01', '2100-01-02', '2100-01-03'].flatMap(unitDay => [unit(unitDay, 0, 'KeyA'), unit(unitDay, 0, 'KeyB'), unit(unitDay, 1, 'a'), unit(unitDay, 2, 'ab')]);
+	await loadSessions('2100-01-01', '2100-01-01');
+	await new Promise<void>((resolve, reject) => {
+		const request = indexedDB.open('zen-type');
+		request.onsuccess = () => {
+			const transaction = request.result.transaction(['dayUnits', 'sessions'], 'readwrite');
+			for (const record of units) transaction.objectStore('dayUnits').put(record);
+			for (const sessionDay of ['2100-01-01', '2100-01-02', '2100-01-04']) transaction.objectStore('sessions').put({ sessionId: `range-${sessionDay}`, day: sessionDay, bookId: 'book', startedAt: 0 });
+			transaction.oncomplete = () => { request.result.close(); resolve(); };
+			transaction.onerror = () => reject(transaction.error);
+		};
+	});
+	assert.deepEqual((await loadDayUnits('2100-01-02', '2100-01-03', 0)).map(({ day: unitDay, gram }) => `${unitDay} ${gram}`), ['2100-01-02 KeyA', '2100-01-02 KeyB', '2100-01-03 KeyA', '2100-01-03 KeyB']);
+	assert.deepEqual((await loadDayUnits('2100-01-01', '2100-01-03', 1)).map(({ gram }) => gram), ['a', 'a', 'a']);
+	assert.deepEqual((await loadDayUnits('2100-01-01', '2100-01-02', 2)).map(({ day: unitDay }) => unitDay), ['2100-01-01', '2100-01-02']);
+	assert.deepEqual((await loadSessions('2100-01-01', '2100-01-03')).map(({ sessionId }) => sessionId), ['range-2100-01-01', 'range-2100-01-02']);
 });

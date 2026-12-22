@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine, OP, type Op, type OpEvent } from '../engine/engine.ts';
 import { MARKER } from './rawlog.ts';
-import { addSeriesActiveTime, CharStats, DAY_TRIGRAM_CAP, dayUnitDeltas, HALF_LIFE, LATENCY_BUCKETS, latencyBucket, mergeChapter, mergeConfusion, mergeDaily, mergeDayUnit, mergePhysicalKey, mergeUnit, PHYSICAL_KEY_ORDER, rhythm, SERIES_BUCKET_MS, speed, trigramsOverCap, withSeriesCounts, type StatsDelta, type UnitDelta } from './stats.ts';
+import { addSeriesActiveTime, CharStats, DAY_TRIGRAM_CAP, dayUnitDeltas, HALF_LIFE, LATENCY_BUCKETS, latencyBucket, mergeChapter, mergeConfusion, mergeDaily, mergeDayUnit, mergePhysicalKey, mergeUnit, PHYSICAL_KEY_ORDER, rhythm, SERIES_BUCKET_MS, speed, trigramsOverCap, withSeriesCounts, WORD_ORDER, type StatsDelta, type UnitDelta } from './stats.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
 const chapter = [6, 88] as const;
@@ -243,6 +243,27 @@ test('day units hold chars, grams and physical keys of a flush', () => {
 	const merged = mergeDayUnit(keyX, keyX);
 	assert.deepEqual([merged.attempts, histogramTotal(merged.latencyHistogram)], [2, 2 * histogramTotal(keyX.latencyHistogram)]);
 	assert.equal(keyX.attempts, 1, 'merge does not change the old record');
+});
+
+test('words count once per finished occurrence, lowercase, with one error and the first-char latency', () => {
+	const delta = typeAndCollect('It xas the best of times, it was the worst');
+	assert.deepEqual([delta.words.get('it')!.attempts, delta.words.get('it')!.errors], [2, 0]);
+	// Commits lag behind the keys, so the second "was" and "worst" are not committed yet.
+	assert.deepEqual([delta.words.get('was')!.attempts, delta.words.get('was')!.errors], [1, 1]);
+	assert.equal(delta.words.get('times')!.attempts, 1);
+	assert.equal(delta.words.has('worst'), false);
+	assert.equal(histogramTotal(delta.words.get('it')!.latencyHistogram), 1, 'the first key of the session has no latency');
+	assert.ok(dayUnitDeltas(delta, '2026-12-22').some(({ order, gram }) => order === WORD_ORDER && gram === 'it'));
+});
+
+test('a word ends at a non-word char, keeps inner apostrophes and is not counted again when retyped', () => {
+	const stats = new CharStats();
+	const op = (pos: number, expected: string, retype = false, code: Op = OP.MATCH): OpEvent => ({ type: 'op', op: code, pos, expected, typed: expected, t: null, erased: false, retype });
+	const word = (start: number, retype = false) => [..."Don't' "].map((ch, i) => op(start + i, ch, retype));
+	assert.deepEqual([...stats.add({ ops: word(10), keys: [] }).words.keys()], ["don't"]);
+	assert.equal(stats.add({ ops: [{ type: 'rewind', pos: 10 }, ...word(10, true)], keys: [] }).words.size, 0);
+	// A skip drops the word in progress.
+	assert.equal(stats.add({ ops: [op(30, 'a'), op(31, 'b', false, OP.SKIP), op(32, ' ')], keys: [] }).words.size, 0);
 });
 
 test('a finished day drops trigrams beyond the cap, least typed first', () => {

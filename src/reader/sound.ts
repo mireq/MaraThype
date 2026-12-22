@@ -22,12 +22,19 @@ export function clickSamples(sampleRate: number): Float32Array<ArrayBuffer> {
 	return samples;
 }
 
+/** Signed share of a beat from the nearest beat, -0.5 to 0.5, at `seconds` after a beat at `tempo` BPM. */
+export function beatPhase(seconds: number, tempo: number): number {
+	const beats = seconds * tempo / SECONDS_PER_MINUTE;
+	return beats - Math.round(beats);
+}
+
 export class KeySound {
 	private enabledValue = false;
 	private context: AudioContext | undefined;
 	private click: AudioBuffer | undefined;
 	private beat: AudioBufferSourceNode | undefined;
 	private tempo = 0;
+	private beatStartedAt = 0; // audio context time of the first beat
 
 	get enabled(): boolean {
 		return this.enabledValue;
@@ -71,7 +78,18 @@ export class KeySound {
 		this.beat.buffer = buffer;
 		this.beat.loop = true;
 		this.beat.connect(context.destination);
-		this.beat.start();
+		this.beatStartedAt = context.currentTime;
+		this.beat.start(this.beatStartedAt);
+	}
+
+	/** Phase of epoch ms `t` to the nearest beat as heard, or undefined while no beat plays. */
+	beatPhase(t: number): number | undefined {
+		if (!this.beat || !this.context || this.context.state !== 'running') return undefined;
+		// The output timestamp maps audio time to page time after output latency, so the phase is to the beat the user hears.
+		const { contextTime, performanceTime } = this.context.getOutputTimestamp();
+		if (contextTime === undefined || performanceTime === undefined) return undefined;
+		const heardAt = contextTime + (t - performance.timeOrigin - performanceTime) / 1000;
+		return beatPhase(heardAt - this.beatStartedAt, this.tempo);
 	}
 
 	private audioContext(): AudioContext {

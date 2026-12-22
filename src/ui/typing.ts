@@ -731,8 +731,11 @@ settings.subscribe(updateLiveAids);
 /** Call before each input; starts a session and its recorder when the input opens one. */
 function touchSession(): void {
 	previewBeat = false;
-	const header = sessions.input(now(), bookId, book.textHash, engine.cursor(), ENGINE_VERSION);
+	const inputTime = now();
+	const header = sessions.input(inputTime, bookId, book.textHash, engine.cursor(), ENGINE_VERSION);
 	lastInput = performance.now();
+	const phase = keySound.beatPhase(inputTime);
+	if (phase !== undefined) sessions.beat(phase);
 	if (header) {
 		attempts = errors = 0;
 		recentMatches.length = 0;

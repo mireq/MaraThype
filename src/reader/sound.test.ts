@@ -1,6 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clickSamples, KeySound } from './sound.ts';
+import { beatPhase, clickSamples, KeySound } from './sound.ts';
+
+test('beat phase is the signed share of a beat to the nearest beat', () => {
+	// 120 BPM: a beat every 0.5 s.
+	assert.equal(beatPhase(0, 120), 0);
+	assert.equal(beatPhase(1.05, 120), 0.10000000000000009);
+	assert.ok(Math.abs(beatPhase(0.95, 120) + 0.1) < 1e-9);
+	assert.equal(new KeySound().beatPhase(1000), undefined);
+});
 
 test('key click stays quiet and fades out', () => {
 	const samples = clickSamples(48000);

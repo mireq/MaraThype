@@ -215,7 +215,11 @@ export interface SessionHeader {
 	matchedChars: number; // matched chars of the saved flushes; speed over activeMs (S3.6)
 	latencyHistogram: number[]; // char latency samples of the saved flushes; rhythm (S3.7)
 	series: SessionSeries; // 5 s buckets for the session chart; kept after raw pruning (S3.14)
+	beatPhaseHistogram?: number[]; // inputs by phase to the nearest metronome beat; absent in sessions without the metronome (S9.5)
 }
+
+/** Buckets of `beatPhaseHistogram`: equal steps of phase from -0.5 to 0.5 beat. */
+export const BEAT_PHASE_BUCKETS = 20;
 
 /** Shortest gap that counts as idle. */
 export const IDLE_MIN_MS = 2000;
@@ -279,6 +283,12 @@ export class SessionClock {
 	/** Page hidden or blurred: the timer stops until the next input. */
 	pause(): void {
 		this.idle.pause();
+	}
+
+	/** Counts the current input at `phase` beats from the nearest metronome beat, from -0.5 to 0.5. Raw chunks hold no beat, so this is saved only in the header. */
+	beat(phase: number): void {
+		const histogram = this.current!.beatPhaseHistogram ??= new Array<number>(BEAT_PHASE_BUCKETS).fill(0);
+		histogram[Math.min(BEAT_PHASE_BUCKETS - 1, Math.max(0, Math.floor((phase + 0.5) * BEAT_PHASE_BUCKETS)))]!++;
 	}
 }
 
@@ -421,6 +431,44 @@ export async function loadChapterStats(bookId: string): Promise<ChapterRecord[]>
 	const request = (await db()).transaction('chapters').objectStore('chapters').index('bookId').getAll(bookId);
 	return new Promise((resolve, reject) => {
 		request.onsuccess = () => resolve(request.result as ChapterRecord[]);
+		request.onerror = () => reject(request.error);
+	});
+}
+
+/** Sessions that started on local days `from` to `to`, inclusive (S9.2). */
+export async function loadSessions(from: string, to: string): Promise<SessionHeader[]> {
+	const request = (await db()).transaction('sessions').objectStore('sessions').index('day').getAll(IDBKeyRange.bound(from, to));
+	return new Promise((resolve, reject) => {
+		request.onsuccess = () => resolve(request.result as SessionHeader[]);
+		request.onerror = () => reject(request.error);
+	});
+}
+
+/** Daily records of every device on local days `from` to `to`, inclusive (S9.5). */
+export async function loadDaily(from: string, to: string): Promise<DailyRecord[]> {
+	const request = (await db()).transaction('daily').objectStore('daily').index('day').getAll(IDBKeyRange.bound(from, to));
+	return new Promise((resolve, reject) => {
+		request.onsuccess = () => resolve(request.result as DailyRecord[]);
+		request.onerror = () => reject(request.error);
+	});
+}
+
+/** Day records of one unit order on local days `from` to `to`, inclusive (S9.3); the cursor skips the other orders of each day. */
+export async function loadDayUnits(from: string, to: string, order: number): Promise<DayUnitRecord[]> {
+	const request = (await db()).transaction('dayUnits').objectStore('dayUnits').openCursor(IDBKeyRange.bound([from, order], [to, Infinity]));
+	const records: DayUnitRecord[] = [];
+	return new Promise((resolve, reject) => {
+		request.onsuccess = () => {
+			const cursor = request.result;
+			if (!cursor) return resolve(records);
+			const [day, recordOrder] = cursor.key as [string, number];
+			if (recordOrder === order) {
+				records.push(cursor.value as DayUnitRecord);
+				cursor.continue();
+			}
+			// [day, Infinity] sorts after every record of that day.
+			else cursor.continue(recordOrder < order ? [day, order] : [day, Infinity]);
+		};
 		request.onerror = () => reject(request.error);
 	});
 }

@@ -15,6 +15,9 @@ const LATENCY_BUCKET_RATIO = 1.125;
 const MAX_ORDER = 3;
 /** Grams count only when made of letters, spaces and punctuation. */
 const GRAM_CHARS = /^[\p{L}\p{P} ]+$/u;
+/** Words are runs of letters and digits; an apostrophe belongs to a word only after its first char. */
+const WORD_CHAR = /^[\p{L}\p{N}]$/u;
+const INNER_WORD_CHAR = /^['’]$/u;
 
 export type ErrorType = 'substitution' | 'omission' | 'insertion' | 'transposition' | 'missedSpace' | 'extraSpace';
 
@@ -58,6 +61,14 @@ export interface StatsDelta {
 	confusions: Map<string, ConfusionDelta>; // by expected + typed
 	physicalKeys: Map<string, PhysicalKeyCounts>; // by `KeyboardEvent.code`, for the keyboard heatmap (S3.9)
 	countsByKeyTime: Map<number, { chars: number; errors: number }>; // matched chars and error positions by the time of the key that produced them, for the session series (S3.14)
+	words: Map<string, WordCounts>; // by lowercase word, for problem words and hesitation points (S9.5)
+}
+
+/** Counts of one word: a typed occurrence is one attempt, an error at any of its chars makes it one error; latency is that of its first char, the hesitation before the word. */
+export interface WordCounts {
+	attempts: number;
+	errors: number;
+	latencyHistogram: number[];
 }
 
 /** Width of one session time series bucket (S3.14). */
@@ -179,6 +190,8 @@ export class CharStats {
 	// Counted flags by reference position, chars in the low bits and grams above GRAM_FLAGS_SHIFT; never cleared by a rewind (append-only, S1.8).
 	// shortcut: one byte per position from the book start, a few MB for the longest books. Keep only the current chapter if memory matters.
 	private positionFlags = new Uint8Array(0);
+	// Word being committed; a gap, a skip or a rewind drops it, and a word with a retyped char is not counted.
+	private word: { text: string; end: number; errored: boolean; retyped: boolean; firstLatency: number } | undefined;
 
 	/** Counted flags of [start, end), to save with the chapter progress: the engine `emittedEnd` survives a reload, so these must too. */
 	flags(start: number, end: number): Uint8Array {
@@ -239,6 +252,7 @@ export class CharStats {
 		const confusions = new Map<string, ConfusionDelta>();
 		const physicalKeys = new Map<string, PhysicalKeyCounts>();
 		const countsByKeyTime = new Map<number, { chars: number; errors: number }>();
+		const words = new Map<string, WordCounts>();
 		let attempts = 0;
 		let matchedChars = 0;
 		for (const event of ops) {
@@ -247,6 +261,7 @@ export class CharStats {
 				this.inTransposition = false;
 				// shortcut: positions before the rewind are known only if still in `recent`, so after a long wipe the first retyped grams get no error. Read them from the text if that matters.
 				this.recent = this.recent.filter(({ pos }) => pos < event.pos);
+				this.word = undefined;
 				continue;
 			}
 			if (event.op === OP.INS) {
@@ -272,6 +287,7 @@ export class CharStats {
 			}
 			if (event.op === OP.SKIP) {
 				this.afterError = false;
+				this.word = undefined;
 				continue;
 			}
 			const type: ErrorType | undefined = event.op === OP.SUB ? 'substitution'
@@ -300,6 +316,25 @@ export class CharStats {
 			const weight = 2 ** (attempts / HALF_LIFE);
 			const latencySample = !event.retype && !error && !afterError && correct(event.op) ? latency : 0;
 			const charFlags = addPosition(unit(event.expected), counted === undefined ? undefined : counted & (ERRORED | CORRECTED), type, event.erased, latencySample, weight, attempts);
+			const word = this.word?.end === event.pos ? this.word : undefined;
+			if (WORD_CHAR.test(event.expected) || (word && INNER_WORD_CHAR.test(event.expected))) {
+				this.word = word ?? { text: '', end: event.pos, errored: false, retyped: false, firstLatency: latencySample };
+				this.word.text += event.expected;
+				this.word.end++;
+				this.word.errored ||= error;
+				this.word.retyped ||= event.retype;
+			}
+			else {
+				if (word && !word.retyped) {
+					const text = word.text.replace(/['’]+$/u, '').toLowerCase();
+					const counts = words.get(text) ?? { attempts: 0, errors: 0, latencyHistogram: new Array<number>(LATENCY_BUCKETS).fill(0) };
+					counts.attempts++;
+					if (word.errored) counts.errors++;
+					if (word.firstLatency > 0) counts.latencyHistogram[latencyBucket(word.firstLatency)]!++;
+					words.set(text, counts);
+				}
+				this.word = undefined;
+			}
 			// Same rule as the error count: a position typed wrong again after a wipe is not a new error.
 			// shortcut: a substitution fixed by backspace leaves no typed char in the ops, so it is not counted. Read it from the erased keys if corrected confusions matter.
 			if (event.op === OP.SUB && event.typed !== null && countedError) {
@@ -353,7 +388,7 @@ export class CharStats {
 			addErrorCounts(errorsByType, delta.errorsByType);
 			delta.latencyHistogram.forEach((count, bucket) => { latencyHistogram[bucket]! += count; });
 		}
-		return { attempts, errors, matchedChars, errorsByType, latencyHistogram, units, confusions, physicalKeys, countsByKeyTime };
+		return { attempts, errors, matchedChars, errorsByType, latencyHistogram, units, confusions, physicalKeys, countsByKeyTime, words };
 	}
 }
 
@@ -475,24 +510,28 @@ export function mergeChapter(record: ChapterRecord | undefined, bookId: string, 
 
 /** `dayUnits` order of physical keys; their `gram` is the `KeyboardEvent.code`. */
 export const PHYSICAL_KEY_ORDER = 0;
+/** `dayUnits` order of words (S9.5); their `gram` is the lowercase word. Negative, since word lengths would collide with gram orders. */
+export const WORD_ORDER = -1;
 /** A finished day keeps only its most typed trigrams. */
 export const DAY_TRIGRAM_CAP = 2000;
 
 /** Record of the `dayUnits` store, key [day, order, gram] (S3.13): counts of one char, gram or physical key on one local day, so views filter by any date range. */
 export interface DayUnitRecord {
 	day: string; // local date YYYY-MM-DD
-	order: number; // gram length, or PHYSICAL_KEY_ORDER
+	order: number; // gram length, PHYSICAL_KEY_ORDER or WORD_ORDER
 	gram: string;
 	attempts: number;
 	errors: number;
 	latencyHistogram: number[];
 }
 
-/** Day records of one flush: chars, bigrams and trigrams of `units`, plus physical keys. */
+/** Day records of one flush: chars, bigrams and trigrams of `units`, plus physical keys and words. */
+// shortcut: words are not capped like trigrams; cap them per day if `dayUnits` grows too large.
 export function dayUnitDeltas(stats: StatsDelta, day: string): DayUnitRecord[] {
 	return [
 		...Array.from(stats.units, ([gram, { attempts, errors, latencyHistogram }]) => ({ day, order: gram.length, gram, attempts, errors, latencyHistogram })),
 		...Array.from(stats.physicalKeys.values(), ({ code, attempts, errors, latencyHistogram }) => ({ day, order: PHYSICAL_KEY_ORDER, gram: code, attempts, errors, latencyHistogram })),
+		...Array.from(stats.words, ([word, { attempts, errors, latencyHistogram }]) => ({ day, order: WORD_ORDER, gram: word, attempts, errors, latencyHistogram })),
 	];
 }
 

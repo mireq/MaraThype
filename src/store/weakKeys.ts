@@ -12,6 +12,7 @@ interface WeakUnit {
 	attempts: number;
 	errors: number;
 	latencySamples: number;
+	medianMs: number | undefined; // lifetime median latency
 	shrunkErrorRate: number;
 	shrunkLogLatency: number | undefined;
 	weakness: number;
@@ -56,9 +57,11 @@ export function scoreWeakKeys(units: readonly UnitRecord[], confusions: readonly
 			const weakness = errorScore + LATENCY_WEIGHT * latencyScore;
 			if (previous.has(gram) ? weakness < LEAVE_WEAK : weakness <= ENTER_WEAK) continue;
 			weakGrams.push(gram);
+			const medianLog = medianLogLatency(unit.latencyHistogram);
 			weak.push({
 				gram, attempts: unit.attempts, errors: unit.errors,
 				latencySamples: unit.latencyHistogram.reduce((sum, count) => sum + count, 0),
+				medianMs: medianLog === undefined ? undefined : Math.exp(medianLog),
 				shrunkErrorRate, shrunkLogLatency, weakness,
 			});
 		}
