@@ -1,0 +1,14 @@
+# Input-to-paint investigation
+
+- 2026-12-09: Tested the PoC against the first 250 characters of Pride and Prejudice in isolated, headless browser profiles at 1280 × 800. The host reports four CPUs and AMD EPYC; no CPU throttling was applied. Playwright sent characters at roughly 35 ms intervals. Four characters did not generate keydown events, leaving 246 keydown events.
+- Chromium 158.0.8127.107 reported 118 keydown Event Timing entries at the 16 ms threshold, with a reported maximum of 24 ms. Event Timing rounds durations and omits shorter events, so these numbers do not establish the exact p95 or prove a budget breach.
+- Playwright Firefox 159.0 reported no keydown Event Timing entries. It reported 11 keyup entries, which do not measure the render caused by typing. Neither browser delivered MozAfterPaint events to the page.
+- A two-requestAnimationFrame interval from keydown had p95 32.4 ms in Chromium and 21 ms in Firefox. This interval extends beyond the paint opportunity and is not input-to-paint latency.
+- At this point P6 remained open. Headless results on this host cannot establish performance on the target mid-range laptop.
+- Scratch measurement: `~/temp/-home-mirec-Documents-Praca-python-marathype-web/p6/measure.mjs`.
+
+- Follow-up: confirmed Firefox's observer can report keydown timings. A control added an 80 ms delay to five keydowns; Firefox reported all five at 80 ms. The initial zero keydown entries therefore indicate no reported keydown crossed its rounded 16 ms reporting threshold in that sample, rather than a demonstrated lack of support. This still does not establish exact p95 or cover missing keydown events.
+- Captured a Firefox profiler recording at `~/temp/-home-mirec-Documents-Praca-python-marathype-web/p6/firefox-profile.json`. A reliable method to pair its paint markers with individual inputs remains to be established.
+
+- Repeat measurement: 500 book characters at 50 ms intervals, without per-key frame callbacks; 494 generated keydown events. Chromium 158 reported 228 keydowns at 16 ms and six at 24 ms; the remaining 260 were below the reporting threshold. Its reported keydown p95 was 16 ms. Firefox 159 reported no keydowns at or above the 16 ms reporting threshold, so its reported p95 was below 16 ms. Firefox's artificial-delay control above established that it can report slow keydowns.
+- Event Timing rounds durations to 8 ms and reports only rounded values of at least 16 ms. Thus Chromium's reported p95 of 16 ms cannot determine whether actual p95 is under 16 ms. See the [Event Timing specification](https://www.w3.org/TR/event-timing/). The headless, unthrottled host run covers only the first 500 characters, not the PoC's 30-minute session or a mid-range laptop. P6's initial measurement is complete; the PoC performance exit and U4 harness remain open.

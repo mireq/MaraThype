@@ -1,0 +1,347 @@
+# Reader UI and input
+
+## Objective
+Show a calm, book-like page where the user types the text in place. Every keystroke paints in under 16 ms on a mid-range laptop. Input works for any keyboard layout, dead keys and IME, without blocking the user's own shortcuts. Desktop first; phones are a secondary target with mobile layout, Bluetooth keyboards and PWA (user, 2026-12-09). Almost every visual and behavior is a user setting, like monkeytype.
+
+## Suggested order
+Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
+1. [x] U1 Project skeleton (16 of 16) — TypeScript, build and static deploy unblock all other work. — [diary](../diary/2026-12-17_reader_split.md)
+2. [x] U2 Input capture (21 of 21) — the riskiest part; validate the event model on 3 browsers before any visuals depend on it. — [diary](../diary/2026-12-16_escape_menu.md)
+3. [x] U3 Text surface and rendering (13 of 13) — makes the engine visible; needs U2 events and the E output schema. — [diary](../diary/2026-12-17_reader_titles.md)
+4. [x] U4 Performance harness (5 of 6) — lock the frame budget while the surface is still small and cheap to change.
+5. [x] U6.3 book page, then U6.1 + U6.11 library, plus U6.9 home — raised above all other open work (user, 2026-12-17); they free the settings panel from the book and chapter selects and the EPUB upload. Data deps S2.5, S3, S3.12 are done.
+6. [x] U16 Writing modes and navigation (8 of 8) — decides how the surface scrolls or pages; settle it before more visuals build on the U3.9 reading line. — [diary](../diary/2026-12-17_reader_navigation.md)
+7. [ ] U10 Settings system (19 of 21) — every later visual option plugs into it, so it comes before U5.
+8. [ ] U5 Calm design system (11 of 12) — themes and typography are cheap once the surface and settings exist.
+9. [x] U17 Whitespace display (4 of 4) — [diary](../diary/2026-12-17_whitespace.md)
+10. [ ] U6 Screens (16 of 36) — S and B data are ready. Order: [x] U1.7 shell and U1.6 router, [x] U5.9 tokens, [x] U6.4 typing, [x] U6.3 chapters, [x] U6.9 home, [x] U6.1 + U6.11 library, [x] U6.12 chapter end, then U6.6 settings, U6.14 first-start setup (reuses the settings controls and preview), U6.10 about.
+11. [ ] U18 PDF page view (0 of 5) — needs the B12.5 page map and the U6.4 typing screen.
+12. [ ] U7 Accessibility (0 of 9) — audit after the screens exist; keep the basics in U2/U3 from day one.
+13. [ ] U8 Offline / PWA (0 of 5) — needs the final asset layout and the B book URLs.
+14. [ ] U11 Reader mode (0 of 2) — cheap once the text surface and U16 pagination exist.
+15. [ ] U13 Live aids (5 of 7) — beat accuracy needs recorded keystroke offsets.
+16. [ ] U15 Word speed praise (0 of 7) — needs the U13.1 timer and the U10 settings switch.
+17. [ ] U12 Statistics charts (0 of 6) — need recorded data from S9.
+18. [ ] U14 Mobile layout (0 of 4) — secondary target, after desktop is solid.
+19. [ ] U9 Test automation (0 of 7) — grows with each epic; the full cross-browser matrix is last.
+
+## U1. Project skeleton
+- [x] U1.1 Vite + TypeScript (strict) project, `base: './'` so the build runs from any subpath. — [diary](../diary/2026-12-14_project_skeleton.md)
+- [x] U1.2 Folder layout: `engine/` (E, DOM-free), `store/` (S), `book/` (B), `reader/` (hot path, framework-free), `ui/` (screens). — [diary](../diary/2026-12-17_reader_split.md)
+    - [x] Move `src/lib/` into `engine/`, `store/`, `book/` — [diary](../diary/2026-12-14_project_skeleton.md)
+    - [x] Split `main.ts` into `reader/` and `ui/` (needs U2, U3). — [diary](../diary/2026-12-17_reader_split.md)
+- [x] U1.3 Lint rule: `reader/` must not import the UI framework or any DOM-heavy library. Decision: a `node --test` check, no ESLint. — [diary](../diary/2026-12-16_reader_import_rule.md)
+- [x] U1.4 Serve the static build from the user's own server: hashed assets immutable, `index.html` and service worker not cached. Public hosting is out of scope (user, 2026-12-09).
+    - [x] Landing page at the site root, app at `app/`, books at `books/`. — [diary](../diary/2026-12-16_landing_root.md)
+    - [x] Server cache rules: configured on the user's server (user, 2026-12-16). Deploy: both `index.html` and `app/index.html` are not cached; `assets/*` immutable; `books/*` not hashed, so short cache or revalidate.
+- [x] U1.5 Self-hosted web fonts (OFL), `font-display: swap`, system stack as fallback, preload the default book font.
+    - [x] Download from Google Fonts at dev/build time into a gitignored folder; never load from Google at runtime. Decision: fonts not in git (user, 2026-12-16). Unchecked: font choice Literata, Inter, JetBrains Mono picked by Claude. — [diary](../diary/2026-12-16_fonts.md)
+    - [x] Reader font choices: Courier Prime, Fira Mono, DejaVu Sans, Roboto, Roboto Mono, Iosevka, OpenDyslexic, Ubuntu, Ubuntu Mono, Montserrat, plus Atkinson Hyperlegible Next, Lexend, Andika, IBM Plex Mono, Source Serif 4 (suggested by Claude, approved). Decision: ligatures off in reader text. — [diary](../diary/2026-12-16_fonts.md)
+    - [x] E-book serif choices: Charis SIL, Gentium Book Plus, Libre Baskerville, Lora, EB Garamond, Merriweather, PT Serif, Noto Serif, Georgia (system only). — [diary](../diary/2026-12-16_fonts.md)
+    - [x] E-book sans choices: Noto Sans, Open Sans, Lexend Deca, Bitter, Fira Sans, Source Sans 3, PT Sans, Verdana (system only). Decision: every font must cover Latin-2 letters; all pass. — [diary](../diary/2026-12-16_fonts.md)
+    - [x] Preload the default book font. Unchecked: preload reuse in a browser. — [diary](../diary/2026-12-16_fonts.md)
+- [x] U1.6 Hash router: works on any static host with no rewrite rules. Decision: routes from `presentation/STYLE.md` §5: `#/`, `#/library`, `#/book/<id>`, `#/book/<id>/<chapter>`, `#/settings`, `#/about` (user, 2026-12-15). Decision: chapter is 1-based in the URL. — [diary](../diary/2026-12-15_app_shell.md)
+- [x] U1.7 App shell: Svelte 5 installed, root component switches screens by route, `.app-bar` on every app page except typing (needs U1.6). Unchecked: Firefox. — [diary](../diary/2026-12-15_app_shell.md)
+
+## U2. Input capture
+- [x] U2.1 Hidden but focusable `<textarea>` input sink, placed at the caret position (IME popup appears next to the text). — [diary](../diary/2026-12-14_input_capture.md)
+- [x] U2.2 Attributes: `autocomplete=off autocorrect=off autocapitalize=off spellcheck=false`, `enterkeyhint=next`, `aria-label`. — [diary](../diary/2026-12-14_input_capture.md)
+- [x] U2.3 Characters come only from `beforeinput`/`input` data, never from `keydown.key` (layout-independent). — [diary](../diary/2026-12-14_input_capture.md)
+- [x] U2.4 `keydown` records `code`, `key`, `repeat`, `timeStamp` in a short queue; pair each with the next input char for heatmaps (needs S2). Decision: one pending key, not a queue; the raw log stores code and modifiers. — [diary](../diary/2026-12-14_input_capture.md)
+- [x] U2.5 Composition: ignore `input` while `isComposing`; commit `compositionend.data` as one or more chars. — [diary](../diary/2026-12-14_input_capture.md)
+- [x] U2.6 Dead keys: `key === "Dead"` only records the code; the composed char arrives via input or compositionend. — [diary](../diary/2026-12-14_input_capture.md)
+- [x] U2.7 Sink reset: clear textarea value after each committed input, never during composition. — [diary](../diary/2026-12-14_input_capture.md)
+- [x] U2.8 Mobile: Bluetooth keyboards use the desktop path; on-screen keyboards keep 1 sentinel char in the sink so `deleteContentBackward` fires. Decision: the sink always holds the sentinel, on every device. — [diary](../diary/2026-12-14_input_capture.md)
+- [x] U2.9 Block `insertFromPaste`, `insertFromDrop`, `insertReplacementText` (autocorrect), `insertFromYank`. — [diary](../diary/2026-12-14_input_capture.md)
+- [x] U2.10 Backspace and Ctrl/Alt+Backspace (`deleteWordBackward`) mapped to engine delete commands (needs E). Decision: word delete allowed. Decision: word delete erases trailing whitespace, then back to the previous whitespace, and may cross into committed keys. — [diary](../diary/2026-12-14_input_capture.md)
+- [x] U2.11 Autorepeat: ignore repeated printable keys, allow repeated Backspace. Decision: user can switch in settings.
+    - [x] Block repeated printable keys and Enter; Backspace and shortcuts repeat. — [diary](../diary/2026-12-14_input_capture.md)
+    - [x] Settings switch for `InputAdapter.allowRepeat`: `allowRepeat` setting, saved and synced. The visible control comes with the U6.6 screen. — [diary](../diary/2026-12-14_settings_registry.md)
+- [x] U2.12 Shortcuts pass through: any Ctrl/Meta combo except Ctrl+Backspace is not prevented; AltGr chars arrive via input. — [diary](../diary/2026-12-14_input_capture.md)
+- [x] U2.13 Caps Lock hint: `getModifierState('CapsLock')` plus 3 case-only substitutions in a row shows a quiet note. — [diary](../diary/2026-12-14_input_capture.md)
+- [x] U2.14 Focus loss (`blur`, `visibilitychange` hidden) pauses the session (needs S1); click or any key resumes. Decision: the resuming key also types. — [diary](../diary/2026-12-14_input_capture.md)
+- [x] U2.15 Escape opens the reader menu; Tab leaves the sink (keyboard users must be able to escape the trap).
+    - [x] Tab leaves the sink. — [diary](../diary/2026-12-14_input_capture.md)
+    - [x] Escape opens the reader menu. Decision: the menu is the typing top bar; Escape there returns to typing. Unchecked: Firefox. — [diary](../diary/2026-12-16_escape_menu.md)
+- [x] U2.16 Enter sends `"\n"` to the engine; paragraph-end rule is decided by the engine (needs E). The rule itself is E4.2. — [diary](../diary/2026-12-14_input_capture.md)
+- [x] U2.17 Input adapter emits one normalized stream `{char|cmd, code, t}` to the engine; unit-tested without DOM. — [diary](../diary/2026-12-14_input_capture.md)
+
+## U3. Text surface and rendering
+- [x] U3.1 Paragraph window: render current paragraph minus 3 to plus 6 from the in-memory book; one text node per paragraph (needs B1). Unchecked: one text node per inline run, not per paragraph, because paragraphs keep `<em>` and `<br>` (B1.3). — [diary](../diary/2026-12-16_paragraph_window.md)
+- [x] U3.2 Window shift: add and remove paragraphs at edges outside the viewport; compensate the transform by measured height delta. Unchecked: Firefox, Safari. — [diary](../diary/2026-12-16_paragraph_window.md)
+- [x] U3.3 `content-visibility: auto` with `contain-intrinsic-size` on paragraphs outside the active one. — [diary](../diary/2026-12-16_content_visibility.md). Unchecked: Firefox, Safari; no performance measurement.
+- [x] U3.4 State colors via CSS Custom Highlight API, one `Highlight` per state, ranges over paragraph text nodes (needs E1 schema). — [diary](../diary/2026-12-17_reader_highlights.md)
+- [x] U3.5 Range coalescing: contiguous chars with the same state share one Range; committed ranges are append-only. — [diary](../diary/2026-12-17_reader_highlights.md)
+- [x] U3.6 Dirty-range update: per keystroke touch only ranges inside the engine's changed span. — [diary](../diary/2026-12-17_reader_highlights.md)
+- [x] U3.7 Extra-char marks in an absolutely positioned overlay layer, anchored to the gap between two reference chars; zero reflow. — [diary](../diary/2026-12-17_reader_extras.md)
+- [x] U3.8 Caret element in the overlay, positioned with `Range.getBoundingClientRect` of the next char; `transform` transition 70 ms. — [diary](../diary/2026-12-17_reader_caret.md)
+- [x] U3.9 Fixed reading line: caret line stays at the vertical center of the writing area in continuous mode. Decision: always centered (user, 2026-12-09); on line change animate container `translateY` 180 ms. — [diary](../diary/2026-12-17_reader_caret.md)
+- [x] U3.10 Show a browser upgrade message when `CSS.highlights` is unavailable. Decision: keep one renderer. — [diary](../diary/2026-12-17_reader_support.md)
+- [x] U3.11 Reposition the caret and overlay in one animation frame after resize or font loading. Recheck every 5 seconds for missed events. — [diary](../diary/2026-12-17_reader_relayout.md)
+- [x] U3.12 Resume: open at saved global offset, scroll target paragraph into the reading line without animation (needs S3). — [diary](../diary/2026-12-17_reader_resume.md)
+- [x] U3.13 Chapter titles: body-text titles are typed like a paragraph; metadata-only titles show as a quiet heading row, not typed. Splits show as a quiet divider, not typed (user, 2026-12-09) (needs B2.8, B5.5). — [diary](../diary/2026-12-17_reader_titles.md)
+
+## U4. Performance harness
+- [x] U4.1 Instrument: `performance.mark` around engine call and render; aggregate p50/p95/max in a dev overlay. — [diary](../diary/2026-12-17_reader_performance.md)
+- [x] U4.2 `PerformanceObserver` for `event` (Event Timing, `durationThreshold: 16`) and `long-animation-frame` in dev builds. — [diary](../diary/2026-12-17_reader_performance.md)
+- [x] U4.3 Budget check script: replay 10 000 keystrokes on a real book via Playwright Chromium; fail on budget breach. Decision: fail if p95 main-thread work per key exceeds 8 ms or p95 input-to-paint exceeds 33 ms; 16 ms input-to-paint is below the browser floor (user, 2026-12-17). — [diary](../diary/2026-12-17_reader_performance.md)
+- [x] U4.4 Benchmark the Highlight API on 1 000-char paragraphs at 4x CPU throttle. Unchecked: Firefox highlight cost. — [diary](../diary/2026-12-17_reader_performance.md)
+- [x] U4.5 Memory check after 1 hour of scripted typing. No detached ranges or paragraph nodes observed. Active key history grows with typing. — [diary](../diary/2026-12-17_reader_performance.md)
+- [x] U4.6 Move engine to a Worker only if U4.3 shows engine p95 over 1 ms (needs E4). Decision: no Worker; engine p95 stays far under 1 ms. — [diary](../diary/2026-12-17_reader_performance.md)
+
+## U5. Calm design system
+- [x] U5.1 Typography: serif book font (Literata or Source Serif 4), 19–21 px base, line-height 1.6, `max-width: 66ch`. Decision: Literata, 20 px, `ch` of the reader font. — [diary](../diary/2026-12-16_fonts.md)
+- [x] U5.2 Themes: light, sepia, dark as presets of U10 CSS variables; follows `prefers-color-scheme` until the user picks one. Decision: `theme` setting (system, dark, light, sepia); color settings default to `''` (theme color), a hex value overrides the theme. — [diary](../diary/2026-12-14_themes.md)
+- [x] U5.3 State styles: pending muted ink, typed full ink, error thin wavy underline in a muted warm tone; never red fill. Decision: keep vermilion accent and pale tint (STYLE.md red pencil); tint shows slips on spaces. — [diary](../diary/2026-12-17_state_styles.md)
+- [x] U5.4 `prefers-reduced-motion`: caret and scroll transitions off, caret blink off. Decision: `motion` setting (system, reduce, allow) overrides the media query. — [diary](../diary/2026-12-14_settings_registry.md)
+- [x] U5.5 Focus mode: hide all chrome; only text and caret; menu via Escape. Decision: opt-in `focusMode` setting, off by default, so the progress foot stays (U5.10). Unchecked: Firefox, Safari. — [diary](../diary/2026-12-17_focus_mode.md)
+- [x] U5.6 Optional soft key sound, off by default, Web Audio, preloaded buffer, no sound on errors. Decision: `keySound` setting; tick is synthesized, no audio file; toggle comes with U6.6. Unchecked: sound in a real browser. — [diary](../diary/2026-12-17_key_sound.md)
+- [x] U5.7 Gentle session end on pause or exit: "You typed 3 pages of Chapter 4." No score, no speed. — [diary](../diary/2026-12-17_session_summary.md)
+- [x] U5.8 Font size control (A-/A+) and line width control, as U10 settings. Decision: buttons in the typing bar until the U6.6 settings screen. — [diary](../diary/2026-12-17_text_size_controls.md)
+- [x] U5.9 Port the "Ink & Proofmark" tokens and widgets from `presentation/styles.css` into the app; theme presets and U10 color settings keep working. Decision: palette uses Ink names; widgets beyond the shell come with each U6 screen. — [diary](../diary/2026-12-15_ink_proofmark_style.md)
+- [x] U5.10 Typing page takes the landing preview's style: running head, sticky foot with chapter progress. Decision: no page card, no ribbon (user, 2026-12-16). Unchecked: Firefox. — [diary](../diary/2026-12-16_fonts.md)
+
+- [x] U5.11 Predefined color schemes for the reader and its controls (needs U10.5). [Inspiration sources](../diary/2026-12-17_color_schemes.md)
+    - Decision: own palettes, only inspired by the listed schemes and by Monkeytype themes; never copy their hex sets. Name schemes by color, not by source (user, 2026-12-18).
+    - Decision: a `colorScheme` setting beside the Auto/Dark/Light `theme`; sepia moved there (settings format 3).
+    - [x] Default and High Contrast, each with light and dark variants. Keep the existing Sepia preset. — [diary](../diary/2026-12-17_color_schemes.md)
+    - [x] Generic hue schemes: Green, Blue, Purple, Red, Yellow (dark only), Gray, Olive, Orange, more may follow. One picked hue each; derive good-looking light and dark backgrounds and typed text from it. No source scheme (user, 2026-12-18). — [diary](../diary/2026-12-17_color_schemes.md)
+    - [x] Turbo Vision: keeps its name and the original DOS colors, single variant. Decision: no license applies to the color set (user, 2026-12-18). — [diary](../diary/2026-12-17_color_schemes.md)
+    - [x] Schemes after Matrix and Dracula (dark only), and after Catppuccin and Solarized (light and dark, because their sources have both). Decision: official names allowed; official hex codes allowed where no legal problem; no GitHub scheme (user, 2026-12-18).
+        - [x] Add the MIT notices of Dracula, Catppuccin and Solarized to a credits or license file when using their official hex codes. Unchecked: the notice file is not copied into the build.
+        - [x] Matrix has no official palette: own colors.
+    - [x] A few bolder schemes in Monkeytype's spirit: saturated backgrounds, neon accents, pastel pairs. Each still passes the U7.4 contrast check. Decision: Pink, Crimson, Neon (dark only), Pastel (light and dark). Unchecked: Firefox, Safari. — [diary](../diary/2026-12-17_color_schemes.md)
+- [x] U5.12 Adjustable word spacing, as a U10 setting (user, 2026-12-18). Decision: extra space 0 to 1 em in 0.125 em steps, Tighter/Wider buttons in the Text group. — [diary](../diary/2026-12-18_word_spacing.md)
+
+## U6. Screens
+- [x] U6.1 Library: books in progress (title, percent), "continue" as the primary action (needs S3). Then the EPUB upload leaves the settings panel for the U6.11 drop zone. Unchecked: uploaded book cards, Firefox. — [diary](../diary/2026-12-17_book_page.md)
+- [x] U6.2 Catalog: browse and download books, size shown before download (needs B4). Decision: no catalog screen or menu link; the library is the list, the download button sits on the book page (user, 2026-12-21). Unchecked: Firefox, Safari. — [diary](../diary/2026-12-21_catalog.md)
+- [x] U6.3 Book page: chapter list with progress, WPM and accuracy per chapter; choosing a chapter opens the typing screen, which resumes at its own offset (needs S3.12, S2.5). Decision: then remove the book and chapter selects from the settings panel (user, 2026-12-16, moved from the bar 2026-12-17). Unchecked: Firefox, narrow layout; `reader-test.html` stops at an earlier, pre-existing failure. — [diary](../diary/2026-12-17_book_page.md)
+- [x] U6.4 Reader screen: text surface plus a hidden-by-default top bar (book, chapter, menu). Decision: bar hides while typing, shows on hover or focus; selects and upload stay in it until U6.1 and U6.3. — [diary](../diary/2026-12-15_typing_screen.md)
+- [ ] U6.5 Stats views, only on request: session, global progress, keyboard map, combinations (U12; needs S9).
+- [ ] U6.6 Settings screen generated from the U10 registry: grouped, searchable, each option with a live preview. Decision: a panel opened from the typing menu (Books, Chapters, Settings, Intro), not a page; `#/settings` route removed (user, 2026-12-17).
+    - [x] Open the reader and settings from the app menu, using the current or last book and falling back to Pride and Prejudice, chapter 1. — [diary](../diary/2026-12-17_settings_panel.md)
+    - [x] Auto, Dark and Light modes apply across the app and leave the presentation independent. — [diary](../diary/2026-12-17_settings_panel.md)
+    - Decision: use a segmented control with “Show” and “Hide” for every binary visibility setting (user, 2026-12-17).
+    - [x] Give every color scheme a large preview button with its name and sample text in its own colors (needs U5.11). Decision: segmented “Color scheme | Custom colors”; scheme mode ignores color settings, custom mode lays them over the chosen scheme and adds progress and stats colors (user, 2026-12-18). Unchecked: Firefox, narrow layout. — [diary](../diary/2026-12-18_color_scheme_previews.md)
+        - [x] Split paired previews diagonally so both light and dark backgrounds and their text are visible on one button.
+        - [x] Use the full button for a scheme with a single variant.
+    - [x] Panel shell beside or under the book, text size and line width in it; book, chapter and EPUB upload sit there until U6.1 and U6.3. — [diary](../diary/2026-12-17_settings_panel.md)
+    - [ ] Keep the current book visible and apply changes to it immediately, including while dragging a slider.
+    - [ ] On narrow screens, place settings at the bottom and limit the panel to 50% of the viewport height.
+    - [ ] On wide screens, allow a sidebar only if it fits within 50% of the viewport width. Otherwise use the bottom panel.
+    - [ ] For settings with visible effects, keep the active row fully visible and fade the rest of the panel, including its background, to 0.05 opacity. Restore the panel when the interaction ends.
+        - [ ] For segmented controls, start fading after more than 0.5 seconds of hover.
+        - [ ] For sliders, start fading when dragging begins. Hover alone never triggers the fade.
+- [ ] U6.7 Backup: export JSON file, import with preview and confirm before overwrite (needs S6).
+- [ ] U6.8 Storage notice: request `navigator.storage.persist()` after first finished session; explain the risk of browser data clearing.
+- [x] U6.9 Home: recently opened books (only when there are any), a divider, then the built-in classics; choosing a book opens its book page (needs U6.3). Decision: replaces the Continue panel and landing hero idea; the site root landing page sends returning typists back on its own (user, 2026-12-16). Decision: each card also has Start or Continue to type directly; no book is assumed open, the Chapters link shows only after one is chosen (user, 2026-12-17). Unchecked: Firefox. — [diary](../diary/2026-12-17_book_page.md)
+    - [x] Recently opened list, newest first. Decision: built from recorded sessions, so only books with typed text appear; a book opened without typing does not (user, 2026-12-16).
+    - [x] One list of built-in books for home and library: `builtInBooks` in `src/book/books.ts`, used by the library. — [diary](../diary/2026-12-17_book_page.md)
+- [ ] U6.10 About: landing page content inside the app, `.site-header` and `.site-footer`.
+- [x] U6.11 Library filter and search: All, Built-in, Uploaded, Recently opened; Uploaded ends with the drop zone; empty filter shows an empty state (needs U6.1). Decision: the EPUB upload left the settings panel; "Import EPUB" also sits in the library head. Unchecked: Firefox, drag and drop by hand. — [diary](../diary/2026-12-17_book_page.md)
+- [x] U6.12 Chapter end: after the last char of a chapter, show that chapter's WPM and error rate; any key or click opens the next chapter (user, 2026-12-16). Decision: unlike the U5.7 session end, this screen shows speed. — [diary](../diary/2026-12-17_chapter_end.md)
+- [x] U6.13 Site root sends a returning typist to the last typing place; `?home` keeps the landing page, linked as "Intro" in the app bar (user, 2026-12-16). — [diary](../diary/2026-12-16_landing_root.md)
+- [ ] U6.14 First-start setup: on first start a window asks how distraction free typing should be (user, 2026-12-16). Writes U10 settings, so it shows once and the U6.6 screen can change it later.
+    - [ ] Two presets on top, side by side, each a preview card: "Distraction free" and "With errors"; the settings sit below them. Choosing a preset sets the options below. Decision: distraction free is the default, with errors and speed markers hidden (user, 2026-12-16).
+    - [ ] Segmented controls: errors (hidden, last word only, shown), speed markers (hidden, last word only, shown; needs U15), WPM, errors count and progress shown or hidden (needs U10.6 live statistics, live errors, chapter progress). Decision: "last word only" marks fade out once the next word starts (user, 2026-12-16).
+    - [ ] Close button; Escape closes the window too. Decision: every change applies and saves live, no save or confirm button; closing keeps what is set (user, 2026-12-16).
+    - [ ] Live preview of the typing page next to the controls; it renders every element from the current choices.
+    - [ ] Hover on a segment previews it: "show" fades that element in, "hide" fades it out; leaving the control restores the chosen state. Unchecked: keyboard focus should preview the same way (U7).
+
+- [ ] U6.15 Filter library books by language.
+- [x] U6.16 Make the landing page preview clickable. Open the exact book and chapter shown, ready for typing. — [diary](../diary/2026-12-18_landing_preview.md)
+- [ ] U6.17 Let users reset statistics for one chapter without affecting other chapters.
+
+## U7. Accessibility
+- [ ] U7.1 All screens keyboard-only operable; visible focus ring; logical tab order.
+- [ ] U7.2 Typing surface: no live announcements per keystroke; polite live region only for pause, resume, session end.
+- [ ] U7.3 On-demand "read current sentence" shortcut writes the sentence to the live region.
+- [ ] U7.4 Contrast: WCAG AA (4.5:1) for pending and typed text in every scheme and variant; error underline also 3:1 non-text contrast.
+- [ ] U7.5 Errors are not marked by color alone: underline shape differs per state.
+- [ ] U7.6 Font scaling with browser zoom and rem units up to 200% without horizontal scroll.
+- [ ] U7.7 Dyslexia-friendly font option (Atkinson Hyperlegible or OpenDyslexic), plus wider letter spacing option.
+- [ ] U7.8 axe-core scan in Playwright on every screen.
+- [ ] U7.9 Audit the landing page and app against WCAG 2.2 Level AA and record failures by success criterion.
+
+## U8. Offline / PWA
+- [ ] U8.1 Web app manifest, icons, `display: standalone`.
+- [ ] U8.2 Service worker: precache app shell (hashed assets) at install; network-first for `index.html`.
+- [ ] U8.3 Downloaded books cached cache-first in a separate cache; the app works fully offline after the first visit (needs B4.2).
+- [ ] U8.4 Update flow: new version waits; quiet "update available, reload" note outside a typing session.
+- [ ] U8.5 Install prompt: custom button on `beforeinstallprompt` (Chromium); short instructions for Safari and Firefox.
+
+## U9. Test automation
+- [ ] U9.1 Unit tests (Vitest) for the input adapter with recorded event sequences per browser.
+- [ ] U9.2 Playwright e2e on Chromium, Firefox, WebKit: type scripted sequences, assert engine state and highlight ranges.
+- [ ] U9.3 Input matrix fixtures: QWERTZ, AZERTY, Dvorak, dead-key accents, AltGr, Caps Lock.
+- [ ] U9.4 IME test in Chromium via CDP `Input.imeSetComposition`; other browsers via synthetic composition events. Unchecked: synthetic events cover only handler logic.
+- [ ] U9.5 Visual regression (`toHaveScreenshot`) for each theme and each char state, fonts loaded, animations off.
+- [ ] U9.6 Performance trace check in CI (U4.3) on Chromium only; report trend, fail on budget breach.
+- [ ] U9.7 Manual checklist: macOS Japanese IME, Windows US-International, Linux compose key, Android Gboard, iOS Safari, Bluetooth keyboard on a phone.
+
+## U10. Settings system
+- [x] U10.1 Typed settings registry: one entry per option `{key, group, type, default, min/max/choices, apply}`; the settings screen is generated from it. Decision: apply is declarative (CSS variable or data attribute); behavior settings reach their owner through `subscribe` (Svelte store contract); preview applies one key to a preview element. — [diary](../diary/2026-12-14_settings_registry.md)
+- [x] U10.2 Every visual token is a CSS custom property on `:root` (colors per char state, caret, fonts, sizes, spacing, line width, transitions). Components read only variables.
+    - [x] Reader text surface: char states, caret, extras, font, line height, transition. — [diary](../diary/2026-12-14_settings_registry.md)
+    - [x] Page chrome (header, selects, dialogs, hints) reads theme variables. — [diary](../diary/2026-12-14_themes.md)
+    - [x] Line width and paragraph spacing variables (`--line-width`, `--paragraph-spacing`); controls come with U5.8. — [diary](../diary/2026-12-14_themes.md)
+- [x] U10.3 Apply path: a setting change writes CSS variables or a `data-*` attribute; no re-render of the text surface. Caret and marks re-position on every change, because font settings move the text. — [diary](../diary/2026-12-14_settings_registry.md)
+- [x] U10.4 Persistence: one versioned JSON object in localStorage, with defaults merged on load and unknown keys dropped. Decision: saves only values that differ from defaults. — [diary](../diary/2026-12-14_settings_registry.md)
+- [x] U10.5 Theme presets are named sets of variable values; a custom theme is the same object edited by the user. Decision: custom theme is the chosen preset plus one color setting per palette variable (default `''`); no separate named custom theme. `--backdrop-color` stays theme-only (alpha).
+    - [x] Presets dark, light, sepia in `style.css`; the 4 color settings override single variables. — [diary](../diary/2026-12-14_themes.md)
+    - [x] Color settings for every palette variable, guarded by a test against the sepia block. — [diary](../diary/2026-12-14_themes.md)
+- [x] U10.6 Settings list (user, 2026-12-09): foreground and background color, text color, font size, font face, error display (shown, the default, or hidden), cursor shape (I-beam, block, underline), cursor movement (smooth or jumping), cursor blink (blinking or steady), ghost cursor and its pace, live statistics shown or hidden, live errors shown or hidden, chapter progress shown or hidden, metronome shown or hidden with its tempo. — [diary](../diary/2026-12-17_settings_panel.md)
+    - [x] Registered: background, text and typed text colors, font size, font face (serif, sans, mono), error display, caret color, shape, movement and blink. — [diary](../diary/2026-12-14_settings_registry.md)
+    - [x] Ghost cursor and pace, live statistics, live errors, chapter progress, metronome. — [diary](../diary/2026-12-17_settings_panel.md)
+- [x] U10.7 Export and import settings as JSON, also included in the S6 backup.
+    - [x] `serializeSettings` / `parseSettings`: same format as storage. — [diary](../diary/2026-12-14_settings_registry.md)
+    - [x] Export and import buttons in the settings panel. Decision: import asks before it replaces all settings (user, 2026-12-18). — [diary](../diary/2026-12-18_settings_file.md)
+    - [x] Add settings to the S6 backup (needs S6.1). Unchecked: browser round trip. — [diary](../diary/2026-12-20_backup.md)
+- [x] U10.8 Further options: autorepeat, Ctrl+Backspace, sound, stand-ins on or off, reduced motion, focus mode.
+    - [x] Autorepeat, Ctrl+Backspace (off: deletes one char), reduced motion. — [diary](../diary/2026-12-14_settings_registry.md)
+    - [x] Key sound toggle — [diary](../diary/2026-12-17_settings_panel.md)
+    - [x] Stand-ins toggle, live; focus mode came with U5.5. Unchecked: in the browser. — [diary](../diary/2026-12-18_stand_ins_setting.md)
+
+## U11. Reader mode
+- [ ] U11.1 Open a book or chapter to read without typing: same typography and settings, no caret (user, 2026-12-09). Decision: shows pages, not scroll; uses U16.1 pagination (user, 2026-12-09).
+- [ ] U11.2 "Start typing here" from reader mode at a paragraph start; reading does not change typing progress.
+
+## U12. Statistics charts (needs S9)
+- [ ] U12.1 Chart library: uPlot (about 50 KB, canvas, fast with thousands of points, two y axes). Decision suggestion.
+- [ ] U12.2 Session chart: smoothed speed line and errors on a second axis (S9.1).
+- [ ] U12.3 Progress chart: session points plus a trend line, date-range picker with a default of the last 365 days (S9.2).
+- [ ] U12.4 Keyboard map: SVG keyboard; toggle between speed shades and error shades; key labels from the layout setting (S9.3).
+- [ ] U12.5 Combinations list with sample words; click starts typing a short drill text built from book sentences that contain them. Suggestion.
+- [ ] U12.6 Each chart has a data-table alternative for screen readers.
+
+## U13. Live aids while typing (all optional)
+- [x] U13.1 Timer starts at the first keystroke and pauses on idle; nothing is shown unless live statistics are on (user, 2026-12-09). — [diary](../diary/2026-12-17_settings_panel.md)
+- [x] U13.2 Live statistics with session accuracy and average or last-minute WPM. — [diary](../diary/2026-12-17_settings_panel.md)
+- [x] U13.3 Ghost cursor: a second caret moving at the set pace from the session start; it never pushes the user. — [diary](../diary/2026-12-17_settings_panel.md)
+- [ ] U13.4 Metronome accuracy from recorded keystroke offsets (S9.5). Decision: sound only (user, 2026-12-17).
+    - [x] Audible beat at the selected tempo — [diary](../diary/2026-12-17_settings_panel.md)
+- [x] U13.5 Chapter progress: thin bar or percent, optional. — [diary](../diary/2026-12-17_settings_panel.md)
+
+- [ ] U13.6 When error feedback is on, show the mistyped character in a small popup beside the error.
+
+## U15. Word speed praise (optional, not in PoC)
+Idea from TypingClub per-word labels, cut down to stay calm (user, 2026-12-09). Only the word speed label; no other TypingClub UI.
+- [ ] U15.1 Word speed: time from the end of the previous word to the end of this word; counts the trailing space (needs U13.1).
+- [ ] U15.2 Label only on words clearly faster than the user's own current speed, as motivation. Decision: never on every word. Decision: about 25% of words get a label, so the threshold is the 75th percentile of the user's recent word speeds (user, 2026-12-09).
+- [ ] U15.3 No label on words with an error or with any edit (backspace inside the word).
+- [ ] U15.4 Label sits above the word start: speed number, "wow" or similar praise, 1–3 tiny stars by how much faster than the user. Labels stay once shown.
+- [ ] U15.5 Labels never overlap: check against existing labels before placing; skip the label if there is no free space.
+- [ ] U15.6 No next-word marker and no other extra info.
+- [ ] U15.7 On/off setting in U10 (needs U10.1). Decision: off by default (user, 2026-12-09).
+
+## U16. Writing modes and navigation
+Added 2026-12-09: navigation inside a book was missing from the roadmap.
+- [x] U16.1 Pagination engine: split text into pages by the measured writing area (width, height, font, line height). Pages are a view only; position is always the global char offset (needs S3). — [diary](../diary/2026-12-17_reader_pagination.md)
+- [x] U16.2 Resize, font or setting change: recompute pages, keep the same offset on screen; the page number and page count may change (user, 2026-12-09). — [diary](../diary/2026-12-17_reader_pagination.md)
+- [x] U16.3 Writing mode setting (needs U10.1): continuous (U3.9 fixed reading line), pages, fragment (user, 2026-12-09). — [diary](../diary/2026-12-17_writing_mode.md)
+- [x] U16.4 Pages mode: the caret page is shown. Decision: the page turns automatically after the last char is typed, no confirm (user, 2026-12-09). — [diary](../diary/2026-12-17_reader_pages.md)
+- [x] U16.5 Fragment mode: only N lines around the caret are visible; N is 3 or 5 (user, 2026-12-09). Decision: the caret line is the center line, with (N-1)/2 lines above and the same number below. Near the book start or end the window clamps to the text, so all N lines stay filled: on the first line the caret is the top row, on the last line the bottom row (user, 2026-12-09). — [diary](../diary/2026-12-17_reader_fragment.md)
+- [x] U16.6 Navigation: table of contents, previous/next chapter, previous/next page, go to page or percent. Shared by reader and writing modes. — [diary](../diary/2026-12-17_reader_navigation.md)
+- [x] U16.7 Position indicator: "page X of Y" and chapter name, optional (ties to U13.5). — [diary](../diary/2026-12-17_reader_navigation.md)
+- [x] U16.8 Browsing away from the caret in writing mode does not move typing progress; one action returns to the caret. — [diary](../diary/2026-12-17_reader_navigation.md)
+- Unchecked: whole-book page count needs layout of the whole book. Measure the cost on a long book; fall back to per-chapter counts or an estimate shown as "~Y" until idle measuring ends.
+
+## U17. Whitespace display
+Added 2026-12-09 (user).
+- [x] U17.1 Return symbol (↵) after the last char wherever Enter must be typed: paragraph ends and hard line breaks, for example poem lines. Never on soft-wrapped lines. Rule: one symbol per "\n" in the book text; verse lines already end with "\n" (B2.6). Decision: on by default (user, 2026-12-09) (needs U2.16). — [diary](../diary/2026-12-17_whitespace.md)
+- [x] U17.2 Space marks (·) on spaces, optional. — [diary](../diary/2026-12-17_whitespace.md)
+- [x] U17.3 Two U10 switches: show return symbols, show space marks (needs U10.1). — [diary](../diary/2026-12-17_whitespace.md)
+- [x] U17.4 Marks follow char state colors (pending, typed, error), so a missed Enter or space is visible. — [diary](../diary/2026-12-17_whitespace.md)
+- Note: `::highlight()` cannot insert glyphs. Marks go in the U3.7 overlay layer, anchored to the char rect, with zero reflow.
+
+## U18. PDF page view
+Added 2026-12-16 (user). Typing a PDF book: the current PDF page on top, the standard typing area below.
+- [ ] U18.1 Split screen: the top pane renders the current PDF page; the bottom pane is the U6.4 typing surface with the same plain text and UI as other books (needs B12.5, B12.6).
+- [ ] U18.2 The top pane highlights the text being typed and follows the caret.
+- [ ] U18.3 The top pane turns to the next page when the caret crosses a page boundary; opening a chapter shows its page.
+- [ ] U18.4 The PDF renderer lives in `ui/` and loads only for PDF books; `reader/` stays free of it (U1.3).
+- [ ] U18.5 Page rendering and highlight updates stay off the keystroke hot path, within the U4 frame budget.
+
+## U14. Mobile layout
+- [ ] U14.1 Responsive layout: one column, reader top bar collapses, stats charts stack.
+- [ ] U14.2 Virtual keyboard: keep the caret line above the keyboard via `visualViewport` resize.
+- [ ] U14.3 Bluetooth keyboard on phone and tablet: the same input path as desktop; check on Android and iOS.
+- [ ] U14.4 Touch reader mode: swipe or scroll to read, tap to start typing.
+
+## U19. Translation support
+- [ ] U19.1 Generate static translations of the landing page with Python and Jinja2.
+- [ ] U19.2 Support translations in the app. Decision: use Wuchale for Svelte.
+    - [x] Evaluate and choose a translation solution for Svelte. — [diary](../diary/2026-12-16_translations.md)
+
+## Technical spec
+
+### Framework
+- Decision: TypeScript strict + Vite. Static output, no SSR.
+- Decision: hot path (`reader/`) is plain TS that owns its DOM. No virtual DOM diff per keystroke.
+- Decision (2026-12-08): screens use Svelte 5 (runes). Compiled fine-grained updates, no runtime proxy tree; the user found Vue reactivity slow. Preact + signals is the fallback; Lit is rejected (Shadow DOM complicates Highlight ranges and fonts).
+- Rule: per-char typing state never enters reactive state. The reader exposes a few coarse values (position, paragraph done, session pause) as runes for the screens.
+- Reason: per keystroke the work is "update a few Ranges and move one caret". Any framework render cycle there costs time and gives nothing.
+
+### Rendering approaches
+| Approach | Per-keystroke cost | Extra chars | A11y / selection | Verdict |
+|---|---|---|---|---|
+| Span per char | DOM class change; 10k+ nodes in window | inline span, causes reflow | good | rejected |
+| Span per word | fewer nodes; still split on error | same reflow | good | no gain over highlights |
+| Canvas | full control, fast | free | poor: no text a11y, own shaping, hi-DPI, i18n | rejected |
+| CSS Custom Highlight API | no DOM mutation; Range updates only; no layout | not possible (paint-only) | good, text stays plain | chosen |
+
+- Highlight API support: Chrome/Edge 105+, Safari 17.2+, Firefox 140+. Show an upgrade message when unavailable.
+- `::highlight()` allows only paint properties (color, background-color, text-decoration, text-shadow). Error styles must use these.
+- Extra chars: overlay layer, never in text flow. Show a small raised mark (the char at 60% size, muted) centered on the gap. Several extras: show count "+3".
+- Committed text: ranges and overlay marks are frozen; only the uncommitted window is re-styled.
+- Caret: one element, `transform: translate()`; position from the next char Range rect. Read rects in rAF after style writes; never read layout in the input handler.
+- Scroll: no native scroll during typing. Container moves via `transform` so the caret line stays fixed. User wheel scroll is allowed; next keystroke glides back.
+
+### Input event rules
+| Situation | Event | Action |
+|---|---|---|
+| Printable char, any layout | `beforeinput` insertText | send `data` chars to engine; pair with queued `keydown.code` |
+| Dead key press | `keydown` key `Dead` | record code only; wait for composed char |
+| Dead key + letter | `input` or `compositionend` | send composed char (for example `é`) |
+| IME composing | `compositionstart/update` | show composition text at caret, send nothing |
+| IME commit | `compositionend` | send `data` chars; then clear the sink |
+| Autocorrect / suggestion | `beforeinput` insertReplacementText | preventDefault; ignore |
+| Paste, drop | `beforeinput` insertFromPaste / insertFromDrop | preventDefault; ignore |
+| Backspace | `beforeinput` deleteContentBackward | engine delete char; keep sentinel |
+| Ctrl+Backspace, Alt+Backspace (mac) | `beforeinput` deleteWordBackward | engine delete word |
+| Enter | `beforeinput` insertLineBreak / insertParagraph | preventDefault; send `"\n"` |
+| Autorepeat printable | `keydown` repeat=true | preventDefault (default setting) |
+| Ctrl/Meta + other key | `keydown` | do nothing; browser handles it |
+| AltGr char | `beforeinput` insertText | treat as normal char; ignore modifier flags |
+| Escape | `keydown` | open reader menu; pause |
+| Tab | `keydown` | default focus move; pause |
+| Blur, tab hidden | `blur`, `visibilitychange` | pause; show quiet "paused" line |
+
+### Frame budget (mid-range laptop, 4x throttle for CI)
+- Input-to-paint p95 under 16 ms (Event Timing `duration`).
+- Engine call p95 under 1 ms; render (ranges + caret) p95 under 4 ms.
+- No forced layout inside the input handler; one rect read per frame.
+- No long task over 50 ms while typing; window shift work split into idle callbacks.
+
+### Calm design spec
+- By default no visible timer, WPM or accuracy during typing. Opt-in settings may show them (U13.2, U15).
+- No red, no flash, no shake. Errors: muted underline; color shifts at most 1 step from the text ink.
+- Caret: 2 px, soft color, no blink while typing; slow blink (1.2 s) only when idle over 5 s.
+- Motion 70–180 ms ease-out; all off with reduced motion.
+- Sound off by default.
+- Session end message counts pages and chapters, never speed.
+- Stats only behind an explicit "Stats" action.
+
+## Decisions (user)
+- ASCII stand-ins accepted for typographic chars (E4.1, B1.2). 2026-12-08.
+- Errors hidden by default (distraction-free preset, U6.14); configurable (U10.6). Replaces "errors show by default" from 2026-12-08. 2026-12-16.
+- Desktop first; phones secondary with mobile layout, Bluetooth keyboards and PWA. 2026-12-09.
+- Own server only; public hosting out of scope. 2026-12-09.
+
+## Suggestions
+- Colorize typed words by their speed relative to the user (user idea, 2026-12-09, "maybe in future").
+- PDF pane size as a setting, with an option to hide the pane (U18, U10).
+
+## Open questions
+- PDF highlight (U18.2): current word, current line or current paragraph?

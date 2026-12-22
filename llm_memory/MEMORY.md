@@ -1,0 +1,3 @@
+- [Open work](OPEN.md)
+- [Project roadmap](ROADMAP.md)
+- [Project lessons](MISTAKES.md)
