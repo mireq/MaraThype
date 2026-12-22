@@ -386,6 +386,30 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		}
 	}
 
+	/** Highlights the word after the one at `cursor`, so the eye can read ahead (U13.7). */
+	function updateNextWord(cursor: number): void {
+		const highlight = readerHighlight('next-word');
+		highlight.clear();
+		const limit = Math.min(chapter.end, nodes.at(-1)?.end ?? 0);
+		// A position between paragraphs has no text node and reads as a space.
+		const isWord = (position: number) => {
+			const node = position < limit && nodes.find(item => position >= item.start && position < item.end);
+			return !!node && /\S/.test(node.node.data[position - node.start]!);
+		};
+		let start = cursor;
+		while (isWord(start)) start++;
+		while (start < limit && !isWord(start)) start++;
+		let end = start;
+		while (isWord(end)) end++;
+		if (end === start) return;
+		const first = nodes.find(node => node.end > start)!;
+		const last = nodes.find(node => node.end >= end)!;
+		const range = document.createRange();
+		range.setStart(first.node, start - first.start);
+		range.setEnd(last.node, end - last.start);
+		highlight.add(range);
+	}
+
 	function fragmentParagraphs(): Paragraph[] {
 		const index = chapters.indexOf(chapter);
 		const before: Paragraph[] = [];
@@ -460,6 +484,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		if (!firstNode || !lastNode) return;
 		currentView = engine.view(firstNode.start, lastNode.end);
 		updateHighlights(currentView, cursor);
+		updateNextWord(cursor);
 		positionOverlay(cursor);
 		onPageChange?.();
 		// Restart the blink on each move, so the caret stays visible while typing.

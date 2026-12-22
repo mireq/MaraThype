@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LATENCY_BUCKETS, latencyBucket, PHYSICAL_KEY_ORDER, WORD_ORDER, type DailyRecord, type DayUnitRecord } from './stats.ts';
+import { LATENCY_BUCKETS, latencyBucket, PHYSICAL_KEY_ORDER, WORD_ORDER, type ChapterRecord, type DailyRecord, type DayUnitRecord } from './stats.ts';
 import { BEAT_PHASE_BUCKETS, SessionClock, type SessionHeader } from './storage.ts';
-import { combinations, dayTotals, defaultRange, errorTypeBreakdown, hesitationPoints, keyboardMap, metronomeAccuracy, MIN_WORD_ATTEMPTS, PAGE_CHARS, problemWords, warmUpCurve, MIN_KEY_SAMPLES, progressPoints, sampleWords, sessionChart } from './views.ts';
+import { chapterRecordsSinceReset, combinations, dayTotals, defaultRange, errorTypeBreakdown, hesitationPoints, keyboardMap, metronomeAccuracy, MIN_WORD_ATTEMPTS, PAGE_CHARS, problemWords, warmUpCurve, MIN_KEY_SAMPLES, progressPoints, sampleWords, sessionChart } from './views.ts';
 import type { TrainingNeeds } from './weakKeys.ts';
 
 test('session chart smooths speed over the trailing 30 s and keeps errors per bucket', () => {
@@ -54,6 +54,21 @@ test('keyboard map sums days per key and shades only keys with enough samples', 
 	assert.ok(Math.abs(keys[0]!.medianMs! - 100) < 10);
 	assert.deepEqual(keys.map(({ speedShade }) => speedShade), [0, 1, 0.5, undefined]);
 	assert.deepEqual(keys.map(({ errorShade }) => errorShade), [0.5, 0, 0.5, undefined]);
+});
+
+test('keyboard speed ranks medians after excluding fast and slow outliers per key', () => {
+	const key = (gram: string, samples: [number, number][]): DayUnitRecord => {
+		const latencyHistogram = new Array<number>(LATENCY_BUCKETS).fill(0);
+		for (const [milliseconds, count] of samples) latencyHistogram[latencyBucket(milliseconds)] = count;
+		return { day: '2026-12-22', order: PHYSICAL_KEY_ORDER, gram, attempts: 24, errors: 0, latencyHistogram };
+	};
+	const fast = key('KeyA', [[10, 4], [100, 9], [160, 11]]);
+	const slow = key('KeyB', [[100, 11], [160, 9], [2000, 4]]);
+	const middle = key('KeyC', [[115, 24]]);
+	const keys = keyboardMap([fast, slow, middle]);
+	assert.deepEqual(keys.map(key => key.speedShade), [1, 0, 0.5]);
+	assert.equal(fast.latencyHistogram[latencyBucket(10)], 4);
+	assert.equal(slow.latencyHistogram[latencyBucket(2000)], 4);
 });
 
 test('sample words take whole words around the gram, distinct, across a space', () => {
@@ -123,4 +138,18 @@ test('metronome accuracy pools beat phases of the sessions that used it', () => 
 	assert.equal(accuracy.phaseHistogram[0], 1, '-0.5 lands in the first bucket');
 	assert.equal(accuracy.phaseHistogram[BEAT_PHASE_BUCKETS - 1], 1, '0.5 lands in the last bucket');
 	assert.equal(metronomeAccuracy([session('off', 0, 10, 0, 1000)]), undefined);
+});
+
+test('a reset chapter counts only its sessions after the reset; other chapters keep their aggregates', () => {
+	const book = { textHash: 'hash', chapters: [{ start: 0, end: 100 }, { start: 100, end: 200 }, { start: 200, end: 300 }] };
+	const aggregate = (chapter: number): ChapterRecord => ({ bookId: 'book', chapter, attempts: 50, errors: 5, matchedChars: 45, activeMs: 9000, lastTypedDay: '2026-12-01' });
+	const sessions = [
+		session('before', 10, 999, 9, 9000),
+		session('after', 30, 90, 10, 60_000),
+		{ ...session('other text', 40, 90, 0, 60_000), contentHash: 'old' },
+		{ ...session('next chapter', 50, 90, 0, 60_000), startOffset: 100 },
+	];
+	const records = chapterRecordsSinceReset([aggregate(0), aggregate(1)], new Map([[0, 20], [2, 20]]), sessions, book);
+	assert.deepEqual(records, [aggregate(1), { bookId: 'book', chapter: 0, attempts: 100, errors: 10, matchedChars: 90, activeMs: 60_000, lastTypedDay: '2026-12-22' }]);
+	assert.deepEqual(chapterRecordsSinceReset([aggregate(0)], new Map([[0, 100]]), sessions, book), [], 'no typing since the reset leaves no record');
 });

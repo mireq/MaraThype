@@ -5,8 +5,9 @@
 	import HomePage from './HomePage.svelte';
 	import LibraryPage from './LibraryPage.svelte';
 	import StatsPage from './StatsPage.svelte';
+	import SessionDialog from './SessionDialog.svelte';
 	import GoogleSync from './GoogleSync.svelte';
-	import { syncedHistory } from './typing.ts';
+	import { SESSION_STATS_EVENT, syncedHistory } from './typing.ts';
 	// Inlined, not an image, so the logo follows the theme colors.
 	import logo from '../../presentation/assets/logo.svg?raw';
 
@@ -30,6 +31,14 @@
 	}
 	const chaptersId = $derived(chaptersBookId(route));
 	const settingsHref = $derived(routeHash({ screen: 'typing', bookId: chaptersId ?? defaultBookId, chapter: chaptersId === null ? 0 : undefined, settings: true }));
+	// The popup sits over any screen, typing included, so it has no route.
+	let sessionPopup = $state<{ sessionId: string | undefined } | undefined>();
+	$effect(() => {
+		// CustomEvent turns an undefined detail into null; the popup wants undefined for the newest session.
+		const open = (event: Event) => (sessionPopup = { sessionId: (event as CustomEvent<string | null>).detail ?? undefined });
+		addEventListener(SESSION_STATS_EVENT, open);
+		return () => removeEventListener(SESSION_STATS_EVENT, open);
+	});
 </script>
 
 <svelte:window onhashchange={() => (route = parseRoute(location.hash))} />
@@ -40,6 +49,7 @@
 		<div class="wrap site-header__inner">
 			<a class="brand" href="../?home"><span class="brand__logo" aria-hidden="true">{@html logo}</span><span class="brand__name">zen-type</span></a>
 			<nav class="site-header__nav" aria-label="App">
+				<a class="site-header__link" href={routeHash({ screen: 'home' })} aria-current={route.screen === 'home' ? 'page' : undefined}>Home</a>
 				<a class="site-header__link" href={routeHash({ screen: 'library' })} aria-current={route.screen === 'library' ? 'page' : undefined}>Books</a>
 				{#if chaptersId !== null}
 					<a class="site-header__link" href={routeHash({ screen: 'book', bookId: chaptersId })} aria-current={route.screen === 'book' ? 'page' : undefined}>Chapters</a>
@@ -47,7 +57,6 @@
 				<a class="site-header__link" href={routeHash({ screen: 'stats' })} aria-current={route.screen === 'stats' ? 'page' : undefined}>Stats</a>
 				<!-- Settings live in the panel beside the book, so the link opens the reader too. -->
 				<a class="site-header__link" href={settingsHref}>Settings</a>
-				<a class="site-header__link" href="../?home">Intro</a>
 				{#if import.meta.env.VITE_GOOGLE_CLIENT_ID}
 					<GoogleSync clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID} typing={route.screen === 'typing'} refresh={() => { syncedHistory(); revision++; }} />
 				{/if}
@@ -61,7 +70,9 @@
 		{:else if route.screen === 'library'}
 			<LibraryPage {revision} />
 		{:else if route.screen === 'stats'}
-			<StatsPage {revision} />
+			{#key routeHash(route)}
+				<StatsPage {revision} scope={route.scope} />
+			{/key}
 		{:else if route.screen === 'home'}
 			<HomePage {revision} />
 		{:else}
@@ -88,3 +99,8 @@
 	</footer>
 	{/if}
 </div>
+{#if sessionPopup}
+	{#key sessionPopup}
+		<SessionDialog {revision} sessionId={sessionPopup.sessionId} onclose={() => (sessionPopup = undefined)} />
+	{/key}
+{/if}

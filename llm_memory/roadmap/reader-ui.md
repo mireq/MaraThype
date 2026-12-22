@@ -21,7 +21,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
 14. [ ] U11 Reader mode (0 of 2) — cheap once the text surface and U16 pagination exist.
 15. [ ] U13 Live aids (5 of 10) — beat accuracy needs recorded keystroke offsets.
 16. [ ] U15 Word speed praise (0 of 7) — needs the U13.1 timer and the U10 settings switch.
-17. [ ] U12 Statistics charts (5 of 6) — only the U12.5 drill remains. — [diary](../diary/2026-12-22_stats_page.md)
+17. [ ] U12 Statistics charts (9 of 12) — the U12.5 drill and U12.10 daily activity bar remain. — [diary](../diary/2026-12-22_stats_page.md)
 18. [ ] U14 Mobile layout (0 of 4) — secondary target, after desktop is solid.
 19. [ ] U9 Test automation (0 of 7) — grows with each epic; the full cross-browser matrix is last.
 
@@ -217,6 +217,10 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
     - [x] List with sample words from the last opened book. — [diary](../diary/2026-12-22_stats_page.md)
     - [ ] Drill on click. Blocker: the typing screen only types book chapters, not an ad-hoc text.
 - [x] U12.6 Each chart has a data-table alternative for screen readers. — [diary](../diary/2026-12-22_stats_page.md)
+- [x] U12.7 Chapter statistics: progress and session charts plus chapter totals for the open chapter, from a link in the typing bar (user, 2026-12-22). Decision: a session counts in the chapter where it started; keys and combinations stay book-wide. — [diary](../diary/2026-12-22_stats_page.md)
+- [x] U12.8 Current session statistics from a button in the typing bar: totals, speed and slips chart, kinds of slips (user, 2026-12-22). Decision: a popup over the current screen, not a page; no route (user, 2026-12-22). Unchecked: dark mode, narrow width, a real typed session.
+- [x] U12.9 Chart style: value axes start at 0, smoothed lines, slips as dots, no legend (user, 2026-12-22). — [diary](../diary/2026-12-22_stats_page.md) — [diary](../diary/2026-12-22_stats_page.md)
+- [ ] U12.10 Add a GitHub-style daily activity bar to Statistics. Color each day by the number of characters typed. Clicking a day filters all statistics to that day (user, 2026-12-22).
 
 ## U13. Live aids while typing (all optional)
 - [x] U13.1 Timer starts at the first keystroke and pauses on idle; nothing is shown unless live statistics are on (user, 2026-12-09). — [diary](../diary/2026-12-17_settings_panel.md)
@@ -227,8 +231,8 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
 - [x] U13.5 Chapter progress: thin bar or percent, optional. — [diary](../diary/2026-12-17_settings_panel.md)
 
 - [ ] U13.6 When error feedback is on, show the mistyped character in a small popup beside the error.
-- [ ] U13.7 Highlight the next word to type, as an optional U10 setting (user, 2026-12-22). Decision: the word after the one being typed, so the eye can read ahead (user, 2026-12-22).
-    - [ ] Give every U5.11 color scheme a next-word color that stands out from pending text without pulling focus from the caret word.
+- [x] U13.7 Highlight the next word to type, as an optional U10 setting (user, 2026-12-22). Decision: the word after the one being typed, so the eye can read ahead (user, 2026-12-22). — [diary](../diary/2026-12-22_next_word.md)
+    - [x] Give every U5.11 color scheme a next-word color that clearly stands out from pending text. Decision: it should pull the eye; while typing a word the user already looks at the next one (user, 2026-12-22). — [diary](../diary/2026-12-22_next_word.md)
 - [ ] U13.8 Error display option that shows errors only in the current and previous word; older errors go back to plain typed text (user, 2026-12-22). Decision: goal is to not irritate the user with old errors.
 
 ## U15. Word speed praise (optional, not in PoC)

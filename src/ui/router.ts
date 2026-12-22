@@ -5,7 +5,7 @@ export type Route =
 	| { screen: 'book'; bookId: string }
 	| { screen: 'typing'; bookId: string; chapter: number; settings?: true }
 	| { screen: 'typing'; bookId: string; settings: true; chapter?: undefined }
-	| { screen: 'stats' }
+	| { screen: 'stats'; scope?: { bookId: string; chapter: number } }
 	| { screen: 'about' }
 	| { screen: 'missing' };
 
@@ -23,6 +23,7 @@ export function parseRoute(hash: string): Route {
 	const [first, bookId, chapter, ...rest] = parts;
 	if (first === undefined) return { screen: 'home' };
 	if (SINGLE_SCREENS.has(first) && bookId === undefined) return { screen: first as 'library' | 'stats' | 'about' };
+	if (first === 'stats' && chapter !== undefined && /^[1-9]\d*$/.test(chapter) && !rest.length) return { screen: 'stats', scope: { bookId: bookId!, chapter: Number(chapter) - 1 } };
 	if (first !== 'book' || bookId === undefined || rest.length) return { screen: 'missing' };
 	const panel = new URLSearchParams(hash.split('?')[1]).has('settings') ? { settings: true as const } : {};
 	if (chapter === undefined) return panel.settings ? { screen: 'typing', bookId, settings: true } : { screen: 'book', bookId };
@@ -38,6 +39,7 @@ export function routeHash(route: Route): string {
 			const chapter = route.chapter === undefined ? '' : `/${route.chapter + 1}`;
 			return `#/book/${encodeURIComponent(route.bookId)}${chapter}${route.settings ? '?settings' : ''}`;
 		}
+		case 'stats': return route.scope ? `#/stats/${encodeURIComponent(route.scope.bookId)}/${route.scope.chapter + 1}` : '#/stats';
 		default: return `#/${route.screen}`;
 	}
 }

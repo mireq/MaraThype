@@ -1,15 +1,17 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import type uPlot from 'uplot';
 	import { defaultBookId, loadBook } from '../book/books.ts';
-	import { PHYSICAL_KEY_ORDER } from '../store/stats.ts';
-	import { loadDayUnits, loadSessions, loadTrainingNeeds, type SessionHeader } from '../store/storage.ts';
-	import { combinations, defaultRange, keyboardMap, progressPoints, sessionChart, type DayRange } from '../store/views.ts';
-	import Chart, { type ChartOptions } from './Chart.svelte';
+	import { PHYSICAL_KEY_ORDER, speed } from '../store/stats.ts';
+	import { loadBookSessions, loadChapterResets, loadChapterStats, loadDayUnits, loadSessions, loadTrainingNeeds } from '../store/storage.ts';
+	import { chapterRecordsSinceReset, combinations, defaultRange, keyboardMap, progressPoints, sessionInChapter, type DayRange } from '../store/views.ts';
+	import Chart, { axis, fromZero, round, type ChartOptions } from './Chart.svelte';
+	import SessionChart from './SessionChart.svelte';
 	import { heatLevel, KEYBOARD_ROWS, layoutLabels } from './keyboard.ts';
 	import { routeHash } from './router.ts';
+	import { SESSION_STATS_EVENT } from './typing.ts';
 
-	let { revision }: { revision: number } = $props();
+	// With a scope the page shows one chapter; the shell remounts the page when the scope changes.
+	let { revision, scope }: { revision: number; scope?: { bookId: string; chapter: number } } = $props();
 	let range = $state<DayRange>(defaultRange(Date.now()));
 	let keyShade = $state<'speed' | 'slips'>('speed');
 	let sessionId = $state<string | undefined>();
@@ -28,9 +30,24 @@
 	}
 
 	async function load({ from, to }: DayRange) {
+		if (scope) return loadChapter(scope, from, to);
 		const [sessions, physicalKeyDays, training, text] = await Promise.all([loadSessions(from, to), loadDayUnits(from, to, PHYSICAL_KEY_ORDER), loadTrainingNeeds(), sampleText()]);
 		const typed = sessions.filter(session => session.activeMs > 0).toSorted((a, b) => b.startedAt - a.startedAt);
-		return { sessions: typed, progress: progressPoints(typed), keys: new Map(keyboardMap(physicalKeyDays).map(key => [key.code, key])), combos: combinations(training, text) };
+		return { sessions: typed, progress: progressPoints(typed), keys: new Map(keyboardMap(physicalKeyDays).map(key => [key.code, key])), combos: combinations(training, text), chapter: undefined };
+	}
+
+	/** Keys and combinations are not stored per chapter, so the chapter view shows sessions and chapter totals only. */
+	async function loadChapter({ bookId, chapter: index }: { bookId: string; chapter: number }, from: string, to: string) {
+		const [book, sessions, chapterRecords, resets] = await Promise.all([loadBook(bookId), loadSessions(from, to), loadChapterStats(bookId), loadChapterResets(bookId)]);
+		const chapter = book.chapters[index];
+		if (!chapter) throw new Error(`The book has no chapter ${index + 1}`);
+		const resetAt = resets.get(index);
+		const chapterResets = new Map(resetAt === undefined ? [] : [[index, resetAt]]);
+		const typed = sessions.filter(session => session.bookId === bookId && session.startedAt > (resetAt ?? -Infinity) && sessionInChapter(session, book.textHash, chapter)).toSorted((a, b) => b.startedAt - a.startedAt);
+		const records = resetAt === undefined ? chapterRecords : chapterRecordsSinceReset(chapterRecords, chapterResets, await loadBookSessions(bookId, resetAt), book);
+		const record = records.find(entry => entry.chapter === index);
+		const totals = record && record.attempts > 0 ? { wpm: speed([record]).wpm, accuracy: 1 - record.errors / record.attempts, activeMs: record.activeMs } : undefined;
+		return { sessions: typed, progress: progressPoints(typed), keys: new Map(), combos: { bigrams: [], trigrams: [] }, chapter: { title: chapter.title, totals } };
 	}
 	let page = $state.raw(untrack(() => load(range)));
 	let shownRange = untrack(() => range);
@@ -61,44 +78,28 @@
 	const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 	const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 	const percent = (share: number): string => `${(share * 100).toFixed(1)}%`;
-	const round = (value: number | null | undefined): string => value === null || value === undefined ? '·' : String(Math.round(value));
 
-	function axis(color: (variable: string) => string, font: string, extra: uPlot.Axis = {}): uPlot.Axis {
-		return { font, labelFont: font, stroke: color('--color-ink-muted'), grid: { stroke: color('--color-rule'), width: 1 }, ticks: { stroke: color('--color-rule'), width: 1 }, ...extra };
-	}
-
-	const progressOptions: ChartOptions = (_library, color, font) => ({
-		scales: { x: { time: true }, accuracy: { range: [0, 100] } },
+	const progressOptions: ChartOptions = (library, color, font) => ({
+		scales: { x: { time: true }, y: fromZero(library), accuracy: { range: [0, 100] } },
 		axes: [axis(color, font), axis(color, font, { label: 'wpm' }), axis(color, font, { scale: 'accuracy', side: 1, label: 'accuracy %', grid: { show: false } })],
 		series: [
 			{ label: 'Date' },
 			{ label: 'Session', stroke: color('--color-primary'), paths: () => null, points: { show: true, size: 5, fill: color('--color-primary') }, value: (_chart, value) => round(value) },
-			{ label: 'Speed trend', stroke: color('--color-primary-strong'), width: 2, points: { show: false }, value: (_chart, value) => round(value) },
-			{ label: 'Accuracy trend', scale: 'accuracy', stroke: color('--color-cta'), width: 2, points: { show: false }, value: (_chart, value) => value === null ? '·' : `${value.toFixed(1)}%` },
+			{ label: 'Speed trend', stroke: color('--color-primary-strong'), width: 2, paths: library.paths.spline!(), points: { show: false }, value: (_chart, value) => round(value) },
+			{ label: 'Accuracy trend', scale: 'accuracy', stroke: color('--color-cta'), width: 2, paths: library.paths.spline!(), points: { show: false }, value: (_chart, value) => value === null ? '·' : `${value.toFixed(1)}%` },
 		],
 	});
-
-	const sessionOptions: ChartOptions = (library, color, font) => ({
-		scales: { x: { time: false } },
-		axes: [axis(color, font, { label: 'minutes' }), axis(color, font, { label: 'wpm' }), axis(color, font, { scale: 'slips', side: 1, label: 'slips', grid: { show: false } })],
-		series: [
-			{ label: 'Minute', value: (_chart, value) => value === null ? '' : value.toFixed(1) },
-			{ label: 'Speed', stroke: color('--color-primary'), width: 2, points: { show: false }, value: (_chart, value) => round(value) },
-			{ label: 'Slips', scale: 'slips', stroke: color('--error-color'), fill: color('--error-color'), paths: library.paths.bars!({ size: [0.6, 12] }) },
-		],
-	});
-
-	function sessionData(session: SessionHeader) {
-		const points = sessionChart(session.startedAt, session.series);
-		const minutes = points.map(point => (point.t0 - session.startedAt) / 60_000);
-		return { points, minutes, data: [minutes, points.map(point => point.wpm), points.map(point => point.errors)] as uPlot.AlignedData };
-	}
 </script>
 
 <div class="page-head">
 	<div>
-		<h1 class="page-head__title">Your <em>statistics</em></h1>
-		<p class="page-head__meta">Speed, accuracy and keys from {date.format(new Date(`${range.from}T00:00`))} to {date.format(new Date(`${range.to}T00:00`))}.</p>
+		{#if scope}
+			<h1 class="page-head__title">Chapter {scope.chapter + 1} <em>statistics</em></h1>
+			<p class="page-head__meta"><a href={routeHash({ screen: 'typing', bookId: scope.bookId, chapter: scope.chapter })}>Back to the chapter</a> · <a href={routeHash({ screen: 'stats' })}>All statistics</a></p>
+		{:else}
+			<h1 class="page-head__title">Your <em>statistics</em></h1>
+		{/if}
+		<p class="page-head__meta">Speed, accuracy{scope ? '' : ' and keys'} from {date.format(new Date(`${range.from}T00:00`))} to {date.format(new Date(`${range.to}T00:00`))}.</p>
 	</div>
 	<div class="page-head__actions stats__range">
 		<label class="stats__date"><span class="label">From</span><input type="date" value={range.from} max={range.to} onchange={(event) => setRange('from', event.currentTarget.value)}></label>
@@ -108,12 +109,15 @@
 
 {#await page}
 	<p class="page-head__meta" role="status">Loading statistics…</p>
-{:then { sessions, progress, keys, combos }}
+{:then { sessions, progress, keys, combos, chapter }}
+	{#if chapter}
+		<!-- Chapter totals cover all typing of the chapter, not only the date range. -->
+		<p class="stats__note">{[chapter.title, ...(chapter.totals ? [`${Math.round(chapter.totals.wpm)} wpm`, `${percent(chapter.totals.accuracy)} accuracy`, `${Math.round(chapter.totals.activeMs / 60_000)} min typed in total`] : [])].join(' · ')}</p>
+	{/if}
 	{#if !sessions.length}
-		<div class="empty-state"><span class="empty-state__mark" aria-hidden="true">§</span><h2 class="empty-state__title">No typing in this range</h2><p class="empty-state__text">Type a page or two, or choose a wider date range.</p><a class="button" href={routeHash({ screen: 'home' })}>Choose a book</a></div>
+		<div class="empty-state"><span class="empty-state__mark" aria-hidden="true">§</span><h2 class="empty-state__title">No typing in this {scope ? 'chapter' : 'range'}</h2><p class="empty-state__text">Type a page or two, or choose a wider date range.</p>{#if scope}<a class="button" href={routeHash({ screen: 'typing', bookId: scope.bookId, chapter: scope.chapter })}>Type this chapter</a>{:else}<a class="button" href={routeHash({ screen: 'home' })}>Choose a book</a>{/if}</div>
 	{:else}
 		{@const session = sessions.find(entry => entry.sessionId === sessionId) ?? sessions[0]!}
-		{@const chart = sessionData(session)}
 		<section class="stats__section" aria-labelledby="stats-progress">
 			<h2 class="running-head" id="stats-progress"><span class="running-head__number">§ 1</span><span class="running-head__title">Progress</span></h2>
 			<Chart label="Speed per session with its trend, and the accuracy trend" options={progressOptions} data={[progress.map(point => point.startedAt / 1000), progress.map(point => point.wpm), progress.map(point => point.trendWpm), progress.map(point => point.trendAccuracy * 100)]} />
@@ -137,20 +141,13 @@
 					{#each sessions as entry (entry.sessionId)}<option value={entry.sessionId}>{dateTime.format(entry.startedAt)} · {Math.round(entry.activeMs / 60_000)} min</option>{/each}
 				</select>
 			</label>
-			<Chart label="Speed over the last 30 seconds and slips during the session" options={sessionOptions} data={chart.data} />
-			<details class="stats__table">
-				<summary>Show as a table</summary>
-				<table>
-					<thead><tr><th scope="col">Minute</th><th scope="col">Speed</th><th scope="col">Slips</th></tr></thead>
-					<tbody>
-						{#each chart.points as point, index (index)}
-							<tr><th scope="row">{chart.minutes[index]!.toFixed(1)}</th><td>{round(point.wpm)} wpm</td><td>{point.errors}</td></tr>
-						{/each}
-					</tbody>
-				</table>
-			</details>
+			<p class="stats__note"><button class="button button--ghost" type="button" aria-haspopup="dialog" onclick={() => dispatchEvent(new CustomEvent(SESSION_STATS_EVENT, { detail: session.sessionId }))}>Session details</button></p>
+			<SessionChart {session} />
 		</section>
 
+		{#if scope}
+			<p class="stats__note muted">Sessions count in the chapter where they started. Keys and combinations cover all books: see <a href={routeHash({ screen: 'stats' })}>all statistics</a>.</p>
+		{:else}
 		<section class="stats__section" aria-labelledby="stats-keys">
 			<h2 class="running-head" id="stats-keys"><span class="running-head__number">§ 3</span><span class="running-head__title">Keyboard</span></h2>
 			<div class="segmented" role="group" aria-label="Shade keys by">
@@ -197,6 +194,7 @@
 			{/if}
 			<p class="stats__note muted">Combinations cover all your typing, not only this date range.</p>
 		</section>
+		{/if}
 	{/if}
 {:catch error}
 	<div class="empty-state" role="alert"><span class="empty-state__mark" aria-hidden="true">¶</span><h2 class="empty-state__title">Could not load statistics</h2><p class="empty-state__text">{error instanceof Error ? error.message : String(error)}</p></div>

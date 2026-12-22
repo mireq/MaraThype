@@ -27,3 +27,73 @@
 - U12.5 drill on click not done: the typing screen types only book chapters.
 - Svelte files are not type-checked (no svelte-check). `vite build` only compiles them.
 - The combinations section loads the whole last book for its sample words.
+
+# Chapter statistics (U12.7)
+
+## Done
+- Route `#/stats/<bookId>/<chapter 1-based>` parses to `{ screen: 'stats', scope: { bookId, chapter } }`. Router tests cover parse, malformed paths and the round trip.
+- Typing bar: a chart icon `#chapter-stats-link` next to Chapters. `openChapter` updates its href.
+- `App.svelte` wraps `StatsPage` in `{#key routeHash(route)}`, so switching between all and chapter stats reloads the page.
+- `StatsPage` with `scope`: loads the book, the sessions in the range and `loadChapterStats`. It keeps sessions of the same book and `contentHash` whose `startOffset` lies in the chapter range. It shows chapter totals (wpm, accuracy, minutes, all time) plus §1 Progress and §2 One session. Keyboard and combinations are hidden with a note and a link to all statistics.
+
+## Checks
+- `npx tsc --noEmit` clean, router test passes (3), `vite build` OK.
+- Chrome, isolated profile: empty state, then one typed line in chapter 1 shows totals and both charts. Console clean.
+
+## Limits
+- Shortcut: a session belongs to the chapter where it started. A session typed on into the next chapter counts whole in the first one. Fix: store the chapter in the session header, or start a new session on chapter change.
+- Keys and combinations are not stored per chapter.
+- Not checked: dark mode, narrow width, a real multi-session history.
+
+# Session statistics (U12.8)
+
+## Done
+- Route `#/session` (newest saved session) and `#/session/<sessionId>`. Router tests cover parse, a malformed path and the round trip.
+- `storage.ts` `loadSession(sessionId?)`: get by id, or the last key of `sessions` (ULID order).
+- `SessionChart.svelte`: the session chart and its table, moved out of `StatsPage` §2. `axis` and `round` now live in the `Chart.svelte` module script and are shared.
+- `SessionPage.svelte`: date, book and chapter title, "Back to typing" (falls back to the book page if the book is gone), totals (minutes, wpm, accuracy, slips from `progressPoints`), the session chart and a "Kinds of slips" table from `errorTypeBreakdown` (its parameter widened to `Pick<DailyRecord, 'errorsByType'>`).
+- Typing bar: `#session-stats-link` after the chapter stats link. `touchSession` points it at the new session id when a session starts.
+- `StatsPage` §2 has a "Session details" link to the selected session.
+- Race fix: the stats page loads on mount, before `showRoute` blurs the input and saves. Both stats links now call `save()` on click, so the flush transaction opens first.
+- `style.css`: `.stats__summary` and the `.stat` figure, ported from the presentation.
+
+## Checks
+- `npx tsc --noEmit` clean. Router test passes (3). `vite build` OK.
+- Chrome, isolated profile: empty state, typed text, link opens the right session with data and no reload. Seeded 15 min series renders chart and slip table. `#/stats` still shows both charts. Console clean.
+
+## Limits
+- The page loads once. It does not update live while you type in another tab.
+- "Slips" total counts `series.errors`. "Kinds of slips" counts `errorsByType`. They can differ a little.
+- Not checked: dark mode, narrow width, a real typed session (automated typing gives near-zero active time).
+
+# Session popup and chart style (U12.8 rework, U12.9)
+
+## Done
+- User wants session statistics as a popup, not a page. Route `#/session` removed from router and tests; `#/session` now parses as missing.
+- `SessionPage.svelte` replaced by `SessionDialog.svelte`: a modal `<dialog>` opened on mount, close button like `GoogleSync`, `onclose` unmounts it. "Go to the chapter" shows only when the chapter is not already on screen.
+- `App.svelte` mounts the popup after `.app-page`, because that div is hidden on the typing screen. It opens on the window event `SESSION_STATS_EVENT` (`zen-type:session-stats`, exported from `typing.ts`), `detail` = session id or undefined for the newest.
+- Typing bar: `#session-stats` is now a button. Click saves, then fires the event with `sessions.current?.sessionId`. The `touchSession` href update is gone.
+- `StatsPage` §2 "Session details" is a ghost button that fires the same event.
+- `Chart.svelte`: `legend: { show: false }` for every chart; `fromZero(library)` scale helper (`rangeNum(0, max, 0.1, true)`, max 1 for an empty or all-zero series).
+- Progress chart: wpm scale from 0, spline trend lines. Session chart: x from 0, wpm and slips from 0, spline speed, slips as dots (0 becomes null, so no dot), whole-number slip ticks.
+
+## Checks
+- `npx tsc --noEmit` clean, router test passes (3), `vite build` OK.
+- Chrome, isolated profile with a seeded 10 min series: popup over typing and over `#/stats`, hash unchanged, close unmounts it, console clean.
+
+## Limits
+- The close button shows its focus ring on open, because `showModal` focuses it. Same as the login dialog.
+- Without the legend, chart hover shows no values. The tables keep the numbers.
+
+# Popup shadow
+- `style.css`: token `--shadow-popup` = 1px hairline ring plus `--shadow-page` (the user's stacked shadow). Used on every `dialog` and on the `#fonts` and `#more-menu` popovers.
+- Bug fix: `CustomEvent` turns an undefined `detail` into `null`, so the typing-bar button before any session called `store.get(null)` and the popup showed an IndexedDB error. `App.svelte` now maps `null` to undefined. Checked in Chrome: an empty profile shows "No session yet".
+
+# Session popup design
+- Updated SessionDialog and SessionChart from the supplied image. The popup uses a static legend, four metric cards, and an olive status panel for sessions without slips. The statistics page keeps its existing chart presentation.
+- Chrome checks covered light and dark colors, widths from 320 to 1448 px, real typing with and without slips, the table disclosure, Escape and the close button. Desktop cards measured 215 × 80 px with 20 px gaps and 40 px side padding inside the dialog. Raised the two-column breakpoint after the minutes label wrapped at 995 px. All four labels then measured 21 px high at 320, 577, 995 and 1057 px.
+- TypeScript passed. All 13 tests in src/store/views.test.ts passed.
+
+# Keyboard timing outliers
+- Keyboard speed colors already ranked per-key medians. The stats view now excludes buckets outside 1.5 interquartile ranges below Q1 or above Q3 on the log time scale per key across the selected days. The table and colors use that median. Stored counts and slip rates stay intact.
+- The new regression test failed before the change. All 14 views tests and TypeScript passed afterward.

@@ -16,6 +16,9 @@ const SYNC_REBUILD = 'syncRebuild';
 const LAST_UNIT_DAY_NAME = 'lastUnitDay';
 /** `meta` record name prefix of the last opened chapter of a book; the book id follows. */
 export const LAST_CHAPTER_PREFIX = 'lastChapter:';
+/** `meta` record name prefix of a chapter reset; `${bookId}:${chapter}` follows, the value is the reset time. The chapter view counts only sessions started after it; raw logs and aggregates stay. */
+export const CHAPTER_RESET_PREFIX = 'chapterReset:';
+const SYNCED_META_PREFIXES = [LAST_CHAPTER_PREFIX, CHAPTER_RESET_PREFIX];
 /** Book text saved from the cursor on, so a remap can find the position again in a changed text (S7.3). */
 export const PROGRESS_CONTEXT_CHARS = 64;
 
@@ -409,6 +412,30 @@ export async function saveLastChapter(bookId: string, chapter: number): Promise<
 	return put([['meta', { name: LAST_CHAPTER_PREFIX + bookId, value: chapter, updatedAt: Date.now() }]]);
 }
 
+/** Last reset time by chapter index of one book. */
+export async function loadChapterResets(bookId: string): Promise<Map<number, number>> {
+	const prefix = `${CHAPTER_RESET_PREFIX}${bookId}:`;
+	const request = (await db()).transaction('meta').objectStore('meta').getAll(IDBKeyRange.bound(prefix, prefix + '￿'));
+	const records = await requestResult<{ name: string; value: number }[]>(request);
+	// The range also holds books whose id continues past the colon, such as `a:b` for book `a`.
+	return new Map(records.map(({ name, value }) => [name.slice(prefix.length), value] as const).filter(([chapter]) => /^\d+$/.test(chapter)).map(([chapter, value]) => [Number(chapter), value]));
+}
+
+/** Sessions of one book started after epoch ms `after`. */
+export async function loadBookSessions(bookId: string, after: number): Promise<SessionHeader[]> {
+	const request = (await db()).transaction('sessions').objectStore('sessions').index('bookStarted').getAll(IDBKeyRange.bound([bookId, after], [bookId, Infinity], true));
+	return requestResult<SessionHeader[]>(request);
+}
+
+/**
+ * Starts chapter [start, end) over: an empty progress record and a reset sentinel, in one transaction.
+ * The empty record is newer than every saved one, so sync spreads it instead of restoring the old position.
+ */
+export async function resetChapter(bookId: string, chapter: number, textHash: string, start: number, end: number, now = Date.now()): Promise<void> {
+	const progress: ProgressRecord = { ...toRecord(bookId, chapter, textHash, skippedState(start, end, start)), updatedAt: now };
+	return put([['progress', progress], ['meta', { name: `${CHAPTER_RESET_PREFIX}${bookId}:${chapter}`, value: now, updatedAt: now }]]);
+}
+
 export async function loadTrainingNeeds(): Promise<TrainingNeeds> {
 	let training!: TrainingNeeds;
 	await put([], ['meta', 'units', 'confusion'], transaction => {
@@ -442,6 +469,14 @@ export async function loadSessions(from: string, to: string): Promise<SessionHea
 		request.onsuccess = () => resolve(request.result as SessionHeader[]);
 		request.onerror = () => reject(request.error);
 	});
+}
+
+/** One session by id, or the newest one without an id; undefined when there is none. */
+export async function loadSession(sessionId?: string): Promise<SessionHeader | undefined> {
+	const store = (await db()).transaction('sessions').objectStore('sessions');
+	// Session ids are ULIDs, so the last key is the newest session.
+	if (sessionId === undefined) return (await requestResult<IDBCursorWithValue | null>(store.openCursor(null, 'prev')))?.value as SessionHeader | undefined;
+	return requestResult<SessionHeader | undefined>(store.get(sessionId));
 }
 
 /** Daily records of every device on local days `from` to `to`, inclusive (S9.5). */
@@ -704,7 +739,8 @@ export async function needsSyncRebuild(): Promise<boolean> {
 }
 
 export async function syncSnapshot(books: boolean, settings?: string): Promise<Blob> {
-	const stores = await readStores(await db(), books ? BOOK_STORES : HISTORY_STORES, IDBKeyRange.bound(LAST_CHAPTER_PREFIX, LAST_CHAPTER_PREFIX + '\uffff'));
+	const stores = await readStores(await db(), books ? BOOK_STORES : HISTORY_STORES);
+	if (stores.meta) stores.meta = stores.meta.filter(([key]) => SYNCED_META_PREFIXES.some(prefix => String(key).startsWith(prefix)));
 	if (!books) {
 		// The remapping context contains a verbatim excerpt.
 		for (const [, record] of stores.progress!) delete (record as ProgressRecord).context;
@@ -729,7 +765,10 @@ export async function mergeSnapshot(stores: Record<string, StoreRecords>, books:
 					if (indexedDB.cmp(key, fields)) throw new Error('Invalid sync key.');
 				}
 				else if (store.keyPath && Reflect.get(value, store.keyPath) !== key) throw new Error('Invalid sync key.');
-				if (name === 'meta' && (typeof key !== 'string' || !key.startsWith(LAST_CHAPTER_PREFIX) || !Number.isInteger(Reflect.get(value, 'value')))) throw new Error('Invalid chapter.');
+				if (name === 'meta') {
+					const metaValue = Reflect.get(value, 'value');
+					if (typeof key !== 'string' || !(key.startsWith(LAST_CHAPTER_PREFIX) ? Number.isInteger(metaValue) : key.startsWith(CHAPTER_RESET_PREFIX) && Number.isFinite(metaValue))) throw new Error('Invalid chapter.');
+				}
 				if (name === 'sessions') {
 					const session = value as SessionHeader;
 					if (typeof session.bookId !== 'string' || typeof session.sessionId !== 'string' || !Number.isFinite(session.startedAt) || !Number.isFinite(session.activeMs)) throw new Error('Invalid session.');

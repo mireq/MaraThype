@@ -1,7 +1,7 @@
 import { loadBook as fetchBook } from '../book/books.ts';
 import { type Alternatives, Engine, ENGINE_VERSION, OP } from '../engine/engine.ts';
 import type { ReaderBook } from '../book/html.ts';
-import { databaseEvents, flagsFromRecord, fromRecord, loadLastChapter, loadProgress, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, rebuildAggregates, remapProgress, saveFlush, saveLastChapter, SessionClock, skippedState, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from '../store/storage.ts';
+import { databaseEvents, flagsFromRecord, fromRecord, loadLastChapter, loadProgress, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, rebuildAggregates, remapProgress, resetChapter, saveFlush, saveLastChapter, SessionClock, skippedState, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from '../store/storage.ts';
 import { MARKER, PAUSE_REASON_BY_MARKER, type PauseMarker } from '../store/rawlog.ts';
 import { recordFlush, Recorder } from '../store/recorder.ts';
 import { CharStats, speed } from '../store/stats.ts';
@@ -15,7 +15,7 @@ import { routeHash, type Route } from './router.ts';
 // Inlined, not an image, so the logo follows the theme colors.
 import logo from '../../presentation/assets/logo.svg?raw';
 
-function visibilityControl(key: 'showReturns' | 'showSpaces' | 'showChapterProgress' | 'showLiveStats' | 'showLiveErrors' | 'showGhost' | 'showMetronome' | 'keySound' | 'allowStandIns' | 'errorDisplay'): string {
+function visibilityControl(key: 'showReturns' | 'showSpaces' | 'showNextWord' |'showChapterProgress' | 'showLiveStats' | 'showLiveErrors' | 'showGhost' | 'showMetronome' | 'keySound' | 'allowStandIns' | 'errorDisplay'): string {
 	const audio = key === 'keySound' || key === 'showMetronome' || key === 'allowStandIns';
 	return `<div class="field"><span class="field__label" id="${key}-label">${SETTINGS[key].label}</span>
 		<div class="field__control"><span class="segmented" role="group" aria-labelledby="${key}-label">
@@ -55,7 +55,7 @@ function schemeOption(scheme: typeof SETTINGS.colorScheme.choices[number]): stri
 }
 
 // Reader colors first, then the progress and live stats around the text.
-const colorKeys = ['backgroundColor', 'pageTextColor', 'textColor', 'typedTextColor', 'caretColor', 'errorColor', 'errorBackground', 'mutedTextColor', 'primaryColor', 'dividerColor'] as const;
+const colorKeys = ['backgroundColor', 'pageTextColor', 'textColor', 'typedTextColor', 'nextWordColor', 'caretColor', 'errorColor', 'errorBackground', 'mutedTextColor', 'primaryColor', 'dividerColor'] as const;
 function colorControl(key: typeof colorKeys[number]): string {
 	return `<div class="field"><label class="field__label" for="${key}">${SETTINGS[key].label}</label>
 		<div class="field__control"><button class="button button--ghost button--small" type="button" aria-label="Reset ${SETTINGS[key].label}" title="Reset to theme color" data-reset="${key}" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
@@ -87,10 +87,13 @@ app.innerHTML = `<div class="typing"><header class="wrap typing__bar"><a class="
 	<span class="tag"><strong id="live-errors"></strong> <span id="error-label"></span></span>
 </div>
 <nav class="typing__menu" aria-label="Menu">
+<a class="app-bar__link" href="#/" title="Home" aria-label="Home"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-8 9 8v11h-7v-7h-4v7H3z"/></svg></a>
 <a class="app-bar__link" href="#/library" title="Books" aria-label="Books"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16M7 4v16M11 6v14M15 5l5 15"/></svg></a>
 <a class="app-bar__link" id="chapters-link" href="#/library" title="Chapters" aria-label="Chapters"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11"/></svg></a>
+<button class="app-bar__link" id="session-stats" type="button" title="Session statistics" aria-label="Session statistics" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 5-7 4 4"/></svg></button>
 <button class="app-bar__link typing__settings-toggle" id="settings-toggle" title="Settings" aria-label="Settings" type="button" aria-expanded="false" aria-controls="settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<a class="app-bar__link" href="../?home" title="Intro" aria-label="Intro"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-8 9 8v11h-7v-7h-4v7H3z"/></svg></a>
+<button class="app-bar__link typing__settings-toggle" id="more-toggle" popovertarget="more-menu" title="More" aria-label="More" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></svg></button>
+<div id="more-menu" popover><button type="button" id="start-over">Start chapter over</button></div>
 <button class="app-bar__link typing__settings-toggle" id="fullscreen-toggle" type="button" aria-pressed="false" aria-label="Fullscreen" title="Fullscreen" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></nav></header>
 <aside class="settings-panel" id="settings" aria-labelledby="settings-title" hidden>
 	<div class="settings-tabs" role="tablist" aria-label="Settings" aria-orientation="vertical">
@@ -141,6 +144,7 @@ app.innerHTML = `<div class="typing"><header class="wrap typing__bar"><a class="
 		<h3>Typing</h3>
 		${visibilityControl('showReturns')}
 		${visibilityControl('showSpaces')}
+		${visibilityControl('showNextWord')}
 		${visibilityControl('errorDisplay')}
 		${visibilityControl('allowStandIns')}
 		<h3>Caret</h3>
@@ -217,6 +221,11 @@ app.innerHTML = `<div class="typing"><header class="wrap typing__bar"><a class="
 <p id="settings-import-text"></p>
 <form method="dialog"><button value="cancel" autofocus>Cancel</button><button value="accept">Replace settings</button></form>
 </dialog>
+<dialog id="start-over-confirm" aria-labelledby="start-over-title" aria-describedby="start-over-text">
+<h2 id="start-over-title">Start chapter over?</h2>
+<p id="start-over-text">Your position goes back to the chapter start, and chapter statistics count only new typing. Typing statistics keep every session.</p>
+<form method="dialog"><button value="cancel" autofocus>Cancel</button><button value="accept">Start over</button></form>
+</dialog>
 <dialog id="progress-remap" aria-labelledby="progress-remap-title" aria-describedby="progress-remap-text">
 <h2 id="progress-remap-title">Book text changed</h2>
 <p id="progress-remap-text"></p>
@@ -226,6 +235,14 @@ app.innerHTML = `<div class="typing"><header class="wrap typing__bar"><a class="
 const menuBar = document.querySelector<HTMLElement>('.typing__bar')!;
 const menuEntry = menuBar.querySelector<HTMLElement>('.typing__menu a')!;
 const chaptersLink = document.querySelector<HTMLAnchorElement>('#chapters-link')!;
+/** Window event that opens the session popup in the shell; `detail` is a session id, or undefined for the newest session. */
+export const SESSION_STATS_EVENT = 'zen-type:session-stats';
+// The stats page reads on mount, before the route change blurs the input and saves, so save on click first.
+// The popup reads at once, so the flush transaction opens first.
+document.querySelector('#session-stats')!.addEventListener('click', () => {
+	save();
+	dispatchEvent(new CustomEvent(SESSION_STATS_EVENT, { detail: sessions.current?.sessionId }));
+});
 const settingsPanel = document.querySelector<HTMLElement>('#settings')!;
 const tabButtons = [...settingsPanel.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
 for (const [index, tab] of tabButtons.entries()) {
@@ -1017,6 +1034,35 @@ export function syncedHistory(): void {
 	settings.replaceAll(loadSettings(settingsStorage));
 	if (typingShown && engine && canSync()) void openChapter(book, bookId, chapterIndex, true);
 }
+
+// Resets the chapter's progress and chapter statistics; typing statistics keep every session.
+const moreMenu = document.querySelector<HTMLElement>('#more-menu')!;
+const startOverButton = document.querySelector<HTMLButtonElement>('#start-over')!;
+const startOverConfirm = document.querySelector<HTMLDialogElement>('#start-over-confirm')!;
+// The writer tab's chapter state in memory would overwrite a reset made in a reader tab on its next flush.
+moreMenu.ontoggle = () => { startOverButton.disabled = input.readOnly || !engine; };
+startOverButton.onclick = async () => {
+	moreMenu.hidePopover();
+	startOverConfirm.returnValue = '';
+	startOverConfirm.showModal();
+	await new Promise(resolve => startOverConfirm.addEventListener('close', resolve, { once: true }));
+	if (startOverConfirm.returnValue !== 'accept' || input.readOnly) return;
+	const chapter = book.chapters[chapterIndex]!;
+	// IndexedDB runs this flush before the reset, so the reset wins.
+	save();
+	try {
+		await resetChapter(bookId, chapterIndex, book.textHash, chapter.start, chapter.end);
+	}
+	catch (error) {
+		status.textContent = `Could not start the chapter over: ${String(error)}`;
+		return;
+	}
+	// A session that started before the reset would not count in the chapter view.
+	sessions.current = undefined;
+	await openChapter(book, bookId, chapterIndex);
+	tabs.postMessage({ type: 'progress', bookId, chapter: chapterIndex } satisfies TabMessage);
+	input.focus({ preventScroll: true });
+};
 
 export function showRoute(route: Route): void {
 	if (!typingShown || route.screen === 'typing') sessionLine.textContent = '';

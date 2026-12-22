@@ -1,6 +1,6 @@
 // Data for the statistics views (S9): pure functions over stored aggregates, never raw chunks. Charts render them in U12.
 
-import { addErrorCounts, medianLogLatency, rhythm, SERIES_BUCKET_MS, speed, type DailyRecord, type DayUnitRecord, type ErrorType, type SessionSeries } from './stats.ts';
+import { addErrorCounts, medianLogLatency, rhythm, SERIES_BUCKET_MS, speed, type ChapterRecord, type DailyRecord, type DayUnitRecord, type ErrorType, type SessionSeries } from './stats.ts';
 import { BEAT_PHASE_BUCKETS, localDay, type SessionHeader } from './storage.ts';
 import type { TrainingNeeds } from './weakKeys.ts';
 
@@ -99,6 +99,20 @@ function quantiles(values: readonly number[]): number[] {
 	return values.map(value => values.length > 1 ? sorted.findIndex(other => other >= value) / (values.length - 1) : 0);
 }
 
+function keyMedianLogLatency(histogram: readonly number[]): number | undefined {
+	const total = histogram.reduce((sum, count) => sum + count, 0);
+	if (!total) return undefined;
+	const percentileBucket = (fraction: number) => {
+		let seen = 0;
+		return histogram.findIndex(count => (seen += count) >= fraction * total);
+	};
+	// Tukey fences on log time account for the longer tail of slow presses.
+	const lower = percentileBucket(0.25);
+	const upper = percentileBucket(0.75);
+	const margin = 1.5 * (upper - lower);
+	return medianLogLatency(histogram.map((count, bucket) => bucket < lower - margin || bucket > upper + margin ? 0 : count));
+}
+
 /** Keyboard map (S9.3): physical key records of the range summed per key, shaded by quantiles within the range. */
 export function keyboardMap(physicalKeyDays: readonly DayUnitRecord[]): KeyboardKey[] {
 	const totals = new Map<string, { attempts: number; errors: number; latencyHistogram: number[] }>();
@@ -112,7 +126,7 @@ export function keyboardMap(physicalKeyDays: readonly DayUnitRecord[]): Keyboard
 		}
 	}
 	const keys = Array.from(totals, ([code, { attempts, errors, latencyHistogram }]) => {
-		const logLatency = medianLogLatency(latencyHistogram);
+		const logLatency = keyMedianLogLatency(latencyHistogram);
 		return { code, n: attempts, medianMs: logLatency === undefined ? undefined : Math.exp(logLatency), errorRate: attempts ? errors / attempts : 0, speedShade: undefined as number | undefined, errorShade: undefined as number | undefined };
 	}).sort((a, b) => a.code.localeCompare(b.code));
 	const shaded = keys.filter(key => key.n >= MIN_KEY_SAMPLES);
@@ -179,7 +193,7 @@ export function dayTotals(dailyRecords: readonly DailyRecord[]): DayTotal[] {
 }
 
 /** Error-type breakdown (S9.5): counts per type over the daily records of the range, and each type's share of all typed errors. */
-export function errorTypeBreakdown(dailyRecords: readonly DailyRecord[]): { type: ErrorType; count: number; share: number }[] {
+export function errorTypeBreakdown(dailyRecords: readonly Pick<DailyRecord, 'errorsByType'>[]):{ type: ErrorType; count: number; share: number }[] {
 	const counts: Partial<Record<ErrorType, number>> = {};
 	for (const record of dailyRecords) addErrorCounts(counts, record.errorsByType);
 	const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
@@ -276,4 +290,35 @@ export function metronomeAccuracy(sessions: readonly SessionHeader[]): { inputs:
 		absolutePhaseSum += count * Math.abs(center);
 	});
 	return { inputs, onBeatShare: onBeat / inputs, meanAbsolutePhase: absolutePhaseSum / inputs, phaseHistogram };
+}
+
+// shortcut: a session belongs to the chapter it started in, so a session typed on into the next chapter counts there whole; store the chapter in the session header if that skews chapter views.
+export function sessionInChapter(session: SessionHeader, textHash: string, chapter: { start: number; end: number }): boolean {
+	return session.activeMs > 0 && session.contentHash === textHash && session.startOffset >= chapter.start && session.startOffset < chapter.end;
+}
+
+/**
+ * Chapter `records` of one book where each chapter in `resets` (index to reset time) counts only `sessions` started after its reset.
+ * The stored aggregates keep typing before a reset, because the typing statistics still count it.
+ */
+// shortcut: matched + errors stands in for attempts, as in `progressPoints`; store attempts in the header if that skews accuracy.
+export function chapterRecordsSinceReset(records: readonly ChapterRecord[], resets: ReadonlyMap<number, number>, sessions: readonly SessionHeader[], book: { textHash: string; chapters: readonly { start: number; end: number }[] }): ChapterRecord[] {
+	const result = records.filter(record => !resets.has(record.chapter));
+	for (const [index, resetAt] of resets) {
+		const chapter = book.chapters[index];
+		if (!chapter) continue;
+		const typed = sessions.filter(session => session.startedAt > resetAt && sessionInChapter(session, book.textHash, chapter));
+		if (!typed.length) continue;
+		const record: ChapterRecord = { bookId: typed[0]!.bookId, chapter: index, attempts: 0, errors: 0, matchedChars: 0, activeMs: 0, lastTypedDay: '' };
+		for (const session of typed) {
+			const errors = session.series.errors.reduce((sum, count) => sum + count, 0);
+			record.attempts += session.matchedChars + errors;
+			record.errors += errors;
+			record.matchedChars += session.matchedChars;
+			record.activeMs += session.activeMs;
+			if (session.day > record.lastTypedDay) record.lastTypedDay = session.day;
+		}
+		result.push(record);
+	}
+	return result;
 }

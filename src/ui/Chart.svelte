@@ -2,6 +2,19 @@
 	import type uPlot from 'uplot';
 
 	export type ChartOptions = (library: typeof uPlot, color: (variable: string) => string, font: string) => Omit<uPlot.Options, 'width' | 'height'>;
+
+	export function axis(color: (variable: string) => string, font: string, extra: uPlot.Axis = {}): uPlot.Axis {
+		return { font, labelFont: font, stroke: color('--color-ink-muted'), grid: { stroke: color('--color-rule'), width: 1 }, ticks: { stroke: color('--color-rule'), width: 1 }, ...extra };
+	}
+
+	/** Value scale that starts at 0, so small changes do not look like big swings. */
+	export function fromZero(library: typeof uPlot): uPlot.Scale {
+		// An empty or all-zero series has no useful max; 1 keeps the axis small instead of uPlot's 0 to 100.
+		return { range: (_chart, _min, max) => library.rangeNum(0, max > 0 ? max : 1, 0.1, true) };
+	}
+
+	/** Chart and table value; `·` marks a gap. */
+	export const round = (value: number | null | undefined): string => value === null || value === undefined ? '·' : String(Math.round(value));
 </script>
 
 <script lang="ts">
@@ -32,7 +45,8 @@
 		loadUplot().then(library => {
 			if (disposed) return;
 			const { fontSize, fontFamily } = getComputedStyle(host);
-			chart = new library({ ...build(library, color, `${fontSize} ${fontFamily}`), width: host.clientWidth, height: HEIGHT }, shown, host);
+			// No legend: its series toggles and hover values clutter the chart; axis labels name the series.
+			chart = new library({ legend: { show: false }, ...build(library, color, `${fontSize} ${fontFamily}`), width: host.clientWidth, height: HEIGHT }, shown, host);
 			observer = new ResizeObserver(() => chart?.setSize({ width: host.clientWidth, height: HEIGHT }));
 			observer.observe(host);
 		}, (error: unknown) => {

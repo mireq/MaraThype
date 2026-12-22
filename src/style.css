@@ -48,6 +48,8 @@
 	/* Doubling stacked shadows: sharp near the edge, soft further out. */
 	--shadow-color: light-dark(rgb(43 27 18 / .05), rgb(0 0 0 / .1));
 	--shadow-page: 0 1px 2px var(--shadow-color), 0 2px 4px var(--shadow-color), 0 4px 8px var(--shadow-color), 0 8px 16px var(--shadow-color), 0 16px 32px var(--shadow-color), 0 32px 64px var(--shadow-color);
+	/* Popups add a hairline ring so their edge holds on a dim backdrop. */
+	--shadow-popup: 0 0 0 1px light-dark(rgb(43 27 18 / .02), rgb(0 0 0 / .04)), var(--shadow-page);
 	--focus-ring: 0 0 0 2px light-dark(var(--color-surface), var(--color-paper)), 0 0 0 4px var(--color-primary);
 	--ease-out: cubic-bezier(.2, .7, .2, 1);
 	--duration-fast: 120ms;
@@ -77,6 +79,8 @@
 	--backdrop-color: light-dark(rgb(43 27 18 / .3), rgb(0 0 0 / .6));
 	--theme-typed-text-color: var(--color-ink);
 	--theme-caret-color: var(--color-primary);
+	/* As strong as typed text: the eye reads the next word while the hands finish the current one. */
+	--theme-next-word-color: var(--typed-text-color);
 	--theme-error-color: var(--color-accent);
 	--theme-error-background: light-dark(#f6c9b1, #3d2522);
 	--theme-skipped-color: var(--typed-text-color);
@@ -100,6 +104,7 @@
 	--color-rule-strong: light-dark(var(--color-rule-strong-light, var(--theme-color-rule-strong)), var(--color-rule-strong-dark, var(--theme-color-rule-strong)));
 	--typed-text-color: light-dark(var(--typed-text-color-light, var(--theme-typed-text-color)), var(--typed-text-color-dark, var(--theme-typed-text-color)));
 	--caret-color: light-dark(var(--caret-color-light, var(--theme-caret-color)), var(--caret-color-dark, var(--theme-caret-color)));
+	--next-word-color: light-dark(var(--next-word-color-light, var(--theme-next-word-color)), var(--next-word-color-dark, var(--theme-next-word-color)));
 	--error-color: light-dark(var(--error-color-light, var(--theme-error-color)), var(--error-color-dark, var(--theme-error-color)));
 	--error-background: light-dark(var(--error-background-light, var(--theme-error-background)), var(--error-background-dark, var(--theme-error-background)));
 	--skipped-color: light-dark(var(--skipped-color-light, var(--theme-skipped-color)), var(--skipped-color-dark, var(--theme-skipped-color)));
@@ -123,6 +128,7 @@
 	--color-rule-strong: var(--theme-color-rule-strong);
 	--typed-text-color: var(--theme-typed-text-color);
 	--caret-color: var(--theme-caret-color);
+	--next-word-color: var(--theme-next-word-color);
 	--error-color: var(--theme-error-color);
 	--error-background: var(--theme-error-background);
 	--skipped-color: var(--theme-skipped-color);
@@ -319,6 +325,8 @@
 	--theme-color-rule-strong: #ff9a7a;
 	--theme-typed-text-color: #ffe14a;
 	--theme-caret-color: #ffffff;
+	/* Yellow typed text is barely lighter than pending text; white is the lightest step left. */
+	--theme-next-word-color: #ffffff;
 	--theme-error-background: #5c0a0a;
 	--theme-extra-background: #5c0a0a;
 }
@@ -421,12 +429,12 @@ a { color: inherit; }
 .brand__name { font: 600 1.15rem/1 var(--font-serif); letter-spacing: -.01em; }
 
 /* ---------- App pages ---------- */
-:is(.settings-panel, .typing__settings-toggle, #settings-import-confirm) {
+:is(.settings-panel, .typing__settings-toggle, #more-menu, #settings-import-confirm) {
 	color-scheme: var(--settings-mode, light dark);
 }
 /* Landing light and dark palettes (presentation/styles.css `:root`, `.theme-dark`) re-declared here, so sepia and color overrides on :root reach only the typing screen.
    Light or dark still follows `color-scheme` from :root: the system, or the theme setting. */
-.app-page, .settings-panel, .typing__settings-toggle, #settings-import-confirm {
+.app-page, .settings-panel, .typing__settings-toggle, #more-menu, #settings-import-confirm {
 	--color-paper: light-dark(#f7e9d8, #1a1512);
 	--color-surface: light-dark(#fcf4e8, #241c17);
 	--color-ink: light-dark(#2b1b12, #ede3d6);
@@ -639,6 +647,11 @@ a { color: inherit; }
 .stats__section { margin-block: var(--space-12); }
 .stats__session { margin-bottom: var(--space-4); }
 .stats__note { margin-top: var(--space-3); font-size: var(--text-sm); }
+.stats__summary { display: flex; flex-wrap: wrap; gap: var(--space-6) var(--space-10); margin-block: var(--space-8); }
+/* Stat figure from presentation/styles.css. */
+.stat { display: grid; justify-items: center; gap: 2px; }
+.stat__value { font: var(--text-xl)/1 var(--font-serif); font-variant-numeric: tabular-nums; color: var(--color-ink); }
+.stat__label { font-size: var(--text-xs); letter-spacing: .09em; text-transform: uppercase; color: var(--color-ink-muted); }
 .stats__combo-facts { margin-left: var(--space-2); font-size: var(--text-xs); color: var(--color-ink-muted); }
 .stats__table { margin-top: var(--space-4); font-size: var(--text-sm); }
 .stats__table summary { cursor: pointer; color: var(--color-ink-muted); }
@@ -746,12 +759,14 @@ a { color: inherit; }
 :is([data-reader-font="serif"], [data-reader-font="opendyslexic"]) #font-face { padding-bottom: 2px; }
 :is([data-reader-font="georgia"], [data-reader-font="open-sans"]) #font-face { padding-bottom: 4px; }
 [data-reader-font="courier-prime"] #font-face { padding-top: 4px; }
-#fonts { width: min(20rem, 100vw - 2 * var(--space-4)); max-height: 45dvh; overscroll-behavior: contain; padding: var(--space-1); border: var(--rule-strong); border-radius: var(--radius); background: var(--color-surface); color: var(--color-ink); box-shadow: var(--shadow-page); }
+#fonts { width: min(20rem, 100vw - 2 * var(--space-4)); max-height: 45dvh; overscroll-behavior: contain; }
+:is(#fonts, #more-menu) { padding: var(--space-1); border: var(--rule-strong); border-radius: var(--radius); background: var(--color-surface); color: var(--color-ink); box-shadow: var(--shadow-popup); }
 @supports (position-area: bottom) {
-	#fonts { inset: auto; margin: 0; position-area: bottom span-left; position-try-fallbacks: flip-block; }
+	:is(#fonts, #more-menu) { inset: auto; margin: 0; position-area: bottom span-left; position-try-fallbacks: flip-block; }
 }
 #fonts button { display: block; width: 100%; text-align: left; border: 0; font-size: var(--text-xs); color: var(--color-ink-muted); }
-#fonts button:is(:hover, :focus, [aria-pressed="true"]) { background: var(--color-wash); }
+#more-menu button { display: block; width: 100%; text-align: left; border: 0; white-space: nowrap; }
+:is(#fonts, #more-menu) button:is(:hover, :focus, [aria-pressed="true"]) { background: var(--color-wash); }
 #fonts button span { display: block; font: var(--text-lg)/1.5 var(--reader-font-family); color: var(--color-ink); }
 /* Scheme previews: each shows the reader in its own palette; the option frame keeps panel colors, so the selection reads on every scheme. */
 .scheme-list:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
@@ -885,7 +900,7 @@ select:hover, button:not(.button):hover, input[type="file"]:hover::file-selector
 select { max-width: var(--control-max-width); }
 input[type="file"] { max-width: var(--control-max-width); color: var(--color-ink-muted); font: inherit; }
 input[type="file"]::file-selector-button { margin-right: var(--space-2); }
-dialog { width: min(var(--dialog-width), 100vw - 2 * var(--page-gutter)); max-height: 85vh; padding: var(--space-6); border: var(--rule-strong); border-radius: var(--radius); background: var(--color-surface); color: var(--color-ink); }
+dialog { width: min(var(--dialog-width), 100vw - 2 * var(--page-gutter)); max-height: 85vh; padding: var(--space-6); border: var(--rule-strong); border-radius: var(--radius); background: var(--color-surface); color: var(--color-ink); box-shadow: var(--shadow-popup); }
 dialog[open] { display: flex; flex-direction: column; }
 dialog::backdrop { background: var(--backdrop-color); }
 dialog h2 { margin: 0 0 var(--space-4); font-size: var(--text-xl); }
@@ -1039,6 +1054,7 @@ main.wrap { padding-block: var(--space-12); }
 /* Proofreader mark: wavy underline; the background shows slips on spaces. */
 ::highlight(errors) { color: var(--error-color); background: var(--error-background); text-decoration: underline wavy var(--error-color) 1.5px; text-underline-offset: .2em; }
 ::highlight(skipped) { color: var(--skipped-color); }
+[data-show-next-word="true"] ::highlight(next-word) { color: var(--next-word-color); }
 /* Hidden errors look like typed text; the engine still counts them. */
 [data-error-display="hidden"] ::highlight(errors) { color: var(--typed-text-color); background: none; text-decoration: none; }
 [data-error-display="hidden"] .extra { display: none; }

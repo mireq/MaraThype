@@ -42,6 +42,8 @@ export const SETTINGS = {
 	// Off by default: the progress foot stays in view while typing (U5.10).
 	showReturns: { type: 'boolean', group: 'text', label: 'Return symbols', default: true, dataAttribute: 'showReturns' },
 	showSpaces: { type: 'boolean', group: 'text', label: 'Space marks', default: false, dataAttribute: 'showSpaces' },
+	// The word after the one being typed, so the eye can read ahead (U13.7).
+	showNextWord: { type: 'boolean', group: 'text', label: 'Next word', default: false, dataAttribute: 'showNextWord' },
 	focusMode: { type: 'boolean', group: 'text', label: 'Focus mode', default: false, dataAttribute: 'focusMode' },
 	showPosition: { type: 'boolean', group: 'text', label: 'Page and chapter', default: false },
 	showChapterProgress: { type: 'boolean', group: 'text', label: 'Chapter progress', default: true, dataAttribute: 'showChapterProgress' },
@@ -69,6 +71,7 @@ export const SETTINGS = {
 	washColor: { type: 'color', group: 'colors', label: 'Hover fill color', default: '', cssVariable: '--color-wash-light' },
 	dividerColor: { type: 'color', group: 'colors', label: 'Hairline color', default: '', cssVariable: '--color-rule-light' },
 	borderColor: { type: 'color', group: 'colors', label: 'Control border color', default: '', cssVariable: '--color-rule-strong-light' },
+	nextWordColor: { type: 'color', group: 'colors', label: 'Next word color', default: '', cssVariable: '--next-word-color-light' },
 	errorColor: { type: 'color', group: 'colors', label: 'Error text color', default: '', cssVariable: '--error-color-light' },
 	errorBackground: { type: 'color', group: 'colors', label: 'Error background', default: '', cssVariable: '--error-background-light' },
 	skippedColor: { type: 'color', group: 'colors', label: 'Skipped text color', default: '', cssVariable: '--skipped-color-light' },
@@ -89,6 +92,7 @@ export const SETTINGS = {
 	washColorDark: { type: 'color', group: 'colors', label: 'Hover fill color', default: '', cssVariable: '--color-wash-dark' },
 	dividerColorDark: { type: 'color', group: 'colors', label: 'Hairline color', default: '', cssVariable: '--color-rule-dark' },
 	borderColorDark: { type: 'color', group: 'colors', label: 'Control border color', default: '', cssVariable: '--color-rule-strong-dark' },
+	nextWordColorDark: { type: 'color', group: 'colors', label: 'Next word color', default: '', cssVariable: '--next-word-color-dark' },
 	errorColorDark: { type: 'color', group: 'colors', label: 'Error text color', default: '', cssVariable: '--error-color-dark' },
 	errorBackgroundDark: { type: 'color', group: 'colors', label: 'Error background', default: '', cssVariable: '--error-background-dark' },
 	skippedColorDark: { type: 'color', group: 'colors', label: 'Skipped text color', default: '', cssVariable: '--skipped-color-dark' },

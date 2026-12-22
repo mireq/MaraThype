@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine } from '../engine/engine.ts';
 import { CharStats, DAY_TRIGRAM_CAP, PHYSICAL_KEY_ORDER, type ChapterRecord, type ConfusionRecord, type DailyRecord, type DayUnitRecord, type PhysicalKeyCounts, type UnitRecord } from './stats.ts';
-import { fromRecord, listRecentBookIds, loadDayUnits, loadLastChapter, loadProgress, loadSessions, loadTrainingNeeds, PROGRESS_CONTEXT_CHARS, saveFlush, saveLastChapter, SessionClock, toRecord, type SessionHeader } from './storage.ts';
+import { decodeBackup } from './backup.ts';
+import { CHAPTER_RESET_PREFIX, DB_VERSION, fromRecord, listRecentBookIds, loadBookSessions, loadChapterResets, loadChapterStats, loadDayUnits, loadLastChapter, loadProgress, loadSessions, loadTrainingNeeds, mergeSnapshot, PROGRESS_CONTEXT_CHARS, resetChapter, saveFlush, saveLastChapter, SessionClock, syncSnapshot, toRecord, type SessionHeader } from './storage.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
 const chapter = [6, 88] as const;
@@ -210,4 +211,38 @@ test('range loaders read sessions by day and one unit order per day (S9)', async
 	assert.deepEqual((await loadDayUnits('2100-01-01', '2100-01-03', 1)).map(({ gram }) => gram), ['a', 'a', 'a']);
 	assert.deepEqual((await loadDayUnits('2100-01-01', '2100-01-02', 2)).map(({ day: unitDay }) => unitDay), ['2100-01-01', '2100-01-02']);
 	assert.deepEqual((await loadSessions('2100-01-01', '2100-01-03')).map(({ sessionId }) => sessionId), ['range-2100-01-01', 'range-2100-01-02']);
+});
+
+test('a chapter reset empties progress, keeps aggregates and syncs its sentinel', async () => {
+	const clock = new SessionClock();
+	const engine = new Engine(text, { chapter });
+	let t = 3_000_000;
+	for (const ch of 'It was') {
+		clock.input(t += 100, 'reset-book', 'hash', engine.cursor(), 1);
+		engine.key(ch, t);
+	}
+	const typedRecord = toRecord('reset-book', 0, 'hash', engine.state(), undefined, { offset: engine.cursor(), context: '', updatedAt: t, sessionId: clock.current!.sessionId });
+	await saveFlush(typedRecord, { ...clock.current! }, undefined, undefined, day);
+	const resetAt = t + 1000;
+	await resetChapter('reset-book', 0, 'hash', ...chapter, resetAt);
+	const record = await loadProgress('reset-book', 0);
+	assert.equal(record!.updatedAt, resetAt);
+	assert.equal(new Engine(text, { chapter, state: fromRecord(record, 'hash', ...chapter)! }).cursor(), chapter[0]);
+	await resetChapter('reset-book:x', 3, 'hash', ...chapter, resetAt);
+	assert.deepEqual(await loadChapterResets('reset-book'), new Map([[0, resetAt]]), 'a book id that extends this one stays out');
+	assert.equal((await loadChapterStats('reset-book')).length, 1, 'aggregates keep the typing before the reset');
+	assert.deepEqual((await loadBookSessions('reset-book', t - 10_000)).map(({ sessionId }) => sessionId), [clock.current!.sessionId]);
+	assert.deepEqual(await loadBookSessions('reset-book', resetAt), []);
+	// A remote copy of the old progress loses to the reset; a newer remote reset wins.
+	const { stores } = await decodeBackup(await syncSnapshot(false), DB_VERSION);
+	const resetKey = `${CHAPTER_RESET_PREFIX}reset-book:0`;
+	assert.ok(stores.meta!.some(([key]) => key === resetKey), 'the sentinel syncs');
+	stores.progress = [[['reset-book', 0], typedRecord]];
+	stores.meta = [[resetKey, { name: resetKey, value: resetAt + 5, updatedAt: resetAt + 5 }]];
+	// Other tests store partial sessions that sync would reject.
+	Object.assign(stores, { sessions: [], rawChunks: [], daily: [] });
+	await mergeSnapshot(stores, false);
+	assert.equal((await loadProgress('reset-book', 0))!.updatedAt, resetAt);
+	assert.equal((await loadChapterResets('reset-book')).get(0), resetAt + 5);
+	await assert.rejects(mergeSnapshot({ ...stores, meta: [[`${CHAPTER_RESET_PREFIX}x:0`, { name: `${CHAPTER_RESET_PREFIX}x:0`, value: 'soon' }]] }, false), /Invalid chapter/);
 });
