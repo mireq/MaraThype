@@ -56,10 +56,7 @@
 </script>
 
 {#if popup}
-	<div class="heading">
-		<h3>Speed and slips</h3>
-		<div class="legend" aria-hidden="true"><span>Speed (WPM)</span><span>Slip</span></div>
-	</div>
+	<div class="legend" aria-hidden="true"><span>Speed (WPM)</span><span>Slip</span></div>
 {/if}
 <Chart label="Speed over the last 30 seconds and slips during the session" {options} data={[seconds, points.map(point => point.wpm), points.map(point => point.errors || null)] as uPlot.AlignedData} />
 <details class="stats__table">
@@ -75,11 +72,8 @@
 </details>
 
 <style>
-	.heading, .legend, .legend span { display: flex; align-items: center; gap: var(--space-3); }
-	.heading { justify-content: space-between; flex-wrap: wrap; margin-bottom: var(--space-3); }
-	h3 { margin: 0; font-size: var(--text-xl); font-weight: 500; }
-	@media (max-width: 36rem) { h3 { font-size: var(--text-lg); } }
-	.legend { column-gap: var(--space-10); flex-wrap: wrap; font-size: var(--text-sm); }
+	.legend, .legend span { display: flex; align-items: center; gap: var(--space-3); }
+	.legend { column-gap: var(--space-10); flex-wrap: wrap; margin-block: var(--space-4) var(--space-3); font-size: var(--text-sm); }
 	.legend span::before { content: ''; width: var(--space-8); height: 4px; border-radius: var(--radius); background: var(--color-primary-strong); }
 	.legend span:last-child::before { width: .625rem; height: .625rem; border-radius: 50%; background: var(--color-accent); }
 </style>

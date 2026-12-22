@@ -26,3 +26,10 @@
 - `--praise-word-color` on `:root`: `--color-cta` lives only in `.app-page` scope and the typing screen does not get it. Fixed for every scheme (shortcut comment).
 - Checked: `wordSpeed.test.ts` pass 3, `tsc` clean. Browser screenshot showed pills before the color fix; final look (fixed color, number text, label placement) not re-checked. First screenshot looked like some labels sat one line low; not diagnosed.
 - `praise` word field and `PRAISE_WORDS` still in `wordSpeed.ts`, unused by the reader.
+
+## Praise color per scheme
+- New reader color `--theme-praise-color` (style.css default palette, `:root` light/dark mapping, scheme-mode block) plus settings `praiseColor` / `praiseColorDark` ("Word praise color", colors group). Replaces the fixed `--praise-word-color` shortcut. `.praise` local var renamed `--praise-label-color`.
+- Values: default moss `#4a5a1c`/`#8c9d48` (sepia inherits), high-contrast `#006b1f`/`#5cff7a`, generated hue schemes fixed `oklch(.48 .13 140)`/`oklch(.8 .15 140)`, turbo-vision `#55ff55`, matrix `#e4ffe0` (text is green already), dracula `#50fa7b`, catppuccin `#40a02b`/`#a6e3a1`, solarized `#859900`, pink `#9dff8a`, crimson `#a8ff8a`, neon `#39ff88`, pastel `#2f7a4f`/`#c6f68d`.
+- 2 and 3 star pills keep `--color-primary`.
+- Checked: settings.test pass 14, imports.test pass 2, tsc clean. Computed `--praise-color` resolves per scheme. Screenshots default, dracula, matrix: pills and word tint follow the scheme. Earlier "one line low" was a misread: each label sits above its own word, close to the line above.
+- Not checked visually: high-contrast, turbo-vision, pink, crimson, neon, pastel, generated schemes, light variants of catppuccin/solarized/pastel. Not checked: color setting UI row.

@@ -94,28 +94,39 @@
 			</div>
 			{@render links(back)}
 
-			<div class="stats__summary">
-				{@render stat(Math.round(session.activeMs / 60_000), 'Minutes typed', 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 3')}
-				{@render stat(totals ? Math.round(totals.wpm) : '·', 'WPM', 'M3 19a10 10 0 1 1 18 0M12 14l5-5M13 14a1 1 0 1 1-2 0 1 1 0 1 1 2 0')}
-				{@render stat(totals ? percent(totals.accuracy) : '·', 'Accuracy', 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M12 1v2m0 18v2M1 12h2m18 0h2')}
-				{@render stat(slips, 'Slips', 'M11 4q1-2 2 0l9 15q1 2-1 2H3q-2 0-1-2ZM12 10v4m0 3v.2')}
-			</div>
+			<section class="stats__section" aria-labelledby="session-summary">
+				<h3 class="running-head" id="session-summary"><span class="running-head__number">§ 1</span><span class="running-head__title">Summary</span></h3>
+				<p class="muted">Totals for the whole session.</p>
+				<div class="stats__summary">
+					{@render stat(Math.round(session.activeMs / 60_000), 'Minutes typed', 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 3')}
+					{@render stat(totals ? Math.round(totals.wpm) : '·', 'WPM', 'M3 19a10 10 0 1 1 18 0M12 14l5-5M13 14a1 1 0 1 1-2 0 1 1 0 1 1 2 0')}
+					{@render stat(totals ? percent(totals.accuracy) : '·', 'Accuracy', 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M12 1v2m0 18v2M1 12h2m18 0h2')}
+					{@render stat(slips, 'Slips', 'M11 4q1-2 2 0l9 15q1 2-1 2H3q-2 0-1-2ZM12 10v4m0 3v.2')}
+				</div>
+			</section>
 
-			<SessionChart {session} popup />
+			<section class="stats__section" aria-labelledby="session-speed">
+				<h3 class="running-head" id="session-speed"><span class="running-head__number">§ 2</span><span class="running-head__title">Speed and slips</span></h3>
+				<p class="muted">The line shows speed over the last 30 seconds; each dot marks a slip.</p>
+				<SessionChart {session} popup />
+			</section>
 
-			<h3>Kinds of slips</h3>
-			{#if errorTypes.length}
-				<div class="stats__table"><table>
-					<thead><tr><th scope="col">Slip</th><th scope="col">Count</th><th scope="col">Share</th></tr></thead>
-					<tbody>
-						{#each errorTypes as entry (entry.type)}
-							<tr><th scope="row">{ERROR_LABELS[entry.type]}</th><td>{entry.count}</td><td>{percent(entry.share)}</td></tr>
-						{/each}
-					</tbody>
-				</table></div>
-			{:else}
-				<p class="no-slips"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></svg>No slips in this session.</p>
-			{/if}
+			<section class="stats__section" aria-labelledby="session-slips">
+				<h3 class="running-head" id="session-slips"><span class="running-head__number">§ 3</span><span class="running-head__title">Kinds of slips</span></h3>
+				{#if errorTypes.length}
+					<p class="muted">What went wrong at each slip, compared with the book text.</p>
+					<div class="stats__table"><table>
+						<thead><tr><th scope="col">Slip</th><th scope="col">Count</th><th scope="col">Share</th></tr></thead>
+						<tbody>
+							{#each errorTypes as entry (entry.type)}
+								<tr><th scope="row">{ERROR_LABELS[entry.type]}</th><td>{entry.count}</td><td>{percent(entry.share)}</td></tr>
+							{/each}
+						</tbody>
+					</table></div>
+				{:else}
+					<p class="no-slips"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></svg>No slips in this session.</p>
+				{/if}
+			</section>
 		{/if}
 	{:catch error}
 		<p role="alert">Could not load the session: {error instanceof Error ? error.message : String(error)}</p>
@@ -135,17 +146,19 @@
 	.session-dialog[open] { display: block; }
 	header, .metadata, .metadata span, .no-slips { display: flex; align-items: center; gap: var(--space-3); }
 	header { justify-content: space-between; }
-	h2, h3, p { margin: 0; }
-	h2, h3 { font-weight: 500; }
-	h2 { font-size: min(var(--text-2xl), 2.25rem); }
-	h3 { font-size: var(--text-xl); }
+	h2, p { margin: 0; }
+	h2 { font-weight: 500; font-size: min(var(--text-2xl), 2.25rem); }
+	/* Sections follow the statistics page, packed tighter for the popup. */
+	.stats__section { margin-block: var(--space-8) 0; }
+	.running-head { margin-bottom: var(--space-4); }
+	.running-head + p { margin-top: 0; }
 	.close { display: grid; place-items: center; flex: none; width: var(--space-10); height: var(--space-10); margin-right: calc(-1 * var(--space-2)); padding: 0; border: 0; background: none; font-size: var(--text-lg); color: inherit; cursor: pointer; }
 	.icon { flex: none; width: 1.2em; height: 1.2em; }
 	.metadata, p { margin-top: var(--space-4); font: var(--text-base)/1.45 var(--font-serif); }
 	.metadata { gap: var(--space-5); overflow-wrap: anywhere; }
 	.metadata span:first-child { flex: none; }
 	.metadata span + span { padding-left: var(--space-5); border-left: var(--divider); }
-	.stats__summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-5); margin-block: var(--space-5); padding-block: var(--space-5); border-block: var(--divider); }
+	.stats__summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-5); margin-block: var(--space-4) 0; }
 	.stat { grid-template-columns: auto 1fr; justify-items: start; column-gap: var(--space-4); padding: var(--space-3) var(--space-4); border: var(--rule); border-radius: var(--space-3); background: color-mix(in srgb, var(--color-primary) 5%, transparent); }
 	.stat .icon { grid-row: span 2; align-self: center; width: var(--space-8); height: var(--space-8); color: var(--session-accent); opacity: 1; }
 	.stat__value { font-weight: 500; line-height: 1.2; }
@@ -153,7 +166,6 @@
 	.session-dialog :global(.chart) { font-size: var(--text-sm); }
 	.session-dialog :global(summary), .no-slips { padding: var(--space-2) var(--space-4); border-radius: var(--space-2); color: inherit; font: var(--text-base)/1.5 var(--font-serif); }
 	.session-dialog :global(summary) { width: fit-content; background: color-mix(in srgb, var(--color-primary) 10%, transparent); border: var(--rule); }
-	.session-dialog :global(details) { margin-bottom: var(--space-5); padding-bottom: var(--space-5); border-bottom: var(--divider); }
 	.no-slips { padding-block: var(--space-3); background: color-mix(in srgb, var(--session-accent) 14%, transparent); }
 	.no-slips .icon { color: var(--session-accent); font-size: var(--text-lg); }
 	@media (max-width: 66rem) {
@@ -163,7 +175,6 @@
 	}
 	@media (max-width: 36rem) {
 		h2 { font-size: var(--text-xl); }
-		h3 { font-size: var(--text-lg); }
 		.stat { grid-template-columns: 1fr; justify-items: center; padding-inline: var(--space-1); text-align: center; }
 		.stat .icon { width: var(--space-6); height: var(--space-6); margin-bottom: var(--space-1); }
 		.stat__label { letter-spacing: normal; }
