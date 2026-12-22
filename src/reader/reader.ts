@@ -35,6 +35,8 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	const marks: { position: number; element: HTMLSpanElement }[] = [];
 	let measureWhitespace = true;
 	let currentView: View;
+	/** Start of the word before the one being typed; the recent error display hides errors before it (U13.8). */
+	let recentErrorsStart = 0;
 	const caret = document.querySelector<HTMLElement>('#caret')!;
 	const ghost = document.createElement('span');
 	ghost.id = 'ghost';
@@ -120,6 +122,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 				extraMarks.push(element);
 				overlay.append(element);
 			}
+			element.classList.toggle('old', extras[index]!.pos < recentErrorsStart);
 			const rect = gaps[index];
 			element.hidden = !rect;
 			if (!rect) return;
@@ -410,6 +413,33 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		highlight.add(range);
 	}
 
+	/** Marks errors in the current and previous word, for the error display that hides older ones (U13.8). */
+	function updateRecentErrors(cursor: number): void {
+		const isWord = (position: number) => /\S/.test(engine.text[position]!);
+		let start = cursor;
+		while (start > chapter.start && isWord(start - 1)) start--;
+		while (start > chapter.start && !isWord(start - 1)) start--;
+		while (start > chapter.start && isWord(start - 1)) start--;
+		recentErrorsStart = start;
+		const highlight = readerHighlight('recent-errors');
+		// Paints over the plain `errors` highlight wherever both apply.
+		highlight.priority = 1;
+		highlight.clear();
+		for (const node of nodes) {
+			const end = Math.min(node.end, cursor);
+			for (let position = Math.max(node.start, start); position < end; position++) {
+				if (characterState(currentView, position) !== 'errors') continue;
+				let runEnd = position + 1;
+				while (runEnd < end && characterState(currentView, runEnd) === 'errors') runEnd++;
+				const range = document.createRange();
+				range.setStart(node.node, position - node.start);
+				range.setEnd(node.node, runEnd - node.start);
+				highlight.add(range);
+				position = runEnd;
+			}
+		}
+	}
+
 	function fragmentParagraphs(): Paragraph[] {
 		const index = chapters.indexOf(chapter);
 		const before: Paragraph[] = [];
@@ -485,6 +515,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		currentView = engine.view(firstNode.start, lastNode.end);
 		updateHighlights(currentView, cursor);
 		updateNextWord(cursor);
+		updateRecentErrors(cursor);
 		positionOverlay(cursor);
 		onPageChange?.();
 		// Restart the blink on each move, so the caret stays visible while typing.
@@ -556,7 +587,8 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		}
 		for (const { position, element } of marks) {
 			const state = position < cursor ? characterState(currentView, position) : null;
-			const className = state ? `whitespace ${state}` : 'whitespace';
+			const old = state === 'errors' && position < recentErrorsStart ? ' old' : '';
+			const className = state ? `whitespace ${state}${old}` : 'whitespace';
 			if (element.className !== className) element.className = className;
 		}
 	}

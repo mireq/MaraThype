@@ -20,6 +20,7 @@ function visibilityControl(key: 'showReturns' | 'showSpaces' | 'showNextWord' |'
 	return `<div class="field"><span class="field__label" id="${key}-label">${SETTINGS[key].label}</span>
 		<div class="field__control"><span class="segmented" role="group" aria-labelledby="${key}-label">
 			<button class="segmented__option" type="button" data-visibility="${key}" value="shown">${audio ? 'On' : 'Show'}</button>
+			${key === 'errorDisplay' ? '<button class="segmented__option" type="button" data-visibility="errorDisplay" value="recent">Recent</button>' : ''}
 			<button class="segmented__option" type="button" data-visibility="${key}" value="hidden">${audio ? 'Off' : 'Hide'}</button>
 		</span></div></div>`;
 }
@@ -367,7 +368,7 @@ function markSingleVariantSchemes(): void {
 }
 for (const button of settingsPanel.querySelectorAll<HTMLButtonElement>('[data-visibility]')) {
 	const key = button.dataset.visibility as Parameters<typeof visibilityControl>[0];
-	const value = key === 'errorDisplay' ? button.value as 'shown' | 'hidden' : button.value === 'shown';
+	const value = key === 'errorDisplay' ? button.value as 'shown' | 'hidden' | 'recent' : button.value === 'shown';
 	button.onclick = () => {
 		if (key === 'showMetronome') previewBeat = value === true;
 		settings.set(key, value);

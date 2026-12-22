@@ -1053,9 +1053,9 @@ main.wrap { padding-block: var(--space-12); }
 @keyframes caret-blink { 50% { opacity: 0; } }
 /* Marks are muted so they guide without competing with letters; a slip on a space stays at full strength. */
 .whitespace { position: absolute; display: grid; place-items: center; font-size: .75em; line-height: 1; opacity: .4; }
-.whitespace.correct, [data-error-display="hidden"] .whitespace.errors { color: var(--typed-text-color); }
+.whitespace.correct, [data-error-display="hidden"] .whitespace.errors, [data-error-display="recent"] .whitespace.errors.old { color: var(--typed-text-color); }
 .whitespace.errors { color: var(--error-color); opacity: 1; }
-[data-error-display="hidden"] .whitespace.errors { opacity: .4; }
+[data-error-display="hidden"] .whitespace.errors, [data-error-display="recent"] .whitespace.errors.old { opacity: .4; }
 .whitespace.skipped { color: var(--skipped-color); }
 .extra { position: absolute; color: var(--extra-color); background: var(--extra-background); font-size: .65em; line-height: 1; transform: translateY(-55%); white-space: pre; }
 #input { position: absolute; left: 0; top: 0; width: 1px; height: 1em; padding: 0; border: 0; opacity: 0; resize: none; }
@@ -1065,8 +1065,10 @@ main.wrap { padding-block: var(--space-12); }
 ::highlight(skipped) { color: var(--skipped-color); }
 [data-show-next-word="true"] ::highlight(next-word) { color: var(--next-word-color); }
 /* Hidden errors look like typed text; the engine still counts them. */
-[data-error-display="hidden"] ::highlight(errors) { color: var(--typed-text-color); background: none; text-decoration: none; }
-[data-error-display="hidden"] .extra { display: none; }
+[data-error-display="hidden"] ::highlight(errors), [data-error-display="recent"] ::highlight(errors) { color: var(--typed-text-color); background: none; text-decoration: none; }
+[data-error-display="hidden"] .extra, [data-error-display="recent"] .extra.old { display: none; }
+/* Recent keeps errors only in the current and previous word, so old slips stop nagging (U13.8). */
+[data-error-display="recent"] ::highlight(recent-errors) { color: var(--error-color); background: var(--error-background); text-decoration: underline wavy var(--error-color) 1.5px; text-underline-offset: .2em; }
 @media (max-width: 650px) { main.wrap { padding-block: var(--space-8); } #reader { font-size: calc(var(--reader-font-size) * .8); } }
 
 /* ---------- Motion ---------- */

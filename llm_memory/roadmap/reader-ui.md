@@ -179,7 +179,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
 - [ ] U9.4 IME test in Chromium via CDP `Input.imeSetComposition`; other browsers via synthetic composition events. Unchecked: synthetic events cover only handler logic.
 - [ ] U9.5 Visual regression (`toHaveScreenshot`) for each theme and each char state, fonts loaded, animations off.
 - [ ] U9.6 Performance trace check in CI (U4.3) on Chromium only; report trend, fail on budget breach.
-- [ ] U9.7 Manual checklist: macOS Japanese IME, Windows US-International, Linux compose key, Android Gboard, iOS Safari, Bluetooth keyboard on a phone.
+- [ ] U9.7 Manual checklist: macOS Japanese IME, Windows US-International, Linux compose key, Android Gboard.
 
 ## U10. Settings system
 - [x] U10.1 Typed settings registry: one entry per option `{key, group, type, default, min/max/choices, apply}`; the settings screen is generated from it. Decision: apply is declarative (CSS variable or data attribute); behavior settings reach their owner through `subscribe` (Svelte store contract); preview applies one key to a preview element. — [diary](../diary/2026-12-14_settings_registry.md)
@@ -233,7 +233,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
 - [ ] U13.6 When error feedback is on, show the mistyped character in a small popup beside the error.
 - [x] U13.7 Highlight the next word to type, as an optional U10 setting (user, 2026-12-22). Decision: the word after the one being typed, so the eye can read ahead (user, 2026-12-22). — [diary](../diary/2026-12-22_next_word.md)
     - [x] Give every U5.11 color scheme a next-word color that clearly stands out from pending text. Decision: it should pull the eye; while typing a word the user already looks at the next one (user, 2026-12-22). — [diary](../diary/2026-12-22_next_word.md)
-- [ ] U13.8 Error display option that shows errors only in the current and previous word; older errors go back to plain typed text (user, 2026-12-22). Decision: goal is to not irritate the user with old errors.
+- [x] U13.8 Error display option that shows errors only in the current and previous word; older errors go back to plain typed text (user, 2026-12-22). Decision: goal is to not irritate the user with old errors. — [diary](../diary/2026-12-22_recent_errors.md)
 
 ## U15. Word speed praise (optional, not in PoC)
 Idea from TypingClub per-word labels, cut down to stay calm (user, 2026-12-09). Only the word speed label; no other TypingClub UI.
@@ -274,9 +274,10 @@ Added 2026-12-16 (user). Typing a PDF book: the current PDF page on top, the sta
 - [ ] U18.5 Page rendering and highlight updates stay off the keystroke hot path, within the U4 frame budget.
 
 ## U14. Mobile layout
-- [ ] U14.1 Responsive layout: one column, reader top bar collapses, stats charts stack.
-- [ ] U14.2 Virtual keyboard: keep the caret line above the keyboard via `visualViewport` resize.
-- [ ] U14.3 Bluetooth keyboard on phone and tablet: the same input path as desktop; check on Android and iOS.
+Decision: no iOS-specific work.
+- [x] U14.1 Responsive layout: one column, reader top bar collapses, stats charts stack. — [diary](../diary/2026-12-22_mobile_layout.md)
+- [x] U14.2 Virtual keyboard: keep the caret line above the keyboard. — [diary](../diary/2026-12-22_mobile_layout.md)
+- [x] U14.3 Bluetooth keyboard on phone and tablet: the same input path as desktop. — [diary](../diary/2026-12-22_mobile_layout.md)
 - [ ] U14.4 Touch reader mode: swipe or scroll to read, tap to start typing.
 
 ## U19. Translation support

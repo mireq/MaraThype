@@ -38,7 +38,7 @@ export const SETTINGS = {
 	backgroundColor: { type: 'color', group: 'text', label: 'Background color', default: '', cssVariable: '--color-paper-light' },
 	textColor: { type: 'color', group: 'text', label: 'Text color', default: '', cssVariable: '--color-pending-light' },
 	typedTextColor: { type: 'color', group: 'text', label: 'Typed text color', default: '', cssVariable: '--typed-text-color-light' },
-	errorDisplay: { type: 'choice', group: 'text', label: 'Errors', default: 'shown', choices: ['shown', 'hidden'], dataAttribute: 'errorDisplay' },
+	errorDisplay: { type: 'choice', group: 'text', label: 'Errors', default: 'shown', choices: ['shown', 'hidden', 'recent'], dataAttribute: 'errorDisplay' },
 	// Off by default: the progress foot stays in view while typing (U5.10).
 	showReturns: { type: 'boolean', group: 'text', label: 'Return symbols', default: true, dataAttribute: 'showReturns' },
 	showSpaces: { type: 'boolean', group: 'text', label: 'Space marks', default: false, dataAttribute: 'showSpaces' },
