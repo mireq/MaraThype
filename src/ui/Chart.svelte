@@ -4,7 +4,16 @@
 	export type ChartOptions = (library: typeof uPlot, color: (variable: string) => string, font: string) => Omit<uPlot.Options, 'width' | 'height'>;
 
 	export function axis(color: (variable: string) => string, font: string, extra: uPlot.Axis = {}): uPlot.Axis {
-		return { font, labelFont: font, stroke: color('--color-ink-muted'), grid: { stroke: color('--color-rule'), width: 1 }, ticks: { stroke: color('--color-rule'), width: 1 }, ...extra };
+		return { font, labelFont: font, stroke: color('--color-ink'), grid: { stroke: color('--color-rule'), width: 1 }, ticks: { stroke: color('--color-rule'), width: 1, size: 6 }, ...extra };
+	}
+
+	export function speedFill(primary: string) {
+		return ({ ctx, bbox }: uPlot) => {
+			const gradient = ctx.createLinearGradient(0, bbox.top, 0, bbox.top + bbox.height);
+			gradient.addColorStop(0, `rgb(from ${primary} r g b / 28%)`);
+			gradient.addColorStop(1, `rgb(from ${primary} r g b / 0%)`);
+			return gradient;
+		};
 	}
 
 	/** Value scale that starts at 0, so small changes do not look like big swings. */

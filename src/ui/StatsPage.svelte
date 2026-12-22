@@ -4,7 +4,7 @@
 	import { PHYSICAL_KEY_ORDER, speed } from '../store/stats.ts';
 	import { loadBookSessions, loadChapterResets, loadChapterStats, loadDayUnits, loadSessions, loadTrainingNeeds } from '../store/storage.ts';
 	import { chapterRecordsSinceReset, combinations, defaultRange, keyboardMap, progressPoints, sessionInChapter, type DayRange } from '../store/views.ts';
-	import Chart, { axis, fromZero, round, type ChartOptions } from './Chart.svelte';
+	import Chart, { axis, fromZero, round, speedFill, type ChartOptions } from './Chart.svelte';
 	import SessionChart from './SessionChart.svelte';
 	import { heatLevel, KEYBOARD_ROWS, layoutLabels } from './keyboard.ts';
 	import { routeHash } from './router.ts';
@@ -81,11 +81,11 @@
 
 	const progressOptions: ChartOptions = (library, color, font) => ({
 		scales: { x: { time: true }, y: fromZero(library), accuracy: { range: [0, 100] } },
-		axes: [axis(color, font), axis(color, font, { label: 'wpm' }), axis(color, font, { scale: 'accuracy', side: 1, label: 'accuracy %', grid: { show: false } })],
+		axes: [axis(color, font, { grid: { show: false } }), axis(color, font, { label: 'wpm' }), axis(color, font, { scale: 'accuracy', side: 1, label: 'accuracy %', grid: { show: false } })],
 		series: [
 			{ label: 'Date' },
 			{ label: 'Session', stroke: color('--color-primary'), paths: () => null, points: { show: true, size: 5, fill: color('--color-primary') }, value: (_chart, value) => round(value) },
-			{ label: 'Speed trend', stroke: color('--color-primary-strong'), width: 2, paths: library.paths.spline!(), points: { show: false }, value: (_chart, value) => round(value) },
+			{ label: 'Speed trend', stroke: color('--color-primary-strong'), fill: speedFill(color('--color-primary')), width: 3, paths: library.paths.spline!(), points: { show: false }, value: (_chart, value) => round(value) },
 			{ label: 'Accuracy trend', scale: 'accuracy', stroke: color('--color-cta'), width: 2, paths: library.paths.spline!(), points: { show: false }, value: (_chart, value) => value === null ? '·' : `${value.toFixed(1)}%` },
 		],
 	});

@@ -97,3 +97,7 @@
 # Keyboard timing outliers
 - Keyboard speed colors already ranked per-key medians. The stats view now excludes buckets outside 1.5 interquartile ranges below Q1 or above Q3 on the log time scale per key across the selected days. The table and colors use that median. Stored counts and slip rates stay intact.
 - The new regression test failed before the change. All 14 views tests and TypeScript passed afterward.
+
+# Chart appearance
+- Applied the proposed speed gradient and horizontal grid to session and progress charts. Session charts use elapsed minutes and seconds, accent dots and dashed guides. The popup legend sits beside the heading. A single sample spans one five-second bucket.
+- TypeScript and git diff --check passed. Checked synthetic sessions in isolated Chrome at 1280px light and 390px dark, including one sample. Asserted five elapsed times in the popup table. Mobile session chart had 18px above and 19px below the visible content. No real typing session tested.

@@ -101,7 +101,6 @@
 				{@render stat(slips, 'Slips', 'M11 4q1-2 2 0l9 15q1 2-1 2H3q-2 0-1-2ZM12 10v4m0 3v.2')}
 			</div>
 
-			<h3>Speed and slips</h3>
 			<SessionChart {session} popup />
 
 			<h3>Kinds of slips</h3>
@@ -153,7 +152,7 @@
 	.stat__label { color: inherit; }
 	.session-dialog :global(.chart) { font-size: var(--text-sm); }
 	.session-dialog :global(summary), .no-slips { padding: var(--space-2) var(--space-4); border-radius: var(--space-2); color: inherit; font: var(--text-base)/1.5 var(--font-serif); }
-	.session-dialog :global(summary) { background: color-mix(in srgb, var(--color-primary) 10%, transparent); border: var(--rule); }
+	.session-dialog :global(summary) { width: fit-content; background: color-mix(in srgb, var(--color-primary) 10%, transparent); border: var(--rule); }
 	.session-dialog :global(details) { margin-bottom: var(--space-5); padding-bottom: var(--space-5); border-bottom: var(--divider); }
 	.no-slips { padding-block: var(--space-3); background: color-mix(in srgb, var(--session-accent) 14%, transparent); }
 	.no-slips .icon { color: var(--session-accent); font-size: var(--text-lg); }
