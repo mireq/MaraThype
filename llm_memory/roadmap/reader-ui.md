@@ -14,14 +14,14 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
 7. [ ] U10 Settings system (19 of 21) — every later visual option plugs into it, so it comes before U5.
 8. [ ] U5 Calm design system (11 of 12) — themes and typography are cheap once the surface and settings exist.
 9. [x] U17 Whitespace display (4 of 4) — [diary](../diary/2026-12-17_whitespace.md)
-10. [ ] U6 Screens (16 of 36) — S and B data are ready. Order: [x] U1.7 shell and U1.6 router, [x] U5.9 tokens, [x] U6.4 typing, [x] U6.3 chapters, [x] U6.9 home, [x] U6.1 + U6.11 library, [x] U6.12 chapter end, then U6.6 settings, U6.14 first-start setup (reuses the settings controls and preview), U6.10 about.
+10. [ ] U6 Screens (17 of 36) — S and B data are ready. Order: [x] U1.7 shell and U1.6 router, [x] U5.9 tokens, [x] U6.4 typing, [x] U6.3 chapters, [x] U6.9 home, [x] U6.1 + U6.11 library, [x] U6.12 chapter end, then U6.6 settings, U6.14 first-start setup (reuses the settings controls and preview), U6.10 about.
 11. [ ] U18 PDF page view (0 of 5) — needs the B12.5 page map and the U6.4 typing screen.
 12. [ ] U7 Accessibility (0 of 9) — audit after the screens exist; keep the basics in U2/U3 from day one.
 13. [ ] U8 Offline / PWA (0 of 5) — needs the final asset layout and the B book URLs.
 14. [ ] U11 Reader mode (0 of 2) — cheap once the text surface and U16 pagination exist.
 15. [ ] U13 Live aids (5 of 10) — beat accuracy needs recorded keystroke offsets.
 16. [ ] U15 Word speed praise (0 of 7) — needs the U13.1 timer and the U10 settings switch.
-17. [ ] U12 Statistics charts (0 of 6) — need recorded data from S9.
+17. [ ] U12 Statistics charts (5 of 6) — only the U12.5 drill remains. — [diary](../diary/2026-12-22_stats_page.md)
 18. [ ] U14 Mobile layout (0 of 4) — secondary target, after desktop is solid.
 19. [ ] U9 Test automation (0 of 7) — grows with each epic; the full cross-browser matrix is last.
 
@@ -118,7 +118,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
 - [x] U6.2 Catalog: browse and download books, size shown before download (needs B4). Decision: no catalog screen or menu link; the library is the list, the download button sits on the book page (user, 2026-12-21). Unchecked: Firefox, Safari. — [diary](../diary/2026-12-21_catalog.md)
 - [x] U6.3 Book page: chapter list with progress, WPM and accuracy per chapter; choosing a chapter opens the typing screen, which resumes at its own offset (needs S3.12, S2.5). Decision: then remove the book and chapter selects from the settings panel (user, 2026-12-16, moved from the bar 2026-12-17). Unchecked: Firefox, narrow layout; `reader-test.html` stops at an earlier, pre-existing failure. — [diary](../diary/2026-12-17_book_page.md)
 - [x] U6.4 Reader screen: text surface plus a hidden-by-default top bar (book, chapter, menu). Decision: bar hides while typing, shows on hover or focus; selects and upload stay in it until U6.1 and U6.3. — [diary](../diary/2026-12-15_typing_screen.md)
-- [ ] U6.5 Stats views, only on request: session, global progress, keyboard map, combinations (U12; needs S9).
+- [x] U6.5 Stats views, only on request: session, global progress, keyboard map, combinations (U12). Decision: one `#/stats` page with a Stats link in the app header. Unchecked: Firefox, Safari, dark mode. — [diary](../diary/2026-12-22_stats_page.md)
 - [ ] U6.6 Settings screen generated from the U10 registry: grouped, searchable, each option with a live preview. Decision: a panel opened from the typing menu (Books, Chapters, Settings, Intro), not a page; `#/settings` route removed (user, 2026-12-17).
     - [x] Open the reader and settings from the app menu, using the current or last book and falling back to Pride and Prejudice, chapter 1. — [diary](../diary/2026-12-17_settings_panel.md)
     - [x] Auto, Dark and Light modes apply across the app and leave the presentation independent. — [diary](../diary/2026-12-17_settings_panel.md)
@@ -208,13 +208,15 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
 - [ ] U11.1 Open a book or chapter to read without typing: same typography and settings, no caret (user, 2026-12-09). Decision: shows pages, not scroll; uses U16.1 pagination (user, 2026-12-09).
 - [ ] U11.2 "Start typing here" from reader mode at a paragraph start; reading does not change typing progress.
 
-## U12. Statistics charts (needs S9)
-- [ ] U12.1 Chart library: uPlot (about 50 KB, canvas, fast with thousands of points, two y axes). Decision suggestion.
-- [ ] U12.2 Session chart: smoothed speed line and errors on a second axis (S9.1).
-- [ ] U12.3 Progress chart: session points plus a trend line, date-range picker with a default of the last 365 days (S9.2).
-- [ ] U12.4 Keyboard map: SVG keyboard; toggle between speed shades and error shades; key labels from the layout setting (S9.3).
+## U12. Statistics charts
+- [x] U12.1 Chart library: uPlot, loaded on demand through a shared lazy loader for big libraries (user, 2026-12-22). — [diary](../diary/2026-12-22_stats_page.md)
+- [x] U12.2 Session chart: smoothed speed line and errors on a second axis (S9.1). — [diary](../diary/2026-12-22_stats_page.md)
+- [x] U12.3 Progress chart: session points plus a trend line, date-range picker with a default of the last 365 days (S9.2). — [diary](../diary/2026-12-22_stats_page.md)
+- [x] U12.4 Keyboard map: toggle between speed shades and error shades. Decision: HTML keys, not SVG; no layout setting exists, so labels come from the browser layout map (Chromium) with US labels elsewhere. — [diary](../diary/2026-12-22_stats_page.md)
 - [ ] U12.5 Combinations list with sample words; click starts typing a short drill text built from book sentences that contain them. Suggestion.
-- [ ] U12.6 Each chart has a data-table alternative for screen readers.
+    - [x] List with sample words from the last opened book. — [diary](../diary/2026-12-22_stats_page.md)
+    - [ ] Drill on click. Blocker: the typing screen only types book chapters, not an ad-hoc text.
+- [x] U12.6 Each chart has a data-table alternative for screen readers. — [diary](../diary/2026-12-22_stats_page.md)
 
 ## U13. Live aids while typing (all optional)
 - [x] U13.1 Timer starts at the first keystroke and pauses on idle; nothing is shown unless live statistics are on (user, 2026-12-09). — [diary](../diary/2026-12-17_settings_panel.md)

@@ -38,6 +38,8 @@
 	--color-heat-2: #e3b3a3;
 	--color-heat-3: #cd7a62;
 	--color-heat-4: #b4361e;
+	--color-on-heat: #1c1e24;
+	--color-on-heat-strong: #ffffff;
 
 	--radius-sm: 3px;
 	--radius: 6px;
@@ -628,6 +630,45 @@ a { color: inherit; }
 	.book-facts { flex-direction: column; align-items: center; }
 	.book-facts > li + li { border-left: 0; }
 }
+
+/* ---------- Statistics (U6.5, U12) ---------- */
+.stats__range { align-items: end; }
+.stats__date, .stats__session { display: grid; gap: var(--space-1); }
+.stats__date input { min-height: 40px; padding: var(--space-2) var(--space-3); border: var(--rule-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-ink); font: inherit; font-size: var(--text-sm); }
+.stats__date input:focus-visible { border-color: var(--color-primary); }
+.stats__section { margin-block: var(--space-12); }
+.stats__session { margin-bottom: var(--space-4); }
+.stats__note { margin-top: var(--space-3); font-size: var(--text-sm); }
+.stats__combo-facts { margin-left: var(--space-2); font-size: var(--text-xs); color: var(--color-ink-muted); }
+.stats__table { margin-top: var(--space-4); font-size: var(--text-sm); }
+.stats__table summary { cursor: pointer; color: var(--color-ink-muted); }
+.stats__table table { width: 100%; margin-top: var(--space-3); border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.stats__table th, .stats__table td { padding: var(--space-1) var(--space-3) var(--space-1) 0; border-bottom: var(--rule); text-align: left; font-weight: 400; }
+.stats__table thead th { font-weight: 600; color: var(--color-ink-muted); }
+.chart { min-height: 260px; color: var(--color-ink-muted); font: var(--text-xs)/1.4 var(--font-sans); }
+.chart__failed { padding: var(--space-8) 0; text-align: center; }
+.chart .uplot { font-family: inherit; }
+.chart .u-legend { color: var(--color-ink); }
+/* Ported from the landing keymap; the widest row (home row stagger, 11 keys and a 2-unit Enter) needs 13.75 key units, so the row holds 14. */
+.keymap { --key-gap: 6px; --key-unit: calc((100% - 13 * var(--key-gap)) / 14); display: grid; gap: var(--key-gap); max-width: 46rem; margin-top: var(--space-4); }
+.keymap__row { display: flex; gap: var(--key-gap); }
+/* Margin on the first key, not row padding: padding would shrink the row and with it every key's percentage width. */
+.keymap__row:nth-child(2) > :first-child { margin-left: calc(var(--key-unit) * .5); }
+.keymap__row:nth-child(3) > :first-child { margin-left: calc(var(--key-unit) * .75); }
+.keymap__row:nth-child(4) > :first-child { margin-left: calc(var(--key-unit) * .25); }
+.keymap__row:nth-child(5) > :first-child { margin-left: calc(var(--key-unit) * 3.25); }
+/* Block plus align-content (not grid), so text-box trims to cap height and capitals sit in the optical centre. */
+.keymap__key { --key-color: var(--color-surface); display: block; align-content: center; flex: 0 0 var(--key-unit); aspect-ratio: 1; overflow: hidden; font: 600 var(--text-xs)/1 var(--font-serif); font-style: normal; letter-spacing: .04em; text-align: center; text-transform: uppercase; text-box: trim-both cap alphabetic; color: var(--color-ink-muted); background: var(--key-color); border: var(--rule); border-radius: var(--radius); }
+.keymap__key--enter { flex-basis: calc(var(--key-unit) * 2 + var(--key-gap)); aspect-ratio: auto; }
+.keymap__key--space { flex-basis: calc(var(--key-unit) * 6 + 5 * var(--key-gap)); aspect-ratio: auto; min-height: 2rem; }
+.keymap__key--heat-1 { --key-color: var(--color-heat-1); color: var(--color-on-heat); }
+.keymap__key--heat-2 { --key-color: var(--color-heat-2); color: var(--color-on-heat); }
+.keymap__key--heat-3 { --key-color: var(--color-heat-3); color: var(--color-on-heat); }
+.keymap__key--heat-4 { --key-color: var(--color-heat-4); color: var(--color-on-heat-strong); }
+.combo-list { margin: 0; padding: 0; list-style: none; }
+.combo-list__item { display: grid; grid-template-columns: 4.5rem 1fr; gap: var(--space-4); padding: var(--space-2) 0; border-top: var(--rule); font-size: var(--text-sm); color: var(--color-ink-muted); }
+.combo-list__item .mono { color: var(--color-ink); font-weight: 600; }
+@media (max-width: 650px) { .keymap { --key-gap: 3px; } .keymap__key { font-size: .625rem; } }
 
 /* ---------- Button and link ---------- */
 .button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 44px; padding: var(--space-2) var(--space-5); border: 1px solid var(--color-primary); border-radius: var(--radius-sm); background: var(--color-primary); color: var(--color-on-primary); font: 600 var(--text-sm)/1.2 var(--font-sans); text-decoration: none; cursor: pointer; transition: background-color var(--duration-fast) ease-out, border-color var(--duration-fast) ease-out, color var(--duration-fast) ease-out; }

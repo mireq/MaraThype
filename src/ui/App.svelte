@@ -4,6 +4,7 @@
 	import BookPage from './BookPage.svelte';
 	import HomePage from './HomePage.svelte';
 	import LibraryPage from './LibraryPage.svelte';
+	import StatsPage from './StatsPage.svelte';
 	import GoogleSync from './GoogleSync.svelte';
 	import { syncedHistory } from './typing.ts';
 	// Inlined, not an image, so the logo follows the theme colors.
@@ -43,6 +44,7 @@
 				{#if chaptersId !== null}
 					<a class="site-header__link" href={routeHash({ screen: 'book', bookId: chaptersId })} aria-current={route.screen === 'book' ? 'page' : undefined}>Chapters</a>
 				{/if}
+				<a class="site-header__link" href={routeHash({ screen: 'stats' })} aria-current={route.screen === 'stats' ? 'page' : undefined}>Stats</a>
 				<!-- Settings live in the panel beside the book, so the link opens the reader too. -->
 				<a class="site-header__link" href={settingsHref}>Settings</a>
 				<a class="site-header__link" href="../?home">Intro</a>
@@ -58,6 +60,8 @@
 			<BookPage bookId={route.bookId} {revision} />
 		{:else if route.screen === 'library'}
 			<LibraryPage {revision} />
+		{:else if route.screen === 'stats'}
+			<StatsPage {revision} />
 		{:else if route.screen === 'home'}
 			<HomePage {revision} />
 		{:else}

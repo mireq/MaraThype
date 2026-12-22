@@ -20,7 +20,8 @@
 	},
 	"dependencies": {
 		"fflate": "^0.8.2",
-		"linkedom": "^0.18.12"
+		"linkedom": "^0.18.12",
+		"uplot": "^1.6.32"
 	},
 	"devDependencies": {
 		"@sveltejs/vite-plugin-svelte": "^7.3.3",

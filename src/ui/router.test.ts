@@ -7,6 +7,7 @@ test('parses every screen', () => {
 	assert.deepEqual(parseRoute('#/'), { screen: 'home' });
 	assert.deepEqual(parseRoute('#/library?shelf=uploaded'), { screen: 'library' });
 	assert.deepEqual(parseRoute('#/about'), { screen: 'about' });
+	assert.deepEqual(parseRoute('#/stats'), { screen: 'stats' });
 	assert.deepEqual(parseRoute('#/book/upload%3Aabc'), { screen: 'book', bookId: 'upload:abc' });
 	assert.deepEqual(parseRoute('#/book/1984/4'), { screen: 'typing', bookId: '1984', chapter: 3 });
 });
