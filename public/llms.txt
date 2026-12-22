@@ -1,0 +1,27 @@
+# Zen-type
+
+> Zen-type is a free browser-based typing trainer. Practice by typing whole books at your own pace, chapter by chapter. No account or installation is required.
+
+Choose a built-in book or import your own EPUB. Zen-type saves your place in each chapter so you can resume across sessions.
+
+If you skip a letter, add one or miss a space, Zen-type marks the mistake and keeps following the text. Press Backspace to correct it or keep typing.
+
+By default, books, progress, practice history, statistics and settings stay in your browser. Export a backup from the library before clearing site data. Restoring a backup replaces local data.
+
+Optional Google Drive sync has two modes. Progress syncs chapter positions, practice history (including keystrokes), statistics and settings. Progress + books also syncs imported books and covers.
+
+## How Zen-type works
+
+- [Overview](https://zen-type.com/): How to practice typing with a book.
+- [Forgiving typing](https://zen-type.com/#forgiving): Examples of extra letters, missing letters and missed spaces.
+
+## Practice in the browser
+
+- [Open Zen-type](https://zen-type.com/app/): Start or resume practice in the JavaScript app.
+- [Library](https://zen-type.com/app/#/library): Choose a book, import an EPUB, export a backup or restore one.
+- [Pride and Prejudice](https://zen-type.com/app/#/book/pride-and-prejudice/2): Start typing Chapter 1 of Jane Austen's novel.
+
+## Policies
+
+- [Privacy policy](https://zen-type.com/privacy/): What Zen-type stores, how Google Drive sync works and how to delete your data.
+- [Terms of service](https://zen-type.com/terms/): Book permissions, backups and account responsibilities.
