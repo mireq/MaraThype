@@ -661,9 +661,7 @@ a { color: inherit; }
 /* Translucent so the text scrolls under it without a hard edge. */
 .typing__bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding-block: var(--space-3); background: var(--color-paper); font-size: var(--text-sm); color: var(--color-ink-muted); }
 /* The logo steps back so the book text stays the brightest thing on the page. */
-.typing__brand { opacity: .55; transition: opacity var(--duration-fast) ease-out; }
-.typing__brand:hover { opacity: 1; }
-.typing__brand .brand__logo { height: 26px; }
+.typing__brand { display: none; }
 .typing__menu { display: flex; align-items: center; gap: var(--space-1); margin-left: auto; }
 /* `.app-bar__link` look on a button, so the reset drops the control border. */
 .typing__settings-toggle.app-bar__link:not([hidden]) { display: inline-flex; align-items: center; gap: var(--space-2); border: 0; background: var(--color-paper); color: var(--color-ink-muted); font: inherit; font-size: var(--text-sm); cursor: pointer; }
@@ -786,6 +784,15 @@ a { color: inherit; }
 }
 @media (max-height: 500px) {
 	#app .book-page { margin-block: 0; }
+	.typing__bar, .book-page__foot { padding-block: 0; }
+	.book-page__head { position: relative; z-index: 1; }
+	#live-aids { position: absolute; top: 100%; right: 0; pointer-events: none; }
+	#status:has(#book-title), #book-position:not([hidden]), .book-page__foot :is(.meter, #chapter-progress) { display: none; }
+}
+@media (max-height: 200px) {
+	#live-aids:not([hidden]) { display: none; }
+	.book-page__body { flex-basis: 1lh; }
+	.book-page__foot { position: relative; }
 }
 .meter { display: block; flex: 1; height: 3px; background: var(--color-rule); border-radius: 2px; overflow: hidden; }
 .meter__fill { display: block; height: 100%; background: var(--color-primary); transform: scaleX(var(--value, 0)); transform-origin: left; transition: transform var(--duration) var(--ease-out); }

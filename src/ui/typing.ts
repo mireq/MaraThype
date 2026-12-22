@@ -864,7 +864,10 @@ async function openChapter(next: ReaderBook, nextId: string, index: number, sync
 	// A fresh engine emits no retype, so flags saved with a rejected state do no harm.
 	// Flags of another text sit at the wrong positions.
 	charStats.restoreFlags(chapter.start, flagsFromRecord(sameText ? record : undefined, chapter.start, chapter.end));
-	status.textContent = `${book.title} · ${book.author}`;
+	const bookTitle = document.createElement('span');
+	bookTitle.id = 'book-title';
+	bookTitle.textContent = `${book.title} · ${book.author}`;
+	status.replaceChildren(bookTitle);
 	// The chapter text starts with its own heading, so the title shows only in the foot.
 	reader.openChapter(chapter, engine, book.chapters);
 	chapterNumber.disabled = false;
