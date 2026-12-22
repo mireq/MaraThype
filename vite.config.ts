@@ -21,6 +21,7 @@ export default defineConfig({
 	plugins: [svelte(), preloadBookFont],
 	build: { rollupOptions: { input: {
 		landing: 'index.html',
+		about: 'about/index.html',
 		app: 'app/index.html',
 		privacy: 'privacy/index.html',
 		terms: 'terms/index.html',

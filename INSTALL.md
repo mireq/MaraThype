@@ -80,11 +80,14 @@ sudo systemctl restart zen-type.service
 
 ## Nginx
 
+Check that every subdomain supports HTTPS before enabling `includeSubDomains`. Otherwise omit that directive.
+
 Inside the HTTPS server block:
 
 ```nginx
 root /var/www/zen-type.com/web/static_assets;
 index index.html;
+add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
 
 location / {
     try_files $uri $uri/ =404;
@@ -100,5 +103,5 @@ location ^~ /api/ {
 ```
 
 ```sh
-sudo systemctl reload nginx
+sudo nginx -t && sudo systemctl reload nginx
 ```

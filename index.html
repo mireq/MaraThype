@@ -17,7 +17,10 @@
 		}
 	</script>
 	<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+	<link rel="canonical" href="https://zen-type.com/">
 	<meta property="og:type" content="website">
+	<meta property="og:url" content="https://zen-type.com/">
+	<meta property="og:site_name" content="Zen-type">
 	<meta property="og:title" content="Zen-type: type your way through a good book">
 	<meta property="og:description" content="Zen-type turns whole books into calm typing practice. Forgiving by design, private by default, and it works offline.">
 	<meta property="og:image" content="https://zen-type.com/share.png">
@@ -25,6 +28,43 @@
 	<meta property="og:image:height" content="630">
 	<meta property="og:image:alt" content="zen-type.com and its tree logo beside the words “Type your way through a good book.”">
 	<meta name="twitter:card" content="summary_large_image">
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@graph": [
+			{
+				"@type": "Person",
+				"@id": "https://zen-type.com/about/#operator",
+				"name": "Miroslav Bendík",
+				"url": "https://zen-type.com/about/",
+				"brand": {
+					"@type": "Brand",
+					"name": "Zen-type",
+					"logo": "https://zen-type.com/favicon.png"
+				},
+				"sameAs": ["https://github.com/mireq/", "https://www.linkedin.com/in/miroslavbendik/"]
+			},
+			{
+				"@type": "WebSite",
+				"name": "Zen-type",
+				"url": "https://zen-type.com/",
+				"publisher": { "@id": "https://zen-type.com/about/#operator" },
+				"about": { "@id": "https://zen-type.com/app/#software" }
+			},
+			{
+				"@type": "SoftwareApplication",
+				"@id": "https://zen-type.com/app/#software",
+				"name": "Zen-type",
+				"url": "https://zen-type.com/app/",
+				"description": "Practice typing whole books in your browser. Choose a built-in book or import an EPUB.",
+				"applicationCategory": "EducationalApplication",
+				"operatingSystem": "Any",
+				"isAccessibleForFree": true,
+				"publisher": { "@id": "https://zen-type.com/about/#operator" }
+			}
+		]
+	}
+	</script>
 	<link rel="stylesheet" href="./presentation/styles.css">
 </head>
 <body>
@@ -185,7 +225,9 @@
 	<footer class="site-footer">
 		<div class="wrap site-footer__inner">
 			<a class="brand" href="#top"><img class="brand__logo" src="./presentation/assets/logo.svg" alt="" width="53" height="44"><span class="brand__name">zen-type</span></a>
-			<nav class="site-footer__links" aria-label="Legal">
+			<nav class="site-footer__links" aria-label="Site information">
+				<a href="about/">About</a>
+				<a href="about/#contact">Contact</a>
 				<a href="privacy/">Privacy policy</a>
 				<a href="terms/">Terms of service</a>
 			</nav>

@@ -19,7 +19,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
 12. [ ] U7 Accessibility (0 of 9) — audit after the screens exist; keep the basics in U2/U3 from day one.
 13. [ ] U8 Offline / PWA (0 of 5) — needs the final asset layout and the B book URLs.
 14. [ ] U11 Reader mode (0 of 2) — cheap once the text surface and U16 pagination exist.
-15. [ ] U13 Live aids (5 of 7) — beat accuracy needs recorded keystroke offsets.
+15. [ ] U13 Live aids (5 of 10) — beat accuracy needs recorded keystroke offsets.
 16. [ ] U15 Word speed praise (0 of 7) — needs the U13.1 timer and the U10 settings switch.
 17. [ ] U12 Statistics charts (0 of 6) — need recorded data from S9.
 18. [ ] U14 Mobile layout (0 of 4) — secondary target, after desktop is solid.
@@ -144,7 +144,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
 - [x] U6.13 Site root sends a returning typist to the last typing place; `?home` keeps the landing page, linked as "Intro" in the app bar (user, 2026-12-16). — [diary](../diary/2026-12-16_landing_root.md)
 - [ ] U6.14 First-start setup: on first start a window asks how distraction free typing should be (user, 2026-12-16). Writes U10 settings, so it shows once and the U6.6 screen can change it later.
     - [ ] Two presets on top, side by side, each a preview card: "Distraction free" and "With errors"; the settings sit below them. Choosing a preset sets the options below. Decision: distraction free is the default, with errors and speed markers hidden (user, 2026-12-16).
-    - [ ] Segmented controls: errors (hidden, last word only, shown), speed markers (hidden, last word only, shown; needs U15), WPM, errors count and progress shown or hidden (needs U10.6 live statistics, live errors, chapter progress). Decision: "last word only" marks fade out once the next word starts (user, 2026-12-16).
+    - [ ] Segmented controls: errors (hidden, current and previous word, shown; needs U13.8), speed markers (hidden, last word only, shown; needs U15), WPM, errors count and progress shown or hidden (needs U10.6 live statistics, live errors, chapter progress). Decision: "last word only" speed marks fade out once the next word starts (user, 2026-12-16). Decision: the errors segment uses "current and previous word" in place of "last word only" (user, 2026-12-22).
     - [ ] Close button; Escape closes the window too. Decision: every change applies and saves live, no save or confirm button; closing keeps what is set (user, 2026-12-16).
     - [ ] Live preview of the typing page next to the controls; it renders every element from the current choices.
     - [ ] Hover on a segment previews it: "show" fades that element in, "hide" fades it out; leaving the control restores the chosen state. Unchecked: keyboard focus should preview the same way (U7).
@@ -224,6 +224,9 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
 - [x] U13.5 Chapter progress: thin bar or percent, optional. — [diary](../diary/2026-12-17_settings_panel.md)
 
 - [ ] U13.6 When error feedback is on, show the mistyped character in a small popup beside the error.
+- [ ] U13.7 Highlight the next word to type, as an optional U10 setting (user, 2026-12-22). Decision: the word after the one being typed, so the eye can read ahead (user, 2026-12-22).
+    - [ ] Give every U5.11 color scheme a next-word color that stands out from pending text without pulling focus from the caret word.
+- [ ] U13.8 Error display option that shows errors only in the current and previous word; older errors go back to plain typed text (user, 2026-12-22). Decision: goal is to not irritate the user with old errors.
 
 ## U15. Word speed praise (optional, not in PoC)
 Idea from TypingClub per-word labels, cut down to stay calm (user, 2026-12-09). Only the word speed label; no other TypingClub UI.
