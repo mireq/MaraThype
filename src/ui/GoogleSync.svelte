@@ -246,6 +246,11 @@
 		<p>Merge this device’s progress, typing history (including keystrokes), stats and settings with your Google Drive.</p>
 		<p class="muted">Books stay on this device unless you enable book sync. You can keep typing offline.</p>
 	{/if}
+	{#if !active}
+		<p class="muted">We show your Google name and email and store encrypted tokens to keep Drive sync connected.
+			<a href="../privacy/" target="_blank" rel="noopener">Privacy policy</a> · <a href="../terms/" target="_blank" rel="noopener">Terms of service</a>
+		</p>
+	{/if}
 	<p class="status" class:failed role="status">{status}</p>
 	{#if active}
 		<button class="button" disabled={busy} onclick={() => sync(true)}>Sync now</button>

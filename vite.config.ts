@@ -16,4 +16,13 @@ const preloadBookFont: Plugin = {
 };
 
 // Landing page at the site root, typing app under `app/`.
-export default defineConfig({ base: './', plugins: [svelte(), preloadBookFont], build: { rollupOptions: { input: { landing: 'index.html', app: 'app/index.html' } } } });
+export default defineConfig({
+	base: './',
+	plugins: [svelte(), preloadBookFont],
+	build: { rollupOptions: { input: {
+		landing: 'index.html',
+		app: 'app/index.html',
+		privacy: 'privacy/index.html',
+		terms: 'terms/index.html',
+	} } },
+});
