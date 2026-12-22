@@ -161,11 +161,19 @@ try {
 		await page.evaluate(() => document.fonts.ready);
 		assert.ok(await page.isHidden('#book-position'));
 		await page.click('#settings-toggle');
-		assert.ok(await page.isVisible('#hide-position[aria-pressed=true]'));
+		await page.locator('#lineWidth').press('ArrowRight');
+		assert.equal(await page.inputValue('#lineWidth'), '67');
+		await page.locator('#lineWidth').press('ArrowLeft');
+		await page.click('[data-colors="custom"]');
 		const background = await page.inputValue('#backgroundColor');
 		await page.fill('#backgroundColor', '#123456');
 		await page.click('[data-reset="backgroundColor"]');
 		assert.equal(await page.inputValue('#backgroundColor'), background);
+		await page.click('[data-colors="scheme"]');
+		await page.locator('#tab-appearance').press('ArrowDown');
+		assert.ok(await page.isVisible('#panel-typing'));
+		await page.keyboard.press('ArrowDown');
+		assert.ok(await page.isVisible('#hide-position[aria-pressed=true]'));
 		await page.click('#show-position');
 		assert.ok(await page.isVisible('#show-position[aria-pressed=true]'));
 		await page.click('#settings-close');
@@ -237,6 +245,7 @@ try {
 		assert.ok(await page.evaluate(twoTyped));
 		assert.ok(await page.locator('#input').evaluate(input => input === document.activeElement));
 		await page.click('#settings-toggle');
+		await page.click('#tab-progress');
 		await page.click('#hide-position');
 		assert.ok(await page.isHidden('#book-position'));
 		assert.ok(await page.isVisible('#hide-position[aria-pressed=true]'));
@@ -245,7 +254,9 @@ try {
 		assert.ok(await page.isHidden('#chapter-progress'));
 		assert.ok(await page.isVisible('#chapter-number'));
 		assert.ok(await page.isHidden('[data-pace="ghostPace"]'));
+		await page.click('[data-visibility="showLiveStats"][value="hidden"]');
 		assert.ok(await page.isHidden('[data-choice="wpmWindow"]'));
+		await page.click('#tab-appearance');
 		await page.click('#font-face');
 		const previews = page.locator('#fonts button span');
 		assert.ok(await previews.first().isVisible());
@@ -253,6 +264,7 @@ try {
 			await previews.nth(1).evaluate(node => getComputedStyle(node).fontFamily));
 		await page.click('#fonts [data-reader-font="mono"]');
 		assert.equal(await page.getAttribute('html', 'data-reader-font'), 'mono');
+		await page.click('#tab-progress');
 		for (const key of ['showLiveStats', 'showLiveErrors', 'showGhost']) {
 			await page.click(`[data-visibility="${key}"][value="shown"]`);
 		}
@@ -270,6 +282,7 @@ try {
 				start.apply(this, args);
 			};
 		});
+		await page.click('#tab-sound');
 		await page.fill('[data-pace="metronomeTempo"]', '90');
 		await page.click('[data-visibility="showMetronome"][value="shown"]');
 		assert.ok(Number(await page.getAttribute('body', 'data-beat-peak')) > 0);
@@ -281,7 +294,8 @@ try {
 		await page.waitForSelector('#ghost', { timeout: 2000 });
 		const start = await page.locator('#ghost').evaluate(element => element.style.transform);
 		await page.waitForFunction(initial => document.getElementById('ghost')!.style.transform !== initial, start, { timeout: 2000 });
-		assert.ok(await page.isVisible('#live-stats'));
+		assert.ok(await page.isVisible('#live-wpm'));
+		assert.ok(await page.isVisible('#live-accuracy'));
 		assert.ok(await page.isVisible('#live-errors'));
 		const keyPeak = Number(await page.getAttribute('body', 'data-key-peak'));
 		assert.ok(keyPeak > 0 && keyPeak < Number(await page.getAttribute('body', 'data-beat-peak')));

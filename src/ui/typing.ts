@@ -64,129 +64,135 @@ function colorControl(key: typeof colorKeys[number]): string {
 
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Missing #app element');
+const settingsTabs = [
+	['appearance', 'Appearance', 'M12 3a9 9 0 1 0 0 18c3 0-1-5 2-5h3a4 4 0 0 0 4-4 9 9 0 0 0-9-9ZM7 11h.5M10 7.5h.5M15 8h.5M17 12h.5'],
+	['typing', 'Typing and caret', 'M2 5h20v14H2zM6 9h.3M10 9h.3M14 9h.3M18 9h.3M6 12h.3M10 12h.3M14 12h.3M18 12h.3M8 15h8'],
+	['progress', 'Progress and pacing', 'M12 6a8 8 0 1 0 .01 0M10 2h4M12 2v4M12 14l3-4M18 8l2-2'],
+	['sound', 'Sound', 'M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 6q6 6 0 12'],
+	['file', 'Settings file', 'M5 3h9l5 5v13H5zM14 3v6h5M9 13h6M9 17h6'],
+] as const;
+
+function rangeControl(key: 'lineWidth' | 'wordSpacing'): string {
+	const { label, min, max, step } = SETTINGS[key];
+	return `<div class="field"><label class="field__label" for="${key}">${label}</label>
+		<div class="field__control"><input type="range" id="${key}" data-range="${key}" min="${min}" max="${max}" step="${step}"><output for="${key}"></output></div></div>`;
+}
+
 app.innerHTML = `<div class="typing"><header class="wrap typing__bar"><a class="brand typing__brand" href="#/" aria-label="Zen-type home"><span class="brand__logo" aria-hidden="true">${logo}</span></a>
-<nav class="typing__menu" aria-label="Menu"><a class="app-bar__link" href="#/library">Books</a><a class="app-bar__link" id="chapters-link" href="#/library">Chapters</a>
-<button class="app-bar__link typing__settings-toggle" id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
-<button class="app-bar__link typing__settings-toggle" id="fullscreen-toggle" type="button" aria-pressed="false" aria-label="Fullscreen" title="Fullscreen" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-<a class="app-bar__link" href="../?home">Intro</a></nav></header>
+<span id="status" role="status">Loading book…</span>
+<span class="meter" aria-hidden="true"><span class="meter__fill" id="chapter-meter"></span></span><span id="chapter-progress"></span>
+<div id="live-aids" hidden>
+	<span class="tag"><strong id="live-wpm"></strong> wpm</span>
+	<span class="tag"><strong id="live-accuracy"></strong><span class="visually-hidden">accuracy</span></span>
+	<span class="tag"><strong id="live-errors"></strong> <span id="error-label"></span></span>
+</div>
+<nav class="typing__menu" aria-label="Menu">
+<a class="app-bar__link" href="#/library" title="Books" aria-label="Books"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16M7 4v16M11 6v14M15 5l5 15"/></svg></a>
+<a class="app-bar__link" id="chapters-link" href="#/library" title="Chapters" aria-label="Chapters"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11"/></svg></a>
+<button class="app-bar__link typing__settings-toggle" id="settings-toggle" title="Settings" aria-label="Settings" type="button" aria-expanded="false" aria-controls="settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+<a class="app-bar__link" href="../?home" title="Intro" aria-label="Intro"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-8 9 8v11h-7v-7h-4v7H3z"/></svg></a>
+<button class="app-bar__link typing__settings-toggle" id="fullscreen-toggle" type="button" aria-pressed="false" aria-label="Fullscreen" title="Fullscreen" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></nav></header>
 <aside class="settings-panel" id="settings" aria-labelledby="settings-title" hidden>
+	<div class="settings-tabs" role="tablist" aria-label="Settings" aria-orientation="vertical">
+		${settingsTabs.map(([name, label, path], index) => `<button type="button" role="tab" id="tab-${name}" aria-label="${label}" title="${label}" aria-controls="panel-${name}" aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></button>`).join('')}
+	</div>
 	<header class="settings-panel__head">
 		<h2 class="page-head__title" id="settings-title">Settings</h2>
 		<button class="button button--ghost button--small" id="settings-close" type="button" aria-label="Close settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
 	</header>
-	<div class="settings-layout">
-		<details class="settings-group" open>
-			<summary class="settings-group__title">Text</summary>
-			<div class="field">
-				<label class="field__label" id="font-label" for="font-face">${SETTINGS.fontFace.label}</label>
-				<span class="navigation-select"><button type="button" id="font-face" popovertarget="fonts" aria-labelledby="font-label font-face"></button></span>
-				<div id="fonts" popover role="group" aria-labelledby="font-label">
-					${SETTINGS.fontFace.choices.map(value => `<button type="button" data-reader-font="${value}">${choiceLabel(value)}<span aria-hidden="true">The quick fox 123</span></button>`).join('')}
-				</div>
+	<div class="settings-layout" role="tabpanel" id="panel-appearance" aria-labelledby="tab-appearance">
+		<h3>Appearance</h3>
+		<div class="field">
+			<span class="field__label" id="theme-label">${SETTINGS.theme.label}</span>
+			<div class="field__control"><span class="segmented" role="group" aria-labelledby="theme-label">
+				${SETTINGS.theme.choices.map(mode =>
+					`<button class="segmented__option" type="button" data-mode="${mode}">${choiceLabel(mode)}</button>`).join('')}
+			</span></div>
+		</div>
+		<div class="field">
+			<span class="field__label" id="color-mode-label">${SETTINGS.colorMode.label}</span>
+			<div class="field__control"><span class="segmented" role="group" aria-labelledby="color-mode-label">
+				${SETTINGS.colorMode.choices.map(mode =>
+					`<button class="segmented__option" type="button" data-colors="${mode}">${choiceLabel(mode)}</button>`).join('')}
+			</span></div>
+		</div>
+		<div class="scheme-list" id="scheme-list" role="group" aria-label="${SETTINGS.colorScheme.label}">${SETTINGS.colorScheme.choices.map(schemeOption).join('')}</div>
+		${colorKeys.map(colorControl).join('')}
+		<h3>Text</h3>
+		<div class="field">
+			<label class="field__label" id="font-label" for="font-face">${SETTINGS.fontFace.label}</label>
+			<span class="navigation-select"><button type="button" id="font-face" popovertarget="fonts" aria-labelledby="font-label font-face"></button></span>
+			<div id="fonts" popover role="group" aria-labelledby="font-label">
+				${SETTINGS.fontFace.choices.map(value => `<button type="button" data-reader-font="${value}">${choiceLabel(value)}<span aria-hidden="true">The quick fox 123</span></button>`).join('')}
 			</div>
-			<div class="field">
-				<div><span class="field__label" id="font-size-label">Text size</span><output class="field__hint" id="text-size" aria-labelledby="font-size-label"></output></div>
-				<div class="field__control"><span class="segmented" role="group" aria-labelledby="font-size-label">
-					<button class="segmented__option" type="button" data-setting="fontSize" data-step="-0.125" aria-label="Smaller text">A−</button>
-					<button class="segmented__option" type="button" data-setting="fontSize" data-step="0.125" aria-label="Larger text">A+</button>
-				</span></div>
+		</div>
+		<div class="field">
+			<span class="field__label" id="font-size-label">Text size</span>
+			<div class="text-size" role="group" aria-labelledby="font-size-label">
+				<button type="button" data-step="-0.125" aria-label="Smaller text">−</button>
+				<output id="text-size" aria-labelledby="font-size-label"></output>
+				<button type="button" data-step="0.125" aria-label="Larger text">+</button>
 			</div>
-			<div class="field">
-				<div><span class="field__label" id="line-width-label">${SETTINGS.lineWidth.label}</span><output class="field__hint" id="line-width" aria-labelledby="line-width-label"></output></div>
-				<div class="field__control"><span class="segmented" role="group" aria-labelledby="line-width-label">
-					<button class="segmented__option" type="button" data-setting="lineWidth" data-step="-4">Narrower</button>
-					<button class="segmented__option" type="button" data-setting="lineWidth" data-step="4">Wider</button>
-				</span></div>
+		</div>
+		${rangeControl('lineWidth')}
+		${rangeControl('wordSpacing')}
+	</div>
+	<div class="settings-layout" role="tabpanel" id="panel-typing" aria-labelledby="tab-typing" hidden>
+		<h3>Typing</h3>
+		${visibilityControl('showReturns')}
+		${visibilityControl('showSpaces')}
+		${visibilityControl('errorDisplay')}
+		${visibilityControl('allowStandIns')}
+		<h3>Caret</h3>
+		${choiceControl('caretShape')}
+		${choiceControl('caretMovement')}
+		${choiceControl('caretBlink')}
+	</div>
+	<div class="settings-layout" role="tabpanel" id="panel-progress" aria-labelledby="tab-progress" hidden>
+		<h3>Progress</h3>
+		<div class="field">
+			<div><span class="field__label" id="position-label">${SETTINGS.showPosition.label}</span><p class="field__hint">Above the book text</p></div>
+			<div class="field__control"><span class="segmented" role="group" aria-labelledby="position-label">
+				<button class="segmented__option" type="button" id="show-position">Show</button>
+				<button class="segmented__option" type="button" id="hide-position">Hide</button>
+			</span></div>
+		</div>
+		${visibilityControl('showChapterProgress')}
+		${visibilityControl('showLiveStats')}
+		${choiceControl('wpmWindow')}
+		${visibilityControl('showLiveErrors')}
+		<h3>Pacing</h3>
+		${visibilityControl('showGhost')}
+		${paceControl('ghostPace')}
+	</div>
+	<div class="settings-layout" role="tabpanel" id="panel-sound" aria-labelledby="tab-sound" hidden>
+		<h3>Sound</h3>
+		${visibilityControl('keySound')}
+		${visibilityControl('showMetronome')}
+		${paceControl('metronomeTempo')}
+	</div>
+	<div class="settings-layout" role="tabpanel" id="panel-file" aria-labelledby="tab-file" hidden>
+		<h3>Settings file</h3>
+		<div class="field">
+			<span class="field__label">JSON file</span>
+			<div class="field__control">
+				<button class="button button--quiet button--small" id="settings-export" type="button">Export</button>
+				<label class="button button--quiet button--small file-button">Import<input class="visually-hidden" id="settings-import" type="file" accept=".json,application/json"></label>
 			</div>
-			<div class="field">
-				<div><span class="field__label" id="word-spacing-label">${SETTINGS.wordSpacing.label}</span><output class="field__hint" id="word-spacing" aria-labelledby="word-spacing-label"></output></div>
-				<div class="field__control"><span class="segmented" role="group" aria-labelledby="word-spacing-label">
-					<button class="segmented__option" type="button" data-setting="wordSpacing" data-step="-0.125">Tighter</button>
-					<button class="segmented__option" type="button" data-setting="wordSpacing" data-step="0.125">Wider</button>
-				</span></div>
-			</div>
-			${visibilityControl('showReturns')}
-			${visibilityControl('showSpaces')}
-			${visibilityControl('errorDisplay')}
-			${visibilityControl('allowStandIns')}
-		</details>
-		<details class="settings-group" open>
-			<summary class="settings-group__title">Progress</summary>
-			<div class="field">
-				<div><span class="field__label" id="position-label">${SETTINGS.showPosition.label}</span><p class="field__hint">Above the book text</p></div>
-				<div class="field__control"><span class="segmented" role="group" aria-labelledby="position-label">
-					<button class="segmented__option" type="button" id="show-position">Show</button>
-					<button class="segmented__option" type="button" id="hide-position">Hide</button>
-				</span></div>
-			</div>
-			${visibilityControl('showChapterProgress')}
-			${visibilityControl('showLiveStats')}
-			${choiceControl('wpmWindow')}
-			${visibilityControl('showLiveErrors')}
-		</details>
-		<details class="settings-group" open>
-			<summary class="settings-group__title">Caret</summary>
-			${choiceControl('caretShape')}
-			${choiceControl('caretMovement')}
-			${choiceControl('caretBlink')}
-		</details>
-		<details class="settings-group" open>
-			<summary class="settings-group__title">Pacing</summary>
-			${visibilityControl('showGhost')}
-			${paceControl('ghostPace')}
-		</details>
-		<details class="settings-group" open>
-			<summary class="settings-group__title">Sound</summary>
-			${visibilityControl('keySound')}
-			${visibilityControl('showMetronome')}
-			${paceControl('metronomeTempo')}
-		</details>
-		<details class="settings-group" open>
-			<summary class="settings-group__title">Colors</summary>
-			<div class="field">
-				<span class="field__label" id="theme-label">${SETTINGS.theme.label}</span>
-				<div class="field__control"><span class="segmented" role="group" aria-labelledby="theme-label">
-					${SETTINGS.theme.choices.map(mode =>
-						`<button class="segmented__option" type="button" data-mode="${mode}">${choiceLabel(mode)}</button>`).join('')}
-				</span></div>
-			</div>
-			<div class="field">
-				<span class="field__label" id="color-mode-label">${SETTINGS.colorMode.label}</span>
-				<div class="field__control"><span class="segmented" role="group" aria-labelledby="color-mode-label">
-					${SETTINGS.colorMode.choices.map(mode =>
-						`<button class="segmented__option" type="button" data-colors="${mode}">${choiceLabel(mode)}</button>`).join('')}
-				</span></div>
-			</div>
-			<div class="scheme-list" id="scheme-list" role="group" aria-label="${SETTINGS.colorScheme.label}">${SETTINGS.colorScheme.choices.map(schemeOption).join('')}</div>
-			${colorKeys.map(colorControl).join('')}
-		</details>
-		<details class="settings-group" open>
-			<summary class="settings-group__title">Settings file</summary>
-			<div class="field">
-				<span class="field__label">JSON file</span>
-				<div class="field__control">
-					<button class="button button--quiet button--small" id="settings-export" type="button">Export</button>
-					<label class="button button--quiet button--small file-button">Import<input class="visually-hidden" id="settings-import" type="file" accept=".json,application/json"></label>
-				</div>
-			</div>
-			<p class="hint" id="settings-file-status" role="status"></p>
+		</div>
+		<p class="hint" id="settings-file-status" role="status"></p>
 		</details>
 	</div>
 </aside>
 <main class="typing__page"><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Zen-type was updated in another tab. <button id="reload" type="button">Reload</button></p>
-<article class="book-page"><header class="book-page__head"><span id="status" role="status">Loading book…</span>
+<article class="book-page"><header class="book-page__head">
 <div id="book-position" hidden><span id="chapter-name"></span><span id="page-number"></span></div>
-<div id="live-aids" hidden>
-	<span class="tag"><strong id="live-wpm"></strong> wpm</span>
-	<span class="tag"><strong id="live-accuracy"></strong> accuracy</span>
-	<span class="tag"><strong id="live-errors"></strong> <span id="error-label"></span></span>
-</div></header>
+</header>
 <div class="book-page__body"><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div></div>
 <p id="capslock" class="hint" role="status" hidden>Caps Lock is on.</p>
 <footer class="book-page__foot">
 <button id="previous-page" aria-label="Previous page" disabled>‹</button>
 <button id="chapter-number" aria-haspopup="dialog" title="Table of contents and page navigation" disabled></button>
-<span class="meter" aria-hidden="true"><span class="meter__fill" id="chapter-meter"></span></span><span id="chapter-progress"></span>
 <button id="return-to-caret" hidden>Back to typing</button>
 <button id="next-page" aria-label="Next page" disabled>›</button>
 <p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p>
@@ -221,6 +227,29 @@ const menuBar = document.querySelector<HTMLElement>('.typing__bar')!;
 const menuEntry = menuBar.querySelector<HTMLElement>('.typing__menu a')!;
 const chaptersLink = document.querySelector<HTMLAnchorElement>('#chapters-link')!;
 const settingsPanel = document.querySelector<HTMLElement>('#settings')!;
+const tabButtons = [...settingsPanel.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+for (const [index, tab] of tabButtons.entries()) {
+	tab.onclick = () => {
+		for (const item of tabButtons) {
+			item.tabIndex = item === tab ? 0 : -1;
+			item.setAttribute('aria-selected', String(item === tab));
+			document.getElementById(item.getAttribute('aria-controls')!)!.hidden = item !== tab;
+		}
+	};
+	tab.onkeydown = event => {
+		let next = index;
+		switch (event.key) {
+			case 'ArrowDown': next = (index + 1) % tabButtons.length; break;
+			case 'ArrowUp': next = (index + tabButtons.length - 1) % tabButtons.length; break;
+			case 'Home': next = 0; break;
+			case 'End': next = tabButtons.length - 1; break;
+			default: return;
+		}
+		event.preventDefault();
+		tabButtons[next]!.focus();
+		tabButtons[next]!.click();
+	};
+}
 const settingsToggle = document.querySelector<HTMLButtonElement>('#settings-toggle')!;
 const status = document.querySelector<HTMLElement>('#status')!;
 const showPosition = document.querySelector<HTMLButtonElement>('#show-position')!;
@@ -440,23 +469,27 @@ settingsPanel.querySelector<HTMLInputElement>('#settings-import')!.onchange = as
 	settingsFileStatus.textContent = `Imported settings from ${file.name}.`;
 };
 // A-/A+, line width (U5.8) and word spacing buttons: `set` clamps to the registry range; a button at its limit is disabled.
-const stepButtons = [...settingsPanel.querySelectorAll<HTMLButtonElement>('button[data-step]')];
 const textSize = settingsPanel.querySelector<HTMLOutputElement>('#text-size')!;
-const lineWidth = settingsPanel.querySelector<HTMLOutputElement>('#line-width')!;
-const wordSpacing = settingsPanel.querySelector<HTMLOutputElement>('#word-spacing')!;
-const stepKey = (button: HTMLButtonElement) => button.dataset.setting as 'fontSize' | 'lineWidth' | 'wordSpacing';
-for (const button of stepButtons) {
-	button.addEventListener('click', () => settings.set(stepKey(button), settings.values[stepKey(button)] + Number(button.dataset.step)));
+for (const button of settingsPanel.querySelectorAll<HTMLButtonElement>('[data-step]')) {
+	const step = Number(button.dataset.step);
+	button.onclick = () => settings.set('fontSize', settings.values.fontSize + step);
+	settings.subscribe(({ fontSize }) => {
+		button.disabled = step < 0 ? fontSize <= SETTINGS.fontSize.min : fontSize >= SETTINGS.fontSize.max;
+	});
 }
-settings.subscribe((values) => {
-	textSize.value = `${values.fontSize} ${SETTINGS.fontSize.unit}`;
-	lineWidth.value = `${values.lineWidth} ${SETTINGS.lineWidth.unit}`;
-	wordSpacing.value = `+${values.wordSpacing} ${SETTINGS.wordSpacing.unit}`;
-	for (const button of stepButtons) {
-		const definition = SETTINGS[stepKey(button)];
-		button.disabled = Number(button.dataset.step) < 0 ? values[stepKey(button)] <= definition.min : values[stepKey(button)] >= definition.max;
-	}
-});
+settings.subscribe(({ fontSize }) => textSize.value = `${fontSize} ${SETTINGS.fontSize.unit}`);
+for (const slider of settingsPanel.querySelectorAll<HTMLInputElement>('[data-range]')) {
+	const key = slider.dataset.range as Parameters<typeof rangeControl>[0];
+	const { min, max, unit } = SETTINGS[key];
+	const output = slider.parentElement!.querySelector('output')!;
+	slider.oninput = () => settings.set(key, slider.valueAsNumber);
+	settings.subscribe(values => {
+		slider.valueAsNumber = values[key];
+		slider.style.setProperty('--fill', `${100 * (values[key] - min) / (max - min)}%`);
+		output.value = `${key === 'wordSpacing' ? '+' : ''}${values[key]} ${unit}`;
+		slider.setAttribute('aria-valuetext', output.value);
+	});
+}
 // Fires only in other tabs; their re-save writes the same JSON, which fires no further event.
 addEventListener('storage', (event) => {
 	// `key` is null after `localStorage.clear()`.
@@ -867,6 +900,7 @@ async function openChapter(next: ReaderBook, nextId: string, index: number, sync
 	const bookTitle = document.createElement('span');
 	bookTitle.id = 'book-title';
 	bookTitle.textContent = `${book.title} · ${book.author}`;
+	bookTitle.title = bookTitle.textContent;
 	status.replaceChildren(bookTitle);
 	// The chapter text starts with its own heading, so the title shows only in the foot.
 	reader.openChapter(chapter, engine, book.chapters);

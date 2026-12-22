@@ -123,11 +123,12 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
     - [x] Open the reader and settings from the app menu, using the current or last book and falling back to Pride and Prejudice, chapter 1. — [diary](../diary/2026-12-17_settings_panel.md)
     - [x] Auto, Dark and Light modes apply across the app and leave the presentation independent. — [diary](../diary/2026-12-17_settings_panel.md)
     - Decision: use a segmented control with “Show” and “Hide” for every binary visibility setting (user, 2026-12-17).
+    - [x] Compact typing menu and tabbed settings with equal-width options and sliders for line width and word spacing. — [diary](../diary/2026-12-22_settings_tabs.md)
     - [x] Give every color scheme a large preview button with its name and sample text in its own colors (needs U5.11). Decision: segmented “Color scheme | Custom colors”; scheme mode ignores color settings, custom mode lays them over the chosen scheme and adds progress and stats colors (user, 2026-12-18). Unchecked: Firefox, narrow layout. — [diary](../diary/2026-12-18_color_scheme_previews.md)
         - [x] Split paired previews diagonally so both light and dark backgrounds and their text are visible on one button.
         - [x] Use the full button for a scheme with a single variant.
     - [x] Panel shell beside or under the book, text size and line width in it; book, chapter and EPUB upload sit there until U6.1 and U6.3. — [diary](../diary/2026-12-17_settings_panel.md)
-    - [ ] Keep the current book visible and apply changes to it immediately, including while dragging a slider.
+    - [x] Keep the current book visible and apply changes to it immediately, including while dragging a slider. — [diary](../diary/2026-12-22_settings_tabs.md)
     - [ ] On narrow screens, place settings at the bottom and limit the panel to 50% of the viewport height.
     - [ ] On wide screens, allow a sidebar only if it fits within 50% of the viewport width. Otherwise use the bottom panel.
     - [ ] For settings with visible effects, keep the active row fully visible and fade the rest of the panel, including its background, to 0.05 opacity. Restore the panel when the interaction ends.
