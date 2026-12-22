@@ -1069,9 +1069,15 @@ main.wrap { padding-block: var(--space-12); }
 /* Popup over a substituted character with the key typed instead (U13.6). */
 .mistyped { position: absolute; padding: .1em .25em; border-radius: var(--radius-sm); color: var(--extra-color); background: var(--extra-background); font-size: .55em; line-height: 1; transform: translate(-50%, -70%); white-space: pre; pointer-events: none; }
 /* Word speed praise sits in the line gap above the word start, quiet enough to read past (U15.4). */
-.praise { position: absolute; color: var(--color-primary); font-size: .45em; line-height: 1; transform: translateY(-90%); white-space: pre; pointer-events: none; }
+/* shortcut: the landing moss (`--color-cta`), which the typing screen does not inherit, fixed for every theme and scheme; upgrade to a reader color setting if users ask to change it. */
+:root { --praise-word-color: light-dark(#4a5a1c, #8c9d48); }
+.praise { --praise-color: var(--praise-word-color); position: absolute; padding: .2em .55em; border: 1px solid color-mix(in srgb, var(--praise-color) 55%, transparent); border-radius: 999px; color: var(--praise-color); background: color-mix(in srgb, var(--praise-color) 12%, var(--color-paper)); font-size: .45em; font-weight: 600; line-height: 1; transform: translate(-50%, -85%); white-space: pre; pointer-events: none; }
+/* Two and three stars switch from moss to the warm primary, so rarer praise stands out. */
+.praise--2, .praise--3 { --praise-color: var(--color-primary); }
 .praise__stars { font-size: .8em; }
+.praise--2 .praise__stars, .praise--3 .praise__stars { color: var(--color-accent); }
 :root:not([data-show-word-praise="true"]) .praise { display: none; }
+[data-show-word-praise="true"] ::highlight(praised) { color: var(--praise-word-color); }
 [data-error-display="hidden"] .extra, [data-error-display="recent"] .extra.old, [data-error-display="hidden"] .mistyped, [data-error-display="recent"] .mistyped.old { display: none; }
 /* Recent keeps errors only in the current and previous word, so old slips stop nagging (U13.8). */
 [data-error-display="recent"] ::highlight(recent-errors) { color: var(--error-color); background: var(--error-background); text-decoration: underline wavy var(--error-color) 1.5px; text-underline-offset: .2em; }

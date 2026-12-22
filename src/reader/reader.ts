@@ -39,7 +39,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, isReading, touc
 	const marks: { position: number; element: HTMLSpanElement }[] = [];
 	const wordSpeed = new WordSpeed();
 	/** Praise labels of this chapter; they stay once shown (U15.4). `placed` is false until checked for overlap. */
-	const praiseLabels: { pos: number; element: HTMLSpanElement; placed: boolean }[] = [];
+	const praiseLabels: { pos: number; end: number; element: HTMLSpanElement; placed: boolean }[] = [];
 	let measureWhitespace = true;
 	let currentView: View;
 	/** Start of the word before the one being typed; the recent error display hides errors before it (U13.8). */
@@ -142,26 +142,44 @@ export function createReader({ inputAdapter, menuEntry, isShown, isReading, touc
 		});
 	}
 
-	function addPraise({ pos, wpm, stars, praise }: WordPraise): void {
+	function addPraise({ pos, end, wpm, stars }: WordPraise): void {
 		const element = document.createElement('span');
-		element.className = 'praise';
+		element.className = `praise praise--${stars}`;
 		const starMarks = document.createElement('span');
 		starMarks.className = 'praise__stars';
 		starMarks.textContent = '★'.repeat(stars);
-		element.append(`${Math.round(wpm)} ${praise} `, starMarks);
+		element.append(`${Math.round(wpm)} `, starMarks);
 		overlay.append(element);
-		praiseLabels.push({ pos, element, placed: false });
+		praiseLabels.push({ pos, end, element, placed: false });
 	}
 
-	/** Labels sit above the word start; a new label that would overlap a shown one is dropped (U15.5). */
+	/** Range over rendered text `start` to `end`; null when part of it is outside the rendered window. */
+	function textRange(start: number, end: number): Range | null {
+		const first = nodes.find(node => start >= node.start && start < node.end);
+		const last = nodes.find(node => end > node.start && end <= node.end);
+		if (!first || !last) return null;
+		const range = document.createRange();
+		range.setStart(first.node, start - first.start);
+		range.setEnd(last.node, end - last.start);
+		return range;
+	}
+
+	/** Labels sit centered above the word and tint it; a new label that would overlap a shown one is dropped (U15.5). */
 	function positionPraise(bounds: DOMRect): void {
+		const highlight = readerHighlight('praised');
+		// Above `correct`, which also colors typed text.
+		highlight.priority = 1;
+		highlight.clear();
 		if (!praiseLabels.length || !isShown()) return;
-		const starts = praiseLabels.map(({ pos }) => characterRect(pos));
+		const words = praiseLabels.map(({ pos, end }) => textRange(pos, end));
 		praiseLabels.forEach(({ element }, index) => {
-			const rect = starts[index];
+			const word = words[index];
+			// A word split by a line break: the label stays over its first part.
+			const rect = word?.getClientRects()[0];
 			element.hidden = !rect;
-			if (!rect) return;
-			element.style.left = `${rect.left - bounds.left}px`;
+			if (!word || !rect) return;
+			highlight.add(word);
+			element.style.left = `${rect.left + rect.width / 2 - bounds.left}px`;
 			element.style.top = `${rect.top - bounds.top}px`;
 		});
 		const shown = praiseLabels.filter(label => label.placed && !label.element.hidden).map(label => label.element.getBoundingClientRect());

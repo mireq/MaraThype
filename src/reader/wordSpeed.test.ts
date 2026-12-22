@@ -37,6 +37,7 @@ test('praises only clean words faster than the 75th percentile', () => {
 	assert.equal(typeWord(240), undefined);
 	const praise = typeWord(150)!;
 	assert.equal(praise.pos, 13 * WORD_LENGTH);
+	assert.equal(praise.end, 13 * WORD_LENGTH + 4);
 	assert.equal(praise.stars, 3);
 	assert.equal(praise.praise, 'wow');
 	assert.equal(Math.round(praise.wpm), 80);

@@ -19,3 +19,10 @@
 - Labels do not check overlap with mistyped popups.
 - Words with 1:N alternatives may get no praise if a non-final key returns another op.
 - Label bottom touches descenders of the line above at large line heights not checked; checked only default theme and font.
+
+## Restyle after reference image (later same day)
+- Label is a pill centered above the word: text "<wpm> ★…", no praise word (user: number is useful, "wow" is not). 1 star moss, 2 and 3 stars warm primary with accent stars.
+- Praised word tinted moss via `::highlight(praised)` (priority 1, above `correct`), rebuilt each overlay pass from `textRange(pos, end)`. `WordPraise` got `end` (trailing space).
+- `--praise-word-color` on `:root`: `--color-cta` lives only in `.app-page` scope and the typing screen does not get it. Fixed for every scheme (shortcut comment).
+- Checked: `wordSpeed.test.ts` pass 3, `tsc` clean. Browser screenshot showed pills before the color fix; final look (fixed color, number text, label placement) not re-checked. First screenshot looked like some labels sat one line low; not diagnosed.
+- `praise` word field and `PRAISE_WORDS` still in `wordSpeed.ts`, unused by the reader.

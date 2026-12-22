@@ -9,7 +9,8 @@ const TWO_STARS_PERCENTILE = 0.9;
 const PRAISE_WORDS = ['nice', 'great', 'wow'] as const;
 const CHARS_PER_WORD = 5;
 
-export type WordPraise = { pos: number; wpm: number; stars: 1 | 2 | 3; praise: string };
+/** `pos` is the first word character, `end` the trailing space after the word. */
+export type WordPraise = { pos: number; end: number; wpm: number; stars: 1 | 2 | 3; praise: string };
 
 function percentile(sorted: readonly number[], share: number): number {
 	return sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))]!;
@@ -58,7 +59,7 @@ export class WordSpeed {
 		const stars = wpm > sorted.at(-1)! ? 3 : wpm > percentile(sorted, TWO_STARS_PERCENTILE) ? 2 : 1;
 		let pos = wordStart;
 		while (pos < end && /\s/.test(text[pos]!)) pos++;
-		return { pos, wpm, stars, praise: PRAISE_WORDS[stars - 1]! };
+		return { pos, end, wpm, stars, praise: PRAISE_WORDS[stars - 1]! };
 	}
 
 	private tick(t: number): void {
