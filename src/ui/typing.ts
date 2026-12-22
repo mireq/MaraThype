@@ -1,7 +1,7 @@
 import { loadBook as fetchBook } from '../book/books.ts';
 import { type Alternatives, Engine, ENGINE_VERSION, OP } from '../engine/engine.ts';
 import type { ReaderBook } from '../book/html.ts';
-import { databaseEvents, flagsFromRecord, fromRecord, loadLastChapter, loadProgress, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, rebuildAggregates, saveFlush, saveLastChapter, SessionClock, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from '../store/storage.ts';
+import { databaseEvents, flagsFromRecord, fromRecord, loadLastChapter, loadProgress, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, rebuildAggregates, remapProgress, saveFlush, saveLastChapter, SessionClock, skippedState, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from '../store/storage.ts';
 import { MARKER, PAUSE_REASON_BY_MARKER, type PauseMarker } from '../store/rawlog.ts';
 import { recordFlush, Recorder } from '../store/recorder.ts';
 import { CharStats, speed } from '../store/stats.ts';
@@ -67,6 +67,7 @@ if (!app) throw new Error('Missing #app element');
 app.innerHTML = `<div class="typing"><header class="wrap typing__bar"><a class="brand typing__brand" href="#/" aria-label="Zen-type home"><span class="brand__logo" aria-hidden="true">${logo}</span></a>
 <nav class="typing__menu" aria-label="Menu"><a class="app-bar__link" href="#/library">Books</a><a class="app-bar__link" id="chapters-link" href="#/library">Chapters</a>
 <button class="app-bar__link typing__settings-toggle" id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
+<button class="app-bar__link typing__settings-toggle" id="fullscreen-toggle" type="button" aria-pressed="false" aria-label="Fullscreen" title="Fullscreen" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 <a class="app-bar__link" href="../?home">Intro</a></nav></header>
 <aside class="settings-panel" id="settings" aria-labelledby="settings-title" hidden>
 	<header class="settings-panel__head">
@@ -209,6 +210,11 @@ app.innerHTML = `<div class="typing"><header class="wrap typing__bar"><a class="
 <h2 id="settings-import-title">Replace settings?</h2>
 <p id="settings-import-text"></p>
 <form method="dialog"><button value="cancel" autofocus>Cancel</button><button value="accept">Replace settings</button></form>
+</dialog>
+<dialog id="progress-remap" aria-labelledby="progress-remap-title" aria-describedby="progress-remap-text">
+<h2 id="progress-remap-title">Book text changed</h2>
+<p id="progress-remap-text"></p>
+<form method="dialog"><button value="cancel">Start chapter over</button><button value="accept" autofocus></button></form>
 </dialog></div>`;
 
 const menuBar = document.querySelector<HTMLElement>('.typing__bar')!;
@@ -401,6 +407,7 @@ settings.subscribe((values) => saveSettings(settingsStorage, values));
 // Settings file (U10.7): same JSON as storage, so an import runs the storage migrations.
 const settingsFileStatus = settingsPanel.querySelector<HTMLElement>('#settings-file-status')!;
 const importConfirm = document.querySelector<HTMLDialogElement>('#settings-import-confirm')!;
+const progressRemap = document.querySelector<HTMLDialogElement>('#progress-remap')!;
 settingsPanel.querySelector<HTMLButtonElement>('#settings-export')!.onclick = () => {
 	const link = document.createElement('a');
 	link.href = URL.createObjectURL(new Blob([serializeSettings(settings.values)], { type: 'application/json' }));
@@ -800,6 +807,20 @@ async function openChapter(next: ReaderBook, nextId: string, index: number, sync
 	}
 	if (version !== openVersion) return;
 	if (syncing && (!typingShown || !canSync() || book !== next || chapterIndex !== index || !record || (record.updatedAt ?? 0) <= loadedProgressTime)) return;
+	const sameText = record?.textHash === next.textHash;
+	let remap = record && !sameText ? remapProgress(record, next.text, chapter.start, chapter.end) : null;
+	if (remap && !remap.exact) {
+		// Asked before any state changes, so no flush runs for a half-switched chapter meanwhile.
+		const share = Math.round(100 * (remap.offset - chapter.start) / Math.max(chapter.end - chapter.start, 1));
+		progressRemap.querySelector('#progress-remap-text')!.textContent = `The saved position in “${chapter.title}” was not found in the updated text. Resume at the paragraph near ${share}% of the chapter, or start it over?`;
+		progressRemap.querySelector('button[value="accept"]')!.textContent = `Resume near ${share}%`;
+		// Escape closes without a button value and keeps the estimate, so progress never resets unasked.
+		progressRemap.returnValue = '';
+		progressRemap.showModal();
+		await new Promise(resolve => progressRemap.addEventListener('close', resolve, { once: true }));
+		if (version !== openVersion) return;
+		if (progressRemap.returnValue === 'cancel') remap = null;
+	}
 	loadedProgressTime = record?.updatedAt ?? 0;
 	chapterEnd.close();
 	save();
@@ -829,7 +850,7 @@ async function openChapter(next: ReaderBook, nextId: string, index: number, sync
 	catch (error) {
 		console.error(error);
 	}
-	const state = stateFromMirror(mirror, record, bookId, chapterIndex, book.textHash, chapter.start, chapter.end) ?? fromRecord(record, book.textHash, chapter.start, chapter.end);
+	const state = remap ? skippedState(chapter.start, chapter.end, remap.offset) : stateFromMirror(mirror, record, bookId, chapterIndex, book.textHash, chapter.start, chapter.end) ?? fromRecord(record, book.textHash, chapter.start, chapter.end);
 	try {
 		engine = new Engine(book.text, { chapter: [chapter.start, chapter.end], alternatives, ...(state && { state }) });
 	}
@@ -838,7 +859,8 @@ async function openChapter(next: ReaderBook, nextId: string, index: number, sync
 		engine = new Engine(book.text, { chapter: [chapter.start, chapter.end], alternatives });
 	}
 	// A fresh engine emits no retype, so flags saved with a rejected state do no harm.
-	charStats.restoreFlags(chapter.start, flagsFromRecord(record, chapter.start, chapter.end));
+	// Flags of another text sit at the wrong positions.
+	charStats.restoreFlags(chapter.start, flagsFromRecord(sameText ? record : undefined, chapter.start, chapter.end));
 	status.textContent = `${book.title} · ${book.author}`;
 	// The chapter text starts with its own heading, so the title shows only in the foot.
 	reader.openChapter(chapter, engine, book.chapters);
@@ -865,6 +887,22 @@ function showSettings(shown: boolean): void {
 	settingsToggle.setAttribute('aria-expanded', String(shown));
 }
 settingsToggle.addEventListener('click', () => showSettings(settingsToggle.getAttribute('aria-expanded') !== 'true'));
+const fullscreenToggle = document.querySelector<HTMLButtonElement>('#fullscreen-toggle')!;
+// iPhone Safari has no Fullscreen API for pages, so the button stays hidden there.
+fullscreenToggle.hidden = !document.fullscreenEnabled;
+fullscreenToggle.addEventListener('click', async () => {
+	try {
+		if (document.fullscreenElement) await document.exitFullscreen();
+		else await document.documentElement.requestFullscreen();
+	} catch {
+		// Refused by the browser or a permissions policy: the page stays as it was.
+	}
+	input.focus();
+});
+// Esc or F11 also leave fullscreen, so the button follows the document, not its own clicks.
+document.addEventListener('fullscreenchange', () => {
+	fullscreenToggle.setAttribute('aria-pressed', String(document.fullscreenElement !== null));
+});
 document.querySelector<HTMLButtonElement>('#settings-close')!.addEventListener('click', () => {
 	showSettings(false);
 	input.focus();

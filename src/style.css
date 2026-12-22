@@ -666,9 +666,9 @@ a { color: inherit; }
 .typing__brand .brand__logo { height: 26px; }
 .typing__menu { display: flex; align-items: center; gap: var(--space-1); margin-left: auto; }
 /* `.app-bar__link` look on a button, so the reset drops the control border. */
-.typing__settings-toggle.app-bar__link { display: inline-flex; align-items: center; gap: var(--space-2); border: 0; background: var(--color-paper); color: var(--color-ink-muted); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.typing__settings-toggle.app-bar__link:not([hidden]) { display: inline-flex; align-items: center; gap: var(--space-2); border: 0; background: var(--color-paper); color: var(--color-ink-muted); font: inherit; font-size: var(--text-sm); cursor: pointer; }
 .typing__settings-toggle.app-bar__link:hover { background: var(--color-wash); color: var(--color-ink); }
-.typing__settings-toggle[aria-expanded="true"] { color: var(--color-ink); background: var(--color-wash); }
+.typing__settings-toggle:is([aria-expanded="true"], [aria-pressed="true"]) { color: var(--color-ink); background: var(--color-wash); }
 .icon { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
 
 /* ---------- Settings panel ---------- */
