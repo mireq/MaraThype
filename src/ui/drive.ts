@@ -4,63 +4,12 @@ import { loadSettings, parseSettings, serializeSettings, SETTINGS_STORAGE_KEY, S
 import { decodeBackup } from '../store/backup.ts';
 import { DB_VERSION, mergeSnapshot, needsSyncRebuild, rebuildAggregates, syncSnapshot } from '../store/storage.ts';
 
-const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const GOOGLE_API = 'https://www.googleapis.com';
 const DRIVE = GOOGLE_API + '/drive/v3';
 const FOLDER = 'appDataFolder';
 const HISTORY = 'zen-type-history-';
 const BOOKS = 'zen-type-books-';
 const INSTALLATION = 'zen-type:drive-installation';
-
-interface Token {
-	access_token: string;
-	expires_in: number;
-	scope: string;
-	error?: string;
-}
-
-interface GoogleIdentity {
-	initTokenClient(options: {
-		client_id: string;
-		scope: string;
-		include_granted_scopes: boolean;
-		callback: (token: Token) => void;
-		error_callback: (error: { type: string }) => void;
-	}): { requestAccessToken(): void };
-}
-
-export function googleIdentity(): Promise<GoogleIdentity> {
-	const identity = () => (window as Window & { google?: { accounts: { oauth2: GoogleIdentity } } }).google?.accounts.oauth2;
-	const existing = identity();
-	if (existing) return Promise.resolve(existing);
-	return new Promise((resolve, reject) => {
-		const script = document.createElement('script');
-		script.src = 'https://accounts.google.com/gsi/client';
-		const failed = () => reject(new Error('Could not load Google sign-in. Check your connection and try again.'));
-		script.onerror = failed;
-		script.onload = () => {
-			const loaded = identity();
-			if (loaded) resolve(loaded);
-			else failed();
-		};
-		document.head.append(script);
-	});
-}
-
-export function authorize(identity: GoogleIdentity, clientId: string): Promise<Token> {
-	return new Promise((resolve, reject) => {
-		identity.initTokenClient({
-			client_id: clientId,
-			scope: DRIVE_SCOPE,
-			include_granted_scopes: false,
-			callback: token => {
-				if (token.error || !token.access_token || !token.scope?.split(' ').includes(DRIVE_SCOPE)) reject(new Error('Google Drive access was not granted.'));
-				else resolve(token);
-			},
-			error_callback: error => reject(new Error(error.type === 'popup_closed' ? 'Sign-in cancelled.' : 'Allow pop-ups to log in with Google.')),
-		}).requestAccessToken();
-	});
-}
 
 interface DriveFile {
 	id: string;

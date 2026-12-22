@@ -15,6 +15,9 @@
 npm-debug.log*
 
 # Local environment
+/backend/settings.env
+/backend/.venv/
+/backend/__pycache__/
 .env.local
 .env.*.local
 

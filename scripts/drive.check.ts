@@ -15,12 +15,21 @@ let emailAddress = 'reader@example.org';
 async function device(page: Page, url: string, seed = true) {
 	page.setDefaultTimeout(6000);
 	page.on('pageerror', error => console.error(error));
-	await page.route('https://accounts.google.com/**', route => route.fulfill({
-		contentType: 'application/javascript',
-		body: `window.google = { accounts: { oauth2: { initTokenClient: options => ({
-			requestAccessToken: () => options.callback({access_token: 'test', expires_in: 3600, scope: options.scope})
-		}) } } };`,
-	}));
+	await page.route('**/api/oauth/login', async route => {
+		await page.context().addCookies([{ url, name: 'session', value: 'active', httpOnly: true, expires: Date.now() / 1000 + 86400 }]);
+		await route.fulfill({ status: 302, headers: { Location: '/app/?drive=connected' } });
+	});
+	await page.route('**/api/oauth/token*', async route => {
+		assert.equal(route.request().method(), 'POST');
+		const cookies = await page.context().cookies(url);
+		if (expired || !cookies.some(cookie => cookie.name === 'session')) return route.fulfill({ status: 401 });
+		await route.fulfill({ json: { access_token: 'test', expires_in: 3600 } });
+	});
+	await page.route('**/api/oauth/logout', async route => {
+		assert.equal(route.request().method(), 'POST');
+		await page.context().clearCookies({ name: 'session' });
+		await route.fulfill({ status: 204 });
+	});
 	await page.route('https://www.googleapis.com/**', async route => {
 		const request = route.request();
 		const path = new URL(request.url()).pathname;
@@ -92,6 +101,7 @@ try {
 	try {
 		const first = await browser.newPage();
 		const second = await browser.newPage({ viewport: { width: 375, height: 760 }, colorScheme: 'dark' });
+		await second.clock.install();
 		const url = server.resolvedUrls!.local[0]!;
 		const book = await device(first, url);
 		await device(second, url);
@@ -156,15 +166,22 @@ try {
 			return loadLastChapter('offline-book');
 		}), 3);
 		await third.getByRole('button', { name: 'Log out' }).click();
+		await third.getByRole('button', { name: 'Continue offline' }).waitFor();
+		assert.equal((await third.context().cookies(url)).length, 0);
 		await third.reload();
 		await third.getByRole('button', { name: 'Log in', exact: true }).waitFor();
 		assert.deepEqual(await history(third), totals);
-		await second.clock.setFixedTime(new Date(Date.now() + 3_601_000));
+		const renewal = second.waitForRequest('**/api/oauth/token');
+		await second.clock.fastForward(3_601_000);
+		await renewal;
+		await second.locator('dialog[open] .status').filter({ hasText: 'Last synced' }).waitFor();
 		await second.reload();
 		await second.locator('.login').click();
-		await second.getByRole('button', { name: 'Reconnect Google Drive' }).waitFor();
+		await second.locator('dialog[open] .status').filter({ hasText: 'Last synced' }).waitFor();
 		expired = true;
+		const bypass = first.waitForRequest('**/api/oauth/token?refresh=1');
 		await first.getByRole('button', { name: 'Sync now' }).click();
+		await bypass;
 		await first.getByRole('button', { name: 'Reconnect Google Drive' }).waitFor();
 		await first.reload();
 		await first.locator('.login').click();

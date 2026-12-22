@@ -1,18 +1,19 @@
 <script lang="ts">
-	import { onDestroy, untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { databaseEvents } from '../store/storage.ts';
 	import { SETTINGS_UPDATED_KEY } from '../settings/settings.ts';
-	import { authorize, AuthorizationExpired, Drive, googleIdentity } from './drive.ts';
-	import { clearToken, loadToken, saveToken } from './driveSession.ts';
+	import { AuthorizationExpired, Drive } from './drive.ts';
+	import { logout, renewAccess } from './driveSession.ts';
 	import { canSync } from './typing.ts';
 	import logo from '../../presentation/assets/logo.svg?raw';
 
 	let { clientId, typing, refresh }: { clientId: string; typing: boolean; refresh: () => void } = $props();
 	const POLL_MS = 60_000;
 	const SAVE_DELAY_MS = 15_000;
+	const RETURN_ROUTE = 'zen-type:drive-return';
 	const sessionKey = $derived('zen-type:drive-session:' + clientId);
 	let dialog: HTMLDialogElement;
-	let identity = $state.raw<Awaited<ReturnType<typeof googleIdentity>>>();
+	let active = $state(false);
 	let drive = $state.raw<Drive>();
 	let account = $state('');
 	let displayName = $state('');
@@ -26,40 +27,47 @@
 	let expiresAt = 0;
 	let pending: number | undefined;
 	let poll: number | undefined;
-	let expiry: number | undefined;
+	let generation = 0;
 
 	function stopTimers() {
+		generation++;
 		clearInterval(poll);
 		clearTimeout(pending);
-		clearTimeout(expiry);
 		pending = undefined;
+		active = false;
+		drive = undefined;
+		busy = false;
+		dirty = true;
 	}
 
 	function disconnect(expired = false) {
 		stopTimers();
-		drive = undefined;
-		expiresAt = 0;
 		if (!expired) {
 			account = '';
 			displayName = '';
 			books = false;
+			localStorage.removeItem(sessionKey);
 		}
-		dirty = true;
 		failed = expired;
 		status = expired ? 'Reconnect Google Drive to resume sync. Your changes are saved on this device.' : '';
+	}
+
+	async function signOut() {
+		busy = true;
 		try {
-			if (account) remember();
-			else localStorage.removeItem(sessionKey);
-			void clearToken(clientId).catch(report);
+			await logout();
+			disconnect();
 		}
 		catch (error) {
 			report(error);
 		}
-		if (dialog?.open && !identity && !busy) void open();
+		finally {
+			busy = false;
+		}
 	}
 
 	function remember() {
-		localStorage.setItem(sessionKey, JSON.stringify({ account, displayName, expiresAt, books }));
+		localStorage.setItem(sessionKey, JSON.stringify({ account, displayName, books }));
 	}
 
 	function chooseBooks(include: boolean) {
@@ -69,16 +77,8 @@
 		void sync(true);
 	}
 
-	function connect(connection: Drive) {
-		drive = connection;
-		booksDirty = books;
-		expiry = window.setTimeout(() => { if (!busy) disconnect(true); }, expiresAt - Date.now());
-		poll = window.setInterval(() => void sync(), POLL_MS);
-	}
-
-	async function restoreSession() {
+	function restoreSession(connected = false) {
 		stopTimers();
-		drive = undefined;
 		account = '';
 		displayName = '';
 		books = false;
@@ -86,39 +86,42 @@
 		status = '';
 		try {
 			const stored = localStorage.getItem(sessionKey) ?? sessionStorage.getItem(sessionKey);
-			if (!stored) return;
-			const session = JSON.parse(stored);
-			sessionStorage.removeItem(sessionKey);
-			if (typeof session.account !== 'string' || !Number.isFinite(session.expiresAt)) return;
-			account = session.account;
-			displayName = typeof session.displayName === 'string' ? session.displayName : '';
-			expiresAt = session.expiresAt;
-			books = session.books === true;
-			if (expiresAt <= Date.now()) return disconnect(true);
-			busy = true;
-			if (typeof session.accessToken === 'string') {
-				await saveToken(clientId, account, expiresAt, session.accessToken);
-				remember();
+			if (stored) {
+				const session = JSON.parse(stored);
+				sessionStorage.removeItem(sessionKey);
+				if (typeof session.account === 'string') {
+					account = session.account;
+					displayName = typeof session.displayName === 'string' ? session.displayName : '';
+					books = session.books === true;
+					if ('expiresAt' in session) remember();
+				}
 			}
-			const accessToken = await loadToken(clientId, account, expiresAt);
-			if (account !== session.account || expiresAt !== session.expiresAt) return;
-			if (!accessToken) return disconnect(true);
-			const connection = new Drive(accessToken);
-			connect(connection);
-			if (session.displayName === undefined && navigator.onLine) {
-				const profile = await connection.account();
-				if (connection !== drive) return;
-				displayName = profile.displayName?.trim() ?? '';
-				remember();
-			}
+			if (!account && !connected) return;
+			active = true;
+			poll = window.setInterval(() => void sync(), POLL_MS);
+			void sync();
 		}
 		catch (error) {
 			report(error);
 		}
-		finally {
-			busy = false;
-		}
-		await sync();
+	}
+
+	async function renew(current: number, rejected: boolean) {
+		const token = await renewAccess(rejected);
+		if (current !== generation) return;
+		if (!token) return disconnect(true);
+		const connection = new Drive(token.access_token);
+		const expiration = Date.now() + token.expires_in * 1000;
+		const profile = await connection.account();
+		if (current !== generation) return;
+		if (!profile.emailAddress || account !== profile.emailAddress) books = false;
+		account = profile.emailAddress || profile.displayName || 'Google Drive';
+		displayName = profile.displayName?.trim() ?? '';
+		remember();
+		drive = connection;
+		expiresAt = expiration;
+		dirty = true;
+		booksDirty = books;
 	}
 
 	function report(error: unknown) {
@@ -127,56 +130,18 @@
 		status = error instanceof Error ? error.message : 'Could not sync with Google Drive.';
 	}
 
-	async function open() {
-		if (!dialog.open) dialog.showModal();
-		if (drive || identity || busy) return;
-		busy = true;
-		try {
-			identity = await googleIdentity();
-		}
-		catch (error) {
-			report(error);
-		}
-		finally {
-			busy = false;
-		}
+	function login() {
+		sessionStorage.setItem(RETURN_ROUTE, location.hash);
+		location.assign('/api/oauth/login');
 	}
 
-	async function login() {
-		if (!identity || busy) return;
-		busy = true;
-		failed = false;
-		status = 'Waiting for Google…';
-		try {
-			const token = await authorize(identity, clientId);
-			const connection = new Drive(token.access_token);
-			const expiration = Date.now() + Number(token.expires_in) * 1000;
-			const { emailAddress, displayName: name } = await connection.account();
-			const selected = emailAddress || name || 'Google Drive';
-			await saveToken(clientId, selected, expiration, token.access_token);
-			if (!emailAddress || account !== emailAddress) books = false;
-			expiresAt = expiration;
-			account = selected;
-			displayName = name?.trim() ?? '';
-			remember();
-			connect(connection);
-		}
-		catch (error) {
-			report(error);
-		}
-		finally {
-			busy = false;
-		}
-		await sync();
-	}
-
-	async function sync(force = false) {
-		if (!drive || busy) return;
+	async function sync(force = false, rejected = false) {
+		if (!active || busy) return;
 		if (force) {
 			dirty = true;
 			booksDirty = books;
 		}
-		if (Date.now() >= expiresAt) return disconnect(true);
+		const current = generation;
 		if (!navigator.onLine) {
 			status = 'Offline. Sync will resume when you reconnect.';
 			return;
@@ -184,27 +149,36 @@
 		busy = true;
 		failed = false;
 		status = 'Syncing…';
+		const renewing = !drive || Date.now() + POLL_MS >= expiresAt;
 		try {
+			if (renewing) await renew(current, rejected);
+			if (current !== generation || !drive) return;
 			const settingsTime = localStorage.getItem(SETTINGS_UPDATED_KEY);
 			const upload = dirty || settingsTime !== lastSettingsTime;
 			const uploadBooks = booksDirty;
 			dirty = false;
 			booksDirty = false;
 			const waiting = await drive.sync({ includeBooks: books, upload, uploadBooks, canMerge: canSync, refresh });
+			if (current !== generation) return;
 			lastSettingsTime = settingsTime;
 			if (waiting) status = 'History saved. Open or import missing books to rebuild detailed statistics.';
 			else if (!canSync()) status = 'Open the library in the active typing tab to load changes.';
 			else status = 'Last synced at ' + new Date().toLocaleTimeString();
 		}
 		catch (error) {
+			if (current !== generation) return;
 			dirty = true;
 			booksDirty = books;
+			if (!rejected && error instanceof AuthorizationExpired) {
+				drive = undefined;
+				busy = false;
+				await sync(false, true);
+				return;
+			}
 			report(error);
 		}
 		finally {
-			busy = false;
-			if (drive && Date.now() >= expiresAt) disconnect(true);
-			else if (!drive && dialog.open && !identity) void open();
+			if (current === generation) busy = false;
 		}
 	}
 
@@ -218,24 +192,35 @@
 		}, SAVE_DELAY_MS);
 	}
 
-	void restoreSession();
 	$effect(() => {
 		if (!typing) untrack(() => void sync());
 	});
-	databaseEvents.addEventListener('saved', saved);
-	databaseEvents.addEventListener('book-saved', saved);
-	onDestroy(() => {
-		databaseEvents.removeEventListener('saved', saved);
-		databaseEvents.removeEventListener('book-saved', saved);
-		stopTimers();
+	onMount(() => {
+		const result = new URLSearchParams(location.search).get('drive');
+		if (result === 'connected' || result === 'cancelled') {
+			history.replaceState(history.state, '', location.pathname + location.hash);
+			const route = sessionStorage.getItem(RETURN_ROUTE);
+			sessionStorage.removeItem(RETURN_ROUTE);
+			if (route) location.hash = route;
+			dialog.showModal();
+		}
+		restoreSession(result === 'connected');
+		if (result === 'cancelled') status = 'Sign-in cancelled.';
+		databaseEvents.addEventListener('saved', saved);
+		databaseEvents.addEventListener('book-saved', saved);
+		return () => {
+			databaseEvents.removeEventListener('saved', saved);
+			databaseEvents.removeEventListener('book-saved', saved);
+			stopTimers();
+		};
 	});
 </script>
 
 <svelte:window ononline={() => void sync()} onstorage={event => {
 	if (event.key === SETTINGS_UPDATED_KEY) saved();
-	if (event.key === sessionKey || event.key === null) void restoreSession();
+	if (event.key === sessionKey || event.key === null) restoreSession();
 }} />
-<button class="site-header__link login" onclick={open} aria-haspopup="dialog">
+<button class="site-header__link login" onclick={() => dialog.showModal()} aria-haspopup="dialog">
 	{#if account}
 		<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
 		<span>{displayName || account}</span>
@@ -262,13 +247,13 @@
 		<p class="muted">Books stay on this device unless you enable book sync. You can keep typing offline.</p>
 	{/if}
 	<p class="status" class:failed role="status">{status}</p>
-	{#if drive}
+	{#if active}
 		<button class="button" disabled={busy} onclick={() => sync(true)}>Sync now</button>
 	{:else}
-		<button class="button" disabled={busy} onclick={identity ? login : open}>{identity ? account ? 'Reconnect Google Drive' : 'Log in with Google' : busy ? 'Loading Google…' : 'Try again'}</button>
+		<button class="button" disabled={busy} onclick={login}>{account ? 'Reconnect Google Drive' : 'Log in with Google'}</button>
 	{/if}
-	{#if account}
-		<button class="button button--ghost" disabled={busy} onclick={() => disconnect()}>Log out</button>
+	{#if account || active}
+		<button class="button button--ghost" disabled={busy} onclick={signOut}>Log out</button>
 	{:else}
 		<button class="button button--ghost" onclick={() => dialog.close()}>Continue offline</button>
 	{/if}
