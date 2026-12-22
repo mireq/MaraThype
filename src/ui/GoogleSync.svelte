@@ -1,15 +1,16 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import { databaseEvents } from '../store/storage.ts';
+	import { databaseEvents, type ProgressRecord } from '../store/storage.ts';
 	import { SETTINGS_UPDATED_KEY } from '../settings/settings.ts';
 	import { AuthorizationExpired, Drive } from './drive.ts';
 	import { logout, renewAccess } from './driveSession.ts';
-	import { canSync } from './typing.ts';
+	import { canSync, setTypingSync } from './typing.ts';
 	import logo from '../../presentation/assets/logo.svg?raw';
 
 	let { clientId, typing, refresh }: { clientId: string; typing: boolean; refresh: () => void } = $props();
-	const POLL_MS = 60_000;
-	const SAVE_DELAY_MS = 15_000;
+	const POLL_MS = 15_000;
+	const SAVE_DELAY_MS = 100;
+	const RENEW_AHEAD_MS = 60_000;
 	const RETURN_ROUTE = 'zen-type:drive-return';
 	const sessionKey = $derived('zen-type:drive-session:' + clientId);
 	let dialog: HTMLDialogElement;
@@ -28,12 +29,17 @@
 	let pending: number | undefined;
 	let poll: number | undefined;
 	let generation = 0;
+	let pendingPosition: ProgressRecord | undefined;
+	let resync = false;
 
 	function stopTimers() {
 		generation++;
 		clearInterval(poll);
 		clearTimeout(pending);
 		pending = undefined;
+		setTypingSync(false);
+		pendingPosition = undefined;
+		resync = false;
 		active = false;
 		drive = undefined;
 		busy = false;
@@ -98,6 +104,7 @@
 			}
 			if (!account && !connected) return;
 			active = true;
+			setTypingSync(true);
 			poll = window.setInterval(() => void sync(), POLL_MS);
 			void sync();
 		}
@@ -136,11 +143,18 @@
 	}
 
 	async function sync(force = false, rejected = false) {
-		if (!active || busy) return;
+		if (!active) return;
 		if (force) {
 			dirty = true;
 			booksDirty = books;
 		}
+		if (busy) {
+			resync = true;
+			return;
+		}
+		clearTimeout(pending);
+		pending = undefined;
+		resync = false;
 		const current = generation;
 		if (!navigator.onLine) {
 			status = 'Offline. Sync will resume when you reconnect.';
@@ -148,21 +162,24 @@
 		}
 		busy = true;
 		failed = false;
-		status = 'Syncing…';
-		const renewing = !drive || Date.now() + POLL_MS >= expiresAt;
+		// Background syncs keep the last status, so an open dialog does not blink every poll.
+		if (force || !status) status = 'Syncing…';
+		const renewing = !drive || Date.now() + RENEW_AHEAD_MS >= expiresAt;
 		try {
 			if (renewing) await renew(current, rejected);
 			if (current !== generation || !drive) return;
 			const settingsTime = localStorage.getItem(SETTINGS_UPDATED_KEY);
 			const upload = dirty || settingsTime !== lastSettingsTime;
 			const uploadBooks = booksDirty;
+			const position = pendingPosition;
 			dirty = false;
 			booksDirty = false;
 			const waiting = await drive.sync({ includeBooks: books, upload, uploadBooks, canMerge: canSync, refresh });
 			if (current !== generation) return;
+			if (upload && position === pendingPosition) pendingPosition = undefined;
 			lastSettingsTime = settingsTime;
 			if (waiting) status = 'History saved. Open or import missing books to rebuild detailed statistics.';
-			else if (!canSync()) status = 'Open the library in the active typing tab to load changes.';
+			else if (!canSync()) status = 'Incoming changes will load when you pause.';
 			else status = 'Last synced at ' + new Date().toLocaleTimeString();
 		}
 		catch (error) {
@@ -178,14 +195,32 @@
 			report(error);
 		}
 		finally {
-			if (current === generation) busy = false;
+			if (current === generation) {
+				busy = false;
+				if (resync) void sync();
+			}
 		}
+	}
+
+	function trackPosition(event: Event) {
+		if (active) pendingPosition = (event as CustomEvent<ProgressRecord>).detail;
+	}
+
+	function leaving() {
+		if (!drive || !pendingPosition || !navigator.onLine) return;
+		const current = generation;
+		const position = pendingPosition;
+		pendingPosition = undefined;
+		void drive.savePosition(position).catch(error => {
+			if (current === generation) pendingPosition ??= position;
+			console.error(error);
+		});
 	}
 
 	function saved(event?: Event) {
 		if (event?.type === 'book-saved') booksDirty = true;
 		dirty = true;
-		if (!drive || pending !== undefined) return;
+		if (!active || pending !== undefined) return;
 		pending = window.setTimeout(() => {
 			pending = undefined;
 			void sync();
@@ -207,16 +242,19 @@
 		restoreSession(result === 'connected');
 		if (result === 'cancelled') status = 'Sign-in cancelled.';
 		databaseEvents.addEventListener('saved', saved);
+		databaseEvents.addEventListener('typing-progress', trackPosition);
 		databaseEvents.addEventListener('book-saved', saved);
 		return () => {
 			databaseEvents.removeEventListener('saved', saved);
+			databaseEvents.removeEventListener('typing-progress', trackPosition);
 			databaseEvents.removeEventListener('book-saved', saved);
 			stopTimers();
 		};
 	});
 </script>
 
-<svelte:window ononline={() => void sync()} onstorage={event => {
+<svelte:document onvisibilitychange={() => document.hidden ? leaving() : void sync()} />
+<svelte:window onpagehide={leaving} onfocus={() => void sync()} ononline={() => void sync()} onstorage={event => {
 	if (event.key === SETTINGS_UPDATED_KEY) saved();
 	if (event.key === sessionKey || event.key === null) restoreSession();
 }} />
@@ -238,8 +276,8 @@
 			{#if displayName && displayName !== account}<span class="muted">{account}</span>{/if}
 		</p>
 		<div class="segmented" role="group" aria-label="What to sync">
-			<button class="segmented__option" type="button" disabled={busy} aria-pressed={!books} onclick={() => chooseBooks(false)}>Progress</button>
-			<button class="segmented__option" type="button" disabled={busy} aria-pressed={books} onclick={() => chooseBooks(true)}>Progress + books</button>
+			<button class="segmented__option" type="button" aria-pressed={!books} onclick={() => chooseBooks(false)}>Progress</button>
+			<button class="segmented__option" type="button" aria-pressed={books} onclick={() => chooseBooks(true)}>Progress + books</button>
 		</div>
 		<p class="muted">Both sync typing history, stats and settings. {books ? 'Imported books and covers sync too.' : 'Existing book copies stay in Drive.'}</p>
 	{:else}
@@ -253,7 +291,7 @@
 	{/if}
 	<p class="status" class:failed role="status">{status}</p>
 	{#if active}
-		<button class="button" disabled={busy} onclick={() => sync(true)}>Sync now</button>
+		<button class="button" onclick={() => sync(true)}>Sync now</button>
 	{:else}
 		<button class="button" disabled={busy} onclick={login}>{account ? 'Reconnect Google Drive' : 'Log in with Google'}</button>
 	{/if}

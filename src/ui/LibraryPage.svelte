@@ -15,13 +15,34 @@
 	];
 	const EPUB_TYPES = '.epub,application/epub+zip';
 	const BACKUP_TYPES = '.gz,.json,application/gzip,application/json';
+	let { revision }: { revision: number } = $props();
 
 	let shelf = $state<Shelf>('all');
 	let query = $state('');
 	let uploadStatus = $state('');
 	let dragging = $state(false);
-	const library = loadLibrary();
-	onDestroy(() => void library.then(({ coverUrls }) => coverUrls.forEach(url => URL.revokeObjectURL(url))));
+	let library = $state.raw(loadLibrary());
+	let latest: typeof library | undefined;
+	let destroyed = false;
+	const revoke = (shown: typeof library) => void shown.then(({ coverUrls }) => coverUrls.forEach(url => URL.revokeObjectURL(url)), () => {});
+	// A sync reload swaps in once loaded, so search, shelf and scroll survive instead of flashing the loading state.
+	$effect(() => {
+		void revision;
+		if (!latest) {
+			latest = library;
+			return;
+		}
+		const next = latest = loadLibrary();
+		void next.then(() => {
+			if (destroyed || next !== latest) return revoke(next);
+			revoke(library);
+			library = next;
+		}, console.error);
+	});
+	onDestroy(() => {
+		destroyed = true;
+		revoke(library);
+	});
 
 	async function upload(file: File | undefined): Promise<void> {
 		if (!file) return;

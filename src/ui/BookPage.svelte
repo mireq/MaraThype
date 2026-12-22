@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { builtInBooks, loadBook } from '../book/books.ts';
 	import { speed, type ChapterRecord } from '../store/stats.ts';
 	import { loadChapterOffsets, loadChapterStats, loadLastChapter, loadStoredCover } from '../store/storage.ts';
@@ -7,7 +8,7 @@
 	import { builtInCoverUrl } from './library.ts';
 	import { routeHash } from './router.ts';
 
-	let { bookId }: { bookId: string } = $props();
+	let { bookId, revision }: { bookId: string; revision: number } = $props();
 
 	async function load(id: string) {
 		const book = await loadBook(id);
@@ -28,7 +29,29 @@
 		const characters = book.chapters.reduce((sum, chapter) => sum + chapter.end - chapter.start, 0);
 		return { book, last, cover, rows, typed, characters, left: timeLeft(characters * (1 - typed), speed(stats).cpm) };
 	}
-	const page = $derived(load(bookId));
+	const revokeCover = (shown: typeof page) => void shown.then(({ cover }) => { if (cover?.startsWith('blob:')) URL.revokeObjectURL(cover); }, () => {});
+	let page = $state.raw(untrack(() => load(bookId)));
+	let shownId = untrack(() => bookId);
+	let latest: typeof page | undefined;
+	// Another book shows its loading state; a sync reload swaps in once loaded, so the page does not flash.
+	$effect(() => {
+		const id = bookId;
+		void revision;
+		if (id !== shownId) {
+			shownId = id;
+			latest = page = load(id);
+			return;
+		}
+		if (!latest) {
+			latest = page;
+			return;
+		}
+		const next = latest = load(id);
+		void next.then(() => {
+			if (next === latest) page = next;
+			else revokeCover(next);
+		}, console.error);
+	});
 	$effect(() => {
 		const shown = page;
 		// Uploaded covers are object URLs; prebuilt ones are plain paths.

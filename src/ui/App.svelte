@@ -54,19 +54,17 @@
 	</header>
 	{#if route.screen !== 'typing'}
 	<main class="wrap">
-		{#key revision}
 		{#if route.screen === 'book'}
-			<BookPage bookId={route.bookId} />
+			<BookPage bookId={route.bookId} {revision} />
 		{:else if route.screen === 'library'}
-			<LibraryPage />
+			<LibraryPage {revision} />
 		{:else if route.screen === 'home'}
-			<HomePage />
+			<HomePage {revision} />
 		{:else}
 			<!-- shortcut: About is a placeholder until U6.10. -->
 			<div class="page-head"><h1 class="page-head__title">{TITLES[route.screen]}</h1></div>
 			<div class="empty-state"><span class="empty-state__mark" aria-hidden="true">¶</span><h2 class="empty-state__title">{route.screen === 'about' ? 'Coming soon' : 'Nothing here'}</h2><p class="empty-state__text">Choose a book to type in the meantime.</p><a class="button" href={routeHash({ screen: 'home' })}>Choose a book</a></div>
 		{/if}
-		{/key}
 	</main>
 	<footer class="site-footer">
 		<svg class="site-footer__wave" viewBox="0 0 896 115" preserveAspectRatio="none" aria-hidden="true">

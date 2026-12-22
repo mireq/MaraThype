@@ -467,11 +467,13 @@ const buffer = new WriteBuffer(
 		const state = engine.state();
 		const offset = engine.cursor();
 		const position = { offset, context: book.text.slice(offset, offset + PROGRESS_CONTEXT_CHARS), updatedAt: now(), sessionId: session.sessionId };
+		loadedProgressTime = position.updatedAt;
 		const record = toRecord(bookId, chapterIndex, book.textHash, state, charStats.flags(state.start, state.end), position);
 		// Synchronous, so it survives a page close that cuts the IndexedDB write short.
 		try {
 			// A pause alone must not supersede saved typing if unload cuts its transaction short.
 			if (batch.ops.length || batch.keys.some(event => !PAUSE_REASON_BY_MARKER.has(event.key))) {
+				databaseEvents.dispatchEvent(new CustomEvent('typing-progress', { detail: record }));
 				localStorage.setItem(PROGRESS_MIRROR_KEY, mirrorJson(record));
 			}
 		}
@@ -496,6 +498,16 @@ const buffer = new WriteBuffer(
 	},
 );
 const save = (): void => buffer.flush();
+const SYNC_IDLE_MS = 500;
+const SYNC_INTERVAL_MS = 5000;
+let syncIdle: number | undefined;
+let syncInterval: number | undefined;
+
+export function setTypingSync(enabled: boolean): void {
+	clearInterval(syncInterval);
+	clearTimeout(syncIdle);
+	syncInterval = enabled ? window.setInterval(save, SYNC_INTERVAL_MS) : undefined;
+}
 const reader = createReader({ inputAdapter, menuEntry, isShown: () => typingShown, touchSession, onBatch: recordInput, onCorrectKey: () => keySound.play(), onPaginationChange: updatePagination, onPageChange: updatePageButtons,
 	loadOps: async index => {
 		const source = book.chapters[index]!;
@@ -633,6 +645,10 @@ let pacingTimer: number | undefined;
 
 function recordInput(batch: ReturnType<Engine['drain']>): void {
 	buffer.add(batch);
+	if (syncInterval !== undefined) {
+		clearTimeout(syncIdle);
+		syncIdle = window.setTimeout(save, SYNC_IDLE_MS);
+	}
 	// Committed stats lag behind the open alignment. Live feedback uses each key's immediate verdict.
 	for (const { verdict } of batch.keys) {
 		if (verdict === OP.NONE) continue;
@@ -767,8 +783,8 @@ async function loadBook(id: string, chapter: number | undefined): Promise<void> 
 	}
 }
 
-async function openChapter(next: ReaderBook, nextId: string, index: number): Promise<void> {
-	const version = ++openVersion;
+async function openChapter(next: ReaderBook, nextId: string, index: number, syncing = false): Promise<void> {
+	const version = syncing ? openVersion : ++openVersion;
 	const chapter = next.chapters[index]!;
 	let record: ProgressRecord | undefined;
 	try {
@@ -783,6 +799,8 @@ async function openChapter(next: ReaderBook, nextId: string, index: number): Pro
 		return;
 	}
 	if (version !== openVersion) return;
+	if (syncing && (!typingShown || !canSync() || book !== next || chapterIndex !== index || !record || (record.updatedAt ?? 0) <= loadedProgressTime)) return;
+	loadedProgressTime = record?.updatedAt ?? 0;
 	chapterEnd.close();
 	save();
 	// A marker after a book change would land in the old book's session at an offset of the new book.
@@ -803,7 +821,7 @@ async function openChapter(next: ReaderBook, nextId: string, index: number): Pro
 		localStorage.setItem('zen-type:resume', hash);
 	}
 	// Only the writer tab stores; losing this only reopens another chapter, so a failed write is just logged.
-	if (!input.readOnly) saveLastChapter(bookId, chapterIndex).catch(console.error);
+	if (!input.readOnly && !syncing) saveLastChapter(bookId, chapterIndex).catch(console.error);
 	let mirror = null;
 	try {
 		mirror = localStorage.getItem(PROGRESS_MIRROR_KEY);
@@ -910,14 +928,16 @@ else {
 	<a class="button" href="#/">Back to home</a></div></main>`;
 }
 let refreshAfterSync = false;
+let loadedProgressTime = 0;
 
 export function canSync(): boolean {
-	return !typingShown && !input.readOnly;
+	return !input.readOnly && (!typingShown || !typedSincePause);
 }
 
 export function syncedHistory(): void {
 	refreshAfterSync = true;
 	settings.replaceAll(loadSettings(settingsStorage));
+	if (typingShown && engine && canSync()) void openChapter(book, bookId, chapterIndex, true);
 }
 
 export function showRoute(route: Route): void {

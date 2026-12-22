@@ -1,13 +1,18 @@
 import { loadBook, uploadPrefix } from '../book/books.ts';
 import { bookHtml, parseBook, type CleanBook } from '../book/html.ts';
 import { loadSettings, parseSettings, serializeSettings, SETTINGS_STORAGE_KEY, SETTINGS_UPDATED_KEY } from '../settings/settings.ts';
-import { decodeBackup } from '../store/backup.ts';
-import { DB_VERSION, mergeSnapshot, needsSyncRebuild, rebuildAggregates, syncSnapshot } from '../store/storage.ts';
+import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, decodeBackup, toJsonValue } from '../store/backup.ts';
+import { DB_VERSION, LAST_CHAPTER_PREFIX, mergeSnapshot, needsSyncRebuild, rebuildAggregates, syncSnapshot, type ProgressRecord } from '../store/storage.ts';
+import { gzipSync } from 'fflate';
 
 const GOOGLE_API = 'https://www.googleapis.com';
 const DRIVE = GOOGLE_API + '/drive/v3';
 const FOLDER = 'appDataFolder';
 const HISTORY = 'zen-type-history-';
+const POSITION = 'zen-type-position-';
+const KEEPALIVE_LIMIT = 64 * 1024;
+const SIMPLE_UPLOAD_LIMIT = 5_000_000;
+const UPLOAD = GOOGLE_API + '/upload/drive/v3/files';
 const BOOKS = 'zen-type-books-';
 const INSTALLATION = 'zen-type:drive-installation';
 
@@ -23,6 +28,8 @@ export class Drive {
 	private readonly token: string;
 	private readonly versions = new Map<string, string>();
 	private readonly installation: string;
+	private positionFile: DriveFile | undefined;
+	private historyFile: DriveFile | undefined;
 
 	constructor(token: string) {
 		this.token = token;
@@ -60,26 +67,60 @@ export class Drive {
 		return files;
 	}
 
-	private async upload(name: string, file: DriveFile | undefined, data: Blob): Promise<void> {
+	// A closing tab cannot wait for IndexedDB, a file listing and a resumable upload.
+	async savePosition(record: ProgressRecord): Promise<void> {
+		const { context, ...progress } = record;
+		const header = { format: BACKUP_FORMAT, formatVersion: BACKUP_FORMAT_VERSION, schemaVersion: DB_VERSION, exportedAt: Date.now(), deviceId: null };
+		const chapter = { name: LAST_CHAPTER_PREFIX + record.bookId, value: record.chapter, updatedAt: record.updatedAt };
+		const stores = { progress: [[[record.bookId, record.chapter], await toJsonValue(progress)]], sessions: [], rawChunks: [], daily: [], meta: [[chapter.name, chapter]] };
+		const bytes = gzipSync(new TextEncoder().encode(JSON.stringify({ header, stores })));
+		const data = new Blob([new Uint8Array(bytes)], { type: 'application/gzip' });
+		this.positionFile = await this.upload(POSITION + this.installation, this.positionFile, data, true);
+	}
+
+	private async upload(name: string, file: DriveFile | undefined, data: Blob, leaving = false): Promise<DriveFile> {
 		const path = file ? '/' + encodeURIComponent(file.id) : '';
-		const response = await this.request(GOOGLE_API + '/upload/drive/v3/files' + path + '?uploadType=resumable&fields=id,version', {
-			method: file ? 'PATCH' : 'POST',
-			headers: { 'Content-Type': 'application/json', 'X-Upload-Content-Type': data.type },
-			body: JSON.stringify(file ? {} : { name, parents: [FOLDER] }),
-		});
-		const location = response.headers.get('Location');
-		if (!location || new URL(location).origin !== GOOGLE_API) throw new Error('Invalid Drive upload address.');
-		const uploaded = await this.request(location, { method: 'PUT', body: data });
-		const result: DriveFile = await uploaded.json();
+		const metadata = JSON.stringify(file ? {} : { name, parents: [FOLDER] });
+		let response: Response;
+		if (data.size <= SIMPLE_UPLOAD_LIMIT) {
+			const boundary = crypto.randomUUID();
+			const body = file ? data : new Blob([
+				`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n--${boundary}\r\nContent-Type: ${data.type}\r\n\r\n`,
+				data, `\r\n--${boundary}--\r\n`,
+			], { type: 'multipart/related; boundary=' + boundary });
+			const type = file ? 'media' : 'multipart';
+			response = await this.request(UPLOAD + path + '?uploadType=' + type + '&fields=id,version', {
+				method: file ? 'PATCH' : 'POST', body, keepalive: leaving && body.size <= KEEPALIVE_LIMIT,
+			});
+		}
+		else {
+			const session = await this.request(UPLOAD + path + '?uploadType=resumable&fields=id,version', {
+				method: file ? 'PATCH' : 'POST',
+				headers: { 'Content-Type': 'application/json', 'X-Upload-Content-Type': data.type },
+				body: metadata,
+			});
+			const location = session.headers.get('Location');
+			if (!location || new URL(location).origin !== GOOGLE_API) throw new Error('Invalid Drive upload address.');
+			response = await this.request(location, { method: 'PUT', body: data });
+		}
+		const result: DriveFile = await response.json();
 		this.versions.set(result.id, result.version);
+		return result;
 	}
 
 	async sync(options: { includeBooks: boolean; upload: boolean; uploadBooks: boolean; canMerge: () => boolean; refresh: () => void }): Promise<boolean> {
 		const { includeBooks, upload, uploadBooks, canMerge, refresh } = options;
-		const files = await this.list();
+		// During active typing the writer only needs its own upload target.
+		const listing = canMerge() || !this.historyFile || uploadBooks;
+		const files = listing ? await this.list() : [];
+		if (listing) {
+			this.positionFile = files.find(file => file.name === POSITION + this.installation);
+			this.historyFile = files.find(file => file.name === HISTORY + this.installation);
+			files.sort((left, right) => Number(right.name.startsWith(POSITION)) - Number(left.name.startsWith(POSITION)));
+		}
 		for (const file of files) {
 			const books = file.name.startsWith(BOOKS);
-			if (books ? !includeBooks : !file.name.startsWith(HISTORY)) continue;
+			if (books ? !includeBooks : !file.name.startsWith(HISTORY) && !file.name.startsWith(POSITION)) continue;
 			if (!canMerge() || this.versions.get(file.id) === file.version) continue;
 			const response = await this.request(DRIVE + '/files/' + encodeURIComponent(file.id) + '?alt=media');
 			const snapshot = await decodeBackup(await response.blob(), DB_VERSION);
@@ -118,10 +159,10 @@ export class Drive {
 				updatedAt: Number(localStorage.getItem(SETTINGS_UPDATED_KEY)),
 				text: serializeSettings(loadSettings(localStorage)),
 			});
-			for (const prefix of includeBooks && uploadBooks ? [HISTORY, BOOKS] : [HISTORY]) {
-				const name = prefix + this.installation;
-				const data = await syncSnapshot(prefix === BOOKS, prefix === HISTORY ? settings : undefined);
-				await this.upload(name, files.find(file => file.name === name), data);
+			this.historyFile = await this.upload(HISTORY + this.installation, this.historyFile, await syncSnapshot(false, settings));
+			if (includeBooks && uploadBooks) {
+				const name = BOOKS + this.installation;
+				await this.upload(name, files.find(file => file.name === name), await syncSnapshot(true));
 			}
 		}
 		return needsSyncRebuild();

@@ -6,8 +6,29 @@
 
 	// One row of cards on a laptop screen.
 	const HOME_RECENT = 3;
-	const library = loadLibrary();
-	onDestroy(() => void library.then(({ coverUrls }) => coverUrls.forEach(url => URL.revokeObjectURL(url))));
+	let { revision }: { revision: number } = $props();
+	let library = $state.raw(loadLibrary());
+	let latest: typeof library | undefined;
+	let destroyed = false;
+	const revoke = (shown: typeof library) => void shown.then(({ coverUrls }) => coverUrls.forEach(url => URL.revokeObjectURL(url)), () => {});
+	// A sync reload swaps in once loaded, so the page keeps its content instead of flashing its loading state.
+	$effect(() => {
+		void revision;
+		if (!latest) {
+			latest = library;
+			return;
+		}
+		const next = latest = loadLibrary();
+		void next.then(() => {
+			if (destroyed || next !== latest) return revoke(next);
+			revoke(library);
+			library = next;
+		}, console.error);
+	});
+	onDestroy(() => {
+		destroyed = true;
+		revoke(library);
+	});
 </script>
 
 {#await library}

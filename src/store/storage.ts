@@ -15,7 +15,7 @@ const SYNC_REBUILD = 'syncRebuild';
 /** `meta` record name of the day the last `dayUnits` write went to; its trigrams are capped once a write goes to another day. */
 const LAST_UNIT_DAY_NAME = 'lastUnitDay';
 /** `meta` record name prefix of the last opened chapter of a book; the book id follows. */
-const LAST_CHAPTER_PREFIX = 'lastChapter:';
+export const LAST_CHAPTER_PREFIX = 'lastChapter:';
 /** Book text saved from the cursor on, so a remap can find the position again in a changed text (S7.3). */
 export const PROGRESS_CONTEXT_CHARS = 64;
 

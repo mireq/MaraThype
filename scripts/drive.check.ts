@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { createServer as createHttpServer } from 'node:http';
+import { buffer } from 'node:stream/consumers';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,6 +14,19 @@ const files = new Map<string, { id: string; name: string; version: string; data:
 const names = new Map<string, string>();
 let expired = false;
 let emailAddress = 'reader@example.org';
+
+function multipart(body: Buffer, contentType: string) {
+	const boundary = contentType.split('boundary=')[1]!;
+	const parts = body.toString('latin1').split('--' + boundary);
+	const metadata = JSON.parse(parts[1]!.split('\r\n\r\n')[1]!);
+	assert.deepEqual(metadata.parents, ['appDataFolder']);
+	const data = Buffer.from(parts[2]!.slice(parts[2]!.indexOf('\r\n\r\n') + 4, -2), 'latin1');
+	const id = crypto.randomUUID();
+	names.set(id, metadata.name);
+	const file = { id, version: '1', name: metadata.name, data };
+	files.set(id, file);
+	return file;
+}
 
 async function device(page: Page, url: string, seed = true) {
 	page.setDefaultTimeout(6000);
@@ -36,7 +52,12 @@ async function device(page: Page, url: string, seed = true) {
 		assert.equal(request.headers().authorization, 'Bearer test');
 		if (expired) return route.fulfill({ status: 401 });
 		if (path.endsWith('/about')) return route.fulfill({ json: { user: { emailAddress, displayName: emailAddress === 'reader@example.org' ? 'Alex Morgan' : undefined } } });
-		if (path.startsWith('/upload/')) {
+		const uploadType = new URL(request.url()).searchParams.get('uploadType');
+		if (uploadType === 'multipart') {
+			const { id, version } = multipart(request.postDataBuffer()!, request.headers()['content-type']!);
+			return route.fulfill({ json: { id, version } });
+		}
+		if (uploadType === 'resumable') {
 			const id = request.method() === 'POST' ? crypto.randomUUID() : path.split('/').at(-1)!;
 			if (request.method() === 'POST') {
 				const metadata = request.postDataJSON();
@@ -47,7 +68,7 @@ async function device(page: Page, url: string, seed = true) {
 		}
 		if (path.endsWith('/files')) return route.fulfill({ json: { files: Array.from(files.values(), ({ id, version, name }) => ({ id, version, name })) } });
 		const id = path.split('/').at(-1)!;
-		if (request.method() === 'PUT') {
+		if (request.method() === 'PUT' || uploadType === 'media') {
 			const version = String(Number(files.get(id)?.version ?? 0) + 1);
 			files.set(id, { id, version, name: names.get(id)!, data: request.postDataBuffer()! });
 			return route.fulfill({ json: { id, version } });
@@ -122,6 +143,32 @@ try {
 		assert.ok(!('context' in (snapshot.stores.progress![0]![1] as object)));
 		await login(second);
 		assert.equal(await second.evaluate(() => JSON.parse(localStorage.getItem('zen-type:settings')!).values.fontSize), 1.75);
+		for (const [route, fontSize, shown] of [['#/', 1.5, 'main .book-card'], ['#/book/' + encodeURIComponent(book), 1.25, 'main a[href*="#/book/"]']] as const) {
+			await second.evaluate(hash => { location.hash = hash; }, route);
+			await second.locator(shown).first().waitFor();
+			await second.evaluate(() => {
+				const counter = globalThis as unknown as { loadingFlashes: number };
+				counter.loadingFlashes = 0;
+				new MutationObserver(() => {
+					if (document.querySelector('main [role=status]')?.textContent?.startsWith('Loading')) counter.loadingFlashes++;
+				}).observe(document.querySelector('main')!, { childList: true, subtree: true, characterData: true });
+			});
+			await first.evaluate(async size => {
+				const source = '/src/settings';
+				const { loadSettings, saveSettings } = await import(source + '/settings.ts');
+				saveSettings(localStorage, { ...loadSettings(localStorage), fontSize: size });
+			}, fontSize);
+			await first.getByRole('button', { name: 'Sync now' }).click();
+			await first.locator('dialog[open] .status').filter({ hasText: 'Last synced' }).waitFor();
+			await second.getByRole('button', { name: 'Sync now' }).click();
+			await second.locator('dialog[open] .status').filter({ hasText: 'Last synced' }).waitFor();
+			await second.waitForTimeout(300);
+			assert.equal(await second.evaluate(() => JSON.parse(localStorage.getItem('zen-type:settings')!).values.fontSize), fontSize);
+			// Incoming merges reload the open page in place; a remount would flash its loading state.
+			assert.equal(await second.evaluate(() => (globalThis as unknown as { loadingFlashes: number }).loadingFlashes), 0, 'Sync flashed the loading state on ' + route);
+			assert.ok(await second.locator(shown).count() > 0);
+		}
+		await second.evaluate(() => { location.hash = '#/'; });
 		assert.equal(files.size, 2);
 		await first.getByRole('button', { name: 'Sync now' }).click();
 		await first.getByRole('button', { name: 'Sync now' }).click();
@@ -221,7 +268,87 @@ try {
 		finally {
 			await rm(profile, { recursive: true, force: true });
 		}
-		console.log('Offline practice, sync, settings, book opt-in, browser restart, refresh, reconnect, account change, logout and expiry passed.');
+		await Promise.all([first.close(), second.close(), third.close()]);
+		files.clear();
+		const sendingBrowser = await browser.newContext();
+		const sender = await sendingBrowser.newPage();
+		const receivingBrowser = await browser.newContext();
+		const receiver = await receivingBrowser.newPage();
+		await device(sender, url);
+		await device(receiver, url);
+		await login(sender);
+		await login(receiver);
+		const reader = url + 'app/#/book/' + encodeURIComponent(book) + '/1';
+		await sender.keyboard.press('Escape');
+		await sender.goto(reader);
+		await sender.waitForFunction(() => document.activeElement?.closest('#app'));
+		await sender.keyboard.type('Where the ', { delay: 30 });
+		await sender.waitForTimeout(1500);
+		await sender.close();
+		const sent = await Promise.all([...files.values()].map(file => decodeBackup(new Blob([new Uint8Array(file.data)]), DB_VERSION)));
+		assert.ok(sent.some(snapshot => snapshot.stores.progress?.length), 'The sender closed without uploading progress');
+		await receiver.goto(reader);
+		await receiver.reload();
+		await receiver.waitForFunction(() => document.activeElement?.closest('#app'));
+		await receiver.waitForFunction(() => CSS.highlights.get('correct')?.size);
+		assert.equal(await receiver.evaluate(async bookId => {
+			const source = '/src/store';
+			const { loadProgress } = await import(source + '/storage.ts');
+			return (await loadProgress(bookId, 0)).offset;
+		}, book), 10);
+		await receiver.keyboard.type('trees ', { delay: 30 });
+		await receiver.goto(url + 'app/#/');
+		await receiver.waitForFunction(() => localStorage.getItem('zen-type:progress'));
+		assert.equal((await history(receiver))[2], 16);
+		await receiver.goto(reader);
+		await receiver.waitForFunction(() => document.activeElement?.closest('#app'));
+		await receiver.keyboard.type('stand ', { delay: 30 });
+		// Chrome can deliver keepalive requests after the page and its Playwright routes are gone.
+		const endpoint = createHttpServer(async (request, response) => {
+			response.setHeader('Access-Control-Allow-Origin', new URL(url).origin);
+			response.setHeader('Access-Control-Allow-Headers', 'authorization,content-type');
+			if (request.method === 'OPTIONS') return response.end();
+			const { id, version, data } = multipart(await buffer(request), request.headers['content-type']!);
+			endpoint.emit('position', new Blob([new Uint8Array(data)]));
+			response.end(JSON.stringify({ id, version }));
+		});
+		endpoint.listen(0, '127.0.0.1');
+		try {
+			await once(endpoint, 'listening');
+			const address = endpoint.address();
+			assert.ok(address && typeof address !== 'string');
+			await receiver.evaluate(port => {
+				const send = window.fetch;
+				window.fetch = (_url, options) => send('http://127.0.0.1:' + port, options);
+			}, address.port);
+			await receiver.unrouteAll();
+			const received = once(endpoint, 'position', { signal: AbortSignal.timeout(3000) });
+			await receiver.close({ runBeforeUnload: true });
+			const latest = await decodeBackup((await received)[0], DB_VERSION);
+			assert.equal((latest.stores.progress![0]![1] as { offset: number }).offset, 22);
+			assert.ok(!('context' in (latest.stores.progress![0]![1] as object)));
+			const reopened = await sendingBrowser.newPage();
+			await device(reopened, url, false);
+			await reopened.goto(reader);
+			await reopened.waitForFunction(() => {
+				const ranges = CSS.highlights.get('correct');
+				return ranges && Array.from(ranges, range => range.toString()).join('').length === 22;
+			});
+			await reopened.keyboard.type('beside ', { delay: 30 });
+			await reopened.goto(url + 'app/#/');
+			await reopened.waitForFunction(async bookId => {
+				const source = '/src/store';
+				const { loadProgress } = await import(source + '/storage.ts');
+				return (await loadProgress(bookId, 0))?.offset === 29;
+			}, book);
+			assert.equal((await history(reopened))[2], 29);
+		}
+		finally {
+			endpoint.close();
+			await receivingBrowser.close();
+			await sendingBrowser.close();
+		}
+		console.log('Cross-browser typing and close, offline practice, sync, settings, book opt-in, restart, refresh, reconnect, account change, logout and expiry passed.');
 	}
 	finally {
 		await browser.close();
