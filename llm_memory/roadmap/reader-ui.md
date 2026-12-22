@@ -18,7 +18,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
 11. [ ] U18 PDF page view (0 of 5) — needs the B12.5 page map and the U6.4 typing screen.
 12. [ ] U7 Accessibility (0 of 9) — audit after the screens exist; keep the basics in U2/U3 from day one.
 13. [ ] U8 Offline / PWA (0 of 5) — needs the final asset layout and the B book URLs.
-14. [ ] U11 Reader mode (0 of 2) — cheap once the text surface and U16 pagination exist.
+14. [x] U11 Reader mode (2 of 2) — cheap once the text surface and U16 pagination exist.
 15. [ ] U13 Live aids (5 of 10) — beat accuracy needs recorded keystroke offsets.
 16. [x] U15 Word speed praise (7 of 7) — [diary](../diary/2026-12-22_word_praise.md)
 17. [ ] U12 Statistics charts (9 of 12) — the U12.5 drill and U12.10 daily activity bar remain. — [diary](../diary/2026-12-22_stats_page.md)
@@ -205,8 +205,8 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
     - [x] Stand-ins toggle, live; focus mode came with U5.5. Unchecked: in the browser. — [diary](../diary/2026-12-18_stand_ins_setting.md)
 
 ## U11. Reader mode
-- [ ] U11.1 Open a book or chapter to read without typing: same typography and settings, no caret (user, 2026-12-09). Decision: shows pages, not scroll; uses U16.1 pagination (user, 2026-12-09).
-- [ ] U11.2 "Start typing here" from reader mode at a paragraph start; reading does not change typing progress.
+- [x] U11.1 Open a book or chapter to read without typing: same typography and settings, no caret (user, 2026-12-09). Decision: shows pages, not scroll; uses U16.1 pagination (user, 2026-12-09). Unchecked: mobile layout. — [diary](../diary/2026-12-22_reader_mode.md)
+- [x] U11.2 "Start typing here" from reader mode at a paragraph start; reading does not change typing progress. Decision: untyped text before it is skipped, not errors; behind the caret, statistics keep the earlier typing and the text after shows as not typed (user, 2026-12-22). Unchecked: rebuild from raw logs (S3.10) after a move. — [diary](../diary/2026-12-22_reader_mode.md)
 
 ## U12. Statistics charts
 - [x] U12.1 Chart library: uPlot, loaded on demand through a shared lazy loader for big libraries (user, 2026-12-22). — [diary](../diary/2026-12-22_stats_page.md)

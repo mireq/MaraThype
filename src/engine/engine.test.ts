@@ -240,6 +240,19 @@ test('resume from chapter state keeps cursor and display', () => {
 	assert.throws(() => new Engine(text, { chapter: [1, text.length], state: a.state() }), RangeError);
 });
 
+test('commitTyped emits the open keys and keeps the cursor', () => {
+	const { e, cursor } = run(dickens, 'It wxs');
+	e.drain();
+	e.commitTyped();
+	const emitted = e.drain().ops.flatMap(event => event.type === 'op' ? [OPCH[event.op]] : []).join('');
+	assert.equal(emitted, '....s.', 'every typed position is emitted');
+	assert.equal(e.state().anchor, cursor);
+	assert.deepEqual(e.state().open.code, []);
+	assert.equal(e.cursor(), cursor);
+	e.commitTyped();
+	assert.deepEqual(e.drain().ops, [], 'nothing open, nothing emitted');
+});
+
 test('view lists the wrong key at substitutions, both committed and open', () => {
 	const open = run('hello world', 'hxl');
 	assert.deepEqual(open.view.substitutions, [{ pos: 1, text: 'x' }]);

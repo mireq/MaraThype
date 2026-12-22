@@ -16,6 +16,8 @@ interface ReaderOptions {
 	inputAdapter: InputAdapter;
 	menuEntry: HTMLElement;
 	isShown: () => boolean;
+	/** Reader mode (U11): clicks and keys on the page do not start typing. */
+	isReading: () => boolean;
 	touchSession: () => void;
 	onBatch: (batch: ReturnType<Engine['drain']>) => void;
 	onCorrectKey: () => void;
@@ -25,7 +27,7 @@ interface ReaderOptions {
 	loadOps?: (index: number) => Promise<Uint8Array | undefined>;
 }
 
-export function createReader({ inputAdapter, menuEntry, isShown, touchSession, onBatch, onCorrectKey, onPaginationChange, onPageChange, loadOps }: ReaderOptions) {
+export function createReader({ inputAdapter, menuEntry, isShown, isReading, touchSession, onBatch, onCorrectKey, onPaginationChange, onPageChange, loadOps }: ReaderOptions) {
 	const reader = document.querySelector<HTMLElement>('#reader')!;
 	const writingArea = reader.parentElement!;
 	const text = document.querySelector<HTMLElement>('#text')!;
@@ -341,6 +343,16 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	function currentPage(): number {
 		const offset = preview?.offset ?? engine.cursor();
 		return pageStarts.findLastIndex(start => start <= offset) + 1;
+	}
+
+	/** Start of the first paragraph that begins on the browsed page, else of the paragraph the page continues. */
+	function pageParagraphStart(): number | undefined {
+		const current = pagination();
+		if (!preview || !current || !pages) return;
+		const pageStart = current.starts[current.index]!;
+		const pageEnd = current.starts[current.index + 1] ?? preview.chapter.end;
+		const starts = pages.content.flatMap(({ nodes }) => nodes.length ? [nodes[0]!.start] : []);
+		return starts.find(start => start >= pageStart && start < pageEnd) ?? starts.findLast(start => start <= pageStart);
 	}
 
 	function goToPage(number: number): void {
@@ -746,7 +758,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	});
 	input.addEventListener('compositionstart', () => inputAdapter.compositionStart());
 	input.addEventListener('compositionend', (event) => commit(inputAdapter.compositionEnd(event.data)));
-	writingArea.addEventListener('click', () => input.focus());
+	writingArea.addEventListener('click', () => { if (!isReading()) input.focus(); });
 	input.addEventListener('focus', () => {
 		resetSink();
 		if (preview) {
@@ -760,7 +772,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	});
 	// Any plain key on the bare page returns to typing; keys on controls and shortcuts keep their own meaning.
 	document.addEventListener('keydown', (event) => {
-		if (!isShown() || event.target !== document.body || event.ctrlKey || event.metaKey || event.altKey || event.key === 'Tab' || event.key === 'Escape') return;
+		if (!isShown() || isReading() || event.target !== document.body || event.ctrlKey || event.metaKey || event.altKey || event.key === 'Tab' || event.key === 'Escape') return;
 		input.focus();
 	});
 
@@ -798,6 +810,6 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	const LAYOUT_CHECK_INTERVAL_MS = 5_000;
 	setInterval(() => { if (!preview) refreshPosition(); }, LAYOUT_CHECK_INTERVAL_MS);
 
-	return { input, openChapter, render, refreshLayout, positionGhost, pagination, bookPagination, currentPage, browse, turnPage, goToPage, goToPercent,
+	return { input, openChapter, render, refreshLayout, positionGhost, pagination, bookPagination, currentPage, pageParagraphStart, browse, turnPage, goToPage, goToPercent,
 		get previewChapter() { return preview?.chapter; } };
 }

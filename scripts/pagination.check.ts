@@ -24,7 +24,7 @@ try {
 			const area = document.getElementById('area')!;
 			area.className = 'book-page__body';
 			area.style.cssText = 'width: 10ch; height: 80px; font: 16px monospace; --reader-font-family: monospace; --reader-font-size: 16px; --reader-line-height: 1.25';
-			const reader = createReader({ inputAdapter: new InputAdapter(() => performance.now()), isShown: () => true,
+			const reader = createReader({ inputAdapter: new InputAdapter(() => performance.now()), isShown: () => true, isReading: () => false,
 				touchSession() {}, onBatch() {}, onCorrectKey() {} });
 			const settings = new SettingsStore(document.documentElement);
 			settings.subscribe(reader.refreshLayout);

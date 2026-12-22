@@ -853,9 +853,9 @@ a { color: inherit; }
 .typing__page { width: min(100% - 2 * var(--page-gutter), var(--line-width)); margin: 0 auto; font-size: var(--reader-font-size); font-family: var(--reader-font-family); }
 .typing__page > p, .book-page__head, .book-page__foot { font-family: var(--font-sans); }
 /* Running head and progress foot from the landing preview (presentation/styles.css), without the page card. */
-.book-page { margin-top: var(--space-4); }
 .book-page__head, .book-page__foot { display: flex; justify-content: space-between; gap: var(--space-4); font-size: var(--text-xs); letter-spacing: .09em; text-transform: uppercase; color: var(--color-ink-muted); }
-.book-page__head { flex-wrap: wrap; align-items: center; row-gap: 0; }
+/* Rules close the head and open the foot, so the faded text edges sit between matching lines. */
+.book-page__head { flex-wrap: wrap; align-items: center; row-gap: 0; border-bottom: var(--rule); }
 #live-aids:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2); font-variant-numeric: tabular-nums; }
 #live-aids .tag { align-items: baseline; gap: .375rem; padding: .375rem var(--space-3); border: none; border-radius: var(--radius); background: var(--color-wash); }
 #live-aids .tag[hidden] { display: none; }
@@ -876,7 +876,7 @@ a { color: inherit; }
 #chapter-name { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: italic var(--text-base)/1.5 var(--font-serif); color: var(--color-ink); }
 #page-number { white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Sticky: the text is taller than the screen, and progress must stay in view while typing. */
-.book-page__foot { position: sticky; bottom: 0; align-items: center; padding-block: var(--space-4); background: var(--color-paper); text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.book-page__foot { position: sticky; bottom: 0; align-items: center; padding-block: var(--space-4); border-top: var(--rule); background: var(--color-paper); text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 #app .typing { min-height: 100dvh; display: flex; flex-direction: column; }
 #app .typing__page, #app .book-page { flex: 1; display: flex; flex-direction: column; }
 .book-page__body {
@@ -889,7 +889,6 @@ a { color: inherit; }
 	mask-image: linear-gradient(transparent, black var(--edge-fade), black calc(100% - var(--edge-fade)), transparent);
 }
 @media (max-height: 500px) {
-	#app .book-page { margin-block: 0; }
 	.typing__bar, .book-page__foot { padding-block: 0; }
 	#live-aids:not([hidden]) { order: 0; margin-left: 0; justify-content: flex-start; gap: var(--space-1); }
 	#live-aids .tag { padding: var(--space-1) var(--space-2); gap: var(--space-1); }
@@ -984,6 +983,7 @@ main.wrap { padding-block: var(--space-12); }
 /* Instructions step back while typing; Caps Lock stays loud because it breaks input. */
 .hint { transition: opacity var(--duration-fast) ease-out; }
 .book-page__foot .hint { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; background: var(--color-paper); text-align: center; pointer-events: none; }
+.book-page__foot .hint[hidden] { display: none; }
 .book-page__foot:is(:hover, :focus-within) .hint { opacity: 0; }
 .typing:has(#reader.focused) .hint:not(#capslock) { opacity: 0; }
 /* Focus mode: opacity, not `display`, so the text does not reflow; Escape still shows the bar. */

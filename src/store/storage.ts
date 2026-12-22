@@ -1,6 +1,6 @@
 import type { CleanBook } from '../book/cleaner.ts';
 import type { BookText } from '../book/html.ts';
-import { type ChapterState, type KeyEvent, OP, type OpEvent } from '../engine/engine.ts';
+import { type ChapterState, type KeyEvent, OP, OP_MASK, type OpEvent } from '../engine/engine.ts';
 import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, decodeBackup, encodeBackup, type StoreRecords } from './backup.ts';
 import type { RawChunk } from './recorder.ts';
 import { scoreWeakKeys, type TrainingNeeds } from './weakKeys.ts';
@@ -113,6 +113,22 @@ export function skippedState(start: number, end: number, anchor: number): Chapte
 	const ops = new Uint8Array(end - start);
 	ops.fill(OP.SKIP, 0, anchor - start);
 	return { start, end, anchor, emittedEnd: anchor, ops, keys: { code: [], t: [], pos: [], op: [] }, open: { code: [], t: [] } };
+}
+
+/**
+ * `state` of chapter [start, end) moved to `anchor` (U11.2): typing before it stays, untyped chars before it show as skipped, and chars from it on show as untyped.
+ * Ops from `anchor` on are emitted again, so retyping counts in the statistics again.
+ */
+export function restartedState(state: ChapterState | null, start: number, end: number, anchor: number): ChapterState {
+	const restarted = skippedState(start, end, anchor);
+	if (!state) return restarted;
+	for (let index = 0; index < anchor - start; index++) {
+		if ((state.ops[index]! & OP_MASK) !== OP.NONE) restarted.ops[index] = state.ops[index]!;
+	}
+	const kept = state.keys.pos.filter(pos => pos < anchor).length;
+	const { code, t, pos, op } = state.keys;
+	restarted.keys = { code: code.slice(0, kept), t: t.slice(0, kept), pos: pos.slice(0, kept), op: op.slice(0, kept) };
+	return restarted;
 }
 
 /**
@@ -434,6 +450,14 @@ export async function loadBookSessions(bookId: string, after: number): Promise<S
 export async function resetChapter(bookId: string, chapter: number, textHash: string, start: number, end: number, now = Date.now()): Promise<void> {
 	const progress: ProgressRecord = { ...toRecord(bookId, chapter, textHash, skippedState(start, end, start)), updatedAt: now };
 	return put([['progress', progress], ['meta', { name: `${CHAPTER_RESET_PREFIX}${bookId}:${chapter}`, value: now, updatedAt: now }]]);
+}
+
+/** Saves `state` restarted at `anchor` (U11.2). Unlike `resetChapter`, chapter statistics keep the earlier typing; `flags` of [start, end) are cleared from `anchor`, so retyped chars count again. */
+export async function restartChapterAt(bookId: string, chapter: number, textHash: string, state: ChapterState | null, flags: Uint8Array, start: number, end: number, anchor: number, context: string, now = Date.now()): Promise<void> {
+	const positionFlags = flags.slice();
+	positionFlags.fill(0, anchor - start);
+	const progress: ProgressRecord = { ...toRecord(bookId, chapter, textHash, restartedState(state, start, end, anchor), positionFlags), offset: anchor, context, updatedAt: now };
+	return put([['progress', progress]]);
 }
 
 export async function loadTrainingNeeds(): Promise<TrainingNeeds> {

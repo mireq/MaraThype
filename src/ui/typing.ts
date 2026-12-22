@@ -1,7 +1,7 @@
 import { loadBook as fetchBook } from '../book/books.ts';
 import { type Alternatives, Engine, ENGINE_VERSION, OP } from '../engine/engine.ts';
 import type { ReaderBook } from '../book/html.ts';
-import { databaseEvents, flagsFromRecord, fromRecord, loadLastChapter, loadProgress, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, rebuildAggregates, remapProgress, resetChapter, saveFlush, saveLastChapter, SessionClock, skippedState, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from '../store/storage.ts';
+import { databaseEvents, flagsFromRecord, fromRecord, loadLastChapter, loadProgress, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, rebuildAggregates, remapProgress, resetChapter, restartChapterAt, saveFlush, saveLastChapter, SessionClock, skippedState, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from '../store/storage.ts';
 import { MARKER, PAUSE_REASON_BY_MARKER, type PauseMarker } from '../store/rawlog.ts';
 import { recordFlush, Recorder } from '../store/recorder.ts';
 import { CharStats, speed } from '../store/stats.ts';
@@ -200,6 +200,7 @@ app.innerHTML = `<div class="typing"><header class="wrap typing__bar"><a class="
 <button id="previous-page" aria-label="Previous page" disabled>‹</button>
 <button id="chapter-number" aria-haspopup="dialog" title="Table of contents and page navigation" disabled></button>
 <button id="return-to-caret" hidden>Back to typing</button>
+<button id="start-here" aria-haspopup="dialog" hidden>Start typing here</button>
 <button id="next-page" aria-label="Next page" disabled>›</button>
 <p class="hint">Click the text to type. Press Enter at the end of each paragraph.</p>
 </footer></article></main>
@@ -227,6 +228,11 @@ app.innerHTML = `<div class="typing"><header class="wrap typing__bar"><a class="
 <h2 id="start-over-title">Start chapter over?</h2>
 <p id="start-over-text">Your position goes back to the chapter start, and chapter statistics count only new typing. Typing statistics keep every session.</p>
 <form method="dialog"><button value="cancel" autofocus>Cancel</button><button value="accept">Start over</button></form>
+</dialog>
+<dialog id="start-here-confirm" aria-labelledby="start-here-title" aria-describedby="start-here-text">
+<h2 id="start-here-title">Start typing here?</h2>
+<p id="start-here-text"></p>
+<form method="dialog"><button value="cancel" autofocus>Cancel</button><button value="accept">Start typing here</button></form>
 </dialog>
 <dialog id="progress-remap" aria-labelledby="progress-remap-title" aria-describedby="progress-remap-text">
 <h2 id="progress-remap-title">Book text changed</h2>
@@ -281,6 +287,8 @@ const chapterNumber = document.querySelector<HTMLButtonElement>('#chapter-number
 const previousPage = document.querySelector<HTMLButtonElement>('#previous-page')!;
 const nextPage = document.querySelector<HTMLButtonElement>('#next-page')!;
 const returnToCaret = document.querySelector<HTMLButtonElement>('#return-to-caret')!;
+const typingHint = document.querySelector<HTMLElement>('.book-page__foot .hint')!;
+const startHere = document.querySelector<HTMLButtonElement>('#start-here')!;
 const navigation = document.querySelector<HTMLDialogElement>('#navigation')!;
 const chapterEnd = document.querySelector<HTMLDialogElement>('#chapter-end')!;
 const chapterResult = document.querySelector<HTMLElement>('#chapter-result')!;
@@ -297,6 +305,8 @@ const outdatedNotice = document.querySelector<HTMLElement>('#outdated')!;
 // Hoisted functions do not see the null check on `app`; this copy keeps its narrowed type.
 const typingPage = app;
 let typingShown = false;
+// Chapter shown in reader mode (U11); the engine stays on the typing chapter, so reading never moves progress.
+let readChapter: number | undefined;
 let outdated = false;
 let book: ReaderBook;
 let bookId = '';
@@ -567,7 +577,7 @@ export function setTypingSync(enabled: boolean): void {
 	clearTimeout(syncIdle);
 	syncInterval = enabled ? window.setInterval(save, SYNC_INTERVAL_MS) : undefined;
 }
-const reader = createReader({ inputAdapter, menuEntry, isShown: () => typingShown, touchSession, onBatch: recordInput, onCorrectKey: () => keySound.play(), onPaginationChange: updatePagination, onPageChange: updatePageButtons,
+const reader = createReader({ inputAdapter, menuEntry, isShown: () => typingShown, isReading: () => readChapter !== undefined, touchSession, onBatch: recordInput, onCorrectKey: () => keySound.play(), onPaginationChange: updatePagination, onPageChange: updatePageButtons,
 	loadOps: async index => {
 		const source = book.chapters[index]!;
 		return fromRecord(await loadProgress(bookId, index), book.textHash, source.start, source.end)?.ops;
@@ -604,6 +614,20 @@ function updateNavigation(): void {
 	const index = reader.previewChapter ? book.chapters.indexOf(reader.previewChapter) : chapterIndex;
 	chapterNumber.textContent = `Chapter ${index + 1} of ${book.chapters.length}`;
 	returnToCaret.hidden = !reader.previewChapter;
+	startHere.hidden = readChapter === undefined || !reader.previewChapter;
+	// A reload reopens the chapter being read, not the one reader mode started on.
+	if (readChapter !== undefined && reader.previewChapter && readChapter !== index) {
+		readChapter = index;
+		history.replaceState(null, '', routeHash({ screen: 'typing', bookId, chapter: index, read: true }));
+	}
+}
+
+function startReading(index: number): void {
+	readChapter = index;
+	typingHint.hidden = true;
+	input.blur();
+	reader.browse(book.chapters[index] ?? book.chapters[chapterIndex]!);
+	updateNavigation();
 }
 
 previousPage.onclick = () => { reader.turnPage(-1); updateNavigation(); };
@@ -892,7 +916,7 @@ async function openChapter(next: ReaderBook, nextId: string, index: number, sync
 	// replaceState fires no hashchange, so the shell does not route again.
 	if (typingShown) {
 		const hash = routeHash({ screen: 'typing', bookId, chapter: chapterIndex });
-		history.replaceState(null, '', hash);
+		history.replaceState(null, '', readChapter === undefined ? hash : routeHash({ screen: 'typing', bookId, chapter: readChapter, read: true }));
 		// The landing page reads this to send a returning typist back here.
 		localStorage.setItem('zen-type:resume', hash);
 	}
@@ -925,10 +949,16 @@ async function openChapter(next: ReaderBook, nextId: string, index: number, sync
 	reader.openChapter(chapter, engine, book.chapters);
 	chapterNumber.disabled = false;
 	updateNavigation();
-	input.focus({ preventScroll: true });
+	if (readChapter !== undefined) startReading(readChapter);
+	else input.focus({ preventScroll: true });
 }
 
 input.addEventListener('focus', () => {
+	if (readChapter !== undefined) {
+		readChapter = undefined;
+		typingHint.hidden = false;
+		history.replaceState(null, '', routeHash({ screen: 'typing', bookId, chapter: chapterIndex }));
+	}
 	if (!returnToCaret.hidden) updateNavigation();
 	sessionLine.textContent = '';
 	if (pauseWritten) resumedAt = now();
@@ -1066,6 +1096,49 @@ startOverButton.onclick = async () => {
 	input.focus({ preventScroll: true });
 };
 
+const startHereConfirm = document.querySelector<HTMLDialogElement>('#start-here-confirm')!;
+// Moves typing to a paragraph start on the read page (U11.2); statistics keep the earlier typing.
+startHere.onclick = async () => {
+	const offset = reader.pageParagraphStart();
+	const source = reader.previewChapter;
+	if (offset === undefined || !source || input.readOnly) return;
+	const index = book.chapters.indexOf(source);
+	const paragraph = book.text.slice(offset, offset + 61).split('\n')[0]!;
+	const shortened = paragraph.length > 60 ? `${paragraph.slice(0, 60).trimEnd()}…` : paragraph;
+	// The quote ends the sentence, so it needs closing punctuation.
+	const opening = /[.!?…:;’”]$/.test(shortened) ? shortened : `${shortened}.`;
+	startHereConfirm.querySelector('#start-here-text')!.textContent = `Typing continues at “${opening}” Untyped text before it shows as skipped, not as errors. Text typed after its start shows as not typed; your statistics keep it.`;
+	startHereConfirm.returnValue = '';
+	startHereConfirm.showModal();
+	await new Promise(resolve => startHereConfirm.addEventListener('close', resolve, { once: true }));
+	if (startHereConfirm.returnValue !== 'accept' || input.readOnly) return;
+	// Open keys would be dropped with the old position, and their statistics with them.
+	if (index === chapterIndex) {
+		engine.commitTyped();
+		buffer.add(engine.drain());
+	}
+	// IndexedDB runs this flush before the restart, so the restart wins.
+	save();
+	try {
+		let state = index === chapterIndex ? engine.state() : null;
+		let flags = charStats.flags(source.start, source.end);
+		if (index !== chapterIndex) {
+			const record = await loadProgress(bookId, index);
+			state = fromRecord(record, book.textHash, source.start, source.end);
+			flags = flagsFromRecord(state ? record : undefined, source.start, source.end);
+		}
+		await restartChapterAt(bookId, index, book.textHash, state, flags, source.start, source.end, offset, book.text.slice(offset, offset + PROGRESS_CONTEXT_CHARS), now());
+	}
+	catch (error) {
+		status.textContent = `Could not start typing here: ${String(error)}`;
+		return;
+	}
+	readChapter = undefined;
+	typingHint.hidden = false;
+	await openChapter(book, bookId, index);
+	tabs.postMessage({ type: 'progress', bookId, chapter: index } satisfies TabMessage);
+};
+
 export function showRoute(route: Route): void {
 	if (!typingShown || route.screen === 'typing') sessionLine.textContent = '';
 	typingShown = route.screen === 'typing' && !!CSS.highlights;
@@ -1080,21 +1153,25 @@ export function showRoute(route: Route): void {
 	typingPage.hidden = route.screen !== 'typing';
 	if (route.screen !== 'typing' || !typingShown) return;
 	showSettings(!!route.settings);
-	const chapter = route.chapter ?? chapterIndex;
+	readChapter = 'read' in route ? route.chapter : undefined;
+	typingHint.hidden = readChapter !== undefined;
+	const chapter = readChapter === undefined ? route.chapter ?? chapterIndex : chapterIndex;
 	if (!refreshAfterSync && engine && bookId === route.bookId && book.chapters[chapter]) {
 		// A book still loading would open after this route and override it.
 		++loadVersion;
 		if (chapter !== chapterIndex) void openChapter(book, bookId, chapter);
 		else {
-			if (route.settings) history.replaceState(null, '', routeHash({ screen: 'typing', bookId, chapter }));
+			if (route.settings && readChapter === undefined) history.replaceState(null, '', routeHash({ screen: 'typing', bookId, chapter }));
 			reader.render();
 			void updatePagination();
-			input.focus({ preventScroll: true });
+			if (readChapter !== undefined) startReading(readChapter);
+			else input.focus({ preventScroll: true });
 		}
 	}
 	else {
 		refreshAfterSync = false;
-		void loadBook(route.bookId, route.chapter);
+		// Reader mode keeps the engine on the last typed chapter.
+		void loadBook(route.bookId, readChapter === undefined ? route.chapter : undefined);
 	}
 }
 

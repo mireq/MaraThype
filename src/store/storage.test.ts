@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine, ERASED, OP, type KeyEvent, type OpEvent } from '../engine/engine.ts';
-import { DB_VERSION, flagsFromRecord, fromRecord, IDLE_MIN_MS, IdleDetector, mirrorJson, PROGRESS_CONTEXT_CHARS, remapProgress, SESSION_IDLE_MS, SessionClock, skippedState, stateFromMirror, toRecord, ulid, upgrade, WriteBuffer, type Batch } from './storage.ts';
+import { DB_VERSION, flagsFromRecord, fromRecord, IDLE_MIN_MS, IdleDetector, mirrorJson, PROGRESS_CONTEXT_CHARS, remapProgress, restartedState, SESSION_IDLE_MS, SessionClock, skippedState, stateFromMirror, toRecord, ulid, upgrade, WriteBuffer, type Batch } from './storage.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times.\nNext';
 const chapter = [6, 59] as const;
@@ -66,6 +66,24 @@ test('progress of a changed text moves to its saved context, else to an estimate
 	assert.equal(remapProgress(toRecord('book', 0, 'hash', new Engine(text, { chapter }).state()), changed, ...changedChapter), null, 'a record saved before positions');
 	const resumed = skippedState(...changedChapter, changed.indexOf('it was the worst'));
 	assert.equal(new Engine(changed, { chapter: changedChapter, state: resumed }).cursor(), resumed.anchor);
+});
+
+test('a restarted chapter keeps typing before the anchor, skips untyped chars before it and clears the rest', () => {
+	const engine = new Engine(text, { chapter });
+	for (const character of text.slice(chapter[0], chapter[0] + 20)) engine.key(character, 0);
+	const typed = engine.state();
+	const committed = typed.ops.findIndex(op => op === OP.NONE);
+	assert.ok(committed > 4, 'the engine committed some typing');
+	const back = restartedState(typed, ...chapter, chapter[0] + 3);
+	assert.deepEqual([...back.ops.subarray(0, 3)], [...typed.ops.subarray(0, 3)]);
+	assert.ok(back.ops.subarray(3).every(op => op === OP.NONE), 'typing after the anchor shows as untyped');
+	assert.ok(back.keys.pos.every(pos => pos < chapter[0] + 3));
+	assert.equal(back.emittedEnd, chapter[0] + 3, 'retyping is emitted again');
+	const forward = restartedState(typed, ...chapter, chapter[0] + committed + 5);
+	assert.deepEqual([...forward.ops.subarray(0, committed)], [...typed.ops.subarray(0, committed)]);
+	assert.ok(forward.ops.subarray(committed, committed + 5).every(op => op === OP.SKIP), 'untyped chars before the anchor are skipped');
+	assert.equal(new Engine(text, { chapter, state: forward }).cursor(), forward.anchor);
+	assert.deepEqual(restartedState(null, ...chapter, chapter[0] + 2), skippedState(...chapter, chapter[0] + 2));
 });
 
 test('counted flags round-trip with the progress, and missing or malformed flags read as clear', () => {

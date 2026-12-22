@@ -286,6 +286,11 @@ export class Engine {
 		if (this.cursor() === this.chapterEnd) this.commit(this.typed.length, this.chapterEnd);
 	}
 
+	/** Commits the open keys at the current alignment, so their ops are emitted before progress moves elsewhere (U11.2). */
+	commitTyped(): void {
+		if (this.typed.length) this.commit(this.typed.length, this.cursor());
+	}
+
 	/** Erase the last key. Reaches the chapter start; returns false there. */
 	backspace(timestamp: number, physical?: PhysicalKey): boolean {
 		if (!this.erase()) return false;

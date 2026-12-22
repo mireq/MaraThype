@@ -21,5 +21,6 @@ test('rejects unknown and malformed paths', () => {
 test('hash round trips', () => {
 	const routes: Route[] = [{ screen: 'home' }, { screen: 'library' }, { screen: 'book', bookId: 'upload:a/b' }, { screen: 'typing', bookId: 'x y', chapter: 0 }, { screen: 'stats', scope: { bookId: 'upload:a/b', chapter: 2 } }];
 	routes.push({ screen: 'typing', bookId: 'upload:a/b', settings: true }, { screen: 'typing', bookId: 'x y', chapter: 0, settings: true });
+	routes.push({ screen: 'typing', bookId: 'x y', chapter: 2, read: true }, { screen: 'typing', bookId: 'x y', chapter: 0, settings: true, read: true });
 	for (const route of routes) assert.deepEqual(parseRoute(routeHash(route)), route);
 });

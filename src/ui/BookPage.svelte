@@ -78,7 +78,7 @@
 			<p class="page-head__meta">{[book.author, `${book.chapters.length} chapters`].filter(Boolean).join(' · ')}</p>
 			<p class="book-hero__progress"><span class="meter" aria-hidden="true"><span class="meter__fill" style:--value={typed}></span></span>{Math.floor(typed * 100)}% typed</p>
 		</div>
-		<div class="page-head__actions"><a class="button button--large" href={typingHash(last ?? 0)}>{last === undefined ? 'Start typing' : `Continue chapter ${last + 1}`}</a>{#if builtInBooks.some(entry => entry.id === bookId)}<DownloadButton {bookId} />{/if}</div>
+		<div class="page-head__actions"><a class="button button--large" href={typingHash(last ?? 0)}>{last === undefined ? 'Start typing' : `Continue chapter ${last + 1}`}</a><a class="button button--quiet" href={routeHash({ screen: 'typing', bookId, chapter: last ?? 0, read: true })}>Read</a>{#if builtInBooks.some(entry => entry.id === bookId)}<DownloadButton {bookId} />{/if}</div>
 	</div>
 	<div class="wave-band wave-band--fade">
 		<ul class="book-facts">
