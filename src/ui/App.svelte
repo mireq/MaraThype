@@ -37,7 +37,7 @@
 <div class="app-page" hidden={route.screen === 'typing'}>
 	<header class="site-header">
 		<div class="wrap site-header__inner">
-			<a class="brand" href="#/"><span class="brand__logo" aria-hidden="true">{@html logo}</span><span class="brand__name">zen-type</span></a>
+			<a class="brand" href="../?home"><span class="brand__logo" aria-hidden="true">{@html logo}</span><span class="brand__name">zen-type</span></a>
 			<nav class="site-header__nav" aria-label="App">
 				<a class="site-header__link" href={routeHash({ screen: 'library' })} aria-current={route.screen === 'library' ? 'page' : undefined}>Books</a>
 				{#if chaptersId !== null}
