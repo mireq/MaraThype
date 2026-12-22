@@ -30,6 +30,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 	const text = document.querySelector<HTMLElement>('#text')!;
 	const overlay = document.querySelector<HTMLElement>('#overlay')!;
 	const extraMarks: HTMLSpanElement[] = [];
+	const mistypedMarks: HTMLSpanElement[] = [];
 	const whitespace = document.createElement('span');
 	overlay.prepend(whitespace);
 	const marks: { position: number; element: HTMLSpanElement }[] = [];
@@ -108,26 +109,27 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 		ghost.style.height = `${rect.height}px`;
 	}
 
-	function positionExtras(bounds: DOMRect): void {
-		const { extras } = currentView;
-		while (extraMarks.length > extras.length) extraMarks.pop()!.remove();
-		if (!extras.length || !isShown()) return;
+	/** Extra keys sit in the gap before `pos`; mistyped keys center over the wrong character (U13.6). */
+	function positionMarks(items: View['extras'], elements: HTMLSpanElement[], className: 'extra' | 'mistyped', bounds: DOMRect): void {
+		while (elements.length > items.length) elements.pop()!.remove();
+		if (!items.length || !isShown()) return;
 		// A collapsed range can land on the previous line at a soft wrap.
-		const gaps = extras.map(({ pos }) => characterRect(pos) ?? point(pos));
-		extras.forEach(({ text }, index) => {
-			let element = extraMarks[index];
+		const gaps = items.map(({ pos }) => characterRect(pos) ?? point(pos));
+		items.forEach(({ pos, text }, index) => {
+			let element = elements[index];
 			if (!element) {
 				element = document.createElement('span');
-				element.className = 'extra';
-				extraMarks.push(element);
+				element.className = className;
+				elements.push(element);
 				overlay.append(element);
 			}
-			element.classList.toggle('old', extras[index]!.pos < recentErrorsStart);
+			element.classList.toggle('old', pos < recentErrorsStart);
 			const rect = gaps[index];
 			element.hidden = !rect;
 			if (!rect) return;
-			if (element.textContent !== text) element.textContent = text;
-			element.style.left = `${rect.left - bounds.left}px`;
+			const shown = className === 'mistyped' ? (text === ' ' ? '·' : text === '\n' ? '↵' : text) : text;
+			if (element.textContent !== shown) element.textContent = shown;
+			element.style.left = `${rect.left - bounds.left + (className === 'mistyped' ? rect.width / 2 : 0)}px`;
 			element.style.top = `${rect.top - bounds.top}px`;
 		});
 	}
@@ -624,7 +626,8 @@ export function createReader({ inputAdapter, menuEntry, isShown, touchSession, o
 			input.style.transform = `translate(${left}px, ${top}px)`;
 		}
 		positionWhitespace(bounds, cursor);
-		positionExtras(bounds);
+		positionMarks(currentView.extras, extraMarks, 'extra', bounds);
+		positionMarks(currentView.substitutions, mistypedMarks, 'mistyped', bounds);
 	}
 
 	function resetSink(): void {

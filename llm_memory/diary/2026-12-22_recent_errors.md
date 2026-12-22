@@ -14,3 +14,18 @@
 - Not checked in browser: extras and whitespace marks with `old`, pages/fragment writing modes.
 - Browsed preview pages (other chapters) show errors as plain text in recent mode, same as hidden.
 - `recent-errors` is rebuilt every render by a scan over the rendered nodes' recent window; cost is small (two words).
+
+# Mistyped character popup (U13.6)
+
+## Done
+- Engine `View.substitutions: { pos, text }[]`: the wrong key at each SUB position, from committed keys (`keys.pos` = referenceEnd - 1) and the open alignment (`typed[typedEnd - 1]`). Not persisted.
+- Reader: `positionExtras` generalized to `positionMarks(items, elements, className, bounds)`; mistyped marks (`.mistyped`) centered over the character, typed space shows `·`, typed Enter shows `↵`. They get `old` like extras.
+- CSS `.mistyped`: small chip in extra colors, `translate(-50%, -70%)`. Hidden in `hidden` mode and when `old` in `recent` mode.
+
+## Checked
+- `engine.test.ts` pass 36 (new test: open and committed substitutions, view clipping). `tsc` clean.
+- Browser (Alice ch. 1, error display shown): popups X over E, ↵ over the heading gap, x over "the"; centered over the char; popup bottom 2px into the line box, above cap height. Recent mode hides the two old ones; hidden mode hides all.
+
+## Warnings
+- Transpositions and missing characters get no popup (no single wrong key).
+- Not checked: pages and fragment writing modes, dark schemes, popups at the top line of a column under the app bar.

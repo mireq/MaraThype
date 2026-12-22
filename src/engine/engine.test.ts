@@ -239,3 +239,13 @@ test('resume from chapter state keeps cursor and display', () => {
 	assert.deepEqual(b.view(0, text.length), a.view(0, text.length));
 	assert.throws(() => new Engine(text, { chapter: [1, text.length], state: a.state() }), RangeError);
 });
+
+test('view lists the wrong key at substitutions, both committed and open', () => {
+	const open = run('hello world', 'hxl');
+	assert.deepEqual(open.view.substitutions, [{ pos: 1, text: 'x' }]);
+	const committed = run(dickens, 'Iz was the best of times, it was the worst of timas');
+	assert.match(committed.ops, /^\.s\.+s\.$/);
+	assert.ok(committed.e.view(0, 0).anchor > 1, 'first substitution is committed');
+	assert.deepEqual(committed.view.substitutions, [{ pos: 1, text: 'z' }, { pos: 49, text: 'a' }]);
+	assert.deepEqual(committed.e.view(2, dickens.length).substitutions, [{ pos: 49, text: 'a' }]);
+});

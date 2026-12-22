@@ -1066,7 +1066,9 @@ main.wrap { padding-block: var(--space-12); }
 [data-show-next-word="true"] ::highlight(next-word) { color: var(--next-word-color); }
 /* Hidden errors look like typed text; the engine still counts them. */
 [data-error-display="hidden"] ::highlight(errors), [data-error-display="recent"] ::highlight(errors) { color: var(--typed-text-color); background: none; text-decoration: none; }
-[data-error-display="hidden"] .extra, [data-error-display="recent"] .extra.old { display: none; }
+/* Popup over a substituted character with the key typed instead (U13.6). */
+.mistyped { position: absolute; padding: .1em .25em; border-radius: var(--radius-sm); color: var(--extra-color); background: var(--extra-background); font-size: .55em; line-height: 1; transform: translate(-50%, -70%); white-space: pre; pointer-events: none; }
+[data-error-display="hidden"] .extra, [data-error-display="recent"] .extra.old, [data-error-display="hidden"] .mistyped, [data-error-display="recent"] .mistyped.old { display: none; }
 /* Recent keeps errors only in the current and previous word, so old slips stop nagging (U13.8). */
 [data-error-display="recent"] ::highlight(recent-errors) { color: var(--error-color); background: var(--error-background); text-decoration: underline wavy var(--error-color) 1.5px; text-underline-offset: .2em; }
 @media (max-width: 650px) { main.wrap { padding-block: var(--space-8); } #reader { font-size: calc(var(--reader-font-size) * .8); } }

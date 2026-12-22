@@ -96,6 +96,8 @@ export interface View {
 	anchor: number;
 	ops: Uint8Array;
 	extras: { pos: number; text: string }[];
+	/** The wrong key typed at each substituted position, in position order. */
+	substitutions: { pos: number; text: string }[];
 }
 
 interface Row {
@@ -344,6 +346,7 @@ export class Engine {
 		to = Math.min(Math.max(to, from), chapterEnd);
 		const ops = this.chapterState.ops.slice(from - chapterStart, to - chapterStart);
 		const extras: View['extras'] = [];
+		const substitutions: View['substitutions'] = [];
 		const isInView = (position: number): boolean => position >= from && (position < to || position === chapterEnd);
 		const addExtra = (pos: number, code: number): void => {
 			const last = extras[extras.length - 1];
@@ -367,8 +370,12 @@ export class Engine {
 			}
 		}
 		for (let keyIndex = searchStart; keyIndex < committedKeys.pos.length && isInView(committedKeys.pos[keyIndex]!); keyIndex++) {
-			if ((committedKeys.op[keyIndex]! & OP_MASK) === OP.INS) {
+			const op = committedKeys.op[keyIndex]! & OP_MASK;
+			if (op === OP.INS) {
 				addExtra(committedKeys.pos[keyIndex]!, committedKeys.code[keyIndex]!);
+			}
+			else if (op === OP.SUB && committedKeys.pos[keyIndex]! < to) {
+				substitutions.push({ pos: committedKeys.pos[keyIndex]!, text: String.fromCharCode(committedKeys.code[keyIndex]!) });
 			}
 		}
 		// Overlay the current alignment on the committed chapter state.
@@ -379,13 +386,16 @@ export class Engine {
 				}
 				continue;
 			}
+			if (step.op === OP.SUB && step.referenceEnd - 1 >= from && step.referenceEnd - 1 < to) {
+				substitutions.push({ pos: step.referenceEnd - 1, text: String.fromCharCode(this.typed[step.typedEnd - 1]!) });
+			}
 			for (let position = step.referenceEnd - REFERENCE_COUNTS[step.op]; position < step.referenceEnd; position++) {
 				if (position >= from && position < to) {
 					ops[position - from] = step.op | (ops[position - from]! & ERASED);
 				}
 			}
 		}
-		return { from, anchor: this.anchor, ops, extras };
+		return { from, anchor: this.anchor, ops, extras, substitutions };
 	}
 
 	/** Committed op events (incl. rewind and retype) and raw keystrokes since the last drain. */

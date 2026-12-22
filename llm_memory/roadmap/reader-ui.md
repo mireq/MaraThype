@@ -230,7 +230,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
     - [x] Audible beat at the selected tempo — [diary](../diary/2026-12-17_settings_panel.md)
 - [x] U13.5 Chapter progress: thin bar or percent, optional. — [diary](../diary/2026-12-17_settings_panel.md)
 
-- [ ] U13.6 When error feedback is on, show the mistyped character in a small popup beside the error.
+- [x] U13.6 When error feedback is on, show the mistyped character in a small popup beside the error. — [diary](../diary/2026-12-22_recent_errors.md)
 - [x] U13.7 Highlight the next word to type, as an optional U10 setting (user, 2026-12-22). Decision: the word after the one being typed, so the eye can read ahead (user, 2026-12-22). — [diary](../diary/2026-12-22_next_word.md)
     - [x] Give every U5.11 color scheme a next-word color that clearly stands out from pending text. Decision: it should pull the eye; while typing a word the user already looks at the next one (user, 2026-12-22). — [diary](../diary/2026-12-22_next_word.md)
 - [x] U13.8 Error display option that shows errors only in the current and previous word; older errors go back to plain typed text (user, 2026-12-22). Decision: goal is to not irritate the user with old errors. — [diary](../diary/2026-12-22_recent_errors.md)
