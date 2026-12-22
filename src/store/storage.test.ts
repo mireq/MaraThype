@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine, ERASED, OP, type KeyEvent, type OpEvent } from '../engine/engine.ts';
-import { DB_VERSION, flagsFromRecord, fromRecord, IDLE_MIN_MS, IdleDetector, mirrorJson, SESSION_IDLE_MS, SessionClock, stateFromMirror, toRecord, ulid, upgrade, WriteBuffer, type Batch } from './storage.ts';
+import { DB_VERSION, flagsFromRecord, fromRecord, IDLE_MIN_MS, IdleDetector, mirrorJson, PROGRESS_CONTEXT_CHARS, remapProgress, SESSION_IDLE_MS, SessionClock, skippedState, stateFromMirror, toRecord, ulid, upgrade, WriteBuffer, type Batch } from './storage.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times.\nNext';
 const chapter = [6, 59] as const;
@@ -46,6 +46,26 @@ test('progress for another text, range or shape is ignored', () => {
 	assert.equal(fromRecord(record, 'hash', 0, 59), null);
 	assert.equal(fromRecord({ ...record, ops: new Uint8Array(1) }, 'hash', ...chapter), null);
 	assert.equal(fromRecord({ ...record, keys: { ...record.keys, code: new Uint16Array(1) } }, 'hash', ...chapter), null);
+});
+
+test('progress of a changed text moves to its saved context, else to an estimate the user confirms', () => {
+	const recordAt = (offset: number, context = text.slice(offset, offset + PROGRESS_CONTEXT_CHARS)) =>
+		toRecord('book', 0, 'hash', new Engine(text, { chapter }).state(), undefined, { offset, context, updatedAt: 1, sessionId: 's' });
+	const changed = 'Title\nA new opening line.\nIt was the best of times, it was the worst of times.\nNext';
+	const changedChapter = [6, changed.indexOf('\nNext')] as const;
+	const worst = text.indexOf('it was the worst');
+	assert.deepEqual(remapProgress(recordAt(worst), changed, ...changedChapter), { offset: changed.indexOf('it was the worst'), exact: true });
+	const otherChapterFix = text.replace('Next', 'Nest');
+	assert.deepEqual(remapProgress(recordAt(text.indexOf('times.'), 'times'), otherChapterFix, ...chapter), { offset: otherChapterFix.indexOf('times.'), exact: true }, 'the match nearest the old offset');
+	const typoFix = changed.replace('times.', 'times!');
+	assert.deepEqual(remapProgress(recordAt(text.indexOf('the best')), typoFix, ...changedChapter), { offset: typoFix.indexOf('the best'), exact: true }, 'an edit in the second half of the context');
+	const rewritten = 'Title\nFirst paragraph here.\nSecond paragraph, quite different now.\nNext';
+	const rewrittenChapter = [6, rewritten.indexOf('\nNext')] as const;
+	assert.deepEqual(remapProgress(recordAt(worst), rewritten, ...rewrittenChapter), { offset: rewritten.indexOf('Second'), exact: false }, 'the paragraph at the same share');
+	assert.deepEqual(remapProgress(recordAt(chapter[1]), rewritten, ...rewrittenChapter), { offset: rewrittenChapter[1], exact: true }, 'a finished chapter stays finished');
+	assert.equal(remapProgress(toRecord('book', 0, 'hash', new Engine(text, { chapter }).state()), changed, ...changedChapter), null, 'a record saved before positions');
+	const resumed = skippedState(...changedChapter, changed.indexOf('it was the worst'));
+	assert.equal(new Engine(changed, { chapter: changedChapter, state: resumed }).cursor(), resumed.anchor);
 });
 
 test('counted flags round-trip with the progress, and missing or malformed flags read as clear', () => {

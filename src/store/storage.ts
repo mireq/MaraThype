@@ -102,9 +102,39 @@ export function stateFromMirror(json: string | null, record: ProgressRecord | un
 	if (!mirror || mirror.bookId !== bookId || mirror.chapter !== chapter || mirror.textHash !== textHash || mirror.start !== start || mirror.end !== end) return null;
 	const { anchor, updatedAt } = mirror;
 	if (!Number.isInteger(anchor) || anchor! < start || anchor! > end || typeof updatedAt !== 'number' || updatedAt <= (record?.updatedAt ?? -Infinity)) return null;
+	return skippedState(start, end, anchor!);
+}
+
+/** Engine state of chapter [start, end) at `anchor` with no saved ops: the chars before it show as skipped and are not emitted again. */
+export function skippedState(start: number, end: number, anchor: number): ChapterState {
 	const ops = new Uint8Array(end - start);
-	ops.fill(OP.SKIP, 0, anchor! - start);
-	return { start, end, anchor: anchor!, emittedEnd: anchor!, ops, keys: { code: [], t: [], pos: [], op: [] }, open: { code: [], t: [] } };
+	ops.fill(OP.SKIP, 0, anchor - start);
+	return { start, end, anchor, emittedEnd: anchor, ops, keys: { code: [], t: [], pos: [], op: [] }, open: { code: [], t: [] } };
+}
+
+/**
+ * Cursor in chapter [start, end) of `text` for a `record` saved for another text (S7.3), or null when the record has no position.
+ * `exact` when the saved context, or its first half, is found in the chapter; the match nearest the old chapter-relative offset wins.
+ * Otherwise the start of the paragraph at the same share of the chapter, which the caller must confirm with the user.
+ */
+// shortcut: searches only the chapter with the same index; search the whole book once B6 remaps chapters that moved.
+export function remapProgress(record: ProgressRecord, text: string, start: number, end: number): { offset: number; exact: boolean } | null {
+	const { context, offset } = record;
+	if (typeof context !== 'string' || !Number.isInteger(offset)) return null;
+	// The context of a finished chapter is the next chapter's text, so a finished chapter stays finished.
+	if (offset === record.end) return { offset: end, exact: true };
+	const oldDistance = offset! - record.start;
+	for (const needle of [context, context.slice(0, PROGRESS_CONTEXT_CHARS / 2)]) {
+		if (!needle) break;
+		let best: number | undefined;
+		for (let index = text.indexOf(needle, start); index !== -1 && index <= end; index = text.indexOf(needle, index + 1)) {
+			if (best === undefined || Math.abs(index - start - oldDistance) < Math.abs(best - start - oldDistance)) best = index;
+		}
+		if (best !== undefined) return { offset: best, exact: true };
+	}
+	const share = record.end > record.start ? Math.min(Math.max(oldDistance / (record.end - record.start), 0), 1) : 0;
+	const estimate = start + Math.round(share * (end - start));
+	return { offset: Math.max(start, text.lastIndexOf('\n', estimate - 1) + 1), exact: false };
 }
 
 /** Saved `CharStats` flags of chapter [start, end); all clear when missing or malformed. Read it only with a state `fromRecord` accepted. */
