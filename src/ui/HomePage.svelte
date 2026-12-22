@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import BookCard from './BookCard.svelte';
+	import EpubImport from './EpubImport.svelte';
 	import { filterBooks, loadLibrary } from './library.ts';
 	import { routeHash } from './router.ts';
 
 	// One row of cards on a laptop screen.
 	const HOME_RECENT = 3;
 	let { revision }: { revision: number } = $props();
+	let uploadStatus = $state('');
 	let library = $state.raw(loadLibrary());
 	let latest: typeof library | undefined;
 	let destroyed = false;
@@ -40,8 +42,12 @@
 			<h1 class="page-head__title">{#if recent.length}Welcome <em>back</em>{:else}Choose a <em>book</em>{/if}</h1>
 			<p class="page-head__meta">{recent.length ? 'Pick up where you left off, or start another book.' : 'Type through a whole book, one chapter at a time.'}</p>
 		</div>
-		<div class="page-head__actions"><a class="button button--quiet" href={routeHash({ screen: 'library' })}>All books</a></div>
+		<div class="page-head__actions">
+			<a class="button button--quiet" href={routeHash({ screen: 'library' })}>All books</a>
+			<EpubImport bind:status={uploadStatus} />
+		</div>
 	</div>
+	{#if uploadStatus}<p class="notice library__status" role="status">{uploadStatus}</p>{/if}
 	{#if recent.length}
 		<section class="home__shelf wave-band" aria-labelledby="home-recent">
 			<h2 class="running-head" id="home-recent"><span class="running-head__number">§ 1</span><span class="running-head__title">Recently opened</span></h2>
