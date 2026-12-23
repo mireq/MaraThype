@@ -1135,10 +1135,11 @@ main.wrap { padding-block: var(--space-12); }
 	text-wrap: pretty;
 }
 /* Off-screen paragraphs skip layout and paint; `auto` keeps their last rendered height, so the scroll does not jump. */
-:root:not([data-writing-mode="pages"], [data-writing-mode="fragment"]) #text > :is(p, blockquote, h1, h2, h3, h4, h5, h6):not(.active) {
-	content-visibility: auto;
+:root:not([data-writing-mode="pages"], [data-writing-mode="fragment"]) #text > :is(p, blockquote, h1, h2, h3, h4, h5, h6) {
+	/* On the active paragraph too: it records its height, so the paragraph keeps it when typing leaves it and the caret measurement does not see 4lh. */
 	contain-intrinsic-block-size: auto 4lh;
 }
+:root:not([data-writing-mode="pages"], [data-writing-mode="fragment"]) #text > :is(p, blockquote, h1, h2, h3, h4, h5, h6):not(.active) { content-visibility: auto; }
 :is(#text, .reader-pages) > :is(h1, h2, h3, h4, h5, h6) {
 	font-size: 1.12em;
 	font-weight: 600;
