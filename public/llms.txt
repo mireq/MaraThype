@@ -19,7 +19,7 @@ Optional Google Drive sync has two modes. Progress syncs chapter positions, prac
 
 - [Open Zen-type](https://zen-type.com/app/): Start or resume practice in the JavaScript app.
 - [Library](https://zen-type.com/app/#/library): Choose a book, import an EPUB, export a backup or restore one.
-- [Pride and Prejudice](https://zen-type.com/app/#/book/pride-and-prejudice/2): Start typing Chapter 1 of Jane Austen's novel.
+- [Pride and Prejudice Demo](https://zen-type.com/app/#/book/pride-and-prejudice-demo/1): Start typing the opening of Jane Austen's novel.
 
 ## Policies
 

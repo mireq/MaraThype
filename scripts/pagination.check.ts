@@ -353,11 +353,11 @@ try {
 		assert.equal(await page.inputValue('[data-choice="wpmWindow"]'), 'last-minute');
 		assert.ok(await page.isHidden('#chapter-progress'));
 		await page.click('#settings-close');
-		await page.goto(server.resolvedUrls!.local[0]! + 'app/#/book/alice-in-wonderland/3');
-		await page.waitForFunction(() => localStorage.getItem('zen-type:resume') === '#/book/alice-in-wonderland/3');
+		await page.goto(server.resolvedUrls!.local[0]! + 'app/#/book/pride-and-prejudice-demo/3');
+		await page.waitForFunction(() => localStorage.getItem('zen-type:resume') === '#/book/pride-and-prejudice-demo/3');
 		await page.click('.typing__menu a[href="#/library"]');
 		await settingsLink.click();
-		await page.waitForURL('**/#/book/alice-in-wonderland/3');
+		await page.waitForURL('**/#/book/pride-and-prejudice-demo/3');
 		assert.ok(await page.isVisible('#settings'));
 		const backgroundOf = (selector: string) => page.locator(selector).evaluate(element => getComputedStyle(element).backgroundColor);
 		await page.emulateMedia({ colorScheme: 'light' });

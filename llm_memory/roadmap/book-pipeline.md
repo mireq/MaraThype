@@ -71,10 +71,12 @@ Done for now: B2 cleaner core, B3.1–B3.4 and B3.6 lint and tests, B4.4 reader 
 
 ## B7. Scale, catalog, legal
 - [ ] B7.1 Sources: Standard Ebooks (CC0, already clean EPUB) first, Project Gutenberg EPUB second. Bulk fetch only through official mirrors or feeds, never by crawling.
-- [ ] B7.2 Catalog JSON from source metadata; record the source file sha256 and fetch date.
+    - [x] Staging EPUBs from Gutenberg and Wikisource, one at a time with a delay (`fixtures/staging/fetch.sh`). — [diary](../diary/2026-12-23_staging_books.md)
+    - [ ] Standard Ebooks as first source.
+- [x] B7.2 Catalog JSON from source metadata; record the source file sha256 and fetch date. — [diary](../diary/2026-12-23_staging_books.md). Unchecked: app `catalog.json` is still written by hand, not from staging `books.json`.
 - [ ] B7.3 Strip "Project Gutenberg" mentions from shipped text; credit sources on the about page. Unchecked: legal reading.
-- [ ] B7.5 Restrict each catalog book to countries where it is in the public domain, including restrictions on US access. Decision: no illegal content, no data collection.
-- [ ] B7.6 Content selection and curation (explicitly late).
+- [ ] B7.5 Restrict each catalog book to countries where it is in the public domain, including restrictions on US access. Decision: no illegal content, no data collection. Decision: 1984 (Project Gutenberg Australia) ships hidden in the US until 2045 (user, 2026-12-23); staging `freeFrom.US` holds the year.
+- [ ] B7.6 Content selection and curation (explicitly late). Decision: every book gets a manual review before publishing; only the demo stays published until then (user, 2026-12-23).
 - [ ] B7.7 Offer short typing practice texts alongside full books.
 
 ## B8. Non-English books

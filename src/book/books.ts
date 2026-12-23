@@ -4,7 +4,7 @@ import catalog from './catalog.json' with { type: 'json' };
 
 /** Book ids with this prefix are uploads stored in IndexedDB; other ids are prebuilt books under `books/`. */
 export const uploadPrefix = 'upload:';
-export const defaultBookId = 'pride-and-prejudice';
+export const defaultBookId = 'pride-and-prejudice-demo';
 
 /** Prebuilt books under `books/`, in library order; each may have a `<id>.jpg` cover beside it. The review app (`python/review_app.py`) adds entries when it publishes a book. */
 export const builtInBooks: readonly { id: string; title: string; author: string }[] = catalog;

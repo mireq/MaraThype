@@ -6,7 +6,7 @@ import { createServer } from 'vite';
 import { SETTINGS } from '../src/settings/settings.ts';
 
 const AXE_PATH = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
-const BOOK = 'pride-and-prejudice';
+const BOOK = 'pride-and-prejudice-demo';
 // 200% browser zoom of a 1280 px wide window.
 const ZOOMED_WIDTH = 640;
 const MAX_TABS = 60;
