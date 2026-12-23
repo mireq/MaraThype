@@ -1240,7 +1240,8 @@ function showSettings(shown: boolean): void {
 settingsToggle.addEventListener('click', () => showSettings(settingsToggle.getAttribute('aria-expanded') !== 'true'));
 const fullscreenToggle = document.querySelector<HTMLButtonElement>('#fullscreen-toggle')!;
 // iPhone Safari has no Fullscreen API for pages, so the button stays hidden there.
-fullscreenToggle.hidden = !document.fullscreenEnabled;
+// The installed app already has its own window without browser bars.
+fullscreenToggle.hidden = !document.fullscreenEnabled || matchMedia('(display-mode: standalone)').matches;
 fullscreenToggle.addEventListener('click', async () => {
 	try {
 		if (document.fullscreenElement) await document.exitFullscreen();
