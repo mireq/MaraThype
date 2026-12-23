@@ -14,7 +14,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 7. [x] U10 Settings system (21 of 21) — [diary](../diary/2026-12-23_roadmap.md)
 8. [x] U5 Calm design system (19 of 19) — [diary](../diary/2026-12-23_roadmap.md)
 9. [x] U17 Whitespace display (4 of 4) — [diary](../diary/2026-12-17_whitespace.md)
-10. [ ] U6 Screens (38 of 40) — book language filtering can proceed independently of storage protection.
+10. [ ] U6 Screens (38 of 41) — book language filtering can proceed independently of storage protection.
 11. [ ] U18 PDF page view (0 of 5) — U6.4 is ready. Wait for the page map and stored PDF (B12.5, B12.6).
 12. [ ] U7 Accessibility (2 of 10) — audit the existing screens now.
 13. [ ] U8 Offline / PWA (3 of 6) — U8.4 can now notify readers about a waiting update.
@@ -158,6 +158,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 - [ ] U6.15 Filter library books by language.
 - [x] U6.16 Make the landing page preview clickable. Open the exact book and chapter shown, ready for typing. — [diary](../diary/2026-12-18_landing_preview.md)
 - [x] U6.17 Reset statistics for one chapter without affecting other chapters. “Start chapter over” also resets that chapter’s position. Overall statistics retain every session. — [diary](../diary/2026-12-23_roadmap.md)
+- [ ] U6.18 Chapter end shows session statistics like the U12.8 window: summary, speed and slips chart, kinds of slips (user, 2026-12-23) (needs U6.12, U12.8). Decision: covers the whole chapter across all its sessions and replaces the U6.12 WPM and error rate (user, 2026-12-23).
 
 ## U7. Accessibility
 - [ ] U7.1 All screens keyboard-only operable; visible focus ring; logical tab order.
