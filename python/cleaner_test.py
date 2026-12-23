@@ -92,6 +92,24 @@ class CleanerParityTest(unittest.TestCase):
 				self.assertIn(result.returncode, (0, 2), result.stderr)
 			self.assertEqual((root / 'node/book.html').read_text(), (root / 'python/book.html').read_text())
 			self.assertEqual(json.loads((root / 'node/book.report.json').read_text()), json.loads((root / 'python/book.report.json').read_text()))
+			return (root / 'python/book.html').read_text()
+
+	def test_nested_contents_restore_skipped_body(self):
+		pages = ['<h1 id="title">Title</h1><h2 id="list">Contents</h2><p>Index entry.</p><h2 id="story">Story</h2><p>Opening paragraph.</p>']
+		toc = '<li><a href="p0.xhtml#title">Title</a></li><li><a href="p0.xhtml#list">Contents</a><ol><li><a href="p0.xhtml#story">Story</a></li></ol></li>'
+		book = self.compare(pages, toc)
+		self.assertIn('Opening paragraph.', book)
+		self.assertNotIn('Index entry.', book)
+
+	def test_end_only_contents_fall_back_to_spine(self):
+		pages = ['<p>Opening paragraph.</p>', '<p id="end">End.</p><aside id="note">Note.</aside>']
+		toc = '<li><a href="p1.xhtml#end">End</a></li><li><a href="p1.xhtml#note">Note</a></li>'
+		book = self.compare(pages, toc)
+		self.assertIn('Opening paragraph.', book)
+		self.assertIn('End.', book)
+
+	def test_mapped_and_unmapped_numbers(self):
+		self.compare(['<h2>Chapter I</h2><p>12†¹³⅛⅜⅝⅞⅓⅔</p>'])
 
 	def test_headings_marks_notes_and_splits(self):
 		self.compare(['<h2>Chapter I</h2><p>Hello <i>dear</i> <b>friend</b> 😀.</p><hr/><p class="poem">One<br/>Two<br/><br/>Three</p><p>Text<a epub:type="noteref">1</a>.</p><p class="footnote">Note.</p><p class="skip">Skip.</p>'], override={'skip': ['.skip']})

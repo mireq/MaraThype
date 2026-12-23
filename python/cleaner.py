@@ -432,7 +432,7 @@ def clean_epub(path, options=None, sources=None):
 			for node in doc.iter(f'{{{XHTML}}}*'):
 				node.tag = local(node)
 
-	def toc_entries():
+	def toc_entries(nested=False):
 		try:
 			nav = next((item for item in items if 'nav' in item.get('properties', '').split()), None)
 			ncx = next((item for item in items if item.get('media-type') == 'application/x-dtbncx+xml'), None)
@@ -441,11 +441,18 @@ def clean_epub(path, options=None, sources=None):
 				navs = [node for node in content(path).iter() if local(node) == 'nav']
 				chosen = next((node for node in navs if 'toc' in types(node)), navs[0] if navs else None)
 				listing = next((node for node in chosen if local(node) == 'ol'), []) if chosen is not None else []
-				links = [(a.get('href', ''), ''.join(a.itertext())) for item in listing for a in [next((n for n in item.iter() if local(n) == 'a'), None)] if a is not None]
+				links = []
+				for item in listing:
+					for link in item.iter():
+						if local(link) == 'a':
+							links.append((link.get('href', ''), ''.join(link.itertext())))
+							if not nested:
+								break
 			elif ncx is not None:
 				path = resolve(package_path, ncx.get('href'))
 				mapping = next(node for node in xml(path).iter() if local(node) == 'navMap')
-				links = [(next((n.get('src', '') for n in point if local(n) == 'content'), ''), next((''.join(n.itertext()) for n in point.iter() if local(n) == 'text'), '')) for point in mapping if local(point) == 'navPoint']
+				points = mapping.iterdescendants() if nested else mapping
+				links = [(next((n.get('src', '') for n in point if local(n) == 'content'), ''), next((''.join(n.itertext()) for n in point.iter() if local(n) == 'text'), '')) for point in points if local(point) == 'navPoint']
 			else:
 				return []
 			entries = []
@@ -462,6 +469,7 @@ def clean_epub(path, options=None, sources=None):
 
 	def collect(mode):
 		chapters = []
+		skipped = 0
 		active = False
 		prose = False
 		new_file = False
@@ -521,6 +529,7 @@ def clean_epub(path, options=None, sources=None):
 				if re.match(r'^\*{3}\s*START OF (?:THE|THIS) PROJECT GUTENBERG', value, re.I):
 					# Text that was discarded and restarted leaves blocks at or after the new start; forget them.
 					chapters.clear()
+					skipped = 0
 					active = new_file = mode == 'files'
 					prose = False
 					stanza = None
@@ -540,6 +549,8 @@ def clean_epub(path, options=None, sources=None):
 					active = False
 					continue
 				if not active:
+					if mode == 'toc':
+						skipped += length(value)
 					continue
 				if name == 'hr' or re.fullmatch(r'\s*\*(?:\s*\*){2,}\s*', value):
 					if prose and chapters and chapters[-1]['blocks']:
@@ -582,10 +593,18 @@ def clean_epub(path, options=None, sources=None):
 				blocks.extend(lines)
 			if finished:
 				break
+		# A contents list can point only to front or back matter and skip most of the book.
+		if mode == 'toc' and skipped > sum(chapter_length(chapter['blocks']) for chapter in chapters):
+			return []
 		return chapters
 
-	collected = collect('toc' if len(toc) > 1 else 'headings')
-	if not collected and len(toc) > 1:
+	collected = collect('toc') if len(toc) > 1 else []
+	if not collected and toc:
+		nested = toc_entries(nested=True)
+		if len(nested) > len(toc):
+			toc = nested
+			collected = collect('toc')
+	if not collected:
 		collected = collect('headings')
 	if not collected:
 		collected = collect('files')

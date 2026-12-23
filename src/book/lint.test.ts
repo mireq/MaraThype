@@ -16,7 +16,11 @@ test('reports unmapped symbols with count and source context', () => {
 });
 
 test('reports unmapped non-ASCII punctuation', () => {
-	assert.equal(findUnmappedSymbols(book('A dagger †.'))[0]?.char, '†');
+	assert.equal(findUnmappedSymbols(book('A question mark ‽.'))[0]?.char, '‽');
+});
+
+test('reports only unmapped numbers alongside symbols', () => {
+	assert.deepEqual(findUnmappedSymbols(book('12†¹³⅛⅜⅝⅞⅓⅔')).map((item) => item.char), ['⅔']);
 });
 
 test('reports non-newline control characters', () => {
@@ -28,10 +32,10 @@ test('reports unmapped letters separately for language review', () => {
 });
 
 test('lint separates errors from warnings and counts chapters and chars', async () => {
-	const text = 'Title\nA “quote” and "straight"  twice.\n\nProject Gutenberg eBook †\n12\nFOUR LOUD CAPITAL WORDS here, tête';
+	const text = 'Title\nA “quote” and "straight"  twice.\n\nProject Gutenberg eBook ‽\n12\nFOUR LOUD CAPITAL WORDS here, tête';
 	const report = await lintBook(book(text, [{ title: 'One', start: 0, end: 5 }, { title: 'Two', start: 6, end: text.length }]));
 	const rules = (list: { rule: string; count: number }[]) => Object.fromEntries(list.map((item) => [item.rule, item.count]));
-	assert.deepEqual(rules(report.errors), { 'empty paragraph': 1, 'double space': 1, 'leftover boilerplate': 2, 'unmapped symbol † U+2020': 1 });
+	assert.deepEqual(rules(report.errors), { 'empty paragraph': 1, 'double space': 1, 'leftover boilerplate': 2, 'unmapped symbol ‽ U+203D': 1 });
 	assert.deepEqual(rules(report.warnings), {
 		'number-only paragraph': 1, 'all caps run of 4+ words': 1, 'paragraph under 3 chars': 1, 'straight double quote in a book with curly quotes': 2, 'chapter under 500 chars': 2, 'unmapped letter ê U+00EA': 1,
 	});

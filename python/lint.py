@@ -12,6 +12,7 @@ from cleaner import MAX_CHAPTER, length
 
 
 TYPING_MAP = json.loads((Path(__file__).parent.parent / 'src' / 'engine' / 'typing-map.json').read_text())
+SYMBOL_CATEGORIES = r'[\p{S}\p{P}\p{C}\p{M}\p{N}]'
 COLLATOR = icu.Collator.createInstance(icu.Locale('en_US'))
 ERRORS = [
 	('astral character', r'[\U00010000-\U0010ffff]'),
@@ -79,7 +80,7 @@ def lint_book(book):
 		errors += broken('invariant: split position', [f'split at {pos}' for i, pos in enumerate(book['splits']) if not isinstance(pos, int) or pos <= 0 or pos > length(text) or (pos < length(text) and slice_units(pos, pos + 1) != '\n') or (i and pos <= book['splits'][i - 1])])
 		errors += broken('invariant: mark range', [f"{m['type']} [{m['start']}, {m['end']})" for m in book['marks'] if m['type'] not in ('italic', 'bold', 'verse') or m['start'] >= m['end'] or not any(c['start'] <= m['start'] and m['end'] <= c['end'] for c in chapters)])
 	errors += run(ERRORS)
-	errors += unmapped('unmapped symbol', r'[\p{S}\p{P}\p{C}\p{M}]')
+	errors += unmapped('unmapped symbol', SYMBOL_CATEGORIES)
 	warnings = run(WARNINGS)
 	for straight, curly, rule in [('"', '“”', 'straight double quote in a book with curly quotes'), ("'", '‘’', 'straight single quote in a book with curly quotes')]:
 		if any(char in text for char in curly):

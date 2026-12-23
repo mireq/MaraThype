@@ -28,7 +28,7 @@ import regex
 import add_book
 from book_html import parse_book, parse_chapter, serialize_markup
 from cleaner import local, read_blocks
-from lint import ERRORS, TYPING_MAP, WARNINGS
+from lint import ERRORS, SYMBOL_CATEGORIES, TYPING_MAP, WARNINGS
 from refine import apply_html_review, export_html_review, validate_text
 
 
@@ -129,7 +129,7 @@ def line_lint(text, curly):
 	for quote, rule in (('"', 'straight double quote in a book with curly quotes'), ("'", 'straight single quote in a book with curly quotes')):
 		if curly[quote] and quote in text:
 			items.append({'type': f'lint warning: {rule}', 'note': 'Found in:', 'line': text, 'match': quote})
-	for kind, category in (('unmapped symbol', r'[\p{S}\p{P}\p{C}\p{M}]'), ('unmapped letter', r'\p{L}')):
+	for kind, category in (('unmapped symbol', SYMBOL_CATEGORIES), ('unmapped letter', r'\p{L}')):
 		chars = sorted({char for char in text if (ord(char) > 127 or ord(char) < 32 or ord(char) == 127) and regex.fullmatch(category, char) and char not in TYPING_MAP})
 		if chars:
 			items.append({'type': kind, 'note': f"No typing map entry: {', '.join(f'{char} U+{ord(char):04X}' for char in chars)}", 'line': text, 'match': chars[0]})

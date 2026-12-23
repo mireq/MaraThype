@@ -479,10 +479,10 @@ export function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOp
 	const noteIds = new Set(docs.flatMap((doc) => Array.from(doc.querySelectorAll('[id]'))
 		.filter((element) => element.closest('.footnote') || typedAncestor(element, noteTypes)).map((element) => element.id)));
 	const skip = options.skip?.join(', ');
-	const toc = tocEntries();
+	let toc = tocEntries();
 
 	// Top-level table of contents entries (EPUB 3 nav, else EPUB 2 NCX) mapped to spine documents and target ids.
-	function tocEntries(): { doc: number; id: string; title: string }[] {
+	function tocEntries(nested = false): { doc: number; id: string; title: string }[] {
 		const items = Array.from(opf.querySelectorAll('manifest > item'));
 		const navHref = items.find((item) => /(?:^|\s)nav(?:\s|$)/.test(item.getAttribute('properties') ?? ''))?.getAttribute('href');
 		const ncxHref = items.find((item) => item.getAttribute('media-type') === 'application/x-dtbncx+xml')?.getAttribute('href');
@@ -494,15 +494,18 @@ export function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOp
 				tocPath = resolve(packagePath!, navHref);
 				const navs = Array.from(content(tocPath).querySelectorAll('nav'));
 				const list = Array.from((navs.find((nav) => epubType(nav, 'toc')) ?? navs[0])?.children ?? []).find((child) => child.localName === 'ol');
-				links = Array.from(list?.children ?? []).flatMap((item) => {
-					const link = item.querySelector('a');
-					return link ? [[link.getAttribute('href') ?? '', link.textContent ?? ''] as [string, string]] : [];
-				});
+				for (const item of Array.from(list?.children ?? [])) {
+					for (const link of Array.from(item.querySelectorAll('a'))) {
+						links.push([link.getAttribute('href') ?? '', link.textContent ?? '']);
+						if (!nested) break;
+					}
+				}
 			}
 			else if (ncxHref) {
 				tocPath = resolve(packagePath!, ncxHref);
 				const map = Array.from(xml(tocPath).querySelectorAll('*')).find((element) => element.localName === 'navMap');
-				links = Array.from(map?.children ?? []).filter((child) => child.localName === 'navPoint').map((point) => [
+				const points = nested ? map?.querySelectorAll('*') : map?.children;
+				links = Array.from(points ?? []).filter((child) => child.localName === 'navPoint').map((point) => [
 					Array.from(point.children).find((child) => child.localName === 'content')?.getAttribute('src') ?? '',
 					point.querySelector('text')?.textContent ?? '',
 				]);
@@ -522,6 +525,7 @@ export function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOp
 	const collect = (mode: 'toc' | 'headings' | 'files'): Chapter[] => {
 		const byFile = mode === 'files';
 		const chapters: Chapter[] = [];
+		let skipped = 0;
 		let active = false;
 		let prose = false;
 		let newFile = false;
@@ -576,6 +580,7 @@ export function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOp
 				if (/^\*{3}\s*START OF (?:THE|THIS) PROJECT GUTENBERG/i.test(value)) {
 					// Text that was discarded and restarted leaves blocks at or after the new start; forget them.
 					chapters.length = 0;
+					skipped = 0;
 					active = newFile = byFile;
 					prose = false;
 					stanza = null;
@@ -596,7 +601,10 @@ export function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOp
 					active = false;
 					continue;
 				}
-				if (!active) continue;
+				if (!active) {
+					if (mode === 'toc') skipped += value.length;
+					continue;
+				}
 				if (node.localName === 'hr' || /^\s*\*(?:\s*\*){2,}\s*$/.test(value)) {
 					const previous = chapters.at(-1)?.blocks.at(-1);
 					if (prose && previous) previous.scene = true;
@@ -640,10 +648,19 @@ export function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOp
 				for (const line of lines) chapter.blocks.push(line);
 			}
 		}
+		// A contents list can point only to front or back matter and skip most of the book.
+		if (mode === 'toc' && skipped > chapters.reduce((total, chapter) => total + chapterLength(chapter.blocks), 0)) return [];
 		return chapters;
 	};
-	let collected = collect(toc.length > 1 ? 'toc' : 'headings');
-	if (!collected.length && toc.length > 1) collected = collect('headings');
+	let collected = toc.length > 1 ? collect('toc') : [];
+	if (!collected.length && toc.length) {
+		const nested = tocEntries(true);
+		if (nested.length > toc.length) {
+			toc = nested;
+			collected = collect('toc');
+		}
+	}
+	if (!collected.length) collected = collect('headings');
 	if (!collected.length) collected = collect('files');
 	if (!collected.length) throw new Error('No readable text found');
 	const chapters = collected.flatMap(splitLongChapters);

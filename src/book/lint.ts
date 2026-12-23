@@ -50,7 +50,7 @@ function findUnmapped(book: LintBook, category: RegExp): UnmappedCharacter[] {
 }
 
 export function findUnmappedSymbols(book: LintBook): UnmappedCharacter[] {
-	return findUnmapped(book, /[\p{S}\p{P}\p{C}\p{M}]/u);
+	return findUnmapped(book, /[\p{S}\p{P}\p{C}\p{M}\p{N}]/u);
 }
 
 export function findUnmappedLetters(book: LintBook): UnmappedCharacter[] {

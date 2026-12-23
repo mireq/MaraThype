@@ -38,7 +38,11 @@ test('types long dashes with a hyphen', () => {
 });
 
 test('types character policy alternatives, including ones sharing a prefix', () => {
-	const typings: [string, string][] = [['a—b', 'a--b'], ['a—b', 'a-b'], ['5€ 5€', '5E 5EUR'], ['½°×ß', '1/2oxss']];
+	const typings: [string, string][] = [
+		['a—b', 'a--b'], ['a—b', 'a-b'], ['5€ 5€', '5E 5EUR'], ['½°×ß', '1/2oxss'],
+		['´᾽᾿c\u0313w\u0338', "'''c'w/"], ['·†✠‡¶█•©ſº', '.++++P#*(c)so'],
+		['¹³⅛⅜⅝⅞⅓', '131/83/85/87/81/3'],
+	];
 	for (const [text, typed] of typings) {
 		const result = run(text, typed);
 		assert.equal(result.cursor, text.length, `${text} typed as ${typed}`);

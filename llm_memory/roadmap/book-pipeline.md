@@ -86,6 +86,10 @@ Done for now: B2 cleaner core, B3.1–B3.4 and B3.6 lint and tests, B4.4 reader 
 - [x] B9.2 Agent workflow: run the shared cleaner, divide the book into source-linked chunks, and have subagents refine and review them against the source; join and validate the result — [diary](../diary/2026-12-09_cleaner.md).
 - [x] B9.3 Give subagents consistent instructions: preserve book content and heading capitalization; enforce one newline between paragraphs, no repeated spaces, and no invisible or untypable non-letter characters without an accepted keyboard alternative. Preserve accented letters. Represent scene breaks as semantic breaks, not typed decoration — [diary](../diary/2026-12-09_cleaner.md).
 - [ ] B9.8 Review the B3.6 report, record decisions and rerun validation after corrections.
+    - [x] Inventory unmapped characters in the original and staged EPUBs. — [diary](../diary/2026-12-23_unmapped_characters.md)
+    - [x] Recover skipped text from incomplete contents lists and rescan the corpus. — [diary](../diary/2026-12-23_unmapped_characters.md)
+    - [x] Apply approved keyboard alternatives, flag unmapped numbers and rerun validation. — [diary](../diary/2026-12-23_unmapped_characters.md)
+    - [ ] Review remaining local corrections and validate corrected books.
     - [x] Corpus round 13 reviewed: `§` accepts `S`; Greek letters stay typed and accept Latin transliteration (all Greek and Greek Extended letters mapped) (user, 2026-12-09) — [diary](../diary/2026-12-09_cleaner.md)
 - [ ] B9.4 Detect OCR and pagination damage, including page numbers or footers interrupting continuous text. Compare with the source, repair only supported corrections, and report uncertain cases for review.
 - [ ] B9.5 Feed recurring fixes back into shared cleaner rules and tests; keep documented per-book corrections for cases that cannot be generalized. Compare automatic and agent-refined output to reduce the gap.
