@@ -1,8 +1,9 @@
 import type { CleanBook } from '../book/cleaner.ts';
-import type { BookText } from '../book/html.ts';
+import { parseBook, type BookText } from '../book/html.ts';
 import { type ChapterState, type KeyEvent, OP, OP_MASK, type OpEvent } from '../engine/engine.ts';
 import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, decodeBackup, encodeBackup, type StoreRecords } from './backup.ts';
 import type { RawChunk } from './recorder.ts';
+import { decodeKeys, decodeOps } from './rawlog.ts';
 import { scoreWeakKeys, type TrainingNeeds } from './weakKeys.ts';
 import { replayChunks, type RebuiltAggregates } from './rebuild.ts';
 import { addSeriesActiveTime, dayUnitDeltas, LATENCY_BUCKETS, mergeChapter, mergeConfusion, mergeDaily, mergeDayUnit, mergePhysicalKey, mergeUnit, trigramsOverCap, type ChapterRecord, type ConfusionRecord, type DailyCounts, type DailyRecord, type DayUnitRecord, type ErrorType, type PhysicalKeyCounts, type SessionSeries, type StatsDelta, type UnitRecord } from './stats.ts';
@@ -63,13 +64,18 @@ export function toRecord(bookId: string, chapter: number, textHash: string, stat
 	};
 }
 
+function validSnapshot({ start, end, anchor, emittedEnd, ops, keys, open }: ProgressRecord): boolean {
+	return Number.isInteger(anchor) && anchor >= start && anchor <= end && Number.isInteger(emittedEnd) && emittedEnd >= start && emittedEnd <= end
+		&& ops instanceof Uint8Array && ops.length === end - start
+		&& keys?.code instanceof Uint16Array && keys.t instanceof Float64Array && keys.pos instanceof Uint32Array && keys.op instanceof Uint8Array
+		&& keys.t.length === keys.code.length && keys.pos.length === keys.code.length && keys.op.length === keys.code.length
+		&& open?.code instanceof Uint16Array && open.t instanceof Float64Array && open.t.length === open.code.length;
+}
+
 /** Engine state of chapter [start, end), or null when missing, malformed, or saved for another text or range. */
 export function fromRecord(record: ProgressRecord | undefined, textHash: string, start: number, end: number): ChapterState | null {
-	if (!record || record.textHash !== textHash || record.start !== start || record.end !== end) return null;
+	if (!record || record.textHash !== textHash || record.start !== start || record.end !== end || !validSnapshot(record)) return null;
 	const { anchor, emittedEnd, ops, keys, open } = record;
-	if (!Number.isInteger(anchor) || !Number.isInteger(emittedEnd) || anchor < start || anchor > end || emittedEnd < start || emittedEnd > end) return null;
-	const n = keys?.code?.length;
-	if (!(ops instanceof Uint8Array) || ops.length !== end - start || keys.t?.length !== n || keys.pos?.length !== n || keys.op?.length !== n || open?.t?.length !== open?.code?.length) return null;
 	return {
 		start,
 		end,
@@ -841,8 +847,106 @@ export async function exportBackup(settings?: string): Promise<Blob> {
 	return encodeBackup({ header: { format: BACKUP_FORMAT, formatVersion: BACKUP_FORMAT_VERSION, schemaVersion: DB_VERSION, exportedAt: Date.now(), deviceId: device?.value ?? null }, stores, settings });
 }
 
+function count(value: unknown): value is number {
+	return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+function counts(values: unknown, length?: number): boolean {
+	return Array.isArray(values) && (length === undefined || values.length === length) && values.every(count);
+}
+
+function errorCounts(value: unknown): boolean {
+	return !!value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype && Object.values(value).every(count);
+}
+
+function validDay(value: unknown): boolean {
+	if (typeof value !== 'string' || value.length !== 10) return false;
+	const date = new Date(value);
+	return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function validBackupRecord(name: string, key: IDBValidKey, value: unknown): boolean {
+	if (!value || typeof value !== 'object') return false;
+	if (name === 'covers') return typeof key === 'string' && value instanceof Blob;
+	if (Object.getPrototypeOf(value) !== Object.prototype) return false;
+	const record = value as Record<string, unknown>;
+	if (record.updatedAt !== undefined && !Number.isFinite(record.updatedAt)) return false;
+	switch (name) {
+		case 'books': {
+			const book = value as StoredBook;
+			if (typeof key !== 'string' || typeof book.title !== 'string') return false;
+			if ('html' in book) return typeof book.html === 'string' && book.html.length > 0;
+			return typeof book.text === 'string' && typeof book.textHash === 'string'
+				&& Array.isArray(book.chapters) && book.chapters.length > 0 && book.chapters.every(chapter =>
+					typeof chapter?.title === 'string' && count(chapter.start) && count(chapter.end) && chapter.start <= chapter.end && chapter.end <= book.text.length)
+				&& Array.isArray(book.marks) && book.marks.every(mark => count(mark?.start) && count(mark.end) && mark.start < mark.end && mark.end <= book.text.length && ['italic', 'bold', 'verse'].includes(mark.type))
+				&& (book.splits === undefined || counts(book.splits));
+		}
+		case 'progress': {
+			const progress = value as ProgressRecord;
+			return typeof progress.bookId === 'string' && count(progress.chapter) && typeof progress.textHash === 'string'
+				&& count(progress.start) && count(progress.end) && validSnapshot(progress)
+				&& (progress.positionFlags === undefined || (progress.positionFlags instanceof Uint8Array && progress.positionFlags.length === progress.ops.length))
+				&& (progress.offset === undefined || (count(progress.offset) && progress.offset >= progress.start && progress.offset <= progress.end))
+				&& (progress.context === undefined || typeof progress.context === 'string') && (progress.sessionId === undefined || typeof progress.sessionId === 'string');
+		}
+		case 'meta':
+			if (typeof key !== 'string') return false;
+			if (key === DEVICE_ID_NAME) return typeof record.value === 'string';
+			if (key === LAST_UNIT_DAY_NAME) return validDay(record.value);
+			if (key === WEAK_GRAMS_NAME) return Array.isArray(record.value) && record.value.every(gram => typeof gram === 'string');
+			if (key === CHAR_COUNTER_NAME || key.startsWith(LAST_CHAPTER_PREFIX)) return count(record.value);
+			if (key.startsWith(CHAPTER_RESET_PREFIX)) return Number.isFinite(record.value);
+			return key === SYNC_REBUILD;
+		case 'rawChunks': {
+			const chunk = value as RawChunk;
+			if (typeof chunk.sessionId !== 'string' || typeof chunk.contentHash !== 'string' || !validDay(chunk.day)
+				|| !count(chunk.seq) || !count(chunk.firstOffset) || !count(chunk.firstKey) || !(chunk.keys instanceof Uint8Array) || !(chunk.ops instanceof Uint8Array)) return false;
+			decodeOps(chunk.ops, chunk.firstOffset, chunk.firstKey);
+			return decodeKeys(chunk.keys, chunk.firstOffset).length === chunk.nEvents;
+		}
+		case 'sessions': {
+			const session = value as SessionHeader;
+			return typeof session.sessionId === 'string' && typeof session.bookId === 'string' && typeof session.contentHash === 'string'
+				&& validDay(session.day) && Number.isFinite(session.startedAt) && count(session.startOffset) && count(session.engineVersion)
+				&& Number.isFinite(session.activeMs) && count(session.matchedChars) && errorCounts(session.errorsByType)
+				&& counts(session.latencyHistogram, LATENCY_BUCKETS) && (session.beatPhaseHistogram === undefined || counts(session.beatPhaseHistogram, BEAT_PHASE_BUCKETS))
+				&& counts(session.series?.chars) && counts(session.series.errors, session.series.chars.length)
+				&& Array.isArray(session.series.activeMs) && session.series.activeMs.every(Number.isFinite);
+		}
+		case 'daily':
+		case 'chapters':
+			return count(record.attempts) && count(record.errors) && count(record.matchedChars) && Number.isFinite(record.activeMs)
+				&& (name === 'daily'
+					? validDay(record.day) && typeof record.deviceId === 'string' && count(record.sessions) && errorCounts(record.errorsByType)
+					: typeof record.bookId === 'string' && count(record.chapter) && validDay(record.lastTypedDay));
+		case 'confusion':
+			return typeof record.expected === 'string' && typeof record.typed === 'string' && count(record.count)
+				&& Number.isFinite(record.decayedCount) && count(record.charCounterAtUpdate);
+		case 'physKeys':
+		case 'dayUnits':
+		case 'units':
+			if (!count(record.attempts) || !count(record.errors) || !counts(record.latencyHistogram, LATENCY_BUCKETS)) return false;
+			if (name === 'physKeys') return typeof record.code === 'string';
+			if (typeof record.gram !== 'string' || !Number.isInteger(record.order)) return false;
+			if (name === 'dayUnits') return validDay(record.day);
+			return count(record.corrected) && errorCounts(record.errorsByType) && counts(record.attemptCounters) && count(record.charCounterAtUpdate)
+				&& [record.decayedAttempts, record.decayedErrors, record.decayedLogLatencySum, record.decayedLatencySamples].every(Number.isFinite);
+		default:
+			return false;
+	}
+}
+
 /** Staging database where an imported backup is written at its own schema version and upgraded by `migrations`. */
 const IMPORT_DATABASE = 'zen-type-import';
+
+interface BackupPreview {
+	exportedAt: number;
+	books: number;
+	chapters: number;
+	sessions: number;
+	hasSettings: boolean;
+}
 
 /**
  * Replaces every store with the backup `file` (S6.3, S6.4, S6.6), in one transaction; this device keeps its device id.
@@ -850,21 +954,26 @@ const IMPORT_DATABASE = 'zen-type-import';
  * Reload the page afterwards: open screens hold the old progress.
  * Returns the backup's settings text for the caller to apply; settings live outside IndexedDB.
  */
-export async function importBackup(file: Blob): Promise<string | undefined> {
-	const { header, stores, settings } = await decodeBackup(file, DB_VERSION);
-	await requestResult(indexedDB.deleteDatabase(IMPORT_DATABASE));
+export async function importBackup(file: Blob, confirmRestore?: (preview: BackupPreview) => boolean): Promise<string | undefined | false> {
+	const { header, stores, settings: savedSettings } = await decodeBackup(file, DB_VERSION);
+	const values = savedSettings === undefined ? undefined : JSON.parse(savedSettings)?.values;
+	const settings = values && typeof values === 'object' && !Array.isArray(values) ? savedSettings : undefined;
+	// Concurrent restores in different tabs must never share staged records.
+	const stagingName = `${IMPORT_DATABASE}-${ulid(Date.now())}`;
 	let records: Record<string, StoreRecords>;
 	try {
-		const staging = await openImportDatabase(header.schemaVersion);
+		const staging = await openImportDatabase(stagingName, header.schemaVersion);
 		try {
 			const unknown = Object.keys(stores).filter((name) => !staging.objectStoreNames.contains(name));
 			if (unknown.length) throw new Error(`The backup has unknown stores: ${unknown.join(', ')}.`);
 			await commitWrites(staging, stores);
+			const missing = Array.from(staging.objectStoreNames).filter(name => !Object.hasOwn(stores, name));
+			if (missing.length) throw new Error(`The backup is missing stores: ${missing.join(', ')}.`);
 		}
 		finally {
 			staging.close();
 		}
-		const upgraded = await openImportDatabase(DB_VERSION);
+		const upgraded = await openImportDatabase(stagingName, DB_VERSION);
 		try {
 			records = await readStores(upgraded);
 		}
@@ -873,8 +982,24 @@ export async function importBackup(file: Blob): Promise<string | undefined> {
 		}
 	}
 	finally {
-		await requestResult(indexedDB.deleteDatabase(IMPORT_DATABASE));
+		await requestResult(indexedDB.deleteDatabase(stagingName));
 	}
+	for (const [name, entries] of Object.entries(records)) {
+		for (const [key, value] of entries) {
+			if (!validBackupRecord(name, key, value)) throw new Error(`The backup has a damaged record in ${name}.`);
+			if (name === 'books') {
+				const book = value as StoredBook;
+				if ('html' in book) await parseBook(book.html);
+			}
+		}
+	}
+	if (confirmRestore && !confirmRestore({
+		exportedAt: header.exportedAt,
+		books: records.books!.length,
+		chapters: records.progress!.length,
+		sessions: records.sessions!.length,
+		hasSettings: settings !== undefined,
+	})) return false;
 	const database = await db();
 	await put([], Array.from(database.objectStoreNames), (transaction) => {
 		const meta = transaction.objectStore('meta');
@@ -889,9 +1014,9 @@ export async function importBackup(file: Blob): Promise<string | undefined> {
 	return settings;
 }
 
-function openImportDatabase(version: number): Promise<IDBDatabase> {
+function openImportDatabase(name: string, version: number): Promise<IDBDatabase> {
 	return new Promise((resolve, reject) => {
-		const request = indexedDB.open(IMPORT_DATABASE, version);
+		const request = indexedDB.open(name, version);
 		request.onupgradeneeded = (event) => upgrade(request, event.oldVersion, version);
 		request.onsuccess = () => resolve(request.result);
 		request.onerror = () => reject(request.error);
@@ -913,7 +1038,15 @@ function putRecords(transaction: IDBTransaction, stores: Record<string, StoreRec
 	for (const [name, records] of Object.entries(stores)) {
 		const store = transaction.objectStore(name);
 		// Stores with a key path take the key from the value and reject an explicit one.
-		for (const [key, value] of records) store.keyPath === null ? store.put(value, key) : store.put(value);
+		for (const [key, value] of records) {
+			if (store.keyPath === null) store.add(value, key);
+			else {
+				if (!value || typeof value !== 'object') throw new Error(`Invalid value in ${name}.`);
+				const fields = Array.isArray(store.keyPath) ? store.keyPath.map(field => Reflect.get(value, field)) : Reflect.get(value, store.keyPath);
+				if (indexedDB.cmp(key, fields)) throw new Error(`Mismatched key in ${name}.`);
+				store.add(value);
+			}
+		}
 	}
 }
 
@@ -921,8 +1054,7 @@ function commitWrites(database: IDBDatabase, stores: Record<string, StoreRecords
 	const transaction = database.transaction(Array.from(database.objectStoreNames), 'readwrite');
 	return new Promise((resolve, reject) => {
 		transaction.oncomplete = () => resolve();
-		transaction.onerror = () => reject(transaction.error);
-		transaction.onabort = () => reject(transaction.error);
+		transaction.onabort = () => reject(transaction.error?.name === 'ConstraintError' ? new Error('The backup contains duplicate records.') : transaction.error);
 		try {
 			putRecords(transaction, stores);
 		}

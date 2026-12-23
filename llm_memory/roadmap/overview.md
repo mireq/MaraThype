@@ -11,10 +11,10 @@ Calm, non-competitive typing trainer in the browser. User opens page, picks a cl
 - Many settings, like monkeytype: almost every visual and behavior is configurable.
 - Reader mode: a book can be read without typing.
 
-## Architecture (static, client-only)
+## Architecture (static app with optional Drive authorization backend)
 - Stack: TypeScript strict + Vite. Typing surface is plain TS. Screens use Svelte 5. Charts use uPlot (suggestion).
 - Served from the user's own server as static files. Public hosting is out of scope for now.
-- One TS cleaner runs in Node and in the browser for user uploads. An agent-assisted workflow reuses it and refines prebuilt books.
+- Browser uploads use the TypeScript cleaner. The local Python pipeline prepares prebuilt books for review and refinement.
 - Layers, each testable without the DOM:
   1. **Book cleaner and model** — EPUB in, a simpler cleaned book format out; model: one text string, chapters, splits, marks.
   2. **Alignment engine** — pure TS module. Input: book text + chapter range + keystroke stream. Output: cursor, per-char state, committed events.
@@ -81,11 +81,15 @@ Calm, non-competitive typing trainer in the browser. User opens page, picks a cl
 3. ~~User upload and covers (B10.1, B10.2, B11.1–B11.3)~~ — done 2026-12-11.
 4. ~~IndexedDB schema, migration runner and tab safety (S2.1, S2.2, S2.7, S2.9)~~ — done.
 5. ~~Statistics recorder + per-chapter progress on the new schema (S1, S2.3–S2.6, S3.12)~~ — done 2026-12-15. Open: takeover handoff message (S2.8). Unchecked: real browser for most S1–S3 items.
-6. Settings system and calm design (U10, U5) — in progress: registry, persistence, themes and custom theme done; app shell and router done (U1.6, U1.7); Ink & Proofmark token port and typing screen done (U5.9, U6.4); next book page (U6.3), library (U6.1, U6.11), then home (U6.9), chapter end (U6.12), typography (U5.3).
-7. Screens: library with covers and remove book, reader mode, stats charts, weak keys (U6, B4.3, B11.4, U11, U12, S9, S4) — charts need recorded data.
-8. TXT, Markdown and PDF uploads with PDF page view (B12, U18) — PDF view needs the typing screen and page map.
-9. Live aids (U13), offline PWA with library cache and backup (U8, B4.2, S6), mobile layout (U14).
-10. Catalog and content selection (B7) — late.
+6. ~~Settings, design and core screens~~ — U10, U5, home, library, book page, chapter end, reader mode, praise and statistics views are complete. Library removal and practice drills remain separate. — [diary](../diary/2026-12-23_roadmap.md)
+7. Backup validation and restore preview are complete (S6.3, U6.7). Preserve aggregates across missing book versions (S7.4) before relying on rebuilds for file merge (S6.5). — [diary](../diary/2026-12-23_backup.md)
+8. Finish settings search and preview (U6.6), then reuse the controls for first-start setup (U6.14). Error modes, praise and live statistics are available.
+9. Finish book size and removal controls (B4.3). Cache the app shell (U8.2) for offline access to stored books (B4.2, U8.3). Add storage protection (S5, U6.8) before pruning any history.
+10. Review unmapped characters (B9.8). Before replacing published book text, produce remap files (B6.2, B6.1), then consume them (S7.2, B6.3).
+11. Add TXT and Markdown before PDF (B12). The PDF view (U18) needs both the page map and the stored file.
+12. Catalog and content selection (B7) — late.
+
+Independent work: accessibility (U7), touch reading (U14.4), metronome accuracy (U13.4), query checks (S8) and engine recovery tests (E3.5). Tune S4.5 after four weeks of real data. Live Drive verification and publication (S6.8, S6.10) remain separate.
 
 ## P. Working PoC
 Exit: type one chapter of a cleaned Pride and Prejudice for 30 minutes in Chromium and Firefox, switch to another chapter, reload, and both chapters resume at their place; input-to-paint p95 under 16 ms.

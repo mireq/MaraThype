@@ -1,10 +1,12 @@
 import 'fake-indexeddb/auto';
+import { DOMParser } from 'linkedom';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { CleanBook } from '../book/cleaner.ts';
+import { bookHtml } from '../book/html.ts';
 import { Engine } from '../engine/engine.ts';
-import { decodeBackup } from './backup.ts';
+import { decodeBackup, encodeBackup } from './backup.ts';
 import { recordFlush, Recorder } from './recorder.ts';
 import { CharStats } from './stats.ts';
 import { DB_VERSION, exportBackup, importBackup, loadLastChapter, loadStoredCover, localDay, saveFlush, saveLastChapter, saveStoredBook, saveStoredCover, SessionClock, toRecord } from './storage.ts';
@@ -13,6 +15,7 @@ const text = 'Title\naaaa\nNext';
 const chapter = [6, 10] as const;
 const book = { title: 'Book', text, chapters: [{ title: 'One', start: chapter[0], end: chapter[1] }], marks: [], textHash: 'hash' } as unknown as CleanBook;
 const fixtures = new URL('./backup-fixtures/', import.meta.url);
+Object.assign(globalThis, { document: new DOMParser().parseFromString('', 'text/html') });
 
 async function readStores(): Promise<Record<string, [IDBValidKey, unknown][]>> {
 	const database = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -80,7 +83,17 @@ test('export then import restores every store, binary values included, and keeps
 	await saveLastChapter('book', 5);
 	await saveStoredBook('other', { title: 'Other', html: '<p>x</p>' });
 	await setDeviceId('local');
-	assert.equal(await importBackup(backup), settings);
+	const before = await readStores();
+	const { header } = await decodeBackup(backup, DB_VERSION);
+	assert.equal(await importBackup(backup, preview => {
+		assert.deepEqual(preview, {
+			exportedAt: header.exportedAt, books: exported.books!.length, chapters: exported.progress!.length,
+			sessions: exported.sessions!.length, hasSettings: true,
+		});
+		return false;
+	}), false);
+	assert.deepEqual(await readStores(), before);
+	assert.equal(await importBackup(backup, () => true), settings);
 	assert.equal(await importBackup(await exportBackup()), undefined);
 	await importBackup(backup);
 
@@ -134,4 +147,48 @@ test('a newer, damaged or foreign file is rejected and changes nothing', async (
 	await assert.rejects(importBackup(file({ header, stores: { songs: [] } })), /unknown stores: songs/);
 	await assert.rejects(importBackup(file({ header, stores: { progress: [[1, { bookId: 'book' }]] } })), /damaged record/);
 	assert.deepEqual(await readStores(), before);
+});
+
+test('damaged records never reach the restore prompt or replace local data', async () => {
+	const before = await readStores();
+	const original = await decodeBackup(new Blob([readFileSync(new URL('v5.json', fixtures), 'utf8')]), DB_VERSION);
+	const corruptions: Record<string, (value: Record<string, unknown>) => void> = {
+		books: record => { record.chapters = [null]; },
+		chapters: record => { record.activeMs = null; },
+		confusion: record => { record.count = '1'; },
+		daily: record => { record.errorsByType = []; },
+		dayUnits: record => { record.latencyHistogram = []; },
+		meta: record => { record.value = {}; },
+		physKeys: record => { record.attempts = -1; },
+		progress: record => { record.keys = {}; },
+		rawChunks: record => { record.nEvents = -1; },
+		sessions: record => { record.series = {}; },
+		units: record => { record.attemptCounters = [null]; },
+	};
+	let prompts = 0;
+	const rejectDamaged = async (change: (backup: typeof original) => void) => {
+		const backup = structuredClone(original);
+		change(backup);
+		await assert.rejects(importBackup(await encodeBackup(backup), () => { prompts++; return false; }));
+	};
+	for (const [name, corrupt] of Object.entries(corruptions)) {
+		await rejectDamaged(({ stores }) => corrupt(stores[name]![0]![1] as Record<string, unknown>));
+	}
+	await rejectDamaged(({ stores }) => { stores.covers![0]![1] = {}; });
+	await rejectDamaged(({ stores }) => { stores.books![0]![1] = { title: 'Broken', html: '<p>Incomplete</p>' }; });
+	await rejectDamaged(({ stores }) => { stores.progress![0]![1] = { $bytes: 'AA==', type: 'Uint16Array' }; });
+	await rejectDamaged(({ stores }) => { delete stores.daily; });
+	await rejectDamaged(({ stores }) => { stores.books!.push(stores.books![0]!); });
+	await rejectDamaged(({ stores }) => { stores.progress![0]![0] = ['other', 0]; });
+	await rejectDamaged(({ header }) => { header.exportedAt = NaN; });
+	assert.equal(prompts, 0);
+	assert.deepEqual(await readStores(), before);
+});
+
+test('a current HTML upload restores without replacing settings from a damaged envelope', async () => {
+	const upload = { title: book.title, html: bookHtml({ ...book, author: '', language: 'en', splits: [] }) };
+	await saveStoredBook('upload:book', upload);
+	const backup = await exportBackup(JSON.stringify({ version: 4, values: null }));
+	assert.equal(await importBackup(backup), undefined);
+	assert.deepEqual((await readStores()).books!.find(([key]) => key === 'upload:book')?.[1], upload);
 });

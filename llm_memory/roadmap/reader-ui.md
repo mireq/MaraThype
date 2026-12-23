@@ -4,26 +4,27 @@
 Show a calm, book-like page where the user types the text in place. Every keystroke paints in under 16 ms on a mid-range laptop. Input works for any keyboard layout, dead keys and IME, without blocking the user's own shortcuts. Desktop first; phones are a secondary target with mobile layout, Bluetooth keyboards and PWA (user, 2026-12-09). Almost every visual and behavior is a user setting, like monkeytype.
 
 ## Suggested order
-Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
+Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 1. [x] U1 Project skeleton (16 of 16) — TypeScript, build and static deploy unblock all other work. — [diary](../diary/2026-12-17_reader_split.md)
 2. [x] U2 Input capture (21 of 21) — the riskiest part; validate the event model on 3 browsers before any visuals depend on it. — [diary](../diary/2026-12-16_escape_menu.md)
 3. [x] U3 Text surface and rendering (13 of 13) — makes the engine visible; needs U2 events and the E output schema. — [diary](../diary/2026-12-17_reader_titles.md)
-4. [x] U4 Performance harness (5 of 6) — lock the frame budget while the surface is still small and cheap to change.
+4. [x] U4 Performance harness (6 of 6) — [diary](../diary/2026-12-23_roadmap.md)
 5. [x] U6.3 book page, then U6.1 + U6.11 library, plus U6.9 home — raised above all other open work (user, 2026-12-17); they free the settings panel from the book and chapter selects and the EPUB upload. Data deps S2.5, S3, S3.12 are done.
 6. [x] U16 Writing modes and navigation (8 of 8) — decides how the surface scrolls or pages; settle it before more visuals build on the U3.9 reading line. — [diary](../diary/2026-12-17_reader_navigation.md)
-7. [ ] U10 Settings system (19 of 21) — every later visual option plugs into it, so it comes before U5.
-8. [ ] U5 Calm design system (11 of 12) — themes and typography are cheap once the surface and settings exist.
+7. [x] U10 Settings system (21 of 21) — [diary](../diary/2026-12-23_roadmap.md)
+8. [x] U5 Calm design system (19 of 19) — [diary](../diary/2026-12-23_roadmap.md)
 9. [x] U17 Whitespace display (4 of 4) — [diary](../diary/2026-12-17_whitespace.md)
-10. [ ] U6 Screens (17 of 36) — S and B data are ready. Order: [x] U1.7 shell and U1.6 router, [x] U5.9 tokens, [x] U6.4 typing, [x] U6.3 chapters, [x] U6.9 home, [x] U6.1 + U6.11 library, [x] U6.12 chapter end, then U6.6 settings, U6.14 first-start setup (reuses the settings controls and preview), U6.10 about.
-11. [ ] U18 PDF page view (0 of 5) — needs the B12.5 page map and the U6.4 typing screen.
-12. [ ] U7 Accessibility (0 of 9) — audit after the screens exist; keep the basics in U2/U3 from day one.
-13. [ ] U8 Offline / PWA (0 of 5) — needs the final asset layout and the B book URLs.
+10. [ ] U6 Screens (25 of 39) — finish settings search and preview (U6.6), then reuse the controls for first-start setup (U6.14).
+11. [ ] U18 PDF page view (0 of 5) — U6.4 is ready. Wait for the page map and stored PDF (B12.5, B12.6).
+12. [ ] U7 Accessibility (2 of 10) — audit the existing screens now.
+13. [ ] U8 Offline / PWA (1 of 6) — downloaded books already load from cache. Cache the app shell next.
 14. [x] U11 Reader mode (2 of 2) — cheap once the text surface and U16 pagination exist.
-15. [ ] U13 Live aids (5 of 10) — beat accuracy needs recorded keystroke offsets.
+15. [ ] U13 Live aids (9 of 10) — S9.5 records beat timing. U13.4 can use it.
 16. [x] U15 Word speed praise (7 of 7) — [diary](../diary/2026-12-22_word_praise.md)
-17. [ ] U12 Statistics charts (9 of 12) — the U12.5 drill and U12.10 daily activity bar remain. — [diary](../diary/2026-12-22_stats_page.md)
-18. [ ] U14 Mobile layout (0 of 4) — secondary target, after desktop is solid.
+17. [ ] U12 Statistics charts (10 of 12) — only the suggested U12.5 drill remains. — [diary](../diary/2026-12-23_roadmap.md)
+18. [ ] U14 Mobile layout (3 of 4) — touch navigation remains in reader mode.
 19. [ ] U9 Test automation (0 of 7) — grows with each epic; the full cross-browser matrix is last.
+20. [ ] U19 Translation support (1 of 3) — Wuchale chosen for the app.
 
 ## U1. Project skeleton
 - [x] U1.1 Vite + TypeScript (strict) project, `base: './'` so the build runs from any subpath. — [diary](../diary/2026-12-14_project_skeleton.md)
@@ -129,12 +130,15 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
         - [x] Use the full button for a scheme with a single variant.
     - [x] Panel shell beside or under the book, text size and line width in it; book, chapter and EPUB upload sit there until U6.1 and U6.3. — [diary](../diary/2026-12-17_settings_panel.md)
     - [x] Keep the current book visible and apply changes to it immediately, including while dragging a slider. — [diary](../diary/2026-12-22_settings_tabs.md)
-    - [ ] On narrow screens, place settings at the bottom and limit the panel to 50% of the viewport height.
-    - [ ] On wide screens, allow a sidebar only if it fits within 50% of the viewport width. Otherwise use the bottom panel.
-    - [ ] For settings with visible effects, keep the active row fully visible and fade the rest of the panel, including its background, to 0.05 opacity. Restore the panel when the interaction ends.
-        - [ ] For segmented controls, start fading after more than 0.5 seconds of hover.
-        - [ ] For sliders, start fading when dragging begins. Hover alone never triggers the fade.
-- [ ] U6.7 Backup: export JSON file, import with preview and confirm before overwrite (needs S6).
+    - [x] On narrow screens, place settings at the bottom and limit the panel to 50% of the viewport height. — [diary](../diary/2026-12-23_settings_layout.md)
+    - [x] On wide screens, allow a sidebar only if it fits within 50% of the viewport width. Otherwise use the bottom panel. — [diary](../diary/2026-12-23_settings_layout.md)
+    - Decision: no panel fade and no extra previews; the open book shows every change live (user, 2026-12-23).
+    - [ ] Preview popover for settings whose effect the current text may not show: return symbols, space marks, next word, word speed praise, errors. It shows a small book fragment for each choice. Decision: native `popover` placed with CSS anchor positioning next to its row (user, 2026-12-23).
+    - [ ] ASCII stand-ins popover as help: which typographic chars the typist may type as ASCII, and with which keys.
+    - [ ] Caret shape, movement and blink as segmented controls; each segment shows a small book fragment with that caret.
+    - [ ] Preview popovers for the progress settings: chapter progress, page and chapter, WPM, WPM and accuracy, error count.
+- [x] U6.7 Preview the backup before confirming replacement. — [diary](../diary/2026-12-23_backup.md)
+    - [x] Export JSON and confirm before replacing local data on restore. — [diary](../diary/2026-12-23_roadmap.md)
 - [ ] U6.8 Storage notice: request `navigator.storage.persist()` after first finished session; explain the risk of browser data clearing.
 - [x] U6.9 Home: recently opened books (only when there are any), a divider, then the built-in classics; choosing a book opens its book page (needs U6.3). Decision: replaces the Continue panel and landing hero idea; the site root landing page sends returning typists back on its own (user, 2026-12-16). Decision: each card also has Start or Continue to type directly; no book is assumed open, the Chapters link shows only after one is chosen (user, 2026-12-17). Unchecked: Firefox. — [diary](../diary/2026-12-17_book_page.md)
     - [x] Recently opened list, newest first. Decision: built from recorded sessions, so only books with typed text appear; a book opened without typing does not (user, 2026-12-16).
@@ -145,30 +149,32 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
 - [x] U6.13 Site root sends a returning typist to the last typing place; `?home` keeps the landing page, linked as "Intro" in the app bar (user, 2026-12-16). — [diary](../diary/2026-12-16_landing_root.md)
 - [ ] U6.14 First-start setup: on first start a window asks how distraction free typing should be (user, 2026-12-16). Writes U10 settings, so it shows once and the U6.6 screen can change it later.
     - [ ] Two presets on top, side by side, each a preview card: "Distraction free" and "With errors"; the settings sit below them. Choosing a preset sets the options below. Decision: distraction free is the default, with errors and speed markers hidden (user, 2026-12-16).
-    - [ ] Segmented controls: errors (hidden, current and previous word, shown; needs U13.8), speed markers (hidden, last word only, shown; needs U15), WPM, errors count and progress shown or hidden (needs U10.6 live statistics, live errors, chapter progress). Decision: "last word only" speed marks fade out once the next word starts (user, 2026-12-16). Decision: the errors segment uses "current and previous word" in place of "last word only" (user, 2026-12-22).
+    - [ ] Segmented controls: errors (hidden, current and previous word, shown, U13.8), speed markers (hidden, last word only, shown, U15), WPM, errors count and progress shown or hidden (U10.6 live statistics, live errors, chapter progress). Decision: "last word only" speed marks fade out once the next word starts (user, 2026-12-16). Decision: the errors segment uses "current and previous word" in place of "last word only" (user, 2026-12-22). U15 supports on/off. The last-word-only option remains.
     - [ ] Close button; Escape closes the window too. Decision: every change applies and saves live, no save or confirm button; closing keeps what is set (user, 2026-12-16).
     - [ ] Live preview of the typing page next to the controls; it renders every element from the current choices.
     - [ ] Hover on a segment previews it: "show" fades that element in, "hide" fades it out; leaving the control restores the chosen state. Unchecked: keyboard focus should preview the same way (U7).
 
 - [ ] U6.15 Filter library books by language.
 - [x] U6.16 Make the landing page preview clickable. Open the exact book and chapter shown, ready for typing. — [diary](../diary/2026-12-18_landing_preview.md)
-- [ ] U6.17 Let users reset statistics for one chapter without affecting other chapters.
+- [x] U6.17 Reset statistics for one chapter without affecting other chapters. “Start chapter over” also resets that chapter’s position. Overall statistics retain every session. — [diary](../diary/2026-12-23_roadmap.md)
 
 ## U7. Accessibility
 - [ ] U7.1 All screens keyboard-only operable; visible focus ring; logical tab order.
 - [ ] U7.2 Typing surface: no live announcements per keystroke; polite live region only for pause, resume, session end.
 - [ ] U7.3 On-demand "read current sentence" shortcut writes the sentence to the live region.
 - [ ] U7.4 Contrast: WCAG AA (4.5:1) for pending and typed text in every scheme and variant; error underline also 3:1 non-text contrast.
-- [ ] U7.5 Errors are not marked by color alone: underline shape differs per state.
+- [x] U7.5 Visible errors have a wavy underline that distinguishes them from correct and pending text without relying on color. — [diary](../diary/2026-12-23_roadmap.md)
 - [ ] U7.6 Font scaling with browser zoom and rem units up to 200% without horizontal scroll.
-- [ ] U7.7 Dyslexia-friendly font option (Atkinson Hyperlegible or OpenDyslexic), plus wider letter spacing option.
+- [ ] U7.7 Offer a dyslexia-friendly font and wider letter spacing. Letter spacing remains.
+    - [x] Offer Atkinson Hyperlegible Next. — [diary](../diary/2026-12-23_roadmap.md)
 - [ ] U7.8 axe-core scan in Playwright on every screen.
 - [ ] U7.9 Audit the landing page and app against WCAG 2.2 Level AA and record failures by success criterion.
 
 ## U8. Offline / PWA
 - [ ] U8.1 Web app manifest, icons, `display: standalone`.
 - [ ] U8.2 Service worker: precache app shell (hashed assets) at install; network-first for `index.html`.
-- [ ] U8.3 Downloaded books cached cache-first in a separate cache; the app works fully offline after the first visit (needs B4.2).
+- [ ] U8.3 Open downloaded books fully offline after the first visit (needs U8.2).
+    - [x] Load downloaded books cache-first from a separate cache (B4.2). — [diary](../diary/2026-12-23_roadmap.md)
 - [ ] U8.4 Update flow: new version waits; quiet "update available, reload" note outside a typing session.
 - [ ] U8.5 Install prompt: custom button on `beforeinstallprompt` (Chromium); short instructions for Safari and Firefox.
 
@@ -226,7 +232,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-17).
 - [x] U13.1 Timer starts at the first keystroke and pauses on idle; nothing is shown unless live statistics are on (user, 2026-12-09). — [diary](../diary/2026-12-17_settings_panel.md)
 - [x] U13.2 Live statistics with session accuracy and average or last-minute WPM. — [diary](../diary/2026-12-17_settings_panel.md)
 - [x] U13.3 Ghost cursor: a second caret moving at the set pace from the session start; it never pushes the user. — [diary](../diary/2026-12-17_settings_panel.md)
-- [ ] U13.4 Metronome accuracy from recorded keystroke offsets (S9.5). Decision: sound only (user, 2026-12-17).
+- [ ] U13.4 Metronome accuracy from recorded keystroke offsets. S9.5 records and scores timing. No accuracy display yet. Decision: sound only (user, 2026-12-17).
     - [x] Audible beat at the selected tempo — [diary](../diary/2026-12-17_settings_panel.md)
 - [x] U13.5 Chapter progress: thin bar or percent, optional. — [diary](../diary/2026-12-17_settings_panel.md)
 

@@ -6,12 +6,11 @@ Cursor never freezes on extra/missing letters or spaces, errors mark single char
 Emits committed per-character events that the statistics layer (S) stores.
 
 ## Suggested order
-1. E1 Core incremental DP — everything else is built on it; prototype already validates it.
-2. E2 Commit, backspace, events — fixes the event schema S needs; start S recording early.
-3. E3 Recovery and windowing — makes it safe for a whole book and for skipped lines.
-4. E4 Input contract — needs the typeable text decision shared with B.
-5. E5 Test suite and benchmarks — locks behavior before UI tuning starts.
-6. E6 API, serialization, integration — U and S consume it; resume across days.
+Complete: E1 alignment, E2 commit and backspace, E6 integration and snapshots. — [diary](../diary/2026-12-23_roadmap.md)
+1. E3.5 Check repeated phrases first. Ordinary prose fuzzing leaves this case untested.
+2. E5.3 Measure changes to already-passed characters so recovery regressions are visible.
+3. E4.6 Define the country language and accent set before adding the middle mode.
+4. E5.5 Measure on the target laptop and Android phone. Desktop harness results alone cannot close this task.
 
 ## E1. Core incremental alignment
 - [x] E1.1 Banded semi-global OSA-Damerau DP, one row per typed char (spec below) — [diary](../diary/2026-12-09_poc.md)

@@ -65,11 +65,26 @@
 		const input = event.currentTarget as HTMLInputElement;
 		const file = input.files?.[0];
 		input.value = '';
-		if (!file || !confirm('Replace all books, progress, statistics and settings on this device with this backup?')) return;
-		let settingsText: string | undefined;
+		if (!file) return;
+		let settingsText: string | undefined | false;
 		try {
-			uploadStatus = 'Restoring the backup…';
-			settingsText = await importBackup(file);
+			uploadStatus = 'Checking the backup…';
+			settingsText = await importBackup(file, ({ exportedAt, books, chapters, sessions, hasSettings }) => {
+				const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(exportedAt);
+				const accepted = confirm([
+					`Restore backup from ${date}?`,
+					'',
+					`Uploaded books: ${books}`,
+					`Chapters with saved progress: ${chapters}`,
+					`Typing sessions: ${sessions}`,
+					'',
+					'This replaces all uploaded books, progress and statistics on this device.',
+					hasSettings ? 'The backup will also replace your settings.' : 'Your current settings will stay unchanged.',
+				].join('\n'));
+				uploadStatus = accepted ? 'Restoring the backup…' : '';
+				return accepted;
+			});
+			if (settingsText === false) return;
 		}
 		catch (error) {
 			uploadStatus = `Could not restore ${file.name}: ${error instanceof Error ? error.message : String(error)}`;

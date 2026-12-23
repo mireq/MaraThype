@@ -7,11 +7,12 @@ Record every keystroke and every committed alignment op cheaply and durably, kee
 1. ~~S1 Event schema and recorder~~ — done 2026-12-15.
 2. ~~S2 Persistence core~~ — done 2026-12-15, except the takeover handoff message (S2.8).
 3. ~~S3 Aggregators~~ — done 2026-12-14.
-4. S5 Durability — quota, persist, Safari eviction; must land before real users invest weeks of typing.
-5. S4 Weak-key scoring — needs weeks of aggregate data to tune; formula is cheap once S3 exists.
-6. S8 Query API for UI — data contracts for U once the aggregates are stable.
-7. S6 Backup and sync — protect against eviction and device loss. Finish merge before automatic sync to protect offline changes.
-8. S7 Book versioning — needed only when the pipeline re-cleans a book users are already typing.
+4. ~~S6.3 and U6.7 Backup validation and restore preview~~ — [diary](../diary/2026-12-23_backup.md)
+5. S7.4 Preserve aggregates when old book text is unavailable. Rebuild and sync both depend on this. S7.2 needs remap files from B6.1.
+6. S5 Durability — start with persistence and quota warnings (S5.1–S5.3). Preserve rebuild inputs before pruning raw history (S5.4).
+7. S8 Check the remaining view contracts and time queries on a long history. S9 statistics views are complete. — [diary](../diary/2026-12-23_roadmap.md)
+8. S4.5 Tune weak-key scoring after four weeks of real data. S4.1–S4.4 already produce rankings.
+9. S6.8 and S6.10 Verify live Drive sync and external sign-in. Production publication is a separate deploy step.
 
 ## S1. Event schema and recorder
 - [x] S1.1 Keystroke record: fields and packed binary encoding per the spec below (needs E2.5). — [diary](../diary/2026-12-11_keystroke_record.md)
@@ -75,7 +76,7 @@ Record every keystroke and every committed alignment op cheaply and durably, kee
 ## S6. Backup export, import and optional sync
 - [x] S6.1 Export all stores to JSON, gzip via `CompressionStream('gzip')`, download as `.zen-type.json.gz`. — [diary](../diary/2026-12-20_backup.md)
 - [x] S6.2 File header with format id, file format version, schema version, export time, device id. Decision (user, 2026-12-20): file format version instead of app version. — [diary](../diary/2026-12-20_backup.md)
-- [ ] S6.3 Import: decompress, validate header and shapes, migrate old schema up before writing. Decision (user, 2026-12-20): every export stays importable; imports run the database migrations; fixture per schema version. Unchecked: record shapes are checked only by store keys. — [diary](../diary/2026-12-20_backup.md)
+- [x] S6.3 Import: decompress, validate header and shapes, migrate old schema up before writing. Decision (user, 2026-12-20): every export stays importable; imports run the database migrations; fixture per schema version. — [diary](../diary/2026-12-23_backup.md)
 - [x] S6.4 Import mode replace: wipe stores, write all, in one transaction. — [diary](../diary/2026-12-20_backup.md)
 - [ ] S6.5 Import mode merge: union by keys, rebuild decayed stats from merged raw, per-book progress from the newest save. Decision (user, 2026-12-08).
 - [x] S6.6 Reject files with a newer schema than the app with a clear message. — [diary](../diary/2026-12-20_backup.md)
@@ -103,14 +104,14 @@ Record every keystroke and every committed alignment op cheaply and durably, kee
 
 ## S7. Book versioning
 - [x] S7.1 Every session, raw chunk and progress record stores bookId + contentHash (needs B1.3). — [diary](../diary/2026-12-22_book_versioning.md)
-- [ ] S7.2 On hash mismatch at load, remap the offset using the pipeline offset map (needs B6). Blocker: no remap files yet.
+- [ ] S7.2 On hash mismatch at load, remap the offset using the pipeline offset map (needs B6.1). Blocker: no remap files yet.
 - [x] S7.3 Fallback remap: search the 64-char context snippet near the old offset; ask the user if not found. Decision: not found offers the paragraph at the same share of the chapter or a restart; Escape keeps the estimate. Unchecked: real browser; searches only the same chapter index. — [diary](../diary/2026-12-22_book_versioning.md)
 - [ ] S7.4 Old raw chunks keep their old hash; per-char aggregates are text-independent and stay valid. Blocker: rebuild skips sessions whose old text is gone, then clears aggregates; keep old texts or keep their aggregates.
 
 ## S9. Statistics views (data side; charts in U12)
 - [x] S9.1 Session chart: speed smoothed over a 30 s window, errors on a second axis, from S3.14 buckets (user, 2026-12-09). — [diary](../diary/2026-12-22_statistics_views.md)
 - [x] S9.2 Progress chart: one point per session (WPM, accuracy) plus a smoothed trend line; default range last 365 days, any date range (user, 2026-12-09). Decision: EWMA trend only, no LOESS; accuracy from matched and error positions, no schema change. — [diary](../diary/2026-12-22_statistics_views.md)
-- [x] S9.3 Keyboard map: per physical key, speed shade (median latency) and error shade (error rate), for the selected range. Decision: key labels come from the layout setting in U12.4. — [diary](../diary/2026-12-22_statistics_views.md)
+- [x] S9.3 Keyboard map: per physical key, speed shade (median latency) and error shade (error rate), for the selected range. Decision: U12.4 uses browser layout labels. — [diary](../diary/2026-12-22_statistics_views.md)
 - [x] S9.4 Bad combinations: weakest bigrams and trigrams by S4 score, with sample words from the book. Decision: S4 top 5 per order with lifetime scores, not top 10 per range. — [diary](../diary/2026-12-22_statistics_views.md)
 - Unchecked (S9.1–S9.4): real browser; query time on a long history (S8.2).
 - [x] S9.5 Suggested extras. — [diary](../diary/2026-12-22_statistics_views.md)
@@ -119,7 +120,7 @@ Record every keystroke and every committed alignment op cheaply and durably, kee
     - [x] Metronome accuracy (U13.4): beat phase histogram per session header. Unchecked: real browser audio timing; not in raw, so a rebuild keeps the stored histogram.
 
 ## S8. Stats query API for UI
-- [ ] S8.1 Pure read functions returning the data contracts below (needs U6).
+- [ ] S8.1 Pure read functions for the view contracts below. The screens exist. Chapter rows lack lastTyped and range support varies by query.
 - [ ] S8.2 Queries read aggregates only, never scan raw; each under 50 ms on a 1M-char history.
 
 ## Technical spec
@@ -206,16 +207,16 @@ localStorage: settings (theme, font size, layout hint) and the progress mirror o
 - BroadcastChannel `zen-type` messages: `progress`, `stats-updated`, `writer-changed`.
 
 ### Backup file
-- `{format: "zen-type-backup", schema: N, app: "x.y.z", exportedAt, deviceId, stores: {...}}`; raw byte arrays as base64.
+- `{header: {format, formatVersion, schemaVersion, exportedAt, deviceId}, stores, settings?}` with raw byte arrays as base64.
 - Merge rules: sessions, rawChunks and daily union by key (daily keyed by deviceId, so no collisions); units, confusion and physKeys rebuilt from merged raw plus local lifetime counts for pruned days; progress per book keeps the newer `updatedAt`.
 
 ### View data contracts
 - Session series: `[{t0, chars, errors, activeMs}]` per 5 s bucket. Speed = chars/5 per active minute over a trailing 30 s window; errors = count per bucket.
-- Progress points: `[{sessionId, day, wpm, accuracy, activeMs}]`. Trend: EWMA over sessions with a half-life of 10 sessions, or LOESS when there are over 30 points.
+- Progress points: `[{sessionId, day, wpm, accuracy, activeMs}]`. Trend: EWMA with a half-life of 10 sessions (S9.2).
 - Keyboard map: `[{code, label, n, medianMs, errorRate}]`. Shades use a quantile scale per range, so colors stay comparable within one view. Keys under 20 samples are greyed.
-- Combinations: `[{gram, n, errorRate, medianMs, score, examples[]}]`, top 10 per order.
+- Combinations: `[{gram, n, errorRate, medianMs, score, examples[]}]`, top 5 per order with lifetime scores (S9.4).
 - Chapter list: `[{chapter, title, percent, wpm, accuracy, lastTyped}]`.
-- Every query takes `{from, to}` (local days) and reads only aggregates.
+- Queries take `{from, to}` (local days) and read only aggregates. Combination scores use lifetime data (S9.4).
 
 ### Test plan
 - Aggregators: synthetic event streams with known answers (all-match, one substitution, missed space, transposition, idle gap, backspace correction).

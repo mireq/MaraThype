@@ -5,11 +5,11 @@ One shared cleaner turns EPUB, TXT, Markdown and PDF into a simpler cleaned book
 The cleaner runs in the browser for user uploads and in an agent-assisted workflow for prebuilt books. The latter refines chunks against the source while reusing the shared cleaner and checks. Minimize differences between the two paths; some agent-only corrections may remain.
 
 ## Suggested order
-Done for now: B10.1 browser upload into IndexedDB, B10.2 upload lint review, B11.1–B11.3 cover data, B10.5 DRM message, B2 cleaner core, B3.1/B3.3/B3.4 lint, invariants and golden tests, B5.1/B5.4 chapters, B9 corpus and one-command agent review, B1 typing map and progress contract.
-1. B9.9 Review prebuilt books in a web editor during B9.7 agent review rounds so the reviewer controls the final text.
-2. B4 Client book loader rest — library list and offline cache (needs U8); B11.4 shows covers there.
+Done for now: B2 cleaner core, B3.1–B3.4 and B3.6 lint and tests, B4.4 reader mode, B5.1–B5.2 and B5.4–B5.6 chapters, B10.1–B10.2 uploads, B10.5 DRM message and B11 covers. — [diary](../diary/2026-12-23_roadmap.md)
+1. B9.8 Review unmapped characters now that B3.6 reports them. B9.9 gives reviewers control over B9.7 rounds.
+2. B4.3 Finish library size and removal controls independently of offline support. B4.2 needs the U8.2 app shell.
 3. B12 TXT, Markdown and PDF uploads — TXT and Markdown reuse the upload flow cheaply; PDF comes last because U18 needs its page map.
-4. B6 Versioning and offset remap — matters once users have saved progress.
+4. B6 Remap saved positions before replacing published texts. S7.1 supplies the hashes.
 5. B7 Scale, catalog, legal — explicitly late.
 6. B8 Non-English books — per-language typable-char tables.
 
@@ -39,18 +39,20 @@ Done for now: B10.1 browser upload into IndexedDB, B10.2 upload lint review, B11
 
 ## B3. Lint and golden tests
 - [x] B3.1 Lint report: errors, warnings, char histogram, per-chapter sizes, first 3 contexts per issue type (rules in spec). The build fails on errors — [diary](../diary/2026-12-09_cleaner.md). Decision: unmapped letters are warnings (accents kept). "Build fails" = CLI exit 2 and `refine.ts apply` error.
-- [ ] B3.6 Local converter reports non-text characters missing from `src/engine/typing-map.json`, including emoji, with occurrences and context. A person or agent decides whether to map, convert, remove or otherwise handle each case; do not silently discard them. This review is for local conversion, not the user upload flow.
-- [ ] B3.2 Unit tests per cleaning rule on small XHTML fixtures.
+- [x] B3.6 Local converter reports non-text characters missing from `src/engine/typing-map.json`, including emoji, with occurrences and context. A person or agent decides whether to map, convert, remove or otherwise handle each case; do not silently discard them. This review is for local conversion, not the user upload flow. — [diary](../diary/2026-12-23_roadmap.md)
+- [x] B3.2 Unit tests per cleaning rule on small XHTML fixtures. — [diary](../diary/2026-12-23_roadmap.md)
 - [x] B3.3 Golden tests: snapshot model metadata, lint report and head/tail samples per corpus book. `--update-golden` regenerates them — [diary](../diary/2026-12-09_cleaner.md). Unchecked: snapshots depend on local, gitignored overrides and corpus.
 - [x] B3.4 Invariants: textHash matches, chapter starts fall on paragraph starts, chapters cover `[0, length)`, no "\n\n" anywhere — [diary](../diary/2026-12-09_cleaner.md)
 - [ ] B3.5 Manual review: 3 random 2K-char samples per book plus the chapter list. Unchecked until done.
 
 ## B4. Client book loader
 - [x] B4.1 `loadBook(id)`: fetch or read the cleaned book and keep the text as one string — [diary](../diary/2026-12-11_book_loader.md). Decision: no runtime chunks (user, 2026-12-08).
-- [ ] B4.2 Cache: cleaned book and model in IndexedDB (uploads) or Cache API (library); the app works fully offline (needs U8).
+- [ ] B4.2 Open stored uploads and downloaded books fully offline (needs U8.2).
+    - [x] Load uploaded books from IndexedDB. — [diary](../diary/2026-12-23_roadmap.md)
     - [x] Downloaded library books load from the Cache API — [diary](../diary/2026-12-21_catalog.md)
 - [ ] B4.3 Library shows stored books and their size; "remove book" deletes the book and its model, not the statistics.
-- [ ] B4.4 Reader mode uses the same model: read without typing (needs U11).
+    - [x] List built-in and uploaded books in the library. — [diary](../diary/2026-12-23_roadmap.md)
+- [x] B4.4 Reader mode uses the same model to read without typing (U11). — [diary](../diary/2026-12-23_roadmap.md)
 
 ## B5. Chapters and splits
 - [x] B5.1 Natural chapters from nav/NCX mapped to spine files and anchors (user, 2026-12-09) — [diary](../diary/2026-12-09_cleaner.md). Decision: top-level entries; headings only as fallback (user, 2026-12-09). Unchecked: nested TOCs give one huge chapter, now split by size only.
@@ -61,10 +63,10 @@ Done for now: B10.1 browser upload into IndexedDB, B10.2 upload lint review, B11
 - [x] B5.6 Each chapter is opened, typed and resumed independently — [diary](../diary/2026-12-15_chapter_resume.md). Unchecked: Firefox.
 
 ## B6. Versioning and offset remap
-- [ ] B6.1 A rebuild that changes the text writes a remap file from the previous textHash (needs S7).
+- [ ] B6.1 A rebuild that changes the text writes a remap file from the previous textHash (needs B6.2). S7.1 already stores the hash.
 - [ ] B6.2 Diff paragraphs first, then chars inside changed paragraphs.
-- [ ] B6.3 Client applies the remap chain to per-chapter progress and stored statistics offsets (needs S7).
-- [ ] B6.4 Fallback without a chain: search the stored `context` near the old offset, then the chapter start.
+- [ ] B6.3 Client applies the remap chain to per-chapter progress and stored statistics offsets (needs B6.1, S7.2).
+- [x] B6.4 Without a chain, search the saved context near the old offset. Decision: S7.3 offers an estimated paragraph or chapter restart if the search fails. — [diary](../diary/2026-12-23_roadmap.md)
 - [ ] B6.5 Test synthetic edits (typo fix, deleted paragraph, added paragraph).
 
 ## B7. Scale, catalog, legal
@@ -77,13 +79,13 @@ Done for now: B10.1 browser upload into IndexedDB, B10.2 upload lint review, B11
 
 ## B8. Non-English books
 - [ ] B8.1 Per-language typable-char table and stand-ins (« » to `"`).
-- [ ] B8.2 Typable set per keyboard layout (needs U10).
+- [ ] B8.2 Typable set per keyboard layout. U10 settings are ready.
 
 ## B9. Agent-assisted cleaning and cleaner development
 - [x] B9.1 Corpus: about 30 diverse EPUBs (novels, verse, plays, footnote-heavy, old PG files, Standard Ebooks) under `~/temp/<project>/epub-corpus/` — [diary](../diary/2026-12-09_cleaner.md).
 - [x] B9.2 Agent workflow: run the shared cleaner, divide the book into source-linked chunks, and have subagents refine and review them against the source; join and validate the result — [diary](../diary/2026-12-09_cleaner.md).
 - [x] B9.3 Give subagents consistent instructions: preserve book content and heading capitalization; enforce one newline between paragraphs, no repeated spaces, and no invisible or untypable non-letter characters without an accepted keyboard alternative. Preserve accented letters. Represent scene breaks as semantic breaks, not typed decoration — [diary](../diary/2026-12-09_cleaner.md).
-- [ ] B9.8 Review the local converter's unmapped non-text character report and record decisions; rerun validation after corrections (needs B3.6).
+- [ ] B9.8 Review the B3.6 report, record decisions and rerun validation after corrections.
     - [x] Corpus round 13 reviewed: `§` accepts `S`; Greek letters stay typed and accept Latin transliteration (all Greek and Greek Extended letters mapped) (user, 2026-12-09) — [diary](../diary/2026-12-09_cleaner.md)
 - [ ] B9.4 Detect OCR and pagination damage, including page numbers or footers interrupting continuous text. Compare with the source, repair only supported corrections, and report uncertain cases for review.
 - [ ] B9.5 Feed recurring fixes back into shared cleaner rules and tests; keep documented per-book corrections for cases that cannot be generalized. Compare automatic and agent-refined output to reduce the gap.
@@ -118,7 +120,7 @@ Decision: covers are shown in the library GUI, built later; no hand-made covers 
 - [x] B11.1 Prebuilt books: one cover picture per book in `public/books` — [diary](../diary/2026-12-11_book_covers.md). Decision: covers are JPEG within 400x600 in both pipelines.
 - [x] B11.2 Uploads: take the cover image from the EPUB and store it with the book in IndexedDB — [diary](../diary/2026-12-11_book_covers.md). Unchecked: upgrade from DB version 2 with another tab open.
 - [x] B11.3 Fallback: generated typographic SVG cover with title and author on a random-looking color — [diary](../diary/2026-12-11_book_covers.md). Decision: the color derives from the book id, so it stays the same across reloads.
-- [ ] B11.4 Library shows each book's cover (needs B4.3).
+- [x] B11.4 Library shows each book’s cover. — [diary](../diary/2026-12-23_roadmap.md)
 
 ## B12. TXT, Markdown and PDF uploads
 Added 2026-12-16 (user). All formats produce the same cleaned book model, lint and typing as EPUB uploads.

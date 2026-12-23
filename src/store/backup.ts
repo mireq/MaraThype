@@ -59,6 +59,7 @@ export function fromJsonValue(value: unknown): unknown {
 		const name = record.type as TypedArrayName;
 		if (!Object.hasOwn(TYPED_ARRAYS, name)) throw new Error(`Unknown array type ${String(name)} in backup`);
 		const bytes = fromBase64(record[BYTES_TAG]);
+		if (bytes.byteLength % TYPED_ARRAYS[name].BYTES_PER_ELEMENT) throw new Error('The backup contains a truncated array.');
 		return name === 'Uint8Array' ? bytes : new TYPED_ARRAYS[name](bytes.buffer, 0, bytes.byteLength / TYPED_ARRAYS[name].BYTES_PER_ELEMENT);
 	}
 	return Object.fromEntries(Object.entries(record).map(([key, item]) => [key, fromJsonValue(item)]));
@@ -98,11 +99,12 @@ export async function decodeBackup(file: Blob, appSchemaVersion: number): Promis
 		throw new Error('The file is not a Zen Type backup.');
 	}
 	const { header, stores, settings } = (parsed ?? {}) as Partial<Omit<Backup, 'settings'>> & { settings?: unknown };
-	if (header?.format !== BACKUP_FORMAT || !stores || typeof stores !== 'object') throw new Error('The file is not a Zen Type backup.');
+	if (header?.format !== BACKUP_FORMAT || !stores || typeof stores !== 'object' || Array.isArray(stores)) throw new Error('The file is not a Zen Type backup.');
 	const { formatVersion, schemaVersion } = header;
 	if (!Number.isInteger(formatVersion) || !Number.isInteger(schemaVersion) || formatVersion < 1 || schemaVersion < 1) throw new Error('The backup header is damaged.');
 	if (formatVersion > BACKUP_FORMAT_VERSION || schemaVersion > appSchemaVersion) throw new Error('The backup comes from a newer version of Zen Type. Update the app, then import it again.');
-	const decoded: Record<string, StoreRecords> = {};
+	if (!Number.isFinite(header.exportedAt) || !Number.isFinite(new Date(header.exportedAt).getTime()) || (header.deviceId !== null && typeof header.deviceId !== 'string')) throw new Error('The backup header is damaged.');
+	const decoded: Record<string, StoreRecords> = Object.create(null);
 	for (const [name, records] of Object.entries(stores)) {
 		if (!Array.isArray(records) || !records.every((record) => Array.isArray(record) && record.length === 2)) throw new Error(`The backup store ${name} is damaged.`);
 		decoded[name] = fromJsonValue(records) as StoreRecords;
