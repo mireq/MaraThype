@@ -23,5 +23,15 @@
 		"id": "graf-leo-tolstoy-anna-karenina",
 		"title": "Anna Karenina",
 		"author": "graf Leo Tolstoy"
+	},
+	{
+		"id": "fyodor-dostoyevsky-the-brothers-karamazov",
+		"title": "The Brothers Karamazov",
+		"author": "Fyodor Dostoyevsky"
+	},
+	{
+		"id": "l-m-montgomery-anne-of-green-gables",
+		"title": "Anne of Green Gables",
+		"author": "L. M. Montgomery"
 	}
 ]
