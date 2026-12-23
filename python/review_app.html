@@ -137,6 +137,26 @@ aside a { color: var(--accent); text-decoration: none; }
 	<button class="primary">Clean EPUB</button>
 	<button type="button" id="cancel-upload">Cancel</button>
 </form>
+<form id="publish-form" class="panel" hidden>
+	<strong>Publish</strong>
+	<label>Book id <input id="publish-id" pattern="[a-z0-9][a-z0-9\-]*" required size="36" title="An existing id replaces that book; saved reading positions then fall back to a context search"></label>
+	<label>Language <select id="publish-language" required>
+		<option value="">Choose…</option>
+		<option value="cs">Czech</option>
+		<option value="de">German</option>
+		<option value="en">English</option>
+		<option value="es">Spanish</option>
+		<option value="fr">French</option>
+		<option value="it">Italian</option>
+		<option value="nl">Dutch</option>
+		<option value="pl">Polish</option>
+		<option value="pt">Portuguese</option>
+		<option value="ru">Russian</option>
+		<option value="sk">Slovak</option>
+	</select></label>
+	<button class="primary">Publish</button>
+	<button type="button" id="cancel-publish">Cancel</button>
+</form>
 <form id="split" class="panel" hidden>
 	<strong>Chapters</strong>
 	<label>Split by <select id="split-mode"></select></label>
@@ -475,6 +495,8 @@ async function load(id) {
 	({ model, state, agent, saved } = result);
 	editing.clear();
 	currentId = null;
+	// Its id and language belong to the previous book.
+	$('publish-form').hidden = true;
 	$('book').replaceChildren(element('h1', { style: 'font-size:28px;margin:8px 0 0' }, model.title || model.id), element('p', { class: 'empty' }, model.author || ''), ...model.chapters.map((chapter) => element('section', { id: `chapter-${chapter.index}` })));
 	renderAll();
 	if (!$('split').hidden) await showSplit();
@@ -562,10 +584,20 @@ $('approve').addEventListener('click', () => act(async () => {
 	renderAll();
 	show(state.approved ? `Saved ${model.id}.html` : 'Approval withdrawn', true);
 }));
-$('publish').addEventListener('click', () => act(async () => {
-	const target = prompt('Publish as book id (an existing id replaces that book; saved reading positions then fall back to a context search):', model.id);
-	if (target === null) return;
-	const result = await api(`/api/books/${model.id}/publish`, { target: target.trim() });
+$('publish').addEventListener('click', () => {
+	const language = $('publish-language');
+	// A language the list lacks still comes from the EPUB, so offer it rather than lose it.
+	if (model.language && ![...language.options].some((option) => option.value === model.language)) language.append(element('option', { value: model.language }, model.language));
+	language.value = model.language;
+	$('publish-id').value = model.id;
+	$('publish-form').hidden = false;
+	$('publish-id').focus();
+});
+$('cancel-publish').addEventListener('click', () => { $('publish-form').hidden = true; });
+$('publish-form').addEventListener('submit', (event) => act(async () => {
+	event.preventDefault();
+	const result = await api(`/api/books/${model.id}/publish`, { target: $('publish-id').value.trim(), language: $('publish-language').value });
+	$('publish-form').hidden = true;
 	state = result.state;
 	renderHeader();
 	show(`${result.replaced ? 'Replaced' : 'Added'} ${result.published} in public/books/ ${result.cover ? 'with its cover' : 'without a cover (none in the EPUB)'} and in src/book/catalog.json. Run npm run build to ship it.`, true);

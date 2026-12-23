@@ -259,7 +259,9 @@ def build_model(directory):
 		source_markup = source_path.read_text(encoding='utf-8') if source_path.exists() else None
 		base = chapter['html'].split('\n')
 		chapters.append({'index': index, 'title': chapter['title'], 'text': chapter['text'], 'base': base, 'hunks': chapter_hunks(index, chapter['title'], base, source_markup, proposals.get(index), curly)})
-	return {'id': directory.name, 'title': book['article'].get('data-title'), 'author': book['article'].get('data-author'), 'mapped': ''.join(TYPING_MAP), 'chapters': chapters}
+	# The catalog keeps only the primary subtag, so a library language filter needs no region matching.
+	language = (book['article'].get('lang') or '').split('-')[0].lower()
+	return {'id': directory.name, 'title': book['article'].get('data-title'), 'author': book['article'].get('data-author'), 'language': language, 'mapped': ''.join(TYPING_MAP), 'chapters': chapters}
 
 
 def model_for(directory):
@@ -464,19 +466,21 @@ def approve(directory, model, state):
 	return approved
 
 
-def publish(directory, state, target):
+def publish(directory, state, target, language):
 	"""Copy the approved book and its cover to `public/books/<target>` and list it in the app catalog; `npm run build` ships them."""
 	if not state['approved'] or not output_path(directory).is_file():
 		raise ValueError('Approve and save the book first')
 	if not isinstance(target, str):
 		raise ValueError('Expected a book id')
+	if not isinstance(language, str) or not re.fullmatch(r'[a-z]{2,3}', language):
+		raise ValueError('Expected a language code such as en')
 	add_book.book_directory(target)
 	public = add_book.ROOT / 'public' / 'books'
 	catalog_path = add_book.ROOT / 'src' / 'book' / 'catalog.json'
 	book = parse_book(output_path(directory).read_text(encoding='utf-8'))
 	article = book['article']
-	entry = {'id': target, 'title': article.get('data-title'), 'author': article.get('data-author')}
-	catalog = json.loads(catalog_path.read_text(encoding='utf-8'))
+	entry = {'id': target, 'title': article.get('data-title'), 'author': article.get('data-author'), 'language': language}
+	catalog =json.loads(catalog_path.read_text(encoding='utf-8'))
 	replaced = any(item['id'] == target for item in catalog)
 	public.mkdir(parents=True, exist_ok=True)
 	published = public / f'{target}.html'
@@ -639,7 +643,7 @@ class Handler(BaseHTTPRequestHandler):
 					start_agent(directory, 'structure' if match[2] == 'structure' else 'review')
 					return self.send(HTTPStatus.OK, {'agent': 'running'})
 				if match[2] == 'publish':
-					return self.send(HTTPStatus.OK, publish(directory, state, request.get('target') or directory.name))
+					return self.send(HTTPStatus.OK, publish(directory, state, request.get('target') or directory.name, request.get('language')))
 				if agent_status(directory, len(model['chapters'])) == 'running':
 					raise ValueError('Wait until the agent finishes')
 				if match[2] == 'approve' and request.get('approved') is False:

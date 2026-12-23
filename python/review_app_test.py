@@ -121,7 +121,7 @@ class ReviewAppTest(unittest.TestCase):
 		catalog.write_text(json.dumps([{'id': 'old', 'title': 'Old', 'author': 'A'}]))
 		model, state = self.model()
 		with self.assertRaisesRegex(ValueError, 'Approve'):
-			review_app.publish(self.directory, state, 'book')
+			review_app.publish(self.directory, state, 'book', 'en')
 		for item in model['chapters'][0]['hunks']:
 			if item['change']:
 				state = review_app.decide(self.directory, model, state, {'chapter': 0, 'id': item['id'], 'decision': 'rejected'})
@@ -129,21 +129,23 @@ class ReviewAppTest(unittest.TestCase):
 		public = self.root / 'public' / 'books'
 		public.mkdir(parents=True)
 		(public / 'old.jpg').write_bytes(b'old cover')
-		result = review_app.publish(self.directory, state, 'old')
+		result = review_app.publish(self.directory, state, 'old', 'de')
 		self.assertEqual((result['published'], result['replaced'], result['cover']), ('old', True, False))
 		self.assertEqual(self.model()[1]['published'], 'old')
 		self.assertEqual((public / 'old.html').read_text(), review_app.output_path(self.directory).read_text())
 		# The test EPUB has no cover, so the replaced book's cover goes away.
 		self.assertFalse((public / 'old.jpg').exists())
-		self.assertEqual(json.loads(catalog.read_text()), [{'id': 'old', 'title': 'Book', 'author': ''}])
-		review_app.publish(self.directory, state, 'book')
+		self.assertEqual(json.loads(catalog.read_text()), [{'id': 'old', 'title': 'Book', 'author': '', 'language': 'de'}])
+		review_app.publish(self.directory, state, 'book', 'en')
 		self.assertEqual([item['id'] for item in json.loads(catalog.read_text())], ['old', 'book'])
 		self.assertFalse((public / 'book.remaps.json').exists(), 'a new book has no previous text')
 		(public / 'book.html').write_text(review_app.output_path(self.directory).read_text().replace('</p>', ' Old.</p>', 1))
-		review_app.publish(self.directory, state, 'book')
+		review_app.publish(self.directory, state, 'book', 'en')
 		self.assertEqual([remap['to'] for remap in json.loads((public / 'book.remaps.json').read_text())], [review_app.parse_book((public / 'book.html').read_text())['textHash']])
 		with self.assertRaisesRegex(ValueError, 'lowercase'):
-			review_app.publish(self.directory, state, '../x')
+			review_app.publish(self.directory, state, '../x', 'en')
+		with self.assertRaisesRegex(ValueError, 'language'):
+			review_app.publish(self.directory, state, 'book', '')
 
 	def test_decide_type_and_suggest_id(self):
 		model, state = self.model()

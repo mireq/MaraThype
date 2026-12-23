@@ -2,36 +2,43 @@
 	{
 		"id": "pride-and-prejudice-demo",
 		"title": "Pride and Prejudice Demo",
-		"author": "Jane Austen"
+		"author": "Jane Austen",
+		"language": "en"
 	},
 	{
 		"id": "lewis-carroll-alices-adventures-in-wonderland",
 		"title": "Alice's Adventures in Wonderland",
-		"author": "Lewis Carroll"
+		"author": "Lewis Carroll",
+		"language": "en"
 	},
 	{
 		"id": "jane-austen-pride-and-prejudice",
 		"title": "Pride and Prejudice",
-		"author": "Jane Austen"
+		"author": "Jane Austen",
+		"language": "en"
 	},
 	{
 		"id": "george-orwell-nineteen-eighty-four",
 		"title": "Nineteen eighty-four",
-		"author": "George Orwell"
+		"author": "George Orwell",
+		"language": "en"
 	},
 	{
 		"id": "graf-leo-tolstoy-anna-karenina",
 		"title": "Anna Karenina",
-		"author": "graf Leo Tolstoy"
+		"author": "graf Leo Tolstoy",
+		"language": "en"
 	},
 	{
 		"id": "fyodor-dostoyevsky-the-brothers-karamazov",
 		"title": "The Brothers Karamazov",
-		"author": "Fyodor Dostoyevsky"
+		"author": "Fyodor Dostoyevsky",
+		"language": "en"
 	},
 	{
 		"id": "l-m-montgomery-anne-of-green-gables",
 		"title": "Anne of Green Gables",
-		"author": "L. M. Montgomery"
+		"author": "L. M. Montgomery",
+		"language": "en"
 	}
 ]
