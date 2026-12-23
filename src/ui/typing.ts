@@ -1,7 +1,7 @@
 import { loadBook as fetchBook } from '../book/books.ts';
 import { type Alternatives, Engine, ENGINE_VERSION, OP } from '../engine/engine.ts';
 import type { ReaderBook } from '../book/html.ts';
-import { databaseEvents, flagsFromRecord, fromRecord, loadLastChapter, loadProgress, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, rebuildAggregates, remapProgress, resetChapter, restartChapterAt, saveFlush, saveLastChapter, SessionClock, skippedState, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from '../store/storage.ts';
+import { databaseEvents, flagsFromRecord, fromRecord, loadLastChapter, loadProgress, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, rebuildAggregates, remapProgress, requestPersistence, resetChapter, restartChapterAt, saveFlush, saveLastChapter, SessionClock, skippedState, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from '../store/storage.ts';
 import { MARKER, PAUSE_REASON_BY_MARKER, type PauseMarker } from '../store/rawlog.ts';
 import { recordFlush, Recorder } from '../store/recorder.ts';
 import { CharStats, speed } from '../store/stats.ts';
@@ -752,6 +752,9 @@ addEventListener('storage', (event) => {
 });
 
 const sessions = new SessionClock();
+function checkPersistence(): void {
+	if (!input.readOnly && document.visibilityState === 'visible') void requestPersistence().catch(console.error);
+}
 let recorder: Recorder | undefined;
 const charStats = new CharStats();
 // Input always starts a session first, so a non-empty batch has a session and a recorder.
@@ -784,6 +787,7 @@ const buffer = new WriteBuffer(
 				// The clock adds active time to `session` meanwhile, so take only the flush counts.
 				const { errorsByType, matchedChars, latencyHistogram, series } = flushed.session;
 				Object.assign(session, { errorsByType, matchedChars, latencyHistogram, series });
+				if (offset === state.end || batch.keys.some(event => PAUSE_REASON_BY_MARKER.has(event.key))) checkPersistence();
 				tabs.postMessage({ type: 'progress', bookId: record.bookId, chapter: record.chapter } satisfies TabMessage);
 			});
 	},
@@ -1064,6 +1068,7 @@ function setWriter(value: boolean): void {
 	// An outdated tab runs the old schema and stays read-only until reloaded.
 	input.readOnly = !value || outdated;
 	readonlyNotice.hidden = value || outdated;
+	if (value) checkPersistence();
 }
 
 /** Requests the writer lock and holds it until the page closes or another tab steals it; resolves whether this tab got it. */
@@ -1262,6 +1267,7 @@ function pause(reason: PauseMarker): void {
 }
 document.addEventListener('visibilitychange', () => {
 	if (document.visibilityState === 'hidden') pause(MARKER.PAUSE_HIDDEN);
+	else checkPersistence();
 });
 window.addEventListener('pagehide', save);
 // Give IndexedDB time to finish before a development reload tears down the page.

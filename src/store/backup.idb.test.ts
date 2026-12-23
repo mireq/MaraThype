@@ -9,7 +9,7 @@ import { Engine } from '../engine/engine.ts';
 import { decodeBackup, encodeBackup } from './backup.ts';
 import { recordFlush, Recorder } from './recorder.ts';
 import { CharStats } from './stats.ts';
-import { DB_VERSION, exportBackup, importBackup, loadLastChapter, loadProgress, loadStoredCover, localDay, rebuildAggregates, removeStoredBook, saveFlush, saveLastChapter, saveStoredBook, saveStoredCover, SessionClock, toRecord } from './storage.ts';
+import { DB_VERSION, exportBackup, importBackup, loadLastChapter, loadProgress, loadStoredCover, localDay, rebuildAggregates, removeStoredBook, requestPersistence, saveFlush, saveLastChapter, saveStoredBook, saveStoredCover, SessionClock, toRecord } from './storage.ts';
 
 const text = 'Title\naaaa\nNext';
 const chapter = [6, 10] as const;
@@ -242,4 +242,33 @@ test('removing an upload deletes only its book and cover, keeping progress and s
 		books: before.books!.filter(([id]) => id !== 'book'),
 		covers: before.covers!.filter(([id]) => id !== 'book'),
 	});
+});
+
+test('persistence needs 500 saved characters in one session and keeps a denial local across restore', async t => {
+	const persist = t.mock.fn(async () => false);
+	Object.assign(navigator, { storage: { persist } });
+	t.after(() => { Reflect.deleteProperty(navigator, 'storage'); });
+	const backup = await exportBackup();
+	const engine = new Engine(text, { chapter });
+	const progress = toRecord('book', 0, 'hash', engine.state());
+	const stats = new CharStats().add(engine.drain());
+	const clock = new SessionClock();
+	const first = clock.input(1000, 'book', 'hash', 0, 1)!;
+	const second = new SessionClock().input(2000, 'book', 'hash', 0, 1)!;
+	const flush = (session: typeof first, attempts: number) =>
+		saveFlush(progress, session, undefined, { ...stats, attempts }, localDay(session.startedAt));
+	await flush(first, 499);
+	await flush(second, 1);
+	await flush(second, 498);
+	await requestPersistence();
+	assert.equal(persist.mock.callCount(), 0);
+	await flush(second, 1);
+	await Promise.all([requestPersistence(), requestPersistence()]);
+	assert.equal(persist.mock.callCount(), 1);
+	const exported = await decodeBackup(await exportBackup(), DB_VERSION);
+	assert.ok(!exported.stores.meta!.some(([key]) => key === 'persistGranted'));
+	await importBackup(backup);
+	await requestPersistence();
+	assert.equal(persist.mock.callCount(), 1);
+	assert.deepEqual((await readStores()).meta!.find(([key]) => key === 'persistGranted')?.[1], { name: 'persistGranted', value: false });
 });

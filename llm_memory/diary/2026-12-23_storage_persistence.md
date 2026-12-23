@@ -1,0 +1,9 @@
+# Storage persistence
+
+S5.1 counts committed attempts in the progress transaction. The count resets on a new session until one reaches 500. The visible writer requests persistent storage on pause or chapter completion. A qualifying session that closes or hides the page can trigger the request on the next visible visit.
+
+The local IndexedDB meta record persistGranted retains either a grant or a denial. Exceptions leave the request pending. Backup export omits the record, replacement preserves the receiving browser's state and sync already excludes it.
+
+TypeScript and 16 focused storage and backup tests passed. The threshold test covered 499 and 500, separate sessions, simultaneous requests and restore. Chrome saved 448 characters before the first pause and 648 before the next. It requested persistence only on the second pause and retained a real denial across reload. A simulated exception retried on reload and a simulated grant stopped further requests. Firefox and Safari remain unchecked.
+
+S5.2 covers quota warnings. U6.8 still needs the notice about browser data clearing.

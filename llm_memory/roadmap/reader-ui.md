@@ -140,7 +140,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
     - [x] Preview popovers for the progress settings: page and chapter, chapter progress, WPM and accuracy, error count (user, 2026-12-23). — [diary](../diary/2026-12-23_settings_layout.md)
 - [x] U6.7 Preview the backup before confirming replacement. — [diary](../diary/2026-12-23_backup.md)
     - [x] Export JSON and confirm before replacing local data on restore. — [diary](../diary/2026-12-23_roadmap.md)
-- [ ] U6.8 Storage notice: request `navigator.storage.persist()` after first finished session; explain the risk of browser data clearing.
+- [ ] U6.8 Storage notice: explain the risk of browser data clearing. The persistence request is complete (S5.1). — [diary](../diary/2026-12-23_storage_persistence.md)
 - [x] U6.9 Home: recently opened books (only when there are any), a divider, then the built-in classics; choosing a book opens its book page (needs U6.3). Decision: replaces the Continue panel and landing hero idea; the site root landing page sends returning typists back on its own (user, 2026-12-16). Decision: each card also has Start or Continue to type directly; no book is assumed open, the Chapters link shows only after one is chosen (user, 2026-12-17). Unchecked: Firefox. — [diary](../diary/2026-12-17_book_page.md)
     - [x] Recently opened list, newest first. Decision: built from recorded sessions, so only books with typed text appear; a book opened without typing does not (user, 2026-12-16).
     - [x] One list of built-in books for home and library: `builtInBooks` in `src/book/books.ts`, used by the library. — [diary](../diary/2026-12-17_book_page.md)

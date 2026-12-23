@@ -12,6 +12,8 @@ import { addSeriesActiveTime, dayUnitDeltas, LATENCY_BUCKETS, mergeChapter, merg
 const CHAR_COUNTER_NAME = 'globalCharCounter';
 const WEAK_GRAMS_NAME = 'weakGrams';
 const DEVICE_ID_NAME = 'deviceId';
+const PERSIST_GRANTED = 'persistGranted';
+const PERSIST_AFTER_CHARS = 500;
 const SYNC_REBUILD = 'syncRebuild';
 /** `meta` record name of the day the last `dayUnits` write went to; its trigrams are capped once a write goes to another day. */
 const LAST_UNIT_DAY_NAME = 'lastUnitDay';
@@ -548,6 +550,23 @@ export async function loadChapterOffsets(bookId: string): Promise<Pick<ProgressR
 	});
 }
 
+let requestingPersistence = false;
+
+export async function requestPersistence(): Promise<void> {
+	if (requestingPersistence || !navigator.storage?.persist) return;
+	requestingPersistence = true;
+	try {
+		const request = (await db()).transaction('meta').objectStore('meta').get(PERSIST_GRANTED);
+		const pending = await requestResult<{ committed?: number } | undefined>(request);
+		if ((pending?.committed ?? 0) < PERSIST_AFTER_CHARS) return;
+		const value = await navigator.storage.persist();
+		await put([], ['meta'], transaction => transaction.objectStore('meta').put({ name: PERSIST_GRANTED, value }));
+	}
+	finally {
+		requestingPersistence = false;
+	}
+}
+
 /** One flush, all or nothing: chapter progress, the session header, the raw chunk, the daily and chapter counts, and the per-char, per-key and per-day unit stats of the flushed events (S2.4). */
 export async function saveFlush(progress: ProgressRecord, session: SessionHeader, chunk: RawChunk | undefined, stats: StatsDelta | undefined, day: string): Promise<ChapterRecord> {
 	const writes: Write[] = [['progress', progress], ...(chunk ? [['rawChunks', chunk] as Write] : [])];
@@ -559,6 +578,16 @@ export async function saveFlush(progress: ProgressRecord, session: SessionHeader
 		const chapters = transaction.objectStore('chapters');
 		// The stored header holds the active time earlier flushes already counted; read it before the put.
 		const savedRequest = sessions.get(session.sessionId);
+		// Keep eligibility across tab closure without counting failed flushes or combining sessions.
+		if (stats?.attempts) {
+			const persistence = meta.get(PERSIST_GRANTED);
+			persistence.onsuccess = () => {
+				const previous = persistence.result;
+				if (previous?.value !== undefined || previous?.committed >= PERSIST_AFTER_CHARS) return;
+				const committed = (previous?.sessionId === session.sessionId ? previous.committed : 0) + stats.attempts;
+				meta.put({ name: PERSIST_GRANTED, sessionId: session.sessionId, committed });
+			};
+		}
 		const updatedAt = progress.updatedAt ?? Date.now();
 		sessions.put({ ...session, updatedAt });
 		const deviceRequest = meta.get(DEVICE_ID_NAME);
@@ -870,6 +899,7 @@ export async function mergeSnapshot(stores: Record<string, StoreRecords>, books:
 export async function exportBackup(settings?: string): Promise<Blob> {
 	// shortcut: holds the whole database in memory twice (records and JSON); stream store by store if backups pass about 100 MB.
 	const stores = await readStores(await db());
+	if (stores.meta) stores.meta = stores.meta.filter(([key]) => key !== PERSIST_GRANTED);
 	const device = stores.meta?.find(([key]) => key === DEVICE_ID_NAME)?.[1] as { value: string } | undefined;
 	return encodeBackup({ header: { format: BACKUP_FORMAT, formatVersion: BACKUP_FORMAT_VERSION, schemaVersion: DB_VERSION, exportedAt: Date.now(), deviceId: device?.value ?? null }, stores, settings });
 }
@@ -1079,10 +1109,12 @@ export async function importBackup(file: Blob, confirmRestore?: (preview: Backup
 	const database = await db();
 	await put([], Array.from(database.objectStoreNames), (transaction) => {
 		const meta = transaction.objectStore('meta');
+		const persistence = meta.get(PERSIST_GRANTED);
 		const deviceRequest = meta.get(DEVICE_ID_NAME);
 		deviceRequest.onsuccess = () => {
 			for (const name of Array.from(transaction.objectStoreNames)) transaction.objectStore(name).clear();
 			putRecords(transaction, records);
+			if (persistence.result) meta.put(persistence.result);
 			// Daily records are keyed by device, so this device must not take over the exporting device's id.
 			if (deviceRequest.result) meta.put(deviceRequest.result);
 		};
