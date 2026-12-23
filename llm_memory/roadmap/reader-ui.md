@@ -144,7 +144,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 - [x] U6.9 Home: recently opened books (only when there are any), a divider, then the built-in classics; choosing a book opens its book page (needs U6.3). Decision: replaces the Continue panel and landing hero idea; the site root landing page sends returning typists back on its own (user, 2026-12-16). Decision: each card also has Start or Continue to type directly; no book is assumed open, the Chapters link shows only after one is chosen (user, 2026-12-17). Unchecked: Firefox. — [diary](../diary/2026-12-17_book_page.md)
     - [x] Recently opened list, newest first. Decision: built from recorded sessions, so only books with typed text appear; a book opened without typing does not (user, 2026-12-16).
     - [x] One list of built-in books for home and library: `builtInBooks` in `src/book/books.ts`, used by the library. — [diary](../diary/2026-12-17_book_page.md)
-- [ ] U6.10 About: landing page content inside the app, `.site-header` and `.site-footer`.
+- U6.10 Dropped: About screen inside the app. Decision: the "Intro" link and the static `about/` page are enough; no duplicate content (user, 2026-12-24).
 - [x] U6.11 Library filter and search: All, Built-in, Uploaded, Recently opened; Uploaded ends with the drop zone; empty filter shows an empty state (needs U6.1). Decision: the EPUB upload left the settings panel; "Import EPUB" also sits in the library head. Unchecked: Firefox, drag and drop by hand. — [diary](../diary/2026-12-17_book_page.md)
 - [x] U6.12 Chapter end: after the last char of a chapter, show that chapter's WPM and error rate; any key or click opens the next chapter (user, 2026-12-16). Decision: unlike the U5.7 session end, this screen shows speed. — [diary](../diary/2026-12-17_chapter_end.md)
 - [x] U6.13 Site root sends a returning typist to the last typing place; `?home` keeps the landing page, linked as "Intro" in the app bar (user, 2026-12-16). — [diary](../diary/2026-12-16_landing_root.md)
@@ -156,6 +156,8 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
     - [x] Hover and keyboard focus preview each option with a fade. Leaving restores the saved choice. — [diary](../diary/2026-12-23_first_start.md)
 
 - [ ] U6.15 Filter library books by language.
+    - [x] Language in built-in book metadata; the review app publish step asks for it, pre-filled from the EPUB. Unchecked: end-to-end publish click. — [diary](../diary/2026-12-24_book_language.md)
+    - [ ] Library filter control for built-in and uploaded books.
 - [x] U6.16 Make the landing page preview clickable. Open the exact book and chapter shown, ready for typing. — [diary](../diary/2026-12-18_landing_preview.md)
 - [x] U6.17 Reset statistics for one chapter without affecting other chapters. “Start chapter over” also resets that chapter’s position. Overall statistics retain every session. — [diary](../diary/2026-12-23_roadmap.md)
 - [ ] U6.18 Chapter end shows session statistics like the U12.8 window: summary, speed and slips chart, kinds of slips (user, 2026-12-23) (needs U6.12, U12.8). Decision: covers the whole chapter across all its sessions and replaces the U6.12 WPM and error rate (user, 2026-12-23).
@@ -291,7 +293,7 @@ Decision: no iOS-specific work.
 - [x] U14.4 Touch reader mode: swipe or scroll to read, tap to start typing. Decision: horizontal swipe turns pages; a tap continues typing at the caret, not at the read page. — [diary](../diary/2026-12-24_touch_reader.md). Unchecked: on a real phone.
 
 ## U19. Translation support
-- [ ] U19.1 Generate static translations of the landing page with Python and Jinja2.
+- [x] U19.1 Generate static translations of the landing page with Python and Jinja2: German, French, Spanish, Czech, Slovak; the site root redirects to the browser language. Decision: a language picked in the footer wins over the browser language. Unchecked: native-speaker review of the translations. — [diary](../diary/2026-12-24_landing_translations.md)
 - [ ] U19.2 Support translations in the app. Decision: use Wuchale for Svelte.
     - [x] Evaluate and choose a translation solution for Svelte. — [diary](../diary/2026-12-16_translations.md)
 

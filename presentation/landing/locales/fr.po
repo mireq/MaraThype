@@ -1,0 +1,324 @@
+msgid "Zen-type turns whole books into calm typing practice. Forgiving by design, private by default, and it works offline."
+msgstr "Zen-type transforme des livres entiers en un entraînement à la frappe paisible. Indulgent par nature, privé par défaut, et il fonctionne hors ligne."
+
+msgid "Zen-type: type your way through a good book"
+msgstr "Zen-type : parcourez un bon livre au clavier"
+
+msgid "zen-type.com and its tree logo beside the words “Type your way through a good book.”"
+msgstr "zen-type.com et son logo en forme d’arbre à côté des mots « Type your way through a good book. »"
+
+msgid "Practice typing whole books in your browser. Choose a built-in book or import an EPUB, PDF, TXT or Markdown file."
+msgstr "Entraînez-vous à taper des livres entiers dans votre navigateur. Choisissez un livre intégré ou importez un fichier EPUB, PDF, TXT ou Markdown."
+
+msgid "Skip to content"
+msgstr "Aller au contenu"
+
+msgid "Zen-type home"
+msgstr "Accueil Zen-type"
+
+msgid "Main"
+msgstr "Navigation principale"
+
+msgid "How it works"
+msgstr "Comment ça marche"
+
+msgid "Forgiving typing"
+msgstr "Frappe indulgente"
+
+msgid "Progress"
+msgstr "Progrès"
+
+msgid "Your data"
+msgstr "Vos données"
+
+msgid "Start typing"
+msgstr "Commencer à taper"
+
+msgid "Practice typing by retyping a <em>good book.</em>"
+msgstr "Apprenez à taper en recopiant un <em>bon livre.</em>"
+
+msgid "Choose a classic novel or import your own EPUB, PDF, TXT or Markdown file. Type at your own pace, keep going even when you make mistakes, and pick up where you left off. Zen-type tracks your progress and creates practice exercises using words you find difficult. Type to relax or try to beat your personal best."
+msgstr "Choisissez un roman classique ou importez votre propre fichier EPUB, PDF, TXT ou Markdown. Tapez à votre rythme, continuez même quand vous faites des fautes et reprenez là où vous vous étiez arrêté. Zen-type suit vos progrès et crée des exercices avec les mots qui vous posent problème. Tapez pour vous détendre ou essayez de battre votre record."
+
+msgid "Start typing, it’s free"
+msgstr "Commencer à taper, c’est gratuit"
+
+msgid "See how it works"
+msgstr "Voir comment ça marche"
+
+msgid "No account required. No install. Works offline once loaded."
+msgstr "Aucun compte requis. Aucune installation. Fonctionne hors ligne une fois chargé."
+
+msgid "Start typing Pride and Prejudice Demo, Chapter 1"
+msgstr "Commencer à taper Pride and Prejudice Demo, chapitre 1"
+
+msgid "Demonstration"
+msgstr "Démonstration"
+
+msgid "Your place is saved as you type"
+msgstr "Votre position est enregistrée pendant la frappe"
+
+msgid "An animated demonstration of typing the opening line of Pride and Prejudice. Typed letters turn to full ink, and a slip gets a soft wavy underline while the cursor keeps going. Your place is saved as you type."
+msgstr "Une démonstration animée de la frappe de la première phrase de Pride and Prejudice. Les lettres tapées passent à l’encre pleine, une faute reçoit un léger soulignement ondulé et le curseur continue. Votre position est enregistrée pendant la frappe."
+
+msgid "Pause animation"
+msgstr "Mettre l’animation en pause"
+
+msgid "Select a book and <em>start your training.</em>"
+msgstr "Choisissez un livre et <em>commencez votre entraînement.</em>"
+
+msgid "The text appears on screen, and you start typing. Read at a leisurely pace or challenge yourself to type faster."
+msgstr "Le texte s’affiche à l’écran et vous commencez à taper. Lisez tranquillement ou mettez-vous au défi de taper plus vite."
+
+msgid "Choose a book"
+msgstr "Choisissez un livre"
+
+msgid "Choose from the preloaded classics or import your own book. You control where your books are stored. We don’t track you."
+msgstr "Choisissez parmi les classiques fournis ou importez votre propre livre. Vous décidez où vos livres sont stockés. Nous ne vous pistons pas."
+
+msgid "Open any chapter"
+msgstr "Ouvrez n’importe quel chapitre"
+
+msgid "Select the chapter where you want to start. Each chapter has its own statistics. You can switch between chapters at any time."
+msgstr "Choisissez le chapitre par lequel vous voulez commencer. Chaque chapitre a ses propres statistiques. Vous pouvez changer de chapitre à tout moment."
+
+msgid "Just type"
+msgstr "Tapez, tout simplement"
+
+msgid "The timer starts with your first keystroke and pauses on its own when you stop. Try to beat your own best speed or relax and enjoy typing."
+msgstr "Le chronomètre démarre à la première touche et se met en pause de lui-même quand vous vous arrêtez. Essayez de battre votre meilleure vitesse ou détendez-vous et profitez de la frappe."
+
+msgid "One typo <em>won’t stop you.</em>"
+msgstr "Une faute de frappe <em>ne vous arrête pas.</em>"
+
+msgid "You can type without watching the cursor. If you skip a letter or type an extra one, Zen-type counts it as one mistake and lets you keep typing."
+msgstr "Vous pouvez taper sans surveiller le curseur. Si vous sautez une lettre ou en tapez une de trop, Zen-type la compte comme une seule faute et vous laisse continuer."
+
+msgid "Extra letter"
+msgstr "Lettre en trop"
+
+msgid "An extra S in “possession”."
+msgstr "Un S en trop dans « possession »."
+
+msgid "just one error"
+msgstr "une seule faute"
+
+msgid "Missing letter"
+msgstr "Lettre manquante"
+
+msgid "The W is missing from “acknowledged”."
+msgstr "Le W manque dans « acknowledged »."
+
+msgid "Missed space"
+msgstr "Espace oublié"
+
+msgid "There is no space between “good” and “fortune”."
+msgstr "Il n’y a pas d’espace entre « good » et « fortune »."
+
+msgid "Lost your place entirely? It finds you again a few words later, and the skipped part is never counted against you."
+msgstr "Complètement perdu ? Zen-type vous retrouve quelques mots plus loin, et la partie sautée n’est jamais comptée contre vous."
+
+msgid "No need to type special characters"
+msgstr "Pas besoin de taper les caractères spéciaux"
+
+msgid "Type what looks closest on your keyboard."
+msgstr "Tapez ce qui y ressemble le plus sur votre clavier."
+
+msgid "Try <span class=\"kbd\">-</span> for —, <span class=\"kbd\">...</span> for …, or <span class=\"kbd\">ae</span> for æ."
+msgstr "Par exemple <span class=\"kbd\">-</span> pour —, <span class=\"kbd\">...</span> pour … ou <span class=\"kbd\">ae</span> pour æ."
+
+msgid "Try a hyphen for a long dash, three periods for an ellipsis, or A then E for the AE ligature."
+msgstr "Par exemple un trait d’union pour un tiret long, trois points pour des points de suspension, ou A puis E pour la ligature AE."
+
+msgid "Which accents do you want to type?"
+msgstr "Quels accents voulez-vous taper ?"
+
+msgid "Choose all accents, just the ones in your native language, or none at all."
+msgstr "Choisissez tous les accents, seulement ceux de votre langue maternelle, ou aucun."
+
+msgid "Your choice, your rules"
+msgstr "Votre choix, vos règles"
+
+msgid "Made a mistake? Press <span class=\"kbd\">Backspace</span> to fix it or let it go and keep typing."
+msgstr "Une faute ? Appuyez sur <span class=\"kbd\">Retour arrière</span> pour la corriger, ou laissez-la et continuez à taper."
+
+msgid "Progress and personalized practice"
+msgstr "Progrès et entraînement personnalisé"
+
+msgid "Track your progress over time."
+msgstr "Suivez vos progrès dans le temps."
+
+msgid "Zen-type saves your stats even when they’re hidden. You can check them later or see them as you type."
+msgstr "Zen-type enregistre vos statistiques même lorsqu’elles sont masquées. Vous pouvez les consulter plus tard ou les voir pendant la frappe."
+
+msgid "You typed 3 pages of Chapter 4."
+msgstr "Vous avez tapé 3 pages du chapitre 4."
+
+msgid "How a session ends. No score, no grade."
+msgstr "Ainsi se termine une séance. Ni score, ni note."
+
+msgid "Weak spots"
+msgstr "Points faibles"
+
+msgid "Illustrative"
+msgstr "Exemple"
+
+msgid "Darker keys on the keyboard map are slower or more error-prone. P and Z are the darkest keys in this example."
+msgstr "Sur la carte du clavier, les touches plus foncées sont plus lentes ou plus sujettes aux fautes. P et Z sont les plus foncées dans cet exemple."
+
+msgid "Tricky letter combinations"
+msgstr "Combinaisons de lettres difficiles"
+
+msgid "O U G H in"
+msgstr "O U G H dans"
+
+msgid "P R in"
+msgstr "P R dans"
+
+msgid "E I in"
+msgstr "E I dans"
+
+msgid "An illustrative keyboard map: darker keys are slower or more error-prone. Below, the letter combinations that trip you up most, with words from your book."
+msgstr "Un exemple de carte du clavier : les touches plus foncées sont plus lentes ou plus sujettes aux fautes. En dessous, les combinaisons de lettres qui vous font le plus trébucher, avec des mots de votre livre."
+
+msgid "Every keystroke is measured"
+msgstr "Chaque frappe est mesurée"
+
+msgid "A keyboard map shows your slow and slippery keys. The trickiest letter pairs and triplets come with a short drill built from sentences in your own book."
+msgstr "Une carte du clavier montre vos touches lentes et glissantes. Les paires et triplets de lettres les plus difficiles sont accompagnés d’un court exercice tiré de phrases de votre propre livre."
+
+msgid "Typing charts"
+msgstr "Graphiques de frappe"
+
+msgid "See how fast you typed and where you made mistakes during a session. Choose any date range to see your progress over time."
+msgstr "Voyez à quelle vitesse vous avez tapé et où vous avez fait des fautes pendant une séance. Choisissez n’importe quelle période pour voir vos progrès dans le temps."
+
+msgid "Every chapter, its own record"
+msgstr "À chaque chapitre son bilan"
+
+msgid "The chapter list shows how far you got, your speed and your accuracy in each one."
+msgstr "La liste des chapitres indique pour chacun jusqu’où vous êtes allé, votre vitesse et votre précision."
+
+msgid "Views and settings"
+msgstr "Affichages et réglages"
+
+msgid "Read it, type it, shape it."
+msgstr "Lisez, tapez, personnalisez."
+
+msgid "Choose how your book looks and how typing feels and sounds. Change the font, text size, spacing, and colors. Turn key sounds on or off."
+msgstr "Choisissez l’apparence de votre livre ainsi que le ressenti et le son de la frappe. Changez la police, la taille du texte, les espacements et les couleurs. Activez ou désactivez le son des touches."
+
+msgid "Continuous"
+msgstr "Continu"
+
+msgid "The cursor stays centered on the page."
+msgstr "Le curseur reste au centre de la page."
+
+msgid "Pages"
+msgstr "Pages"
+
+msgid "The page turns when you reach the end."
+msgstr "La page se tourne quand vous arrivez en bas."
+
+msgid "Fragment"
+msgstr "Fragment"
+
+msgid "See only a few lines around the cursor."
+msgstr "Seulement quelques lignes autour du curseur."
+
+msgid "Reader"
+msgstr "Lecture"
+
+msgid "Read a book without typing it."
+msgstr "Lisez un livre sans le taper."
+
+msgid "The same passage appears in light, sepia and dark themes."
+msgstr "Le même passage en thème clair, sépia et sombre."
+
+msgid "Light"
+msgstr "Clair"
+
+msgid "Sepia"
+msgstr "Sépia"
+
+msgid "Dark"
+msgstr "Sombre"
+
+msgid "Change colors"
+msgstr "Changez les couleurs"
+
+msgid "Choose a preset color scheme or pick your own colors. You can switch between dark, light, and auto modes."
+msgstr "Choisissez un jeu de couleurs prédéfini ou vos propres couleurs. Vous pouvez passer du mode sombre au mode clair ou automatique."
+
+msgid "Choose your cursor"
+msgstr "Choisissez votre curseur"
+
+msgid "I-beam, block or underline. Blinking or steady. Gliding smoothly or jumping from letter to letter. Optional <span aria-hidden=\"true\">↵ and ·</span><span class=\"visually-hidden\">return arrow and middle dot</span> marks show every Enter and space."
+msgstr "Barre, bloc ou soulignement. Clignotant ou fixe. Glissant en douceur ou sautant de lettre en lettre. Des marques optionnelles <span aria-hidden=\"true\">↵ et ·</span><span class=\"visually-hidden\">flèche de retour et point médian</span> montrent chaque Entrée et chaque espace."
+
+msgid "See your progress"
+msgstr "Voyez vos progrès"
+
+msgid "Live speed and accuracy, a ghost cursor that keeps a pace, a metronome, soft key sounds, and small praise on words you type faster than usual. All off until you want them."
+msgstr "Vitesse et précision en direct, un curseur fantôme qui donne le rythme, un métronome, de doux sons de touches et de petits encouragements pour les mots tapés plus vite que d’habitude. Tout est désactivé jusqu’à ce que vous le vouliez."
+
+msgid "Your books. Your progress. Your rules."
+msgstr "Vos livres. Vos progrès. Vos règles."
+
+msgid "No account required. No telemetry. Everything stays in your browser by default. If you connect Google Drive, our server stores a session and an encrypted token to keep you signed in. Your browser syncs directly with Drive."
+msgstr "Aucun compte requis. Aucune télémétrie. Par défaut, tout reste dans votre navigateur. Si vous connectez Google Drive, notre serveur conserve une session et un jeton chiffré pour vous garder connecté. Votre navigateur se synchronise directement avec Drive."
+
+msgid "Install it, take it offline"
+msgstr "Installez-le, emportez-le hors ligne"
+
+msgid "Add Zen-type to your home screen or dock. Once a book is downloaded, it works on a train, a plane or a cabin with no signal."
+msgstr "Ajoutez Zen-type à votre écran d’accueil ou à votre Dock. Une fois un livre téléchargé, il fonctionne dans un train, un avion ou un chalet sans réseau."
+
+msgid "Your books stay yours"
+msgstr "Vos livres restent les vôtres"
+
+msgid "Imported books are prepared right in your browser. They stay on your device unless you turn on book sync."
+msgstr "Les livres importés sont préparés directement dans votre navigateur. Ils restent sur votre appareil, sauf si vous activez la synchronisation des livres."
+
+msgid "Back up, move, merge"
+msgstr "Sauvegarder, transférer, fusionner"
+
+msgid "Export everything to one file and restore it on another device. Google Drive sync merges your histories and keeps your latest position in each book."
+msgstr "Exportez tout dans un seul fichier et restaurez-le sur un autre appareil. La synchronisation Google Drive fusionne vos historiques et conserve votre dernière position dans chaque livre."
+
+msgid "Typing on a tablet or phone? Pair a Bluetooth keyboard and the page follows you there too."
+msgstr "Vous tapez sur une tablette ou un téléphone ? Associez un clavier Bluetooth et la page vous y suit aussi."
+
+msgid "Your next chapter is waiting."
+msgstr "Votre prochain chapitre vous attend."
+
+msgid "Open a book, put your hands on the keys, and find out how far one evening takes you."
+msgstr "Ouvrez un livre, posez vos mains sur le clavier et découvrez jusqu’où une soirée peut vous mener."
+
+msgid "Site information"
+msgstr "Informations sur le site"
+
+msgid "About"
+msgstr "À propos"
+
+msgid "Contact"
+msgstr "Contact"
+
+msgid "Privacy policy"
+msgstr "Politique de confidentialité"
+
+msgid "Terms of service"
+msgstr "Conditions d’utilisation"
+
+msgid "Miroslav Bendík’s profiles"
+msgstr "Profils de Miroslav Bendík"
+
+msgid "Language"
+msgstr "Langue"
+
+msgid "Practice typing with books at your own pace."
+msgstr "Entraînez-vous à taper avec des livres, à votre rythme."
+
+msgid "Play animation"
+msgstr "Lancer l’animation"
+

@@ -1,0 +1,324 @@
+msgid "Zen-type turns whole books into calm typing practice. Forgiving by design, private by default, and it works offline."
+msgstr "Zen-type premení celé knihy na pokojný tréning písania na klávesnici. Zhovievavý k chybám, súkromný od základu a funguje aj offline."
+
+msgid "Zen-type: type your way through a good book"
+msgstr "Zen-type: prepíš sa dobrou knihou"
+
+msgid "zen-type.com and its tree logo beside the words “Type your way through a good book.”"
+msgstr "zen-type.com a jeho logo so stromom vedľa slov „Type your way through a good book.“"
+
+msgid "Practice typing whole books in your browser. Choose a built-in book or import an EPUB, PDF, TXT or Markdown file."
+msgstr "Trénuj písanie celých kníh v prehliadači. Vyber si vstavanú knihu alebo importuj súbor EPUB, PDF, TXT či Markdown."
+
+msgid "Skip to content"
+msgstr "Prejsť na obsah"
+
+msgid "Zen-type home"
+msgstr "Úvodná stránka Zen-type"
+
+msgid "Main"
+msgstr "Hlavná navigácia"
+
+msgid "How it works"
+msgstr "Ako to funguje"
+
+msgid "Forgiving typing"
+msgstr "Zhovievavé písanie"
+
+msgid "Progress"
+msgstr "Pokrok"
+
+msgid "Your data"
+msgstr "Tvoje dáta"
+
+msgid "Start typing"
+msgstr "Začať písať"
+
+msgid "Practice typing by retyping a <em>good book.</em>"
+msgstr "Trénuj písanie prepisovaním <em>dobrej knihy.</em>"
+
+msgid "Choose a classic novel or import your own EPUB, PDF, TXT or Markdown file. Type at your own pace, keep going even when you make mistakes, and pick up where you left off. Zen-type tracks your progress and creates practice exercises using words you find difficult. Type to relax or try to beat your personal best."
+msgstr "Vyber si klasický román alebo importuj vlastný súbor EPUB, PDF, TXT či Markdown. Píš vlastným tempom, pokračuj aj po chybách a nadviaž tam, kde si skončil. Zen-type sleduje tvoj pokrok a vytvára cvičenia zo slov, ktoré ti robia problémy. Píš pre uvoľnenie alebo skús prekonať svoj osobný rekord."
+
+msgid "Start typing, it’s free"
+msgstr "Začni písať, je to zadarmo"
+
+msgid "See how it works"
+msgstr "Pozri sa, ako to funguje"
+
+msgid "No account required. No install. Works offline once loaded."
+msgstr "Bez účtu. Bez inštalácie. Po načítaní funguje aj offline."
+
+msgid "Start typing Pride and Prejudice Demo, Chapter 1"
+msgstr "Začať písať Pride and Prejudice Demo, kapitola 1"
+
+msgid "Demonstration"
+msgstr "Ukážka"
+
+msgid "Your place is saved as you type"
+msgstr "Tvoje miesto sa ukladá priebežne"
+
+msgid "An animated demonstration of typing the opening line of Pride and Prejudice. Typed letters turn to full ink, and a slip gets a soft wavy underline while the cursor keeps going. Your place is saved as you type."
+msgstr "Animovaná ukážka písania úvodnej vety knihy Pride and Prejudice. Napísané písmená stmavnú do plnej farby, preklep dostane jemné vlnité podčiarknutie a kurzor pokračuje ďalej. Tvoje miesto sa ukladá priebežne."
+
+msgid "Pause animation"
+msgstr "Pozastaviť animáciu"
+
+msgid "Select a book and <em>start your training.</em>"
+msgstr "Vyber knihu a <em>začni trénovať.</em>"
+
+msgid "The text appears on screen, and you start typing. Read at a leisurely pace or challenge yourself to type faster."
+msgstr "Text sa objaví na obrazovke a ty začneš písať. Čítaj pokojne alebo sa vyzvi k rýchlejšiemu písaniu."
+
+msgid "Choose a book"
+msgstr "Vyber knihu"
+
+msgid "Choose from the preloaded classics or import your own book. You control where your books are stored. We don’t track you."
+msgstr "Vyber si z prednahraných klasík alebo importuj vlastnú knihu. Ty rozhoduješ, kde sú tvoje knihy uložené. Nesledujeme ťa."
+
+msgid "Open any chapter"
+msgstr "Otvor ľubovoľnú kapitolu"
+
+msgid "Select the chapter where you want to start. Each chapter has its own statistics. You can switch between chapters at any time."
+msgstr "Vyber kapitolu, ktorou chceš začať. Každá kapitola má vlastné štatistiky. Medzi kapitolami môžeš kedykoľvek prepínať."
+
+msgid "Just type"
+msgstr "Jednoducho píš"
+
+msgid "The timer starts with your first keystroke and pauses on its own when you stop. Try to beat your own best speed or relax and enjoy typing."
+msgstr "Časomiera sa spustí prvým stlačením klávesu a sama sa pozastaví, keď prestaneš. Skús prekonať svoju najlepšiu rýchlosť alebo sa uvoľni a vychutnaj si písanie."
+
+msgid "One typo <em>won’t stop you.</em>"
+msgstr "Jeden preklep <em>ťa nezastaví.</em>"
+
+msgid "You can type without watching the cursor. If you skip a letter or type an extra one, Zen-type counts it as one mistake and lets you keep typing."
+msgstr "Môžeš písať bez toho, aby si sledoval kurzor. Keď vynecháš písmeno alebo jedno pridáš, Zen-type to započíta ako jednu chybu a nechá ťa písať ďalej."
+
+msgid "Extra letter"
+msgstr "Písmeno navyše"
+
+msgid "An extra S in “possession”."
+msgstr "S navyše v slove „possession“."
+
+msgid "just one error"
+msgstr "len jedna chyba"
+
+msgid "Missing letter"
+msgstr "Chýbajúce písmeno"
+
+msgid "The W is missing from “acknowledged”."
+msgstr "V slove „acknowledged“ chýba W."
+
+msgid "Missed space"
+msgstr "Vynechaná medzera"
+
+msgid "There is no space between “good” and “fortune”."
+msgstr "Medzi „good“ a „fortune“ chýba medzera."
+
+msgid "Lost your place entirely? It finds you again a few words later, and the skipped part is never counted against you."
+msgstr "Úplne si sa stratil? Zen-type ťa o pár slov ďalej znova nájde a preskočená časť sa ti nikdy nezapočíta ako chyba."
+
+msgid "No need to type special characters"
+msgstr "Špeciálne znaky písať nemusíš"
+
+msgid "Type what looks closest on your keyboard."
+msgstr "Napíš to, čo sa na tvojej klávesnici najviac podobá."
+
+msgid "Try <span class=\"kbd\">-</span> for —, <span class=\"kbd\">...</span> for …, or <span class=\"kbd\">ae</span> for æ."
+msgstr "Skús <span class=\"kbd\">-</span> namiesto —, <span class=\"kbd\">...</span> namiesto … alebo <span class=\"kbd\">ae</span> namiesto æ."
+
+msgid "Try a hyphen for a long dash, three periods for an ellipsis, or A then E for the AE ligature."
+msgstr "Skús spojovník namiesto dlhej pomlčky, tri bodky namiesto výpustky alebo A a potom E namiesto ligatúry AE."
+
+msgid "Which accents do you want to type?"
+msgstr "Akú diakritiku chceš písať?"
+
+msgid "Choose all accents, just the ones in your native language, or none at all."
+msgstr "Vyber si všetku diakritiku, len tú z tvojho rodného jazyka, alebo žiadnu."
+
+msgid "Your choice, your rules"
+msgstr "Tvoja voľba, tvoje pravidlá"
+
+msgid "Made a mistake? Press <span class=\"kbd\">Backspace</span> to fix it or let it go and keep typing."
+msgstr "Urobil si chybu? Stlač <span class=\"kbd\">Backspace</span> a oprav ju, alebo ju nechaj tak a píš ďalej."
+
+msgid "Progress and personalized practice"
+msgstr "Pokrok a cvičenie na mieru"
+
+msgid "Track your progress over time."
+msgstr "Sleduj svoj pokrok v čase."
+
+msgid "Zen-type saves your stats even when they’re hidden. You can check them later or see them as you type."
+msgstr "Zen-type ukladá tvoje štatistiky, aj keď sú skryté. Môžeš si ich pozrieť neskôr alebo ich sledovať už pri písaní."
+
+msgid "You typed 3 pages of Chapter 4."
+msgstr "Napísal si 3 strany kapitoly 4."
+
+msgid "How a session ends. No score, no grade."
+msgstr "Takto sa končí sedenie. Žiadne body, žiadne známky."
+
+msgid "Weak spots"
+msgstr "Slabé miesta"
+
+msgid "Illustrative"
+msgstr "Ilustračné"
+
+msgid "Darker keys on the keyboard map are slower or more error-prone. P and Z are the darkest keys in this example."
+msgstr "Tmavšie klávesy na mape klávesnice sú pomalšie alebo chybovejšie. V tejto ukážke sú najtmavšie P a Z."
+
+msgid "Tricky letter combinations"
+msgstr "Záludné kombinácie písmen"
+
+msgid "O U G H in"
+msgstr "O U G H v slovách"
+
+msgid "P R in"
+msgstr "P R v slovách"
+
+msgid "E I in"
+msgstr "E I v slove"
+
+msgid "An illustrative keyboard map: darker keys are slower or more error-prone. Below, the letter combinations that trip you up most, with words from your book."
+msgstr "Ilustračná mapa klávesnice: tmavšie klávesy sú pomalšie alebo chybovejšie. Pod ňou kombinácie písmen, o ktoré najčastejšie zakopneš, so slovami z tvojej knihy."
+
+msgid "Every keystroke is measured"
+msgstr "Každý úder sa meria"
+
+msgid "A keyboard map shows your slow and slippery keys. The trickiest letter pairs and triplets come with a short drill built from sentences in your own book."
+msgstr "Mapa klávesnice ukazuje tvoje pomalé a zradné klávesy. K najzáludnejším dvojiciam a trojiciam písmen dostaneš krátke cvičenie z viet tvojej vlastnej knihy."
+
+msgid "Typing charts"
+msgstr "Grafy písania"
+
+msgid "See how fast you typed and where you made mistakes during a session. Choose any date range to see your progress over time."
+msgstr "Pozri sa, ako rýchlo si písal a kde si počas sedenia chyboval. Vyber ľubovoľné obdobie a uvidíš svoj pokrok v čase."
+
+msgid "Every chapter, its own record"
+msgstr "Každá kapitola má vlastný záznam"
+
+msgid "The chapter list shows how far you got, your speed and your accuracy in each one."
+msgstr "Zoznam kapitol pri každej ukazuje, kam si sa dostal, tvoju rýchlosť a presnosť."
+
+msgid "Views and settings"
+msgstr "Zobrazenie a nastavenia"
+
+msgid "Read it, type it, shape it."
+msgstr "Čítaj, píš, prispôsob si."
+
+msgid "Choose how your book looks and how typing feels and sounds. Change the font, text size, spacing, and colors. Turn key sounds on or off."
+msgstr "Urči, ako tvoja kniha vyzerá a aké je písanie na dotyk a na počutie. Zmeň písmo, veľkosť textu, rozostupy a farby. Zapni alebo vypni zvuky klávesov."
+
+msgid "Continuous"
+msgstr "Plynulé"
+
+msgid "The cursor stays centered on the page."
+msgstr "Kurzor zostáva v strede stránky."
+
+msgid "Pages"
+msgstr "Stránky"
+
+msgid "The page turns when you reach the end."
+msgstr "Na konci stránky sa otočí list."
+
+msgid "Fragment"
+msgstr "Výrez"
+
+msgid "See only a few lines around the cursor."
+msgstr "Len pár riadkov okolo kurzora."
+
+msgid "Reader"
+msgstr "Čítanie"
+
+msgid "Read a book without typing it."
+msgstr "Čítaj knihu bez toho, aby si ju písal."
+
+msgid "The same passage appears in light, sepia and dark themes."
+msgstr "Rovnaká pasáž vo svetlej, sépiovej a tmavej téme."
+
+msgid "Light"
+msgstr "Svetlá"
+
+msgid "Sepia"
+msgstr "Sépia"
+
+msgid "Dark"
+msgstr "Tmavá"
+
+msgid "Change colors"
+msgstr "Zmeň farby"
+
+msgid "Choose a preset color scheme or pick your own colors. You can switch between dark, light, and auto modes."
+msgstr "Vyber prednastavenú farebnú schému alebo vlastné farby. Môžeš prepínať medzi tmavým, svetlým a automatickým režimom."
+
+msgid "Choose your cursor"
+msgstr "Vyber si kurzor"
+
+msgid "I-beam, block or underline. Blinking or steady. Gliding smoothly or jumping from letter to letter. Optional <span aria-hidden=\"true\">↵ and ·</span><span class=\"visually-hidden\">return arrow and middle dot</span> marks show every Enter and space."
+msgstr "Zvislá čiarka, blok alebo podčiarknutie. Blikajúci alebo stály. Plynulo kĺzajúci alebo skáčuci z písmena na písmeno. Voliteľné značky <span aria-hidden=\"true\">↵ a ·</span><span class=\"visually-hidden\">šípka Enter a stredová bodka</span> ukazujú každý Enter a každú medzeru."
+
+msgid "See your progress"
+msgstr "Sleduj svoj pokrok"
+
+msgid "Live speed and accuracy, a ghost cursor that keeps a pace, a metronome, soft key sounds, and small praise on words you type faster than usual. All off until you want them."
+msgstr "Rýchlosť a presnosť naživo, kurzor-duch, ktorý udáva tempo, metronóm, jemné zvuky klávesov a malá pochvala za slová, ktoré napíšeš rýchlejšie ako zvyčajne. Všetko vypnuté, kým o to nestojíš."
+
+msgid "Your books. Your progress. Your rules."
+msgstr "Tvoje knihy. Tvoj pokrok. Tvoje pravidlá."
+
+msgid "No account required. No telemetry. Everything stays in your browser by default. If you connect Google Drive, our server stores a session and an encrypted token to keep you signed in. Your browser syncs directly with Drive."
+msgstr "Bez účtu. Bez telemetrie. Predvolene zostáva všetko v tvojom prehliadači. Keď pripojíš Google Drive, náš server uloží reláciu a šifrovaný token, aby si zostal prihlásený. Tvoj prehliadač sa synchronizuje priamo s Drive."
+
+msgid "Install it, take it offline"
+msgstr "Nainštaluj si ho a vezmi offline"
+
+msgid "Add Zen-type to your home screen or dock. Once a book is downloaded, it works on a train, a plane or a cabin with no signal."
+msgstr "Pridaj si Zen-type na plochu alebo do Docku. Keď je kniha stiahnutá, funguje vo vlaku, v lietadle aj na chate bez signálu."
+
+msgid "Your books stay yours"
+msgstr "Tvoje knihy zostávajú tvoje"
+
+msgid "Imported books are prepared right in your browser. They stay on your device unless you turn on book sync."
+msgstr "Importované knihy sa pripravujú priamo v tvojom prehliadači. Zostávajú v tvojom zariadení, kým nezapneš synchronizáciu kníh."
+
+msgid "Back up, move, merge"
+msgstr "Zálohuj, presuň, zlúč"
+
+msgid "Export everything to one file and restore it on another device. Google Drive sync merges your histories and keeps your latest position in each book."
+msgstr "Exportuj všetko do jedného súboru a obnov to na inom zariadení. Synchronizácia cez Google Drive zlúči tvoje histórie a zachová poslednú pozíciu v každej knihe."
+
+msgid "Typing on a tablet or phone? Pair a Bluetooth keyboard and the page follows you there too."
+msgstr "Píšeš na tablete alebo telefóne? Spáruj Bluetooth klávesnicu a stránka ťa nasleduje aj tam."
+
+msgid "Your next chapter is waiting."
+msgstr "Tvoja ďalšia kapitola čaká."
+
+msgid "Open a book, put your hands on the keys, and find out how far one evening takes you."
+msgstr "Otvor knihu, polož ruky na klávesy a zisti, kam ťa dovedie jeden večer."
+
+msgid "Site information"
+msgstr "Informácie o webe"
+
+msgid "About"
+msgstr "O projekte"
+
+msgid "Contact"
+msgstr "Kontakt"
+
+msgid "Privacy policy"
+msgstr "Zásady ochrany osobných údajov"
+
+msgid "Terms of service"
+msgstr "Podmienky používania"
+
+msgid "Miroslav Bendík’s profiles"
+msgstr "Profily Miroslava Bendíka"
+
+msgid "Language"
+msgstr "Jazyk"
+
+msgid "Practice typing with books at your own pace."
+msgstr "Trénuj písanie s knihami vlastným tempom."
+
+msgid "Play animation"
+msgstr "Prehrať animáciu"
+

@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 	<url><loc>https://zen-type.com/</loc></url>
+	<url><loc>https://zen-type.com/de/</loc></url>
+	<url><loc>https://zen-type.com/fr/</loc></url>
+	<url><loc>https://zen-type.com/es/</loc></url>
+	<url><loc>https://zen-type.com/cs/</loc></url>
+	<url><loc>https://zen-type.com/sk/</loc></url>
 	<url><loc>https://zen-type.com/about/</loc></url>
 	<url><loc>https://zen-type.com/app/</loc></url>
 	<url><loc>https://zen-type.com/privacy/</loc></url>
