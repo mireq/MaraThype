@@ -2,9 +2,9 @@
 	import { onDestroy, tick } from 'svelte';
 	import BookCard from './BookCard.svelte';
 	import EpubImport from './EpubImport.svelte';
-	import { filterBooks, loadLibrary, type Shelf } from './library.ts';
-	import { loadBook } from '../book/books.ts';
-	import { exportBackup, importBackup, localDay, PROGRESS_MIRROR_KEY, type BackupPreview } from '../store/storage.ts';
+	import { filterBooks, loadLibrary, type BookEntry, type Shelf } from './library.ts';
+	import { loadBook, removeDownloadedBook } from '../book/books.ts';
+	import { exportBackup, importBackup, localDay, PROGRESS_MIRROR_KEY, removeStoredBook, type BackupPreview } from '../store/storage.ts';
 	import { loadSettings, parseSettings, saveSettings, serializeSettings } from '../settings/settings.ts';
 
 	const SHELVES: { shelf: Shelf; label: string }[] = [
@@ -22,7 +22,9 @@
 	let backupDialog: HTMLDialogElement;
 	let preview = $state<BackupPreview>();
 	let restoring = $state(false);
-	let library = $state.raw(loadLibrary());
+	let removalDialog: HTMLDialogElement;
+	let selected = $state.raw<BookEntry>();
+	let library = $state.raw(loadLibrary(true));
 	let latest: typeof library | undefined;
 	let destroyed = false;
 	const revoke = (shown: typeof library) => void shown.then(({ coverUrls }) => coverUrls.forEach(url => URL.revokeObjectURL(url)), () => {});
@@ -33,18 +35,45 @@
 			latest = library;
 			return;
 		}
-		const next = latest = loadLibrary();
+		reloadLibrary();
+	});
+	function reloadLibrary(): void {
+		const next = latest = loadLibrary(true);
 		void next.then(() => {
 			if (destroyed || next !== latest) return revoke(next);
 			revoke(library);
 			library = next;
 		}, console.error);
-	});
+	}
 	onDestroy(() => {
 		destroyed = true;
 		backupDialog?.close('cancel');
 		revoke(library);
 	});
+
+	async function confirmRemoval(entry: BookEntry): Promise<void> {
+		selected = entry;
+		await tick();
+		if (destroyed) return;
+		removalDialog.returnValue = 'cancel';
+		removalDialog.showModal();
+	}
+
+	async function removeBook(): Promise<void> {
+		const entry = selected;
+		selected = undefined;
+		if (!entry || removalDialog.returnValue !== 'remove') return;
+		try {
+			if (entry.uploaded) await removeStoredBook(entry.id);
+			else await removeDownloadedBook(entry.id);
+			if (destroyed) return;
+			reloadLibrary();
+			uploadStatus = `Removed the local copy of ${entry.title}.`;
+		}
+		catch (error) {
+			uploadStatus = `Could not remove ${entry.title}: ${error instanceof Error ? error.message : String(error)}`;
+		}
+	}
 
 	async function downloadBackup(): Promise<void> {
 		let settingsText: string | undefined;
@@ -129,6 +158,15 @@
 	</div>
 </div>
 {#if uploadStatus}<p class="notice library__status" role="status">{uploadStatus}</p>{/if}
+<dialog bind:this={removalDialog} aria-labelledby="remove-title" aria-describedby="remove-description remove-detail" onclose={removeBook}>
+	<h2 id="remove-title">Remove book?</h2>
+	<p id="remove-description">Remove “{selected?.title}” from this device? Your progress and statistics will stay.</p>
+	<p id="remove-detail">{selected?.uploaded ? 'Keep the original EPUB or a backup to import it again. Book sync may restore this copy.' : 'The book will stay in the catalog. You can download it again.'}</p>
+	<form method="dialog">
+		<button value="cancel" class="button button--ghost">Cancel</button>
+		<button value="remove" class="button">Remove book</button>
+	</form>
+</dialog>
 <dialog bind:this={backupDialog} aria-labelledby="backup-title">
 	<h2 id="backup-title">Restore backup</h2>
 	{#if preview}
@@ -159,7 +197,7 @@
 	{#if shown.length || shelf === 'uploaded'}
 		<ul class="book-grid">
 			{#each shown as entry (entry.id)}
-				<BookCard {entry} />
+				<BookCard {entry} onremove={confirmRemoval} />
 			{/each}
 			{#if shelf === 'uploaded'}
 				<li class="book-grid__item">

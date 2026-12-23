@@ -37,6 +37,18 @@ export async function isBookDownloaded(id: string, base = '../'): Promise<boolea
 	return await cache.match(bookUrl(id, base)) !== undefined;
 }
 
+export async function downloadedBookSize(id: string, base = '../'): Promise<number | undefined> {
+	if (!globalThis.caches) return undefined;
+	const cache = await caches.open(bookCacheName);
+	const response = await cache.match(bookUrl(id, base));
+	return response && (await response.blob()).size;
+}
+
+export async function removeDownloadedBook(id: string, base = '../'): Promise<void> {
+	const cache = await caches.open(bookCacheName);
+	await cache.delete(bookUrl(id, base));
+}
+
 /** Keeps a prebuilt book on this device; a repeated download replaces the old copy. */
 export async function downloadBook(id: string, base = '../'): Promise<void> {
 	if (!globalThis.caches) throw new Error('This browser cannot store books on this address');

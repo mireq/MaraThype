@@ -9,7 +9,7 @@ import { Engine } from '../engine/engine.ts';
 import { decodeBackup, encodeBackup } from './backup.ts';
 import { recordFlush, Recorder } from './recorder.ts';
 import { CharStats } from './stats.ts';
-import { DB_VERSION, exportBackup, importBackup, loadLastChapter, loadProgress, loadStoredCover, localDay, rebuildAggregates, saveFlush, saveLastChapter, saveStoredBook, saveStoredCover, SessionClock, toRecord } from './storage.ts';
+import { DB_VERSION, exportBackup, importBackup, loadLastChapter, loadProgress, loadStoredCover, localDay, rebuildAggregates, removeStoredBook, saveFlush, saveLastChapter, saveStoredBook, saveStoredCover, SessionClock, toRecord } from './storage.ts';
 
 const text = 'Title\naaaa\nNext';
 const chapter = [6, 10] as const;
@@ -230,4 +230,16 @@ test('merge rolls back books, progress and history if replay needs an unavailabl
 	backup.stores.books = [];
 	await assert.rejects(importBackup(await encodeBackup(backup), () => ({ merge: async () => ({ ...book, textHash: 'changed' }) })), /Merge cancelled/);
 	assert.deepEqual(await readStores(), before);
+});
+
+test('removing an upload deletes only its book and cover, keeping progress and statistics', async () => {
+	await seed();
+	await saveStoredBook('other', book);
+	const before = await readStores();
+	await removeStoredBook('book');
+	assert.deepEqual(await readStores(), {
+		...before,
+		books: before.books!.filter(([id]) => id !== 'book'),
+		covers: before.covers!.filter(([id]) => id !== 'book'),
+	});
 });

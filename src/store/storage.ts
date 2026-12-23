@@ -717,13 +717,17 @@ export async function loadStoredBook(id: string): Promise<StoredBook | undefined
 }
 
 /** Ids and titles of uploaded books. */
-export async function listStoredBooks(): Promise<{ id: string; title: string }[]> {
+export async function listStoredBooks(includeSizes = false): Promise<{ id: string; title: string; bytes?: number }[]> {
 	// shortcut: reads every stored book text to list titles; keep a separate index store once the library (B4.3) lists many books.
 	const store = (await db()).transaction('books').objectStore('books');
 	const keys = store.getAllKeys();
 	const values = store.getAll();
 	return new Promise((resolve, reject) => {
-		values.onsuccess = () => resolve((values.result as StoredBook[]).map((book, i) => ({ id: String(keys.result[i]), title: book.title })));
+		values.onsuccess = () => resolve((values.result as StoredBook[]).map((book, i) => ({
+			id: String(keys.result[i]),
+			title: book.title,
+			...(includeSizes && { bytes: new Blob(['html' in book ? book.html : JSON.stringify(book)]).size }),
+		})));
 		values.onerror = () => reject(values.error);
 		keys.onerror = () => reject(keys.error);
 	});
@@ -731,6 +735,12 @@ export async function listStoredBooks(): Promise<{ id: string; title: string }[]
 
 export async function saveStoredBook(id: string, book: StoredBook): Promise<void> {
 	return put([['books', book, id]]);
+}
+
+export async function removeStoredBook(id: string): Promise<void> {
+	await put([], BOOK_STORES, transaction => {
+		for (const name of BOOK_STORES) transaction.objectStore(name).delete(id);
+	});
 }
 
 export async function loadStoredCover(id: string): Promise<Blob | undefined> {

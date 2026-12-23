@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { saveStoredBook, listStoredBooks } from '../store/storage.ts';
 import { bookHtml, parseBook, parseChapter } from './html.ts';
 import { test } from 'node:test';
-import { downloadBook, isBookDownloaded, loadBook } from './books.ts';
+import { downloadBook, downloadedBookSize, isBookDownloaded, loadBook, removeDownloadedBook } from './books.ts';
 
 Object.assign(globalThis, { document: new DOMParser().parseFromString('', 'text/html') });
 
@@ -58,7 +58,11 @@ test('rejects active markup and malformed nesting before rendering', () => {
 
 test('downloaded book loads without the network; a fallback page is not stored', async (t) => {
 	const stored = new Map<string, Response>();
-	const cache = { match: async (url: string) => stored.get(url)?.clone(), put: async (url: string, response: Response) => void stored.set(url, response) };
+	const cache = {
+		match: async (url: string) => stored.get(url)?.clone(),
+		put: async (url: string, response: Response) => void stored.set(url, response),
+		delete: async (url: string) => stored.delete(url),
+	};
 	Object.assign(globalThis, { caches: { open: async () => cache } });
 	t.after(() => { Reflect.deleteProperty(globalThis, 'caches'); });
 	let page = '<!doctype html><html><body>App</body></html>';
@@ -70,6 +74,10 @@ test('downloaded book loads without the network; a fallback page is not stored',
 	assert.equal(await isBookDownloaded('1984', './'), true);
 	network.mock.mockImplementation(async () => { throw new Error('Offline'); });
 	assert.equal((await loadBook('1984', './')).text, 'Title\nText');
+	assert.equal(await downloadedBookSize('1984', './'), new Blob([page]).size);
+	await removeDownloadedBook('1984', './');
+	assert.equal(await downloadedBookSize('1984', './'), undefined);
+	assert.equal(await isBookDownloaded('1984', './'), false);
 });
 
 test('missing prebuilt book rejects with the HTTP status', async (t) => {

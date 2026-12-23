@@ -1,4 +1,4 @@
-import { builtInBooks, loadBook } from '../book/books.ts';
+import { builtInBooks, downloadedBookSize, loadBook } from '../book/books.ts';
 import { listProgressBookIds, listRecentBookIds, listStoredBooks, loadChapterOffsets, loadLastChapter, loadStoredCover } from '../store/storage.ts';
 import { chapterRows } from './chapters.ts';
 
@@ -8,6 +8,7 @@ export interface BookEntry {
 	title: string;
 	author: string;
 	uploaded: boolean;
+	bytes?: number;
 	cover?: string;
 	typed?: number; // share of the book typed, only for books in progress
 	lastChapter?: number;
@@ -46,16 +47,21 @@ async function withProgress(entry: BookEntry): Promise<BookEntry> {
 }
 
 /** Every book, books in progress first, plus the ids of the most recently typed ones. Revoke `coverUrls` when the screen closes. */
-export async function loadLibrary(): Promise<{ entries: BookEntry[]; recentIds: string[]; coverUrls: string[] }> {
-	const [uploaded, progressIds, recentIds] = await Promise.all([stored(listStoredBooks, []), stored(listProgressBookIds, []), stored(() => listRecentBookIds(RECENT_LIMIT), [])]);
+export async function loadLibrary(includeSizes = false): Promise<{ entries: BookEntry[]; recentIds: string[]; coverUrls: string[] }> {
+	const [uploaded, progressIds, recentIds] = await Promise.all([stored(() => listStoredBooks(includeSizes), []), stored(listProgressBookIds, []), stored(() => listRecentBookIds(RECENT_LIMIT), [])]);
 	const coverUrls: string[] = [];
 	const uploadedEntries = await Promise.all(uploaded.map(async (book): Promise<BookEntry> => {
 		const blob = await stored(() => loadStoredCover(book.id), undefined);
 		const cover = blob && URL.createObjectURL(blob);
+		if (book.bytes !== undefined && blob) book.bytes += blob.size;
 		if (cover) coverUrls.push(cover);
 		return { ...book, author: '', uploaded: true, ...(cover && { cover }) };
 	}));
 	const books: BookEntry[] = [...builtInBooks.map(book => ({ ...book, uploaded: false, cover: builtInCoverUrl(book.id) })), ...uploadedEntries];
+	if (includeSizes) await Promise.all(books.filter(book => !book.uploaded).map(async book => {
+		const bytes = await stored(() => downloadedBookSize(book.id), undefined);
+		if (bytes !== undefined) book.bytes = bytes;
+	}));
 	const inProgress = new Set(progressIds);
 	const entries = await Promise.all(books.map(entry => (inProgress.has(entry.id) ? withProgress(entry) : entry)));
 	// Books in progress first; the sort is stable, so each group keeps its order.

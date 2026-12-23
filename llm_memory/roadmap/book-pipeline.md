@@ -7,7 +7,7 @@ The cleaner runs in the browser for user uploads and in an agent-assisted workfl
 ## Suggested order
 Done for now: B2 cleaner core, B3.1–B3.4 and B3.6 lint and tests, B4.4 reader mode, B5.1–B5.2 and B5.4–B5.6 chapters, B10.1–B10.2 uploads, B10.5 DRM message and B11 covers. — [diary](../diary/2026-12-23_roadmap.md)
 1. B9.8 Review unmapped characters now that B3.6 reports them. B9.9 gives reviewers control over B9.7 rounds.
-2. B4.3 Finish library size and removal controls independently of offline support. B4.2 needs the U8.2 app shell.
+2. B4.2 Finish offline access once U8.2 caches the app shell.
 3. B12 TXT, Markdown and PDF uploads — TXT and Markdown reuse the upload flow cheaply; PDF comes last because U18 needs its page map.
 4. B6 Remap saved positions before replacing published texts. S7.1 supplies the hashes.
 5. B7 Scale, catalog, legal — explicitly late.
@@ -50,7 +50,7 @@ Done for now: B2 cleaner core, B3.1–B3.4 and B3.6 lint and tests, B4.4 reader 
 - [ ] B4.2 Open stored uploads and downloaded books fully offline (needs U8.2).
     - [x] Load uploaded books from IndexedDB. — [diary](../diary/2026-12-23_roadmap.md)
     - [x] Downloaded library books load from the Cache API — [diary](../diary/2026-12-21_catalog.md)
-- [ ] B4.3 Library shows stored books and their size; "remove book" deletes the book and its model, not the statistics.
+- [x] B4.3 Library shows stored books and their size; "remove book" deletes the book and its model, not the statistics. — [diary](../diary/2026-12-23_library_removal.md)
     - [x] List built-in and uploaded books in the library. — [diary](../diary/2026-12-23_roadmap.md)
 - [x] B4.4 Reader mode uses the same model to read without typing (U11). — [diary](../diary/2026-12-23_roadmap.md)
 

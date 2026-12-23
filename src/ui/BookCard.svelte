@@ -2,7 +2,7 @@
 	import type { BookEntry } from './library.ts';
 	import { routeHash } from './router.ts';
 
-	let { entry }: { entry: BookEntry } = $props();
+	let { entry, onremove }: { entry: BookEntry; onremove?: (entry: BookEntry) => void } = $props();
 </script>
 
 <li class="book-grid__item book-card">
@@ -27,4 +27,15 @@
 			<a class="button button--quiet button--small book-card__action" href={routeHash({ screen: 'typing', bookId: entry.id, chapter: 0 })} aria-label="Start typing {entry.title}">Start</a>
 		{/if}
 	</span>
+	{#if onremove && entry.bytes !== undefined}
+		<div class="storage book-card__meta">
+			<span>Stored · {Math.ceil(entry.bytes / 1000).toLocaleString()} KB</span>
+			<button class="button button--small button--ghost" type="button" aria-label="Remove book: {entry.title}" onclick={() => onremove?.(entry)}>Remove book</button>
+		</div>
+	{/if}
 </li>
+
+<style>
+	.storage { grid-column: 1 / -1; align-self: end; justify-content: space-between; border-top: var(--rule); padding-top: var(--space-2); }
+	.storage button { position: relative; }
+</style>
