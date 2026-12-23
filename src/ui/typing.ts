@@ -7,7 +7,7 @@ import { recordFlush, Recorder } from '../store/recorder.ts';
 import { CharStats, speed } from '../store/stats.ts';
 import typingMap from '../engine/typing-map.json';
 import { InputAdapter } from '../reader/input.ts';
-import { createReader } from '../reader/reader.ts';
+import { announce, createReader } from '../reader/reader.ts';
 import { lastMinuteWpm, minuteMs, sessionSummary } from './session.ts';
 import { KeySound } from '../reader/sound.ts';
 import { loadSettings, parseSettings, saveSettings, serializeSettings, SETTINGS, SETTINGS_STORAGE_KEY, SettingsStore, type Settings, type SettingsStorage } from '../settings/settings.ts';
@@ -138,7 +138,7 @@ function schemeOption(scheme: typeof SETTINGS.colorScheme.choices[number]): stri
 	const variant = `<span class="scheme-preview__variant"><span class="scheme-preview__name">${choiceLabel(scheme)}</span>
 		<span class="scheme-preview__text"><span class="scheme-preview__typed">It is a truth univ</span><span class="scheme-preview__error">a</span><span class="scheme-preview__caret"></span>rsally acknowledged</span>
 		<span class="scheme-preview__foot">64 WPM<span class="meter"><span class="meter__fill" style="--value: .4"></span></span>40%</span></span>`;
-	return `<button class="scheme-option" type="button" data-scheme="${scheme}" aria-label="${choiceLabel(scheme)}"><span class="scheme-preview" data-color-scheme="${scheme}">${variant}${variant}</span></button>`;
+	return `<button class="scheme-option" type="button" data-scheme="${scheme}"><span class="visually-hidden">${choiceLabel(scheme)}</span><span class="scheme-preview" aria-hidden="true" data-color-scheme="${scheme}">${variant}${variant}</span></button>`;
 }
 
 // Reader colors first, then the progress and live stats around the text.
@@ -159,7 +159,7 @@ const settingsTabs = [
 	['file', 'Settings file', 'M5 3h9l5 5v13H5zM14 3v6h5M9 13h6M9 17h6'],
 ] as const;
 
-function rangeControl(key: 'lineWidth' | 'wordSpacing'): string {
+function rangeControl(key: 'lineWidth' | 'wordSpacing' | 'letterSpacing'): string {
 	const { label, min, max, step } = SETTINGS[key];
 	return `<div class="field"><label class="field__label" for="${key}">${label}</label>
 		<div class="field__control"><input type="range" id="${key}" data-range="${key}" min="${min}" max="${max}" step="${step}"><output for="${key}"></output></div></div>`;
@@ -229,6 +229,7 @@ app.innerHTML = `<div class="typing"><header class="wrap typing__bar"><a class="
 		</div>
 		${rangeControl('lineWidth')}
 		${rangeControl('wordSpacing')}
+		${rangeControl('letterSpacing')}
 	</div>
 	<div class="settings-layout" role="tabpanel" id="panel-typing" aria-labelledby="tab-typing" hidden>
 		<h3>Typing</h3>
@@ -280,12 +281,14 @@ app.innerHTML = `<div class="typing"><header class="wrap typing__bar"><a class="
 	</div>
 	</div>
 </aside>
-<main class="typing__page"><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Zen-type was updated in another tab. <button id="reload" type="button">Reload</button></p>
+<main class="typing__page"><h1 class="visually-hidden" id="typing-heading">Typing</h1><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Zen-type was updated in another tab. <button id="reload" type="button">Reload</button></p>
 <article class="book-page"><header class="book-page__head">
 <div id="book-position" hidden><span id="chapter-name"></span><span id="page-number"></span></div>
 </header>
-<div class="book-page__body"><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div></div>
+<div class="book-page__body"><div id="reader" aria-label="Book text"><div id="text"></div><div id="overlay" aria-hidden="true"><span id="caret"></span></div><textarea id="input" aria-label="Type the book text" aria-describedby="typing-keys" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></textarea></div></div>
 <p id="capslock" class="hint" role="status" hidden>Caps Lock is on.</p>
+<p id="announcer" class="visually-hidden" role="status"></p>
+<p id="typing-keys" class="visually-hidden">F2 reads the current sentence. Escape opens the menu.</p>
 <footer class="book-page__foot">
 <button id="previous-page" aria-label="Previous page" disabled>‹</button>
 <button id="chapter-number" aria-haspopup="dialog" title="Table of contents and page navigation" disabled></button>
@@ -407,6 +410,7 @@ const settingsToggle = document.querySelector<HTMLButtonElement>('#settings-togg
 const status = document.querySelector<HTMLElement>('#status')!;
 const bookTitle = document.createElement('span');
 bookTitle.id = 'book-title';
+const typingHeading = document.querySelector<HTMLElement>('#typing-heading')!;
 const showPosition = document.querySelector<HTMLButtonElement>('#show-position')!;
 const hidePosition = document.querySelector<HTMLButtonElement>('#hide-position')!;
 const bookPosition = document.querySelector<HTMLElement>('#book-position')!;
@@ -743,7 +747,7 @@ for (const slider of settingsPanel.querySelectorAll<HTMLInputElement>('[data-ran
 	settings.subscribe(values => {
 		slider.valueAsNumber = values[key];
 		slider.style.setProperty('--fill', `${100 * (values[key] - min) / (max - min)}%`);
-		output.value = `${key === 'wordSpacing' ? '+' : ''}${values[key]} ${unit}`;
+		output.value = `${key === 'lineWidth' ? '' : '+'}${values[key]} ${unit}`;
 		slider.setAttribute('aria-valuetext', output.value);
 	});
 }
@@ -1198,6 +1202,7 @@ async function openChapter(next: ReaderBook, nextId: string, index: number, sync
 	charStats.restoreFlags(chapter.start, flagsFromRecord(sameText ? record : undefined, chapter.start, chapter.end));
 	bookTitle.textContent = `${book.title} · ${book.author}`;
 	bookTitle.title = bookTitle.textContent;
+	typingHeading.textContent = book.title;
 	status.replaceChildren(bookTitle);
 	// The chapter text starts with its own heading, so the title shows only in the foot.
 	reader.openChapter(chapter, engine, book.chapters);
@@ -1223,7 +1228,10 @@ input.addEventListener('focus', () => {
 	}
 	if (!returnToCaret.hidden) updateNavigation();
 	sessionLine.textContent = '';
-	if (pauseWritten) resumedAt = now();
+	if (pauseWritten) {
+		resumedAt = now();
+		announce('Typing resumed.');
+	}
 });
 input.addEventListener('blur', () => {
 	pause(MARKER.PAUSE_BLUR);

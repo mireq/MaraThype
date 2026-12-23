@@ -94,17 +94,21 @@
 				<p class="hero__note">No account required. No install. Works offline once loaded.</p>
 			</div>
 
-			<a class="book-page" href="app/#/book/pride-and-prejudice-demo/1" aria-label="Start typing Pride and Prejudice Demo, Chapter 1" aria-describedby="demo-description">
-				<span class="book-page__ribbon" aria-hidden="true"></span>
-				<div class="book-page__head" aria-hidden="true"><span>Pride and Prejudice</span><span class="tag">Demonstration</span></div>
-				<div class="book-page__body">
-					<p class="book-page__chapter" aria-hidden="true">Chapter 1</p>
-					<p class="book-page__text" data-demo>It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.</p>
-					<p class="book-page__next" aria-hidden="true">However little known the feelings or views of such a man may be on his first entering a neighbourhood, this truth is so well fixed in the minds of the surrounding families…</p>
-				</div>
-				<div class="book-page__foot" aria-hidden="true"><span class="meter"><span class="meter__fill" data-demo-progress></span></span><span>Your place is saved as you type</span></div>
-				<span class="visually-hidden" id="demo-description">An animated demonstration of typing the opening line of Pride and Prejudice. Typed letters turn to full ink, and a slip gets a soft wavy underline while the cursor keeps going. Your place is saved as you type.</span>
-			</a>
+			<div class="hero__demo">
+				<a class="book-page" href="app/#/book/pride-and-prejudice-demo/1" aria-describedby="demo-description">
+					<span class="visually-hidden">Start typing Pride and Prejudice Demo, Chapter 1</span>
+					<span class="book-page__ribbon" aria-hidden="true"></span>
+					<div class="book-page__head" aria-hidden="true"><span>Pride and Prejudice</span><span class="tag">Demonstration</span></div>
+					<div class="book-page__body">
+						<p class="book-page__chapter" aria-hidden="true">Chapter 1</p>
+						<p class="book-page__text" data-demo aria-hidden="true">It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.</p>
+						<p class="book-page__next" aria-hidden="true">However little known the feelings or views of such a man may be on his first entering a neighbourhood, this truth is so well fixed in the minds of the surrounding families…</p>
+					</div>
+					<div class="book-page__foot" aria-hidden="true"><span class="meter"><span class="meter__fill" data-demo-progress></span></span><span>Your place is saved as you type</span></div>
+					<span class="visually-hidden" id="demo-description">An animated demonstration of typing the opening line of Pride and Prejudice. Typed letters turn to full ink, and a slip gets a soft wavy underline while the cursor keeps going. Your place is saved as you type.</span>
+				</a>
+				<button class="button button--ghost button--small" type="button" data-demo-toggle hidden>Pause animation</button>
+			</div>
 		</section>
 
 		<section class="section section--themed theme-forest" id="how" aria-labelledby="how-title" tabindex="-1">
@@ -255,12 +259,22 @@
 				progress.style.setProperty('--value', position / glyphs.length);
 			};
 			if (matchMedia('(prefers-reduced-motion: reduce)').matches) { position = text.indexOf('in possession'); paint(); return; }
+			let timer;
 			const tick = () => {
 				paint();
-				if (position < glyphs.length) { const character = text[position++]; setTimeout(tick, character === ' ' ? 150 : 55 + Math.random() * 70); }
-				else setTimeout(() => { position = 0; tick(); }, 3000);
+				if (position < glyphs.length) { const character = text[position++]; timer = setTimeout(tick, character === ' ' ? 150 : 55 + Math.random() * 70); }
+				else timer = setTimeout(() => { position = 0; tick(); }, 3000);
 			};
-			setTimeout(tick, 600);
+			// The loop never ends, so WCAG 2.2.2 needs a way to stop it.
+			const toggle = document.querySelector('[data-demo-toggle]');
+			toggle.hidden = false;
+			toggle.addEventListener('click', () => {
+				const paused = timer !== undefined;
+				if (paused) { clearTimeout(timer); timer = undefined; }
+				else tick();
+				toggle.textContent = paused ? 'Play animation' : 'Pause animation';
+			});
+			timer = setTimeout(tick, 600);
 		})();
 	</script>
 </body>

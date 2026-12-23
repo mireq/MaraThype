@@ -27,6 +27,21 @@ interface ReaderOptions {
 	loadOps?: (index: number) => Promise<Uint8Array | undefined>;
 }
 
+export function sentenceAt(text: string, offset: number): string {
+	const start = text.lastIndexOf('\n', offset - 1) + 1;
+	const newline = text.indexOf('\n', offset);
+	const paragraph = text.slice(start, newline === -1 ? text.length : newline);
+	const segments = new Intl.Segmenter(document.documentElement.lang || undefined, { granularity: 'sentence' }).segment(paragraph);
+	return (segments.containing(Math.min(offset - start, paragraph.length - 1))?.segment ?? '').trim();
+}
+
+export function announce(message: string): void {
+	const announcer = document.querySelector<HTMLElement>('#announcer')!;
+	announcer.textContent = '';
+	// A repeated message must change the region twice, or screen readers skip it.
+	requestAnimationFrame(() => announcer.textContent = message);
+}
+
 export function createReader({ inputAdapter, menuEntry, isShown, isReading, touchSession, onBatch, onCorrectKey, onPaginationChange, onPageChange, loadOps }: ReaderOptions) {
 	const reader = document.querySelector<HTMLElement>('#reader')!;
 	const writingArea = reader.parentElement!;
@@ -777,6 +792,12 @@ export function createReader({ inputAdapter, menuEntry, isShown, isReading, touc
 		if (event.key === 'Escape' && !event.isComposing) {
 			event.preventDefault();
 			menuEntry.focus();
+			return;
+		}
+		// F2 types nothing on any layout, so it can read the sentence to screen readers without taking a user shortcut.
+		if (event.key === 'F2') {
+			event.preventDefault();
+			announce(sentenceAt(engine.text, engine.cursor()));
 			return;
 		}
 		// Tab leaves the sink by default; recording it would pair code Tab with the first char typed after return.

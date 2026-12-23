@@ -18,3 +18,5 @@ TypeScript and node scripts/offline.check.ts passed. The check built a temporary
 - Pitfall: the update block must run before the `X-Online` header listener, or the new worker caches HTML with that header and the offline assert fails. A typing-route visit in the check consumes the one-time setup dialog that later steps expect.
 - Unchecked: Install button (no real `beforeinstallprompt` in the check), Safari/Firefox install steps, the look of the notice and header button, other tabs after a skip-waiting while offline (their lazy modules left the deleted cache). Updates are found only on navigation or the browser's own 24 h check; a tab open for days does not poll.
 - User installed the app and confirmed it works. The fullscreen toggle in `typing.ts` is now hidden in `display-mode: standalone`.
+- User tried the install prompt in a real browser; it worked. U8.5 and U8 marked done. Safari and Firefox install steps remain untried.
+- User confirmed the Firefox install steps work. Safari not tested (no device); assumed to work.

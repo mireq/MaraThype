@@ -16,8 +16,8 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 9. [x] U17 Whitespace display (4 of 4) — [diary](../diary/2026-12-17_whitespace.md)
 10. [ ] U6 Screens (38 of 41) — book language filtering can proceed independently of storage protection.
 11. [ ] U18 PDF page view (0 of 5) — U6.4 is ready. Wait for the page map and stored PDF (B12.5, B12.6).
-12. [ ] U7 Accessibility (2 of 10) — audit the existing screens now.
-13. [ ] U8 Offline / PWA (3 of 6) — U8.4 can now notify readers about a waiting update.
+12. [x] U7 Accessibility (12 of 12) — [diary](../diary/2026-12-23_accessibility.md)
+13. [x] U8 Offline / PWA (6 of 6) — app installs and works offline.
 14. [x] U11 Reader mode (2 of 2) — cheap once the text surface and U16 pagination exist.
 15. [ ] U13 Live aids (9 of 10) — S9.5 records beat timing. U13.4 can use it.
 16. [x] U15 Word speed praise (7 of 7) — [diary](../diary/2026-12-22_word_praise.md)
@@ -161,16 +161,18 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 - [ ] U6.18 Chapter end shows session statistics like the U12.8 window: summary, speed and slips chart, kinds of slips (user, 2026-12-23) (needs U6.12, U12.8). Decision: covers the whole chapter across all its sessions and replaces the U6.12 WPM and error rate (user, 2026-12-23).
 
 ## U7. Accessibility
-- [ ] U7.1 All screens keyboard-only operable; visible focus ring; logical tab order.
-- [ ] U7.2 Typing surface: no live announcements per keystroke; polite live region only for pause, resume, session end.
-- [ ] U7.3 On-demand "read current sentence" shortcut writes the sentence to the live region.
-- [ ] U7.4 Contrast: WCAG AA (4.5:1) for pending and typed text in every scheme and variant; error underline also 3:1 non-text contrast.
+- [x] U7.1 All screens keyboard-only operable; visible focus ring; logical tab order. — [diary](../diary/2026-12-23_accessibility.md)
+    - [x] Tab reaches controls on every screen and each shows a visible focus ring (a11y check). — [diary](../diary/2026-12-23_accessibility.md)
+    - [x] Logical tab order, checked by hand (user, 2026-12-23).
+- [x] U7.2 Typing surface: no live announcements per keystroke; polite live region only for pause, resume, session end. Unchecked: real screen reader. — [diary](../diary/2026-12-23_accessibility.md)
+- [x] U7.3 On-demand "read current sentence" shortcut writes the sentence to the live region. Decision: F2 (Claude). — [diary](../diary/2026-12-23_accessibility.md)
+- [x] U7.4 Contrast: WCAG AA (4.5:1) for pending and typed text in every scheme and variant; error underline also 3:1 non-text contrast. — [diary](../diary/2026-12-23_accessibility.md)
 - [x] U7.5 Visible errors have a wavy underline that distinguishes them from correct and pending text without relying on color. — [diary](../diary/2026-12-23_roadmap.md)
-- [ ] U7.6 Font scaling with browser zoom and rem units up to 200% without horizontal scroll.
-- [ ] U7.7 Offer a dyslexia-friendly font and wider letter spacing. Letter spacing remains.
+- [x] U7.6 Font scaling with browser zoom and rem units up to 200% without horizontal scroll. — [diary](../diary/2026-12-23_accessibility.md)
+- [x] U7.7 Offer a dyslexia-friendly font and wider letter spacing. — [diary](../diary/2026-12-23_accessibility.md)
     - [x] Offer Atkinson Hyperlegible Next. — [diary](../diary/2026-12-23_roadmap.md)
-- [ ] U7.8 axe-core scan in Playwright on every screen.
-- [ ] U7.9 Audit the landing page and app against WCAG 2.2 Level AA and record failures by success criterion.
+- [x] U7.8 axe-core scan in Playwright on every screen. — [diary](../diary/2026-12-23_accessibility.md)
+- [x] U7.9 Audit the landing page and app against WCAG 2.2 Level AA and record failures by success criterion. Unchecked: real screen reader, Firefox, Safari, 2.4.11, 1.4.12. — [diary](../diary/2026-12-23_accessibility.md)
 
 ## U8. Offline / PWA
 - [x] U8.1 Web app manifest, icons, `display: standalone`. — [diary](../diary/2026-12-23_offline_shell.md)
@@ -178,7 +180,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 - [x] U8.3 Open downloaded books fully offline after the first visit. — [diary](../diary/2026-12-23_offline_shell.md)
     - [x] Load downloaded books cache-first from a separate cache (B4.2). — [diary](../diary/2026-12-23_roadmap.md)
 - [x] U8.4 Update flow: new version waits; quiet "update available, reload" note outside a typing session. — [diary](../diary/2026-12-23_offline_shell.md)
-- [ ] U8.5 Install prompt: custom button on `beforeinstallprompt` (Chromium); short instructions for Safari and Firefox. Unchecked: code done, install button and Safari/Firefox steps not tried in a real browser. — [diary](../diary/2026-12-23_offline_shell.md)
+- [x] U8.5 Install prompt: custom button on `beforeinstallprompt` (Chromium); short instructions for Safari and Firefox. Unchecked: Safari steps (no Safari to test). — [diary](../diary/2026-12-23_offline_shell.md)
 
 ## U9. Test automation
 - [ ] U9.1 Unit tests (Vitest) for the input adapter with recorded event sequences per browser.
@@ -361,6 +363,7 @@ Decision: no iOS-specific work.
 ## Suggestions
 - Colorize typed words by their speed relative to the user (user idea, 2026-12-09, "maybe in future").
 - PDF pane size as a setting, with an option to hide the pane (U18, U10).
+- Raise error text contrast to 4.5:1 on the error background in all schemes; 18 variants fail WCAG 1.4.3 (U7.9 audit).
 
 ## Open questions
 - PDF highlight (U18.2): current word, current line or current paragraph?
