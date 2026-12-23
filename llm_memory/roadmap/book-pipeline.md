@@ -55,12 +55,13 @@ Done for now: B2 cleaner core, B3.1–B3.4 and B3.6 lint and tests, B4.4 reader 
 - [x] B4.4 Reader mode uses the same model to read without typing (U11). — [diary](../diary/2026-12-23_roadmap.md)
 
 ## B5. Chapters and splits
-- [x] B5.1 Natural chapters from nav/NCX mapped to spine files and anchors (user, 2026-12-09) — [diary](../diary/2026-12-09_cleaner.md). Decision: top-level entries; headings only as fallback (user, 2026-12-09). Unchecked: nested TOCs give one huge chapter, now split by size only.
+- [x] B5.1 Natural chapters from nav/NCX mapped to spine files and anchors (user, 2026-12-09) — [diary](../diary/2026-12-09_cleaner.md). Decision: top-level entries; headings only as fallback (user, 2026-12-09). Nested entries replace top-level ones that give chapters over 60K chars (B5.7).
 - [x] B5.2 Fallback when the TOC is missing or useless: detect headings (`h1`–`h3`, `CHAPTER|BOOK|PART [IVXLC0-9]+`). — [diary](../diary/2026-12-09_poc.md). Heading detection is the fallback after TOC chapters (B5.1), then one chapter per spine file.
 - [ ] B5.3 Last fallback: size-based chunks of the average chapter size (target 20K chars, 12–30K), cut at a split mark or paragraph end.
 - [x] B5.4 Merge chapters under 500 chars (a "Part I" title page) into the next chapter and split chapters over 60K chars at split marks — [diary](../diary/2026-12-09_cleaner.md), [new limit](../diary/2026-12-17_reader_titles.md). Unchecked: merge only in TOC mode; nested-TOC chapters without scene breaks are cut mid-scene and titled with their first heading.
 - [x] B5.5 Display scene breaks without typed characters — [diary](../diary/2026-12-16_book_html.md)
 - [x] B5.6 Each chapter is opened, typed and resumed independently — [diary](../diary/2026-12-15_chapter_resume.md). Unchecked: Firefox.
+- [x] B5.7 Chapter split check before review: nested-contents detection, `chapters` override mode, outlines per mode, codex structure check and re-split in the review app — [diary](../diary/2026-12-23_chapter_detection.md). Unchecked: repeated titles (`Chapter 1` in every part) are left to the review agent.
 
 ## B6. Versioning and offset remap
 - [ ] B6.1 A rebuild that changes the text writes a remap file from the previous textHash (needs B6.2). S7.1 already stores the hash.

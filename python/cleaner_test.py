@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
@@ -107,6 +108,15 @@ class CleanerParityTest(unittest.TestCase):
 		book = self.compare(pages, toc)
 		self.assertIn('Opening paragraph.', book)
 		self.assertIn('End.', book)
+
+	def test_oversized_parts_use_nested_contents(self):
+		prose = ('<p>' + 'Plain prose. ' * 4 + '</p>') * 700
+		pages = [f'<h2 id="part{part}">Part {part}</h2><h3 id="c{part}1">Chapter 1</h3>{prose}<h3 id="c{part}2">Chapter 2</h3>{prose}' for part in (1, 2)]
+		toc = ''.join(f'<li><a href="p{part - 1}.xhtml#part{part}">Part {part}</a><ol><li><a href="p{part - 1}.xhtml#c{part}1">Chapter 1</a></li><li><a href="p{part - 1}.xhtml#c{part}2">Chapter 2</a></li></ol></li>' for part in (1, 2))
+		titles = lambda book: re.findall(r'aria-label="([^"]+)"', book)
+		self.assertEqual(titles(self.compare(pages, toc)), ['Part 1, Chapter 1', 'Chapter 2', 'Part 2, Chapter 1', 'Chapter 2'])
+		self.assertEqual(titles(self.compare(pages, toc, {'chapters': 'toc'})), ['Part 1 (1/2)', 'Part 1 (2/2)', 'Part 2 (1/2)', 'Part 2 (2/2)'])
+		self.assertEqual(len(titles(self.compare(pages, toc, {'chapters': 'files'}))), 4)
 
 	def test_mapped_and_unmapped_numbers(self):
 		self.compare(['<h2>Chapter I</h2><p>12†¹³⅛⅜⅝⅞⅓⅔</p>'])

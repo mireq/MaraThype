@@ -507,27 +507,29 @@ def agent_progress(directory, chapters):
 	"""Subagent proposals and main-agent checks written so far, and the last line codex logged."""
 	log = directory / 'agent.log'
 	lines = log.read_text(encoding='utf-8', errors='replace').strip().splitlines() if log.exists() else []
-	return {'status': agent_status(directory, chapters), 'chapters': chapters, 'proposals': len(list((directory / 'proposals').glob('*.json'))), 'accepted': len(read_proposals(directory)), 'log': lines[-1][:300] if lines else ''}
+	return {'status': agent_status(directory, chapters), 'task': agents.get(directory.name, {}).get('task', 'review'), 'chapters': chapters, 'proposals': len(list((directory / 'proposals').glob('*.json'))), 'accepted': len(read_proposals(directory)), 'log': lines[-1][:300] if lines else ''}
 
 
-def start_agent(directory):
+def start_agent(directory, task='review'):
+	"""Run the review agent, or with task 'structure' the agent that checks the chapter split."""
 	if agent_status(directory, 0) == 'running':
 		raise ValueError('The agent is already running')
 
 	def run():
 		try:
 			with open(directory / 'agent.log', 'a', encoding='utf-8') as log:
-				add_book.run_agent(directory, log)
+				(add_book.run_structure_agent if task == 'structure' else add_book.run_agent)(directory, log)
 		except Exception as error:
 			agents[directory.name]['error'] = str(error)
 
-	agents[directory.name] = {'thread': threading.Thread(target=run, daemon=True)}
+	agents[directory.name] = {'thread': threading.Thread(target=run, daemon=True), 'task': task}
 	agents[directory.name]['thread'].start()
 
 
 def books():
 	root = add_book.ROOT / 'fixtures' / 'books'
-	return sorted(path.name for path in root.iterdir() if (path / 'book.html').is_file() and (path / 'chapters').is_dir()) if root.is_dir() else []
+	# A dot directory is the old split kept while a re-split runs.
+	return sorted(path.name for path in root.iterdir() if not path.name.startswith('.') and (path / 'book.html').is_file() and (path / 'chapters').is_dir()) if root.is_dir() else []
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -573,6 +575,10 @@ class Handler(BaseHTTPRequestHandler):
 				directory = self.book(match[1])
 				chapters = len(parse_book((directory / 'book.html').read_text(encoding='utf-8'))['chapters'])
 				return self.send(HTTPStatus.OK, agent_progress(directory, chapters))
+			if match := re.fullmatch(r'/api/books/([a-z0-9-]+)/chapters', path):
+				directory = self.book(match[1])
+				with lock:
+					return self.send(HTTPStatus.OK, {**add_book.outlines(directory), 'advice': add_book.structure_advice(directory)})
 			if match := re.fullmatch(r'/api/books/([a-z0-9-]+)', path):
 				directory = self.book(match[1])
 				with lock:
@@ -613,7 +619,7 @@ class Handler(BaseHTTPRequestHandler):
 					return self.send(HTTPStatus.OK, suggest_id(io.BytesIO(body)))
 				except (BadZipFile, KeyError, etree.XMLSyntaxError) as error:
 					raise ValueError(f'Not a readable EPUB: {error}') from error
-			match = re.fullmatch(r'/api/books/([a-z0-9-]+)/(agent|decision|decide-type|approve|publish)', url.path)
+			match = re.fullmatch(r'/api/books/([a-z0-9-]+)/(agent|structure|resplit|decision|decide-type|approve|publish)', url.path)
 			if not match:
 				raise LookupError('Not found')
 			directory = self.book(match[1])
@@ -621,8 +627,8 @@ class Handler(BaseHTTPRequestHandler):
 			with lock:
 				model = model_for(directory)
 				state = read_state(directory, model)
-				if match[2] == 'agent':
-					start_agent(directory)
+				if match[2] in ('agent', 'structure'):
+					start_agent(directory, 'structure' if match[2] == 'structure' else 'review')
 					return self.send(HTTPStatus.OK, {'agent': 'running'})
 				if match[2] == 'publish':
 					return self.send(HTTPStatus.OK, publish(directory, state, request.get('target') or directory.name))
@@ -634,6 +640,14 @@ class Handler(BaseHTTPRequestHandler):
 					write_state(directory, state)
 				elif state['approved']:
 					raise ValueError('The book is approved; withdraw the approval to edit it')
+				elif match[2] == 'resplit':
+					try:
+						add_book.resplit(directory.name, request.get('chapters'))
+					except ValueError:
+						raise
+					except Exception as error:
+						raise ValueError(f'Cleaner failed: {error}') from error
+					return self.send(HTTPStatus.OK, {'id': directory.name})
 				elif match[2] == 'approve':
 					state = approve(directory, model, state)
 				elif match[2] == 'decide-type':

@@ -4,7 +4,7 @@ import { basename, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { DOMParser } from 'linkedom';
-import { cleanEpub, type CleanOptions } from '../src/book/cleaner.ts';
+import { chapterModes, cleanEpub, type CleanOptions } from '../src/book/cleaner.ts';
 import { lintBook } from '../src/book/lint.ts';
 import { parseBook } from '../src/book/html.ts';
 
@@ -25,8 +25,8 @@ async function main(args: string[]): Promise<void> {
 
 export async function clean(input: string, outputDir: string, overridePath?: string, sources?: string[]): Promise<number> {
 	const options = overridePath ? JSON.parse(await readFile(overridePath, 'utf8')) as CleanOptions : {};
-	if (typeof options !== 'object' || options === null || (options.skip !== undefined && (!Array.isArray(options.skip) || options.skip.some((selector) => typeof selector !== 'string' || !selector.trim())))) {
-		throw new Error('Override must be {"skip": ["<CSS selector>", ...]}');
+	if (typeof options !== 'object' || options === null || (options.skip !== undefined && (!Array.isArray(options.skip) || options.skip.some((selector) => typeof selector !== 'string' || !selector.trim()))) || (options.chapters !== undefined && !chapterModes.includes(options.chapters))) {
+		throw new Error(`Override must be {"skip": ["<CSS selector>", ...], "chapters": one of ${chapterModes.join(', ')}}, both optional`);
 	}
 	const inputPath = resolve(input);
 	const name = basename(inputPath, extname(inputPath));

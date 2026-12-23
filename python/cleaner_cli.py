@@ -8,14 +8,14 @@ from pathlib import Path
 import sys
 
 from book_html import parse_book
-from cleaner import clean_epub, length
+from cleaner import CHAPTER_MODES, clean_epub, length
 from lint import lint_book
 
 
 def clean(input_path, output_dir, override_path=None, sources=None):
 	options = json.loads(Path(override_path).read_text()) if override_path else {}
-	if not isinstance(options, dict) or ('skip' in options and (not isinstance(options['skip'], list) or any(not isinstance(item, str) or not item.strip() for item in options['skip']))):
-		raise ValueError('Override must be {"skip": ["<CSS selector>", ...]}')
+	if not isinstance(options, dict) or ('skip' in options and (not isinstance(options['skip'], list) or any(not isinstance(item, str) or not item.strip() for item in options['skip']))) or ('chapters' in options and options['chapters'] not in CHAPTER_MODES):
+		raise ValueError(f'Override must be {{"skip": ["<CSS selector>", ...], "chapters": one of {", ".join(CHAPTER_MODES)}}}, both optional')
 	input_path = Path(os.path.abspath(input_path))
 	html = clean_epub(input_path, options, sources)
 	book = parse_book(html)

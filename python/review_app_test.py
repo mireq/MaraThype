@@ -171,6 +171,23 @@ class ReviewAppTest(unittest.TestCase):
 		state = review_app.approve(self.directory, model, state)
 		self.assertIn('aria-label="Chapter One"', review_app.output_path(self.directory).read_text())
 
+	def test_resplit_drops_the_review_and_keeps_the_old_split_on_failure(self):
+		data = add_book.outlines(self.directory)
+		self.assertEqual(data['mode'], 'auto')
+		self.assertEqual([chapter['title'] for chapter in data['outlines']['headings']['chapters']], ['Chapter I', 'Chapter II'])
+		self.assertIn('error', data['outlines']['nested'])
+		add_book.resplit('book', 'files')
+		self.assertEqual((add_book.outlines(self.directory)['mode'], len(self.model()[0]['chapters'])), ('files', 1))
+		self.assertEqual(list((self.directory / 'accepted').iterdir()), [])
+		with patch.object(add_book, 'clean', side_effect=ValueError('broken')), self.assertRaisesRegex(ValueError, 'broken'):
+			add_book.resplit('book', 'headings')
+		self.assertEqual(add_book.outlines(self.directory)['mode'], 'files')
+		self.assertEqual(review_app.books(), ['book'])
+		(self.directory / add_book.STRUCTURE).write_text(json.dumps({'chapters': 'headings', 'reason': 'Two numbered chapters.'}))
+		self.assertEqual(add_book.structure_advice(self.directory)['chapters'], 'headings')
+		(self.directory / add_book.STRUCTURE).write_text(json.dumps({'chapters': 'pages', 'reason': 'x'}))
+		self.assertIsNone(add_book.structure_advice(self.directory))
+
 
 if __name__ == '__main__':
 	unittest.main()

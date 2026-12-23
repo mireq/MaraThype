@@ -6,7 +6,12 @@ export { sha256, type CleanBook } from './html.ts';
 export interface CleanOptions {
 	/** CSS selectors of book-specific content to drop, kept in `overrides/<book>.json`. */
 	skip?: string[];
+	/** Forces how the book splits into chapters, when automatic detection picks wrong: top-level contents, nested contents, chapter headings or spine files. */
+	chapters?: ChapterMode;
 }
+
+export const chapterModes = ['toc', 'nested', 'headings', 'files'] as const;
+export type ChapterMode = typeof chapterModes[number];
 
 // shortcut: sizes come from the zip directory, which a crafted file can fake; inflate in chunks with a running limit if uploads hit memory problems.
 const maxUnpackedSize = 128 * 1024 * 1024;
@@ -652,17 +657,20 @@ export function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOp
 		if (mode === 'toc' && skipped > chapters.reduce((total, chapter) => total + chapterLength(chapter.blocks), 0)) return [];
 		return chapters;
 	};
-	let collected = toc.length > 1 ? collect('toc') : [];
-	if (!collected.length && toc.length) {
+	const forced = options.chapters;
+	let collected = forced === 'toc' || (forced === undefined && toc.length > 1) ? collect('toc') : [];
+	// Top-level entries can be parts that hold the real chapters one level down; size splits would cut them blindly.
+	if (forced === 'nested' || (forced === undefined && toc.length && (!collected.length || collected.some((chapter) => chapterLength(chapter.blocks) > maxChapter)))) {
 		const nested = tocEntries(true);
-		if (nested.length > toc.length) {
+		if (forced === 'nested' || nested.length > toc.length) {
 			toc = nested;
-			collected = collect('toc');
+			const deeper = collect('toc');
+			if (forced === 'nested' || deeper.length > collected.length) collected = deeper;
 		}
 	}
-	if (!collected.length) collected = collect('headings');
-	if (!collected.length) collected = collect('files');
-	if (!collected.length) throw new Error('No readable text found');
+	if (!collected.length && (forced === undefined || forced === 'headings')) collected = collect('headings');
+	if (!collected.length && (forced === undefined || forced === 'files')) collected = collect('files');
+	if (!collected.length) throw new Error(forced ? `No chapters found with chapter mode ${forced}` : 'No readable text found');
 	const chapters = collected.flatMap(splitLongChapters);
 	if (sources) {
 		const sheets = new Map<string, CssRule[]>();

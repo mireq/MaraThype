@@ -48,6 +48,10 @@ header .group { display: flex; gap: 8px; align-items: center; }
 .file-button:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .file-button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .muted { color: var(--muted); }
+#split-advice { flex: 1 1 100%; }
+#split-preview { flex: 1 1 100%; max-height: 40vh; overflow: auto; margin: 0; padding: 8px 8px 8px 40px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; font-variant-numeric: tabular-nums; }
+#split-preview .size { margin-left: 8px; color: var(--muted); }
+#split-preview .cut { color: #a40e26; }
 #message { padding: 8px var(--space); background: var(--removed); border-bottom: 1px solid var(--line); white-space: pre-wrap; }
 #message.info { background: var(--added); }
 main { display: grid; grid-template-columns: 280px minmax(0, 1fr); }
@@ -118,7 +122,7 @@ aside a { color: var(--accent); text-decoration: none; }
 		<button id="new-book">New book…</button>
 	</div>
 	<ol class="steps">
-		<li id="step-clean"><span class="number">1</span><div><strong>Clean EPUB</strong><span class="detail" id="clean-detail"></span></div></li>
+		<li id="step-clean"><span class="number">1</span><div><strong>Clean EPUB</strong><span class="detail" id="clean-detail"></span></div><button id="show-split" title="Compare chapter modes, ask the agent, re-split">Chapters…</button></li>
 		<li id="step-agent"><span class="number">2</span><div><strong>Agent review</strong><span class="detail" id="agent-status"></span></div><button id="run-agent">Run agent</button></li>
 		<li id="step-review"><span class="number">3</span><div><strong>Review changes</strong><span class="detail" id="progress"></span></div><button id="next-pending" title="Next change not reviewed yet (u)">Next unreviewed</button></li>
 		<li id="step-approve"><span class="number">4</span><div><strong>Approve and save</strong><span class="detail" id="approve-detail"></span></div><button id="approve">Approve</button></li>
@@ -132,6 +136,15 @@ aside a { color: var(--accent); text-decoration: none; }
 	<label>Book id <input id="new-id" pattern="[a-z0-9][a-z0-9\-]*" required size="36" title="Lowercase letters, digits and dashes; suggested from author and title"></label>
 	<button class="primary">Clean EPUB</button>
 	<button type="button" id="cancel-upload">Cancel</button>
+</form>
+<form id="split" class="panel" hidden>
+	<strong>Chapters</strong>
+	<label>Split by <select id="split-mode"></select></label>
+	<button class="primary" id="resplit">Re-split</button>
+	<button type="button" id="ask-agent" title="The codex agent compares every mode with the EPUB structure">Ask agent</button>
+	<button type="button" id="close-split">Close</button>
+	<span id="split-advice" class="muted"></span>
+	<ol id="split-preview"></ol>
 </form>
 <div id="message" role="status" hidden></div>
 <main>
@@ -158,6 +171,8 @@ let saved = false;
 let hidden = new Set();
 let currentId = null;
 const editing = new Map();
+// Title suffix of a chapter the cleaner cut into near-equal parts.
+const sizeCut = /\(\d+\/\d+\)$/;
 
 function element(tag, props = {}, ...children) {
 	const node = document.createElement(tag);
@@ -422,7 +437,9 @@ function renderHeader() {
 		$(`step-${step}`).classList.toggle('done', done[step]);
 		$(`step-${step}`).classList.toggle('current', step === current);
 	}
-	$('clean-detail').textContent = `${model.chapters.length} chapters`;
+	const cut = model.chapters.filter((chapter) => sizeCut.test(chapter.title)).length;
+	// Size cuts usually mean the chapter detection missed the real chapters.
+	$('clean-detail').textContent = cut ? `${model.chapters.length} chapters, ${cut} cut by size: check chapters` : `${model.chapters.length} chapters`;
 	if (!running) $('agent-status').textContent = agent === 'done' ? 'Done' : agent;
 	$('run-agent').disabled = running || state.approved;
 	$('run-agent').textContent = agent === 'done' ? 'Run again' : 'Run agent';
@@ -460,6 +477,7 @@ async function load(id) {
 	currentId = null;
 	$('book').replaceChildren(element('h1', { style: 'font-size:28px;margin:8px 0 0' }, model.title || model.id), element('p', { class: 'empty' }, model.author || ''), ...model.chapters.map((chapter) => element('section', { id: `chapter-${chapter.index}` })));
 	renderAll();
+	if (!$('split').hidden) await showSplit();
 	if (agent === 'running') act(() => watchAgent(id));
 }
 
@@ -467,7 +485,7 @@ async function watchAgent(id) {
 	while (model.id === id) {
 		const progress = await api(`/api/books/${id}/agent`);
 		if (progress.status !== 'running') return load(id);
-		$('agent-status').textContent = `Running: ${progress.proposals} proposed, ${progress.accepted} checked of ${progress.chapters}`;
+		$('agent-status').textContent = progress.task === 'structure' ? 'Checking chapters…' : `Running: ${progress.proposals} proposed, ${progress.accepted} checked of ${progress.chapters}`;
 		$('agent-status').title = progress.log;
 		await new Promise((resolve) => setTimeout(resolve, 5000));
 	}
@@ -552,6 +570,48 @@ $('publish').addEventListener('click', () => act(async () => {
 	renderHeader();
 	show(`${result.replaced ? 'Replaced' : 'Added'} ${result.published} in public/books/ ${result.cover ? 'with its cover' : 'without a cover (none in the EPUB)'} and in src/book/catalog.json. Run npm run build to ship it.`, true);
 }));
+const modeLabels = { auto: 'Automatic', toc: 'Top-level contents', nested: 'Nested contents', headings: 'Chapter headings', files: 'Spine files' };
+let split = null;
+
+async function showSplit() {
+	split = await api(`/api/books/${model.id}/chapters`);
+	$('split-mode').replaceChildren(...Object.entries(split.outlines).map(([mode, outline]) => {
+		const count = outline.error ? 'no chapters' : `${outline.chapters.length} chapters`;
+		const cuts = outline.error ? 0 : outline.chapters.filter((chapter) => sizeCut.test(chapter.title)).length;
+		return element('option', { value: mode }, `${modeLabels[mode]}: ${count}${cuts ? `, ${cuts} cut by size` : ''}${mode === split.mode ? ' (current)' : ''}`);
+	}));
+	$('split-mode').value = split.advice?.chapters ?? split.mode ?? 'auto';
+	const older = split.mode ? '' : 'An older cleaner split this book; it may match no mode. ';
+	$('split-advice').textContent = older + (split.advice ? `Agent suggests ${modeLabels[split.advice.chapters]}: ${split.advice.reason}` : 'No agent suggestion yet. Pick a mode to preview its chapters.');
+	$('split').hidden = false;
+	renderSplit();
+}
+
+function renderSplit() {
+	const mode = $('split-mode').value;
+	const outline = split.outlines[mode];
+	$('split-preview').replaceChildren(...(outline.error ? [element('li', {}, outline.error)] : outline.chapters.map((chapter) => element('li', sizeCut.test(chapter.title) ? { class: 'cut' } : {}, chapter.title, element('span', { class: 'size' }, `${chapter.characters.toLocaleString()} characters`)))));
+	$('resplit').disabled = mode === split.mode || Boolean(outline.error) || agent === 'running' || state.approved;
+	$('ask-agent').disabled = agent === 'running';
+}
+
+$('show-split').addEventListener('click', () => act(showSplit));
+$('close-split').addEventListener('click', () => { $('split').hidden = true; });
+$('split-mode').addEventListener('change', renderSplit);
+$('ask-agent').addEventListener('click', () => act(async () => {
+	if (!confirm('Ask the codex agent which chapter mode fits the book? It uses the codex account.')) return;
+	await api(`/api/books/${model.id}/structure`, {});
+	await load(model.id);
+}));
+$('split').addEventListener('submit', (event) => act(async () => {
+	event.preventDefault();
+	const mode = $('split-mode').value;
+	if (!confirm(`Re-split ${model.id} by ${modeLabels[mode]}? The agent review, its proposals and every decision of this book are deleted.`)) return;
+	show('Cleaning…', true);
+	await api(`/api/books/${model.id}/resplit`, { chapters: mode });
+	await load(model.id);
+	show(`Re-split ${model.id}: ${model.chapters.length} chapters. Next: run the agent review (step 2).`, true);
+}));
 $('new-book').addEventListener('click', () => { $('upload').hidden = false; $('epub').focus(); });
 $('cancel-upload').addEventListener('click', () => { $('upload').hidden = true; });
 $('epub').addEventListener('change', () => act(async () => {
@@ -571,7 +631,8 @@ $('upload').addEventListener('submit', (event) => act(async () => {
 	$('upload').hidden = true;
 	$('file-name').textContent = 'No file chosen';
 	await loadBooks(id);
-	show(`Cleaned ${id}. Next: run the agent review (step 2).`, true);
+	const cut = model.chapters.some((chapter) => sizeCut.test(chapter.title));
+	show(`Cleaned ${id} into ${model.chapters.length} chapters. Next: ${cut ? 'some chapters are cut by size, so check Chapters… (step 1) first' : 'check Chapters… (step 1), then run the agent review (step 2)'}.`, true);
 }));
 
 async function loadBooks(selected) {

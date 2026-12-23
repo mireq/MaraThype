@@ -56,42 +56,62 @@
 			220892
 		],
 		[
-			"CHAPTER X. OF WAGES AND PROFIT IN THE DIFFERENT EMPLOYMENTS OF LABOUR AND STOCK. (1/2)",
+			"CHAPTER X. OF WAGES AND PROFIT IN THE DIFFERENT EMPLOYMENTS OF LABOUR AND STOCK.",
 			220893,
-			275009
+			222408
 		],
 		[
-			"CHAPTER X. OF WAGES AND PROFIT IN THE DIFFERENT EMPLOYMENTS OF LABOUR AND STOCK. (2/2)",
-			275010,
+			"PART I. Inequalities arising from the nature of the employments themselves.",
+			222409,
+			268814
+		],
+		[
+			"PART II.—Inequalities occasioned by the Policy of Europe.",
+			268815,
 			328347
 		],
 		[
-			"CHAPTER XI. OF THE RENT OF LAND. (1/5)",
+			"CHAPTER XI. OF THE RENT OF LAND.",
 			328348,
-			381380
+			333973
 		],
 		[
-			"CHAPTER XI. OF THE RENT OF LAND. (2/5)",
-			381381,
-			434635
+			"PART I.—Of the Produce of Land which always affords Rent.",
+			333974,
+			371141
 		],
 		[
-			"CHAPTER XI. OF THE RENT OF LAND. (3/5)",
-			434636,
-			487926
+			"PART II.—Of the Produce of Land, which sometimes does, and sometimes does not, afford Rent.",
+			371142,
+			403315
 		],
 		[
-			"CHAPTER XI. OF THE RENT OF LAND. (4/5)",
-			487927,
-			540113
+			"PART III.—Of the variations in the Proportion between the respective Values of that sort of Produce which always affords Rent, and of that which sometimes does, and sometimes does not, afford Rent. (1/3)",
+			403316,
+			454215
 		],
 		[
-			"CHAPTER XI. OF THE RENT OF LAND. (5/5)",
-			540114,
+			"PART III.—Of the variations in the Proportion between the respective Values of that sort of Produce which always affords Rent, and of that which sometimes does, and sometimes does not, afford Rent. (2/3)",
+			454216,
+			503529
+		],
+		[
+			"PART III.—Of the variations in the Proportion between the respective Values of that sort of Produce which always affords Rent, and of that which sometimes does, and sometimes does not, afford Rent. (3/3)",
+			503530,
+			555964
+		],
+		[
+			"Conclusion of the Digression concerning the Variations in the Value of Silver.",
+			555965,
+			580654
+		],
+		[
+			"Conclusion of the Chapter.",
+			580655,
 			594400
 		],
 		[
-			"BOOK II. OF THE NATURE, ACCUMULATION, AND EMPLOYMENT OF STOCK.",
+			"BOOK II. OF THE NATURE, ACCUMULATION, AND EMPLOYMENT OF STOCK., INTRODUCTION.",
 			594401,
 			599425
 		],
@@ -161,13 +181,13 @@
 			1039583
 		],
 		[
-			"CHAPTER III. OF THE EXTRAORDINARY RESTRAINTS UPON THE IMPORTATION OF GOODS OF ALMOST ALL KINDS, FROM THOSE COUNTRIES WITH WHICH THE BALANCE IS SUPPOSED TO BE DISADVANTAGEOUS. (1/2)",
+			"CHAPTER III. OF THE EXTRAORDINARY RESTRAINTS UPON THE IMPORTATION OF GOODS OF ALMOST ALL KINDS, FROM THOSE COUNTRIES WITH WHICH THE BALANCE IS SUPPOSED TO BE DISADVANTAGEOUS., Part I—Of the Unreasonableness of those Restraints, even upon the Principles of the Commercial System.",
 			1039584,
-			1071823
+			1078582
 		],
 		[
-			"CHAPTER III. OF THE EXTRAORDINARY RESTRAINTS UPON THE IMPORTATION OF GOODS OF ALMOST ALL KINDS, FROM THOSE COUNTRIES WITH WHICH THE BALANCE IS SUPPOSED TO BE DISADVANTAGEOUS. (2/2)",
-			1071824,
+			"PART II.—Of the Unreasonableness of those extraordinary Restraints, upon other Principles.",
+			1078583,
 			1103903
 		],
 		[
@@ -191,23 +211,33 @@
 			1238642
 		],
 		[
-			"CHAPTER VII. OF COLONIES. (1/4)",
+			"CHAPTER VII. OF COLONIES., PART I. Of the Motives for Establishing New Colonies.",
 			1238643,
+			1260548
+		],
+		[
+			"PART II. Causes of the Prosperity of New Colonies. (1/2)",
+			1260549,
 			1292306
 		],
 		[
-			"CHAPTER VII. OF COLONIES. (2/4)",
+			"PART II. Causes of the Prosperity of New Colonies. (2/2)",
 			1292307,
-			1345784
+			1323790
 		],
 		[
-			"CHAPTER VII. OF COLONIES. (3/4)",
-			1345785,
-			1399441
+			"PART III. Of the Advantages which Europe has derived From the Discovery of America, and from that of a Passage to the East Indies by the Cape of Good Hope. (1/3)",
+			1323791,
+			1366624
 		],
 		[
-			"CHAPTER VII. OF COLONIES. (4/4)",
-			1399442,
+			"PART III. Of the Advantages which Europe has derived From the Discovery of America, and from that of a Passage to the East Indies by the Cape of Good Hope. (2/3)",
+			1366625,
+			1410111
+		],
+		[
+			"PART III. Of the Advantages which Europe has derived From the Discovery of America, and from that of a Passage to the East Indies by the Cape of Good Hope. (3/3)",
+			1410112,
 			1453336
 		],
 		[
@@ -218,61 +248,91 @@
 		[
 			"CHAPTER IX. OF THE AGRICULTURAL SYSTEMS, OR OF THOSE SYSTEMS OF POLITICAL ECONOMY WHICH REPRESENT THE PRODUCE OF LAND, AS EITHER THE SOLE OR THE PRINCIPAL SOURCE OF THE REVENUE AND WEALTH OF EVERY COUNTRY. (1/2)",
 			1502020,
-			1537119
+			1534101
 		],
 		[
 			"CHAPTER IX. OF THE AGRICULTURAL SYSTEMS, OR OF THOSE SYSTEMS OF POLITICAL ECONOMY WHICH REPRESENT THE PRODUCE OF LAND, AS EITHER THE SOLE OR THE PRINCIPAL SOURCE OF THE REVENUE AND WEALTH OF EVERY COUNTRY. (2/2)",
-			1537120,
+			1534102,
+			1566654
+		],
+		[
+			"APPENDIX TO BOOK IV",
+			1566655,
 			1570332
 		],
 		[
-			"BOOK V. OF THE REVENUE OF THE SOVEREIGN OR COMMONWEALTH, CHAPTER I. OF THE EXPENSES OF THE SOVEREIGN OR COMMONWEALTH. (1/6)",
+			"BOOK V. OF THE REVENUE OF THE SOVEREIGN OR COMMONWEALTH, CHAPTER I. OF THE EXPENSES OF THE SOVEREIGN OR COMMONWEALTH., PART I. Of the Expense of Defence.",
 			1570333,
-			1620504
+			1612807
 		],
 		[
-			"BOOK V. OF THE REVENUE OF THE SOVEREIGN OR COMMONWEALTH, CHAPTER I. OF THE EXPENSES OF THE SOVEREIGN OR COMMONWEALTH. (2/6)",
-			1620505,
-			1670818
+			"PART II. Of the Expense of Justice",
+			1612808,
+			1644186
 		],
 		[
-			"BOOK V. OF THE REVENUE OF THE SOVEREIGN OR COMMONWEALTH, CHAPTER I. OF THE EXPENSES OF THE SOVEREIGN OR COMMONWEALTH. (3/6)",
-			1670819,
-			1720472
+			"PART III. Of the Expense of public Works and public Institutions. (1/4)",
+			1644187,
+			1700378
 		],
 		[
-			"BOOK V. OF THE REVENUE OF THE SOVEREIGN OR COMMONWEALTH, CHAPTER I. OF THE EXPENSES OF THE SOVEREIGN OR COMMONWEALTH. (4/6)",
-			1720473,
-			1770471
+			"PART III. Of the Expense of public Works and public Institutions. (2/4)",
+			1700379,
+			1754953
 		],
 		[
-			"BOOK V. OF THE REVENUE OF THE SOVEREIGN OR COMMONWEALTH, CHAPTER I. OF THE EXPENSES OF THE SOVEREIGN OR COMMONWEALTH. (5/6)",
-			1770472,
-			1820654
+			"PART III. Of the Expense of public Works and public Institutions. (3/4)",
+			1754954,
+			1811656
 		],
 		[
-			"BOOK V. OF THE REVENUE OF THE SOVEREIGN OR COMMONWEALTH, CHAPTER I. OF THE EXPENSES OF THE SOVEREIGN OR COMMONWEALTH. (6/6)",
-			1820655,
+			"PART III. Of the Expense of public Works and public Institutions. (4/4)",
+			1811657,
+			1866820
+		],
+		[
+			"PART IV. Of the Expense of supporting the Dignity of the Sovereign.",
+			1866821,
+			1867967
+		],
+		[
+			"CONCLUSION.",
+			1867968,
 			1871654
 		],
 		[
-			"CHAPTER II. OF THE SOURCES OF THE GENERAL OR PUBLIC REVENUE OF THE SOCIETY. (1/4)",
+			"CHAPTER II. OF THE SOURCES OF THE GENERAL OR PUBLIC REVENUE OF THE SOCIETY.",
 			1871655,
-			1928796
+			1872198
 		],
 		[
-			"CHAPTER II. OF THE SOURCES OF THE GENERAL OR PUBLIC REVENUE OF THE SOCIETY. (2/4)",
-			1928797,
-			1986747
+			"PART I. Of the Funds, or Sources, of Revenue, which may peculiarly belong to the Sovereign or Commonwealth.",
+			1872199,
+			1892056
 		],
 		[
-			"CHAPTER II. OF THE SOURCES OF THE GENERAL OR PUBLIC REVENUE OF THE SOCIETY. (3/4)",
-			1986748,
-			2045014
+			"PART II. Of Taxes. (1/2)",
+			1892057,
+			1935765
 		],
 		[
-			"CHAPTER II. OF THE SOURCES OF THE GENERAL OR PUBLIC REVENUE OF THE SOCIETY. (4/4)",
-			2045015,
+			"PART II. Of Taxes. (2/2)",
+			1935766,
+			1977507
+		],
+		[
+			"APPENDIX TO ARTICLES I. AND II.—Taxes upon the Capital Value of Lands, Houses, and Stock. (1/3)",
+			1977508,
+			2019010
+		],
+		[
+			"APPENDIX TO ARTICLES I. AND II.—Taxes upon the Capital Value of Lands, Houses, and Stock. (2/3)",
+			2019011,
+			2060719
+		],
+		[
+			"APPENDIX TO ARTICLES I. AND II.—Taxes upon the Capital Value of Lands, Houses, and Stock. (3/3)",
+			2060720,
 			2102411
 		],
 		[

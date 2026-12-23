@@ -14,11 +14,13 @@ The Python version writes the same book and report:
 ./venv/bin/python -m unittest discover -s python -p '*_test.py'
 ```
 
-An override file holds book-specific fixes as `{"skip": ["<CSS selector>", ...]}`; matching blocks and inline elements are dropped. Keep one file per book in `overrides/` and never put book-specific rules into the shared cleaner.
+An override file holds book-specific fixes as `{"skip": ["<CSS selector>", ...], "chapters": "<mode>"}`, both optional. Matching blocks and inline elements are dropped. `chapters` forces how the book splits: `toc` (top-level contents entries), `nested` (contents entries at every depth), `headings` or `files`. The review app compares all modes for a book and can ask the agent which one fits. Keep one file per book in `overrides/` and never put book-specific rules into the shared cleaner.
 
 The shared cleaner serves user uploads, so it keeps few rules and relies on explicit markup. Prebuilt books get the agent review below on top of it; fix their remaining source-specific problems there or with an override, not with new cleaner guesses.
 
 Chapters come from the top-level entries of the table of contents: the EPUB 3 nav, or the EPUB 2 NCX. A chapter starts at the first text block that is, holds, or follows the entry's target. Its title is that block's text when the block is a heading, otherwise the entry label. Entries that yield no text (such as `Contents`) make no chapter. A chapter under 500 characters, such as a title page or a part title, merges into the next one and both titles are joined. Text before the first entry is dropped. A chapter over 60,000 characters becomes near-equal parts titled `Title (1/2)`, `Title (2/2)`: each cut goes to a scene break within a quarter part of the ideal point, else to the nearest paragraph end, and never inside a stanza. A scene break used as a cut is dropped.
+
+Top-level entries can be parts or acts that hold the real chapters one level down. When they yield no text, or a chapter over 60,000 characters, the cleaner also tries the entries at every depth and keeps them if they give more chapters.
 
 Without at least two usable table of contents entries, chapters start at body headings such as `Chapter I`, `Part One`, `Prologue`, `Preface`, `Appendix`, or a Roman or Arabic numeral alone or followed by `. Title`. A heading-only chapter, such as a part title, merges into the next chapter. Text before the first such heading is dropped, and so is text after a `Contents`, `List of Illustrations`, `Footnotes` or `Transcriber’s Notes` block until the next chapter heading. Without any such heading, each spine file becomes a chapter. The shared cleaner holds no book-specific rules. The cleaner rejects DRM-protected EPUBs.
 

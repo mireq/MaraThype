@@ -16,6 +16,8 @@ from book_html import length, serialize_book
 
 MAX_UNPACKED = 128 * 1024 * 1024
 MAX_CHAPTER = 60_000
+# Override values for `chapters`: top-level contents, nested contents, chapter headings, spine files; `chapterModes` in `src/book/cleaner.ts` holds the same list.
+CHAPTER_MODES = ('toc', 'nested', 'headings', 'files')
 BINARY = re.compile(r'\.(?:jpe?g|png|gif|webp|svg|bmp|tiff?|ico|ttf|otf|woff2?|eot|mp3|mp4|m4a|ogg|oga|wav|webm|pdf)$', re.I)
 NUMERAL = r'(?:(?=[ivxlcdm])m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})|\d+)'
 CHAPTER = re.compile(r'^(?:(?:chapter|book|part|volume)(?:\s+\S|[ivxlcdm\d]+\b)|(?:prologue|epilogue|preface|foreword|introduction|afterword|appendix)\b|' + NUMERAL + r'(?:\.?$|\.\s))', re.I)
@@ -598,18 +600,22 @@ def clean_epub(path, options=None, sources=None):
 			return []
 		return chapters
 
-	collected = collect('toc') if len(toc) > 1 else []
-	if not collected and toc:
+	forced = options.get('chapters')
+	collected = collect('toc') if forced == 'toc' or (forced is None and len(toc) > 1) else []
+	# Top-level entries can be parts that hold the real chapters one level down; size splits would cut them blindly.
+	if forced == 'nested' or (forced is None and toc and (not collected or any(chapter_length(chapter['blocks']) > MAX_CHAPTER for chapter in collected))):
 		nested = toc_entries(nested=True)
-		if len(nested) > len(toc):
+		if forced == 'nested' or len(nested) > len(toc):
 			toc = nested
-			collected = collect('toc')
-	if not collected:
+			deeper = collect('toc')
+			if forced == 'nested' or len(deeper) > len(collected):
+				collected = deeper
+	if not collected and forced in (None, 'headings'):
 		collected = collect('headings')
-	if not collected:
+	if not collected and forced in (None, 'files'):
 		collected = collect('files')
 	if not collected:
-		raise ValueError('No readable text found')
+		raise ValueError(f'No chapters found with chapter mode {forced}' if forced else 'No readable text found')
 	chapters = [part for chapter in collected for part in split_long_chapter(chapter)]
 	if sources is not None:
 		sheets = {}
