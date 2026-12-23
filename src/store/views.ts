@@ -3,6 +3,7 @@
 import { addErrorCounts, medianLogLatency, rhythm, SERIES_BUCKET_MS, speed, type ChapterRecord, type DailyRecord, type DayUnitRecord, type ErrorType, type SessionSeries } from './stats.ts';
 import { BEAT_PHASE_BUCKETS, localDay, type SessionHeader } from './storage.ts';
 import type { TrainingNeeds } from './weakKeys.ts';
+import { remapOffset, type Remap } from '../book/remap.ts';
 
 /** Trailing window of the session chart speed. */
 export const SPEED_WINDOW_MS = 30_000;
@@ -315,8 +316,10 @@ export function metronomeAccuracy(sessions: readonly SessionHeader[]): { inputs:
 }
 
 // shortcut: a session belongs to the chapter it started in, so a session typed on into the next chapter counts there whole; store the chapter in the session header if that skews chapter views.
-export function sessionInChapter(session: SessionHeader, textHash: string, chapter: { start: number; end: number }): boolean {
-	return session.activeMs > 0 && session.contentHash === textHash && session.startOffset >= chapter.start && session.startOffset < chapter.end;
+// A session typed in an older text counts where its start offset moves along the remap chain (B6); the stored session keeps its offset for replay.
+export function sessionInChapter(session: SessionHeader, textHash: string, chapter: { start: number; end: number }, remaps: readonly Remap[] = []): boolean {
+	const offset = session.contentHash === textHash ? session.startOffset : remapOffset(remaps, session.contentHash, textHash, session.startOffset);
+	return session.activeMs > 0 && offset !== undefined && offset >= chapter.start && offset < chapter.end;
 }
 
 /**
@@ -324,12 +327,12 @@ export function sessionInChapter(session: SessionHeader, textHash: string, chapt
  * The stored aggregates keep typing before a reset, because the typing statistics still count it.
  */
 // shortcut: matched + errors stands in for attempts, as in `progressPoints`; store attempts in the header if that skews accuracy.
-export function chapterRecordsSinceReset(records: readonly ChapterRecord[], resets: ReadonlyMap<number, number>, sessions: readonly SessionHeader[], book: { textHash: string; chapters: readonly { start: number; end: number }[] }): ChapterRecord[] {
+export function chapterRecordsSinceReset(records: readonly ChapterRecord[], resets: ReadonlyMap<number, number>, sessions: readonly SessionHeader[], book: { textHash: string; chapters: readonly { start: number; end: number }[] }, remaps: readonly Remap[] = []): ChapterRecord[] {
 	const result = records.filter(record => !resets.has(record.chapter));
 	for (const [index, resetAt] of resets) {
 		const chapter = book.chapters[index];
 		if (!chapter) continue;
-		const typed = sessions.filter(session => session.startedAt > resetAt && sessionInChapter(session, book.textHash, chapter));
+		const typed = sessions.filter(session => session.startedAt > resetAt && sessionInChapter(session, book.textHash, chapter, remaps));
 		if (!typed.length) continue;
 		const record: ChapterRecord = { bookId: typed[0]!.bookId, chapter: index, attempts: 0, errors: 0, matchedChars: 0, activeMs: 0, lastTypedDay: '' };
 		for (const session of typed) {

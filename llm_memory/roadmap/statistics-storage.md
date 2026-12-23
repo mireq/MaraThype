@@ -104,7 +104,7 @@ Record every keystroke and every committed alignment op cheaply and durably, kee
 
 ## S7. Book versioning
 - [x] S7.1 Every session, raw chunk and progress record stores bookId + contentHash (needs B1.3). — [diary](../diary/2026-12-22_book_versioning.md)
-- [ ] S7.2 On hash mismatch at load, remap the offset using the pipeline offset map (needs B6.1). Blocker: no remap files yet.
+- [x] S7.2 On hash mismatch at load, remap the offset using the pipeline offset map. — [diary](../diary/2026-12-23_book_versioning.md). Unchecked: real browser.
 - [x] S7.3 Fallback remap: search the 64-char context snippet near the old offset; ask the user if not found. Decision: not found offers the paragraph at the same share of the chapter or a restart; Escape keeps the estimate. Unchecked: real browser; searches only the same chapter index. — [diary](../diary/2026-12-22_book_versioning.md)
 - [x] S7.4 Keep old raw hashes and preserve existing aggregates when a book version is unavailable. A full rebuild requires all versions. — [diary](../diary/2026-12-23_book_versioning.md)
 

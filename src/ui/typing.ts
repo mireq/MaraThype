@@ -1,4 +1,5 @@
-import { loadBook as fetchBook } from '../book/books.ts';
+import { loadBook as fetchBook, loadRemaps } from '../book/books.ts';
+import { remapOffset } from '../book/remap.ts';
 import { type Alternatives, Engine, ENGINE_VERSION, OP } from '../engine/engine.ts';
 import type { ReaderBook } from '../book/html.ts';
 import { databaseEvents, flagsFromRecord, fromRecord, loadLastChapter, loadProgress, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, pruneRawChunks, quotaExceeded, rebuildAggregates, remapProgress, requestPersistence, resetChapter, restartChapterAt, saveFlush, saveLastChapter, saveProgressOnly, SessionClock, skippedState, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from '../store/storage.ts';
@@ -1147,7 +1148,9 @@ async function openChapter(next: ReaderBook, nextId: string, index: number, sync
 	if (version !== openVersion) return;
 	if (syncing && (!typingShown || !canSync() || book !== next || chapterIndex !== index || !record || (record.updatedAt ?? 0) <= loadedProgressTime)) return;
 	const sameText = record?.textHash === next.textHash;
-	let remap = record && !sameText ? remapProgress(record, next.text, chapter.start, chapter.end) : null;
+	const chained = record && !sameText && Number.isInteger(record.offset) ? remapOffset(await loadRemaps(nextId), record.textHash, next.textHash, record.offset!) : undefined;
+	if (version !== openVersion) return;
+	let remap = record && !sameText ? remapProgress(record, next.text, chapter.start, chapter.end, chained) : null;
 	if (remap && !remap.exact) {
 		// Asked before any state changes, so no flush runs for a half-switched chapter meanwhile.
 		const share = Math.round(100 * (remap.offset - chapter.start) / Math.max(chapter.end - chapter.start, 1));

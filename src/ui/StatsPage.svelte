@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { defaultBookId, loadBook } from '../book/books.ts';
+	import { defaultBookId, loadBook, loadRemaps } from '../book/books.ts';
 	import { PHYSICAL_KEY_ORDER, speed } from '../store/stats.ts';
 	import { loadBookSessions, loadChapterResets, loadChapterStats, loadDaily, loadDayUnits, loadSessions, loadTrainingNeeds } from '../store/storage.ts';
 	import { activityDays, chapterRecordsSinceReset, combinations, dayTotals, defaultRange, keyboardMap, progressPoints, sessionInChapter, type ActivityDay, type DayRange } from '../store/views.ts';
@@ -11,7 +11,7 @@
 	import { SESSION_STATS_EVENT } from './typing.ts';
 
 	// With a scope the page shows one chapter; the shell remounts the page when the scope changes.
-	let { revision, scope }: { revision: number; scope?: { bookId: string; chapter: number } } = $props();
+	let { revision, scope }: { revision: number; scope?: { bookId: string; chapter: number } | undefined } = $props();
 	let range = $state<DayRange>(defaultRange(Date.now()));
 	let keyShade = $state<'speed' | 'slips'>('speed');
 	let sessionId = $state<string | undefined>();
@@ -38,13 +38,13 @@
 
 	/** Keys and combinations are not stored per chapter, so the chapter view shows sessions and chapter totals only. */
 	async function loadChapter({ bookId, chapter: index }: { bookId: string; chapter: number }, from: string, to: string) {
-		const [book, sessions, chapterRecords, resets] = await Promise.all([loadBook(bookId), loadSessions(from, to), loadChapterStats(bookId), loadChapterResets(bookId)]);
+		const [book, remaps, sessions, chapterRecords, resets] = await Promise.all([loadBook(bookId), loadRemaps(bookId), loadSessions(from, to), loadChapterStats(bookId), loadChapterResets(bookId)]);
 		const chapter = book.chapters[index];
 		if (!chapter) throw new Error(`The book has no chapter ${index + 1}`);
 		const resetAt = resets.get(index);
 		const chapterResets = new Map(resetAt === undefined ? [] : [[index, resetAt]]);
-		const typed = sessions.filter(session => session.bookId === bookId && session.startedAt > (resetAt ?? -Infinity) && sessionInChapter(session, book.textHash, chapter)).toSorted((a, b) => b.startedAt - a.startedAt);
-		const records = resetAt === undefined ? chapterRecords : chapterRecordsSinceReset(chapterRecords, chapterResets, await loadBookSessions(bookId, resetAt), book);
+		const typed = sessions.filter(session => session.bookId === bookId && session.startedAt > (resetAt ?? -Infinity) && sessionInChapter(session, book.textHash, chapter, remaps)).toSorted((a, b) => b.startedAt - a.startedAt);
+		const records = resetAt === undefined ? chapterRecords : chapterRecordsSinceReset(chapterRecords, chapterResets, await loadBookSessions(bookId, resetAt), book, remaps);
 		const record = records.find(entry => entry.chapter === index);
 		const totals = record && record.attempts > 0 ? { wpm: speed([record]).wpm, accuracy: 1 - record.errors / record.attempts, activeMs: record.activeMs } : undefined;
 		return { sessions: typed, progress: progressPoints(typed), keys: new Map(), combos: { bigrams: [], trigrams: [] }, chapter: { title: chapter.title, totals } };

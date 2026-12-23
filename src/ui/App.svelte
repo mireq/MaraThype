@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { parseRoute, routeHash, type Route } from './router.ts';
 	import { defaultBookId } from '../book/books.ts';
 	import { databaseEvents, storageHistory } from '../store/storage.ts';
@@ -18,7 +19,8 @@
 	$effect(() => onroute(route));
 
 	let waitingWorker = $state<ServiceWorker | null>(null);
-	void worker?.then(registration => {
+	// The shell mounts once with the registration, so one subscription is enough.
+	void untrack(() => worker)?.then(registration => {
 		if (!registration) return;
 		// Another tab can activate the waiting worker, so every state change rechecks.
 		const check = () => (waitingWorker = registration.waiting);

@@ -63,6 +63,8 @@ test('progress of a changed text moves to its saved context, else to an estimate
 	const rewrittenChapter = [6, rewritten.indexOf('\nNext')] as const;
 	assert.deepEqual(remapProgress(recordAt(worst), rewritten, ...rewrittenChapter), { offset: rewritten.indexOf('Second'), exact: false }, 'the paragraph at the same share');
 	assert.deepEqual(remapProgress(recordAt(chapter[1]), rewritten, ...rewrittenChapter), { offset: rewrittenChapter[1], exact: true }, 'a finished chapter stays finished');
+	assert.deepEqual(remapProgress(recordAt(worst), rewritten, ...rewrittenChapter, rewritten.indexOf('quite')), { offset: rewritten.indexOf('quite'), exact: true }, 'the remap chain wins over the context search');
+	assert.deepEqual(remapProgress(recordAt(worst), changed, ...changedChapter, 0), { offset: changed.indexOf('it was the worst'), exact: true }, 'a chained offset in another chapter falls back to the context');
 	assert.equal(remapProgress(toRecord('book', 0, 'hash', new Engine(text, { chapter }).state()), changed, ...changedChapter), null, 'a record saved before positions');
 	const resumed = skippedState(...changedChapter, changed.indexOf('it was the worst'));
 	assert.equal(new Engine(changed, { chapter: changedChapter, state: resumed }).cursor(), resumed.anchor);

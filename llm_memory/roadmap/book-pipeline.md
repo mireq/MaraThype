@@ -9,7 +9,7 @@ Done for now: B2 cleaner core, B3.1–B3.4 and B3.6 lint and tests, B4.4 reader 
 1. B9.8 Review unmapped characters now that B3.6 reports them. B9.9 gives reviewers control over B9.7 rounds.
 2. B4.2 Offline access to stored books is complete. — [diary](../diary/2026-12-23_offline_shell.md)
 3. B12 PDF uploads (B12.4–B12.7) — TXT and Markdown are done; U18 needs the PDF page map and the stored file.
-4. B6 Remap saved positions before replacing published texts. S7.1 supplies the hashes.
+4. B6 offset remap is complete. — [diary](../diary/2026-12-23_book_versioning.md)
 5. B7 Scale, catalog, legal — explicitly late.
 6. B8 Non-English books — per-language typable-char tables.
 
@@ -64,11 +64,11 @@ Done for now: B2 cleaner core, B3.1–B3.4 and B3.6 lint and tests, B4.4 reader 
 - [x] B5.7 Chapter split check before review: nested-contents detection, `chapters` override mode, outlines per mode, codex structure check and re-split in the review app — [diary](../diary/2026-12-23_chapter_detection.md). Unchecked: repeated titles (`Chapter 1` in every part) are left to the review agent.
 
 ## B6. Versioning and offset remap
-- [ ] B6.1 A rebuild that changes the text writes a remap file from the previous textHash (needs B6.2). S7.1 already stores the hash.
-- [ ] B6.2 Diff paragraphs first, then chars inside changed paragraphs.
-- [ ] B6.3 Client applies the remap chain to per-chapter progress and stored statistics offsets (needs B6.1, S7.2).
+- [x] B6.1 A rebuild that changes the text writes a remap file from the previous textHash. — [diary](../diary/2026-12-23_book_versioning.md). Deploy: `public/books/<id>.remaps.json` is gitignored like the books; keep it with them.
+- [x] B6.2 Diff paragraphs first, then chars inside changed paragraphs. — [diary](../diary/2026-12-23_book_versioning.md)
+- [x] B6.3 Client applies the remap chain to per-chapter progress and session chapter views. — [diary](../diary/2026-12-23_book_versioning.md). Decision: stored sessions and raw chunks keep old offsets for replay (S7.4). Unchecked: real browser; a chained offset in another chapter is ignored; chapter list offsets and offline remaps.
 - [x] B6.4 Without a chain, search the saved context near the old offset. Decision: S7.3 offers an estimated paragraph or chapter restart if the search fails. — [diary](../diary/2026-12-23_roadmap.md)
-- [ ] B6.5 Test synthetic edits (typo fix, deleted paragraph, added paragraph).
+- [x] B6.5 Test synthetic edits (typo fix, deleted paragraph, added paragraph). — [diary](../diary/2026-12-23_book_versioning.md)
 
 ## B7. Scale, catalog, legal
 - [ ] B7.1 Sources: Standard Ebooks (CC0, already clean EPUB) first, Project Gutenberg EPUB second. Bulk fetch only through official mirrors or feeds, never by crawling.

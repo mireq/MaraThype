@@ -28,6 +28,7 @@ import regex
 import add_book
 from book_html import parse_book, parse_chapter, serialize_markup
 from cleaner import local, read_blocks
+from remap import write_remap
 from lint import ERRORS, SYMBOL_CATEGORIES, TYPING_MAP, WARNINGS
 from refine import apply_html_review, export_html_review, validate_text
 
@@ -472,12 +473,19 @@ def publish(directory, state, target):
 	add_book.book_directory(target)
 	public = add_book.ROOT / 'public' / 'books'
 	catalog_path = add_book.ROOT / 'src' / 'book' / 'catalog.json'
-	article = parse_book(output_path(directory).read_text(encoding='utf-8'))['article']
+	book = parse_book(output_path(directory).read_text(encoding='utf-8'))
+	article = book['article']
 	entry = {'id': target, 'title': article.get('data-title'), 'author': article.get('data-author')}
 	catalog = json.loads(catalog_path.read_text(encoding='utf-8'))
 	replaced = any(item['id'] == target for item in catalog)
 	public.mkdir(parents=True, exist_ok=True)
-	shutil.copyfile(output_path(directory), public / f'{target}.html')
+	published = public / f'{target}.html'
+	if published.is_file():
+		old = parse_book(published.read_text(encoding='utf-8'))
+		# Saved positions and statistics follow the remap chain to the new text (B6).
+		if old['textHash'] != book['textHash']:
+			write_remap(public / f'{target}.remaps.json', old, book)
+	shutil.copyfile(output_path(directory), published)
 	cover = directory / f'{directory.name}.jpg'
 	if cover.is_file():
 		shutil.copyfile(cover, public / f'{target}.jpg')

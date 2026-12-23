@@ -1,4 +1,5 @@
 import { bookHtml, parseBook, type ReaderBook } from './html.ts';
+import type { Remap } from './remap.ts';
 import { loadStoredBook } from '../store/storage.ts';
 import catalog from './catalog.json' with { type: 'json' };
 
@@ -91,4 +92,20 @@ export async function loadBook(id: string, base = '../'): Promise<ReaderBook> {
 	const legacy = await fetch(`${base}books/${encodeURIComponent(id)}.json`);
 	if (!legacy.ok) throw new Error(`HTTP ${legacy.status}`);
 	return parseBook(bookHtml(await legacy.json()));
+}
+
+/** Remap chain of a prebuilt book written when its text was replaced (B6); empty for uploads, books never replaced, or offline. */
+// shortcut: not stored with downloaded books, so offline the context search (S7.3) moves saved positions; cache it beside the book if offline updates matter.
+export async function loadRemaps(id: string, base = '../'): Promise<Remap[]> {
+	if (id.startsWith(uploadPrefix)) return [];
+	try {
+		const response = await fetch(`${base}books/${encodeURIComponent(id)}.remaps.json`);
+		if (!response.ok) return [];
+		const remaps: unknown = await response.json();
+		return Array.isArray(remaps) ? remaps : [];
+	}
+	catch {
+		// Offline or a fallback page instead of JSON: the callers fall back to the context search.
+		return [];
+	}
 }

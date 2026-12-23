@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LATENCY_BUCKETS, latencyBucket, PHYSICAL_KEY_ORDER, WORD_ORDER, type ChapterRecord, type DailyRecord, type DayUnitRecord } from './stats.ts';
 import { BEAT_PHASE_BUCKETS, SessionClock, type SessionHeader } from './storage.ts';
-import { activityDays, chapterRecordsSinceReset, combinations, dayTotals, defaultRange, errorTypeBreakdown, hesitationPoints, keyboardMap, metronomeAccuracy, MIN_WORD_ATTEMPTS, PAGE_CHARS, problemWords, warmUpCurve, MIN_KEY_SAMPLES, progressPoints, sampleWords, sessionChart } from './views.ts';
+import { activityDays, chapterRecordsSinceReset, combinations, dayTotals, defaultRange, errorTypeBreakdown, hesitationPoints, keyboardMap, metronomeAccuracy, MIN_WORD_ATTEMPTS, PAGE_CHARS, problemWords, warmUpCurve, MIN_KEY_SAMPLES, progressPoints, sampleWords, sessionChart, sessionInChapter } from './views.ts';
 import type { TrainingNeeds } from './weakKeys.ts';
 
 test('session chart smooths speed over the trailing 30 s and keeps errors per bucket', () => {
@@ -157,4 +157,8 @@ test('a reset chapter counts only its sessions after the reset; other chapters k
 	const records = chapterRecordsSinceReset([aggregate(0), aggregate(1)], new Map([[0, 20], [2, 20]]), sessions, book);
 	assert.deepEqual(records, [aggregate(1), { bookId: 'book', chapter: 0, attempts: 100, errors: 10, matchedChars: 90, activeMs: 60_000, lastTypedDay: '2026-12-22' }]);
 	assert.deepEqual(chapterRecordsSinceReset([aggregate(0)], new Map([[0, 100]]), sessions, book), [], 'no typing since the reset leaves no record');
+	const remaps = [{ from: 'old', to: 'hash', blocks: [[0, 150, 10]] as [number, number, number][] }];
+	assert.equal(sessionInChapter(sessions[2]!, 'hash', book.chapters[1]!, remaps), true, 'a session of an older text counts where the remap chain moves it');
+	assert.equal(sessionInChapter(sessions[2]!, 'hash', book.chapters[0]!, remaps), false);
+	assert.equal(sessionInChapter(sessions[2]!, 'hash', book.chapters[1]!), false, 'without a chain an older text counts nowhere');
 });

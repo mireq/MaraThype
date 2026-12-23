@@ -85,7 +85,7 @@ Calm, non-competitive typing trainer in the browser. User opens page, picks a cl
 7. Backup validation, restore preview, aggregate preservation and file merge are complete (S6.3, U6.7, S7.4, S6.5). Merges that require replay need the original book versions. — [diary](../diary/2026-12-23_backup.md)
 8. Settings search, previews and first-start setup are complete (U6.6, U6.14). — [diary](../diary/2026-12-23_first_start.md)
 9. Library size and removal controls are complete (B4.3). — [diary](../diary/2026-12-23_library_removal.md) Stored books open offline (U8.2, U8.3, B4.2). — [diary](../diary/2026-12-23_offline_shell.md) Storage protection and the clearing notice are complete (S5, U6.8). — [diary](../diary/2026-12-23_storage_persistence.md)
-10. Review unmapped characters (B9.8). Before replacing published book text, produce remap files (B6.2, B6.1), then consume them (S7.2, B6.3).
+10. Review unmapped characters (B9.8). Remap files for replaced published texts are complete (B6, S7.2). — [diary](../diary/2026-12-23_book_versioning.md)
 11. Add TXT and Markdown before PDF (B12). The PDF view (U18) needs both the page map and the stored file.
 12. Catalog and content selection (B7) — late.
 

@@ -228,3 +228,14 @@ All 179 EPUBs converted again with identical text hashes. Unmapped symbol and ma
 The two remaining symbol errors need local review. Winnie-the-Pooh has ¦ in EncyclopÃ¦dia. The Devil's Dictionary has ∺ before Adam. Language links in Švejk also remain. No local corrections applied.
 
 44 TypeScript engine and lint tests and 16 Python cleaner tests passed. Type checking passed. A review app check reported only ⅔ in a sample containing ASCII digits, approved numbers, a dagger and ⅔.
+
+## Local correction review
+
+None of the cases appear in the five published books. All of them are in staging EPUBs under `fixtures/staging/epub/`. Scratch output is in `~/temp/<project>/b98-review/`.
+
+- Švejk: added `overrides/svejk.json` with skip `.interwiki-extra` and `h6`. The source hides the language links with `display:none`. The only `h6` is the Wikisource export date. Output dropped 75 characters, with 0 errors and 39 chapters as before.
+- Winnie-the-Pooh: the source has the mojibake `EncyclopÃ¦dia`. It needs a text edit to `Encyclopædia` in agent review. Overrides only skip markup.
+- The Devil's Dictionary: the source has `Let us dissemble.∺Adam` inside `<pre>`. The character is likely a broken attribution dash. Not checked against a printed edition. It needs a text edit in agent review.
+- Ulysses: the boilerplate hit `Murtagh Gutenberg` is a character name in the book. It is a false positive, so keep it.
+- Franklin: the boilerplate hits are in the PG editor's Introduction and Production Notes front matter. Keeping or dropping that front matter is a user decision.
+- Krakatit `bęte`: still in the output. It is likely a typo for `bête`. Not checked against a printed edition.

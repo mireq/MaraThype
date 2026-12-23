@@ -22,3 +22,6 @@ Anna Karenina (`fixtures/books/graf-leo-tolstoy-anna-karenina`) came out as 35 c
 - Nested titles repeat (`Chapter 1` in each part, only the first gets `PART TWO, `). The review agent can set titles.
 - Modes only; no custom heading selector for books whose chapters are styled paragraphs.
 - Review app page with the 2MB Anna book did not give an a11y snapshot within 10 s (heavy page, not caused by this change).
+
+## Update
+- The user re-split Anna Karenina and uploaded it (2026-12-23). The remaining item is closed.

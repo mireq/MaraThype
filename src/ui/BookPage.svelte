@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { builtInBooks, loadBook } from '../book/books.ts';
+	import { builtInBooks, loadBook, loadRemaps } from '../book/books.ts';
 	import { speed, type ChapterRecord } from '../store/stats.ts';
 	import { loadBookSessions, loadChapterOffsets, loadChapterResets, loadChapterStats, loadLastChapter, loadStoredCover } from '../store/storage.ts';
 	import { chapterRecordsSinceReset } from '../store/views.ts';
@@ -20,7 +20,7 @@
 		try {
 			let resets: Map<number, number>;
 			[offsets, stats, last, resets] = await Promise.all([loadChapterOffsets(id), loadChapterStats(id), loadLastChapter(id), loadChapterResets(id)]);
-			if (resets.size) stats = chapterRecordsSinceReset(stats, resets, await loadBookSessions(id, Math.min(...resets.values())), book);
+			if (resets.size) stats = chapterRecordsSinceReset(stats, resets, await loadBookSessions(id, Math.min(...resets.values())), book, await loadRemaps(id));
 			cover = builtInBooks.some(entry => entry.id === id) ? builtInCoverUrl(id) : await loadStoredCover(id).then(blob => blob && URL.createObjectURL(blob));
 		}
 		catch (error) {

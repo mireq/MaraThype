@@ -138,6 +138,10 @@ class ReviewAppTest(unittest.TestCase):
 		self.assertEqual(json.loads(catalog.read_text()), [{'id': 'old', 'title': 'Book', 'author': ''}])
 		review_app.publish(self.directory, state, 'book')
 		self.assertEqual([item['id'] for item in json.loads(catalog.read_text())], ['old', 'book'])
+		self.assertFalse((public / 'book.remaps.json').exists(), 'a new book has no previous text')
+		(public / 'book.html').write_text(review_app.output_path(self.directory).read_text().replace('</p>', ' Old.</p>', 1))
+		review_app.publish(self.directory, state, 'book')
+		self.assertEqual([remap['to'] for remap in json.loads((public / 'book.remaps.json').read_text())], [review_app.parse_book((public / 'book.html').read_text())['textHash']])
 		with self.assertRaisesRegex(ValueError, 'lowercase'):
 			review_app.publish(self.directory, state, '../x')
 
