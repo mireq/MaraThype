@@ -650,7 +650,7 @@ export async function rebuildAggregates(loadBook: (bookId: string) => Promise<Bo
 			if (!syncing) console.error(error);
 		}
 	}
-	let result: RebuiltAggregates | undefined;
+	const summary: { replayed: number; skipped: RebuiltAggregates['skipped'] } = { replayed: 0, skipped: [] };
 	await put([], ['meta', 'sessions', 'rawChunks', 'daily', 'chapters', 'units', 'confusion', 'physKeys', 'dayUnits'], (transaction) => {
 		const meta = transaction.objectStore('meta');
 		const sessions = transaction.objectStore('sessions');
@@ -661,23 +661,23 @@ export async function rebuildAggregates(loadBook: (bookId: string) => Promise<Bo
 		const deviceRequest = meta.get(DEVICE_ID_NAME);
 		// Requests run in order, so the sessions and chunks are read here.
 		deviceRequest.onsuccess = () => {
-			let deviceId = (deviceRequest.result as { value: string } | undefined)?.value;
-			if (deviceId === undefined) {
-				deviceId = crypto.randomUUID();
-				meta.put({ name: DEVICE_ID_NAME, value: deviceId });
-			}
+			const deviceId = deviceRequest.result?.value ?? crypto.randomUUID();
 			const bookOf = (bookId: string, contentHash: string): BookText | undefined => {
 				const book = books.get(bookId);
 				return book?.textHash === contentHash ? book : undefined;
 			};
-			result = replayChunks(sessionsRequest.result as SessionHeader[], chunksRequest.result as RawChunk[], bookOf, deviceId);
+			const result = replayChunks(sessionsRequest.result as SessionHeader[], chunksRequest.result as RawChunk[], bookOf, deviceId);
+			summary.skipped = result.skipped;
 			// Never replace locally counted sessions with an incomplete replay.
-			if (countedChapters && result.sessions.length !== sessionsRequest.result.length) {
+			if (result.skipped.length) {
+				if (!countedChapters) return;
 				const countedBooks = new Set(countedChapters.result.map(key => (key as IDBValidKey[])[0]));
 				const replayed = new Set(result.sessions.map(session => session.sessionId));
 				if (sessionsRequest.result.some(session => !replayed.has(session.sessionId) && countedBooks.has(session.bookId))) return;
 			}
 			else meta.delete(SYNC_REBUILD);
+			summary.replayed = result.sessions.length;
+			if (!deviceRequest.result) meta.put({ name: DEVICE_ID_NAME, value: deviceId });
 			// shortcut: clears daily records of every device; keep other devices' days once S6.5 imports them.
 			for (const store of ['units', 'confusion', 'physKeys', 'daily', 'chapters', 'dayUnits']) {
 				if (!syncing || store !== 'daily') transaction.objectStore(store).clear();
@@ -693,7 +693,7 @@ export async function rebuildAggregates(loadBook: (bookId: string) => Promise<Bo
 			if (!syncing) for (const header of result.sessions) sessions.put(header);
 		};
 	});
-	return { replayed: result!.sessions.length, skipped: result!.skipped };
+	return summary;
 }
 
 type StoredBook = CleanBook | { title: string; html: string };

@@ -1338,7 +1338,7 @@ Object.assign(globalThis, {
 		if (input.readOnly) throw new Error('Only the writer tab may rebuild statistics');
 		save();
 		const result = await rebuildAggregates(fetchBook);
-		tabs.postMessage({ type: 'stats-updated' } satisfies TabMessage);
+		if (!result.skipped.length) tabs.postMessage({ type: 'stats-updated' } satisfies TabMessage);
 		return result;
 	},
 });

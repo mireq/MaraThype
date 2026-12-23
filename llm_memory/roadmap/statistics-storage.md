@@ -8,7 +8,7 @@ Record every keystroke and every committed alignment op cheaply and durably, kee
 2. ~~S2 Persistence core~~ — done 2026-12-15, except the takeover handoff message (S2.8).
 3. ~~S3 Aggregators~~ — done 2026-12-14.
 4. ~~S6.3 and U6.7 Backup validation and restore preview~~ — [diary](../diary/2026-12-23_backup.md)
-5. S7.4 Preserve aggregates when old book text is unavailable. Rebuild and sync both depend on this. S7.2 needs remap files from B6.1.
+5. ~~S7.4 Preserve aggregates when book text changes~~ — [diary](../diary/2026-12-23_book_versioning.md)
 6. S5 Durability — start with persistence and quota warnings (S5.1–S5.3). Preserve rebuild inputs before pruning raw history (S5.4).
 7. S8 Check the remaining view contracts and time queries on a long history. S9 statistics views are complete. — [diary](../diary/2026-12-23_roadmap.md)
 8. S4.5 Tune weak-key scoring after four weeks of real data. S4.1–S4.4 already produce rankings.
@@ -106,7 +106,7 @@ Record every keystroke and every committed alignment op cheaply and durably, kee
 - [x] S7.1 Every session, raw chunk and progress record stores bookId + contentHash (needs B1.3). — [diary](../diary/2026-12-22_book_versioning.md)
 - [ ] S7.2 On hash mismatch at load, remap the offset using the pipeline offset map (needs B6.1). Blocker: no remap files yet.
 - [x] S7.3 Fallback remap: search the 64-char context snippet near the old offset; ask the user if not found. Decision: not found offers the paragraph at the same share of the chapter or a restart; Escape keeps the estimate. Unchecked: real browser; searches only the same chapter index. — [diary](../diary/2026-12-22_book_versioning.md)
-- [ ] S7.4 Old raw chunks keep their old hash; per-char aggregates are text-independent and stay valid. Blocker: rebuild skips sessions whose old text is gone, then clears aggregates; keep old texts or keep their aggregates.
+- [x] S7.4 Keep old raw hashes and preserve existing aggregates when a book version is unavailable. A full rebuild requires all versions. — [diary](../diary/2026-12-23_book_versioning.md)
 
 ## S9. Statistics views (data side; charts in U12)
 - [x] S9.1 Session chart: speed smoothed over a 30 s window, errors on a second axis, from S3.14 buckets (user, 2026-12-09). — [diary](../diary/2026-12-22_statistics_views.md)

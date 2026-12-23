@@ -82,7 +82,7 @@ Calm, non-competitive typing trainer in the browser. User opens page, picks a cl
 4. ~~IndexedDB schema, migration runner and tab safety (S2.1, S2.2, S2.7, S2.9)~~ — done.
 5. ~~Statistics recorder + per-chapter progress on the new schema (S1, S2.3–S2.6, S3.12)~~ — done 2026-12-15. Open: takeover handoff message (S2.8). Unchecked: real browser for most S1–S3 items.
 6. ~~Settings, design and core screens~~ — U10, U5, home, library, book page, chapter end, reader mode, praise and statistics views are complete. Library removal and practice drills remain separate. — [diary](../diary/2026-12-23_roadmap.md)
-7. Backup validation and restore preview are complete (S6.3, U6.7). Preserve aggregates across missing book versions (S7.4) before relying on rebuilds for file merge (S6.5). — [diary](../diary/2026-12-23_backup.md)
+7. Backup validation, restore preview and aggregate preservation are complete (S6.3, U6.7, S7.4). Next: file merge (S6.5). Incomplete histories cannot be fully replayed. — [diary](../diary/2026-12-23_book_versioning.md)
 8. Finish settings search and preview (U6.6), then reuse the controls for first-start setup (U6.14). Error modes, praise and live statistics are available.
 9. Finish book size and removal controls (B4.3). Cache the app shell (U8.2) for offline access to stored books (B4.2, U8.3). Add storage protection (S5, U6.8) before pruning any history.
 10. Review unmapped characters (B9.8). Before replacing published book text, produce remap files (B6.2, B6.1), then consume them (S7.2, B6.3).

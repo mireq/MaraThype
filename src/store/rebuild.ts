@@ -50,9 +50,9 @@ export function replayChunks(sessions: readonly SessionHeader[], chunks: readonl
 	// Decay depends on the order of attempts, so sessions replay in start order.
 	for (const session of sessions.toSorted((a, b) => a.startedAt - b.startedAt)) {
 		const sessionChunks = chunksBySession.get(session.sessionId)?.toSorted((a, b) => a.seq - b.seq);
-		if (!sessionChunks?.length) continue;
 		let replayed: { header: SessionHeader; flushes: ReplayedFlush[] };
 		try {
+			if (!sessionChunks?.length) throw new Error('No raw chunks for this session');
 			const book = bookOf(session.bookId, session.contentHash);
 			if (!book) throw new Error(`Book ${session.bookId} with hash ${session.contentHash} is not available`);
 			const textKey = JSON.stringify([session.bookId, session.contentHash]);
@@ -121,6 +121,7 @@ function replaySession(session: SessionHeader, chunks: readonly RawChunk[], book
 	let header: SessionHeader = { ...session, activeMs: 0, errorsByType: {}, matchedChars: 0, latencyHistogram: new Array<number>(LATENCY_BUCKETS).fill(0), series: { chars: [], errors: [], activeMs: [] } };
 	const flushes: ReplayedFlush[] = [];
 	for (const chunk of chunks) {
+		if (chunk.contentHash !== session.contentHash) throw new Error(`Chunk ${chunk.seq} belongs to another book version`);
 		if (chunk.firstKey !== keyTimes.length) throw new Error(`Chunk ${chunk.seq} starts at key ${chunk.firstKey}, expected ${keyTimes.length}`);
 		// The page flushes before it opens another chapter, so one chunk is one chapter.
 		const chapter = book.chapters.findIndex(({ start, end }) => chunk.firstOffset >= start && chunk.firstOffset <= end);
