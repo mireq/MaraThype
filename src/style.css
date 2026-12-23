@@ -452,12 +452,12 @@ a { color: inherit; }
 .brand__name { font: 600 1.15rem/1 var(--font-serif); letter-spacing: -.01em; }
 
 /* ---------- App pages ---------- */
-:is(.settings-panel, .typing__settings-toggle, #more-menu, #settings-import-confirm) {
+:is(.settings-panel, #more-menu, #settings-import-confirm) {
 	color-scheme: var(--settings-mode, light dark);
 }
 /* Landing light and dark palettes (presentation/styles.css `:root`, `.theme-dark`) re-declared here, so sepia and color overrides on :root reach only the typing screen.
    Light or dark still follows `color-scheme` from :root: the system, or the theme setting. */
-.app-page, .settings-panel, .typing__settings-toggle, #more-menu, #settings-import-confirm {
+.app-page, .settings-panel, #more-menu, #settings-import-confirm {
 	--color-paper: light-dark(#f7e9d8, #1a1512);
 	--color-surface: light-dark(#fcf4e8, #241c17);
 	--color-ink: light-dark(#2b1b12, #ede3d6);
@@ -755,7 +755,6 @@ a { color: inherit; }
 .typing__menu { display: flex; align-items: center; gap: var(--space-1); margin-left: auto; }
 /* `.app-bar__link` look on a button, so the reset drops the control border. */
 .typing__menu .app-bar__link:not([hidden]) { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; background: transparent; color: var(--color-ink); font-size: 1.25rem; }
-.typing__menu .typing__settings-toggle:not([hidden]) { background: var(--color-paper); }
 .typing__menu .app-bar__link:is(:hover, [aria-expanded="true"], [aria-pressed="true"]) { background: var(--color-wash); }
 @container (max-width: 52rem) {
 	.typing__menu .app-bar__link:not([hidden]) { width: 32px; font-size: 1.1rem; }
