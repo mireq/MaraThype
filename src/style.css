@@ -780,7 +780,16 @@ a { color: inherit; }
 .settings-panel__head { display: flex; justify-content: space-between; align-items: center; padding: var(--space-4) var(--panel-gutter); border-bottom: var(--rule-strong); }
 .settings-panel .page-head__title { font-size: 2rem; font-weight: 400; }
 #settings-close { flex: none; width: 40px; height: 40px; margin-right: calc(-1 * var(--space-2)); padding: 0; font-size: var(--text-lg); }
-.settings-layout { container-type: inline-size; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-4) var(--panel-gutter) var(--space-8); }
+/* One scroller for all tab panels, because a search shows matches from several tabs at once. */
+.settings-body { overflow-y: auto; overscroll-behavior: contain; }
+.settings-search { position: sticky; top: 0; z-index: 1; display: block; padding: var(--panel-gutter) var(--panel-gutter) var(--space-2); background: var(--color-paper); }
+.settings-panel .settings-search input { width: 100%; }
+.settings-no-match { padding: var(--space-4) var(--panel-gutter); }
+.settings-body .search-miss { display: none; }
+.settings-layout { container-type: inline-size; padding: var(--space-4) var(--panel-gutter) var(--space-8); }
+[data-searching] .settings-layout:not(:last-child) { padding-bottom: 0; }
+/* Results come from every tab, so no tab reads as current. */
+[data-searching] .settings-tabs button[aria-selected="true"]:not(:hover) { background: transparent; color: inherit; }
 .settings-layout h3 { margin: 0 0 var(--space-2); font: var(--text-xl)/1.2 var(--font-serif); }
 .settings-layout h3:not(:first-child) { margin-top: var(--space-4); padding-top: var(--space-4); border-top: var(--rule-strong); }
 .settings-panel .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; min-width: 8.5rem; padding: 2px; background: var(--color-surface); }
@@ -799,6 +808,58 @@ a { color: inherit; }
 #more-menu button { display: block; width: 100%; text-align: left; border: 0; white-space: nowrap; }
 :is(#fonts, #more-menu) button:is(:hover, :focus, [aria-pressed="true"]) { background: var(--color-wash); }
 #fonts button span { display: block; font: var(--text-lg)/1.5 var(--reader-font-family); color: var(--color-ink); }
+/* Setting previews: a popover beside the row with one book fragment per choice (U6.6). */
+.settings-panel .field__control:has(.preview-toggle) { gap: var(--space-1); }
+/* Rows without a preview keep their controls in line with the rows that have one. */
+.settings-layout:has(.preview-toggle) .field:not(.field--stacked, :has(.preview-toggle)) > :last-child { margin-inline-end: calc(28px + var(--space-1)); }
+.settings-panel .preview-toggle { flex: none; width: 28px; height: 28px; padding: 0; color: var(--color-ink-muted); }
+.settings-panel .preview-toggle:hover { color: var(--color-ink); }
+.setting-preview { width: min(22rem, 100vw - 2 * var(--space-4)); padding: var(--space-3); border: var(--rule-strong); border-radius: var(--radius); background: var(--color-surface); color: var(--color-ink); box-shadow: var(--shadow-popup); font-size: var(--text-sm); }
+.setting-preview:popover-open:not(.setting-preview--help) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2) var(--space-3); }
+@supports (position-area: bottom) {
+	.setting-preview { inset: auto; margin: var(--space-1) 0; position-area: bottom span-left; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, bottom, top; }
+}
+.setting-preview[data-hover] { pointer-events: none; }
+.setting-preview__choice { font-weight: 600; color: var(--color-ink-muted); }
+.setting-preview--help p { margin: 0; }
+.setting-preview--help p + * { margin-top: var(--space-2); }
+.stand-ins { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: var(--space-1) var(--space-3); margin: var(--space-2) 0; }
+.stand-ins div { display: flex; align-items: baseline; gap: var(--space-2); }
+.stand-ins dt { min-width: 1.2em; font: var(--text-lg)/1.3 var(--reader-font-family); text-align: center; }
+.stand-ins dd { margin: 0; color: var(--color-ink-muted); }
+.stand-ins kbd { padding: 0 .3em; border: var(--rule-strong); border-radius: var(--radius-sm); color: var(--color-ink); font: var(--text-xs)/1.5 var(--font-mono); }
+.sample { display: block; min-width: 0; padding: var(--space-1) var(--space-3); border-radius: var(--radius-sm); background: var(--color-paper); color: var(--color-pending); font: 1.0625rem/2.1 var(--reader-font-family); white-space: nowrap; overflow: hidden; }
+.sample__typed { color: var(--typed-text-color); }
+.sample__mark { color: var(--typed-text-color); font-size: .75em; opacity: .4; }
+.sample__next { color: var(--next-word-color); }
+.sample__error { color: var(--error-color); background: var(--error-background); text-decoration: underline wavy var(--error-color) 1.5px; text-underline-offset: .2em; }
+.sample__caret { display: inline-block; width: var(--caret-width); height: 1.2em; margin-right: calc(-1 * var(--caret-width)); vertical-align: text-bottom; background: var(--caret-color); }
+.sample__praised { position: relative; color: var(--praise-color); }
+.sample__praise { position: absolute; left: 50%; top: -.6em; display: flex; align-items: center; color: var(--praise-color); font: 700 .6em/1 var(--font-sans); transform: translateX(-50%); }
+.sample__line, .sample__head, .sample__bar { display: block; }
+.sample__head, .sample__bar { display: flex; align-items: center; gap: var(--space-2); font: 400 var(--text-xs)/1.6 var(--font-sans); color: var(--color-ink-muted); font-variant-numeric: tabular-nums; }
+.sample__head { justify-content: space-between; letter-spacing: .09em; text-transform: uppercase; }
+.sample__bar { color: var(--color-ink); font-weight: 600; }
+.sample__bar .meter { flex: 0 1 6rem; height: 6px; border-radius: 3px; }
+.sample__stat { padding: 0 var(--space-2); border-radius: var(--radius-sm); background: var(--color-wash); }
+.sample__stat--wpm { background: var(--color-primary); color: var(--color-on-primary); }
+/* Caret segments: the sample caret uses the panel text color on the chosen segment, so it shows on the primary background. */
+.settings-panel .caret-choices { width: 100%; }
+.settings-panel .caret-choices .segmented__option { display: grid; justify-items: center; gap: var(--space-1); padding-block: var(--space-2); }
+.caret-choices .segmented__option { --sample-caret: var(--caret-color); }
+.caret-choices .segmented__option[aria-pressed="true"] { --sample-caret: currentColor; }
+.caret-sample { position: relative; display: inline-block; font: 400 var(--text-lg)/1.3 var(--reader-font-family); }
+/* Monospace keeps the walking caret on char edges, since it moves in `ch` steps. */
+.caret-sample--moving { font-family: var(--font-mono); }
+.caret-sample__at { position: relative; }
+.caret-sample__caret { position: absolute; inset: 0 auto 0 0; width: 1ch; box-shadow: inset var(--caret-width) 0 var(--sample-caret); }
+.caret-sample__at .caret-sample__caret { width: 100%; }
+:is(.caret-sample[data-shape="block"], :root[data-caret-shape="block"] .caret-sample:not([data-shape])) .caret-sample__caret { box-shadow: none; background: color-mix(in srgb, var(--sample-caret) 40%, transparent); }
+:is(.caret-sample[data-shape="underline"], :root[data-caret-shape="underline"] .caret-sample:not([data-shape])) .caret-sample__caret { box-shadow: inset 0 calc(-1 * var(--caret-width)) var(--sample-caret); }
+.caret-sample--moving .caret-sample__caret { animation: caret-walk 3s ease-out infinite; }
+.caret-sample[data-movement="jump"] .caret-sample__caret { animation-timing-function: step-end; }
+.caret-sample[data-blink="blink"] .caret-sample__caret { animation: caret-blink 1s step-end infinite; }
+@keyframes caret-walk { 0%, 15% { translate: 0; } 25%, 40% { translate: 1ch; } 50%, 65% { translate: 2ch; } 75%, 100% { translate: 3ch; } }
 /* Scheme previews: each shows the reader in its own palette; the option frame keeps panel colors, so the selection reads on every scheme. */
 .scheme-list:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
 /* Two classes outrank the shared `button:not(.button)` control look. */

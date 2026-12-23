@@ -14,7 +14,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 7. [x] U10 Settings system (21 of 21) — [diary](../diary/2026-12-23_roadmap.md)
 8. [x] U5 Calm design system (19 of 19) — [diary](../diary/2026-12-23_roadmap.md)
 9. [x] U17 Whitespace display (4 of 4) — [diary](../diary/2026-12-17_whitespace.md)
-10. [ ] U6 Screens (25 of 39) — finish settings search and preview (U6.6), then reuse the controls for first-start setup (U6.14).
+10. [ ] U6 Screens (26 of 39) — reuse the controls for first-start setup (U6.14).
 11. [ ] U18 PDF page view (0 of 5) — U6.4 is ready. Wait for the page map and stored PDF (B12.5, B12.6).
 12. [ ] U7 Accessibility (2 of 10) — audit the existing screens now.
 13. [ ] U8 Offline / PWA (1 of 6) — downloaded books already load from cache. Cache the app shell next.
@@ -120,7 +120,8 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 - [x] U6.3 Book page: chapter list with progress, WPM and accuracy per chapter; choosing a chapter opens the typing screen, which resumes at its own offset (needs S3.12, S2.5). Decision: then remove the book and chapter selects from the settings panel (user, 2026-12-16, moved from the bar 2026-12-17). Unchecked: Firefox, narrow layout; `reader-test.html` stops at an earlier, pre-existing failure. — [diary](../diary/2026-12-17_book_page.md)
 - [x] U6.4 Reader screen: text surface plus a hidden-by-default top bar (book, chapter, menu). Decision: bar hides while typing, shows on hover or focus; selects and upload stay in it until U6.1 and U6.3. — [diary](../diary/2026-12-15_typing_screen.md)
 - [x] U6.5 Stats views, only on request: session, global progress, keyboard map, combinations (U12). Decision: one `#/stats` page with a Stats link in the app header. Unchecked: Firefox, Safari, dark mode. — [diary](../diary/2026-12-22_stats_page.md)
-- [ ] U6.6 Settings screen generated from the U10 registry: grouped, searchable, each option with a live preview. Decision: a panel opened from the typing menu (Books, Chapters, Settings, Intro), not a page; `#/settings` route removed (user, 2026-12-17).
+- [x] U6.6 Settings screen generated from the U10 registry: grouped, searchable, each option with a live preview. Decision: a panel opened from the typing menu (Books, Chapters, Settings, Intro), not a page; `#/settings` route removed (user, 2026-12-17). Unchecked: Firefox, Safari. — [diary](../diary/2026-12-23_settings_layout.md)
+    - [x] Search field above the tabs' content; it lists matches from every tab (user, 2026-12-23). — [diary](../diary/2026-12-23_settings_layout.md)
     - [x] Open the reader and settings from the app menu, using the current or last book and falling back to Pride and Prejudice, chapter 1. — [diary](../diary/2026-12-17_settings_panel.md)
     - [x] Auto, Dark and Light modes apply across the app and leave the presentation independent. — [diary](../diary/2026-12-17_settings_panel.md)
     - Decision: use a segmented control with “Show” and “Hide” for every binary visibility setting (user, 2026-12-17).
@@ -133,10 +134,10 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
     - [x] On narrow screens, place settings at the bottom and limit the panel to 50% of the viewport height. — [diary](../diary/2026-12-23_settings_layout.md)
     - [x] On wide screens, allow a sidebar only if it fits within 50% of the viewport width. Otherwise use the bottom panel. — [diary](../diary/2026-12-23_settings_layout.md)
     - Decision: no panel fade and no extra previews; the open book shows every change live (user, 2026-12-23).
-    - [ ] Preview popover for settings whose effect the current text may not show: return symbols, space marks, next word, word speed praise, errors. It shows a small book fragment for each choice. Decision: native `popover` placed with CSS anchor positioning next to its row (user, 2026-12-23).
-    - [ ] ASCII stand-ins popover as help: which typographic chars the typist may type as ASCII, and with which keys.
-    - [ ] Caret shape, movement and blink as segmented controls; each segment shows a small book fragment with that caret.
-    - [ ] Preview popovers for the progress settings: chapter progress, page and chapter, WPM, WPM and accuracy, error count.
+    - [x] Preview popover for settings whose effect the current text may not show: return symbols, space marks, next word, word speed praise, errors. It shows a small book fragment for each choice. Decision: native `popover` placed with CSS anchor positioning next to its row (user, 2026-12-23). — [diary](../diary/2026-12-23_settings_layout.md)
+    - [x] ASCII stand-ins popover as help: which typographic chars the typist may type as ASCII, and with which keys. — [diary](../diary/2026-12-23_settings_layout.md)
+    - [x] Caret shape, movement and blink as segmented controls; each segment shows a small book fragment with that caret. — [diary](../diary/2026-12-23_settings_layout.md)
+    - [x] Preview popovers for the progress settings: page and chapter, chapter progress, WPM and accuracy, error count (user, 2026-12-23). — [diary](../diary/2026-12-23_settings_layout.md)
 - [x] U6.7 Preview the backup before confirming replacement. — [diary](../diary/2026-12-23_backup.md)
     - [x] Export JSON and confirm before replacing local data on restore. — [diary](../diary/2026-12-23_roadmap.md)
 - [ ] U6.8 Storage notice: request `navigator.storage.persist()` after first finished session; explain the risk of browser data clearing.

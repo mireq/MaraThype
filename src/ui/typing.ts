@@ -15,14 +15,81 @@ import { routeHash, type Route } from './router.ts';
 // Inlined, not an image, so the logo follows the theme colors.
 import logo from '../../presentation/assets/logo.svg?raw';
 
+// Book fragments for choices the open text may not show yet (U6.6); sample classes draw each mark regardless of the live setting.
+const typed = (text: string) => `<span class="sample__typed">${text}</span>`;
+const sampleCaret = '<span class="sample__caret"></span>';
+const sampleError = (text: string) => `<span class="sample__error">${text}</span>`;
+const sampleMark = (mark: string) => `<span class="sample__mark">${mark}</span>`;
+const sampleText = '<span class="sample__line">It is a truth universally</span>';
+const sampleBar = (content: string) => `<span class="sample__bar">${content}</span>${sampleText}`;
+const settingPreviews: Partial<Record<string, [choice: string, sample: string][]>> = {
+	showReturns: [
+		['Show', `${typed('in want of a wife.')}${sampleMark('↵')}<br>${sampleCaret}However little known`],
+		['Hide', `${typed('in want of a wife.')}<br>${sampleCaret}However little known`],
+	],
+	showSpaces: [
+		['Show', `${typed(`It${sampleMark('·')}is${sampleMark('·')}a${sampleMark('·')}`)}${sampleCaret}truth${sampleMark('·')}universally`],
+		['Hide', `${typed('It is a ')}${sampleCaret}truth universally`],
+	],
+	showNextWord: [
+		['Show', `${typed('It is a ')}${sampleCaret}<span class="sample__next">truth</span> universally`],
+		['Hide', `${typed('It is a ')}${sampleCaret}truth universally`],
+	],
+	showWordPraise: [
+		['Show', `${typed('It is a ')}<span class="sample__praised">truth<span class="sample__praise">92<span class="praise__stars">★</span></span></span>${typed(' ')}${sampleCaret}universally`],
+		['Hide', `${typed('It is a truth ')}${sampleCaret}universally`],
+	],
+	errorDisplay: [
+		['Show', `${typed(`It i${sampleError('z')} a truth univ`)}${sampleError('a')}${typed('rs')}${sampleCaret}ally`],
+		['Recent', `${typed('It iz a truth univ')}${sampleError('a')}${typed('rs')}${sampleCaret}ally`],
+		['Hide', `${typed('It iz a truth univars')}${sampleCaret}ally`],
+	],
+	showPosition: [
+		['Show', `<span class="sample__head"><span>Chapter 1</span><span>Page 3 of 12</span></span>${sampleText}`],
+		['Hide', sampleText],
+	],
+	showChapterProgress: [
+		['Show', sampleBar('<span class="meter"><span class="meter__fill" style="--value: .4"></span></span>40%')],
+		['Hide', sampleText],
+	],
+	showLiveStats: [
+		['Show', sampleBar('<span class="sample__stat sample__stat--wpm"><strong>64</strong> wpm</span><span class="sample__stat"><strong>97%</strong> accuracy</span>')],
+		['Hide', sampleText],
+	],
+	showLiveErrors: [
+		['Show', sampleBar('<span class="sample__stat"><strong>3</strong> errors</span>')],
+		['Hide', sampleText],
+	],
+};
+
+function previewToggle(key: string, label: string): string {
+	const choices = settingPreviews[key];
+	if (!choices) return '';
+	return `<button class="button button--ghost button--small preview-toggle" type="button" popovertarget="preview-${key}" aria-label="Preview ${label}" title="Preview"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+		<div class="setting-preview" id="preview-${key}" popover role="group" aria-label="${label} preview">${choices.map(([choice, sample]) =>
+			`<span class="setting-preview__choice">${choice}</span><span class="sample">${sample}</span>`).join('')}</div>`;
+}
+
+// Common typographic chars first; the full table has hundreds of entries.
+const standInExamples = ['“', '”', '„', '«', '»', '‘', '’', '—', '–', '…', 'æ', 'œ', 'ß', '½', '£', '€', '°', '×'];
+function standInHelp(): string {
+	const standIns: Record<string, string[]> = typingMap;
+	return `<button class="button button--ghost button--small preview-toggle" type="button" popovertarget="help-allowStandIns" aria-label="About ASCII stand-ins" title="Help"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></svg></button>
+		<div class="setting-preview setting-preview--help" id="help-allowStandIns" popover role="note" aria-label="ASCII stand-ins">
+		<p>On: a plain keyboard key counts for a typographic character. Off: type each character exactly.</p>
+		<dl class="stand-ins">${standInExamples.map(char => `<div><dt>${char}</dt><dd>${standIns[char]!.map(key => `<kbd>${key}</kbd>`).join(' or ')}</dd></div>`).join('')}</dl>
+		<p>${Object.keys(standIns).length} characters in total.</p></div>`;
+}
+
 function visibilityControl(key: 'showReturns' | 'showSpaces' | 'showNextWord' | 'showWordPraise' | 'showChapterProgress' | 'showLiveStats' | 'showLiveErrors' | 'showGhost' | 'showMetronome' | 'keySound' | 'allowStandIns' | 'errorDisplay'): string {
 	const audio = key === 'keySound' || key === 'showMetronome' || key === 'allowStandIns';
-	return `<div class="field"><span class="field__label" id="${key}-label">${SETTINGS[key].label}</span>
+	const { label } = SETTINGS[key];
+	return `<div class="field"><span class="field__label" id="${key}-label">${label}</span>
 		<div class="field__control"><span class="segmented" role="group" aria-labelledby="${key}-label">
 			<button class="segmented__option" type="button" data-visibility="${key}" value="shown">${audio ? 'On' : 'Show'}</button>
 			${key === 'errorDisplay' ? '<button class="segmented__option" type="button" data-visibility="errorDisplay" value="recent">Recent</button>' : ''}
 			<button class="segmented__option" type="button" data-visibility="${key}" value="hidden">${audio ? 'Off' : 'Hide'}</button>
-		</span></div></div>`;
+		</span>${key === 'allowStandIns' ? standInHelp() : previewToggle(key, label)}</div></div>`;
 }
 
 function choiceLabel(value: string): string {
@@ -35,7 +102,19 @@ function choiceLabel(value: string): string {
 	return labels[value] ?? value.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 }
 
-function choiceControl(key: 'caretShape' | 'caretMovement' | 'caretBlink' | 'wpmWindow'): string {
+// Each segment shows the caret it picks on a word; movement and blink samples take the chosen shape.
+function caretControl(key: 'caretShape' | 'caretMovement' | 'caretBlink'): string {
+	const sample = (value: string) => key === 'caretShape'
+		? `<span class="caret-sample" data-shape="${value}">tru<span class="caret-sample__at">t<span class="caret-sample__caret"></span></span>h</span>`
+		: key === 'caretMovement'
+			? `<span class="caret-sample caret-sample--moving" data-movement="${value}">truth<span class="caret-sample__caret"></span></span>`
+			: `<span class="caret-sample" data-blink="${value}">tru<span class="caret-sample__at">t<span class="caret-sample__caret"></span></span>h</span>`;
+	return `<div class="field field--stacked"><span class="field__label" id="${key}-label">${SETTINGS[key].label}</span>
+		<span class="segmented caret-choices" role="group" aria-labelledby="${key}-label">${SETTINGS[key].choices.map(value =>
+			`<button class="segmented__option" type="button" data-caret="${key}" value="${value}">${choiceLabel(value)}<span aria-hidden="true">${sample(value)}</span></button>`).join('')}</span></div>`;
+}
+
+function choiceControl(key: 'wpmWindow'): string {
 	return `<label class="field"><span class="field__label">${SETTINGS[key].label}</span>
 		<span class="navigation-select"><select data-choice="${key}">${SETTINGS[key].choices.map(value =>
 			`<option value="${value}">${choiceLabel(value)}</option>`).join('')}</select></span></label>`;
@@ -104,6 +183,9 @@ app.innerHTML = `<div class="typing"><header class="wrap typing__bar"><a class="
 		<h2 class="page-head__title" id="settings-title">Settings</h2>
 		<button class="button button--ghost button--small" id="settings-close" type="button" aria-label="Close settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
 	</header>
+	<div class="settings-body">
+	<search class="settings-search"><input type="search" id="settings-search" placeholder="Search settings" aria-label="Search settings" autocomplete="off"></search>
+	<p class="hint settings-no-match" id="settings-no-match" role="status" hidden>No setting matches.</p>
 	<div class="settings-layout" role="tabpanel" id="panel-appearance" aria-labelledby="tab-appearance">
 		<h3>Appearance</h3>
 		<div class="field">
@@ -150,18 +232,18 @@ app.innerHTML = `<div class="typing"><header class="wrap typing__bar"><a class="
 		${visibilityControl('errorDisplay')}
 		${visibilityControl('allowStandIns')}
 		<h3>Caret</h3>
-		${choiceControl('caretShape')}
-		${choiceControl('caretMovement')}
-		${choiceControl('caretBlink')}
+		${caretControl('caretShape')}
+		${caretControl('caretMovement')}
+		${caretControl('caretBlink')}
 	</div>
 	<div class="settings-layout" role="tabpanel" id="panel-progress" aria-labelledby="tab-progress" hidden>
 		<h3>Progress</h3>
 		<div class="field">
-			<div><span class="field__label" id="position-label">${SETTINGS.showPosition.label}</span><p class="field__hint">Above the book text</p></div>
+			<span class="field__label" id="position-label">${SETTINGS.showPosition.label}</span>
 			<div class="field__control"><span class="segmented" role="group" aria-labelledby="position-label">
 				<button class="segmented__option" type="button" id="show-position">Show</button>
 				<button class="segmented__option" type="button" id="hide-position">Hide</button>
-			</span></div>
+			</span>${previewToggle('showPosition', SETTINGS.showPosition.label)}</div>
 		</div>
 		${visibilityControl('showChapterProgress')}
 		${visibilityControl('showLiveStats')}
@@ -188,6 +270,7 @@ app.innerHTML = `<div class="typing"><header class="wrap typing__bar"><a class="
 		</div>
 		<p class="hint" id="settings-file-status" role="status"></p>
 		</details>
+	</div>
 	</div>
 </aside>
 <main class="typing__page"><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Zen-type was updated in another tab. <button id="reload" type="button">Reload</button></p>
@@ -253,6 +336,41 @@ document.querySelector('#session-stats')!.addEventListener('click', () => {
 });
 const settingsPanel = document.querySelector<HTMLElement>('#settings')!;
 const tabButtons = [...settingsPanel.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+const settingsBody = settingsPanel.querySelector<HTMLElement>('.settings-body')!;
+const settingsSearch = settingsPanel.querySelector<HTMLInputElement>('#settings-search')!;
+const settingsNoMatch = settingsPanel.querySelector<HTMLElement>('#settings-no-match')!;
+// A search shows matches from every tab; a class, not `hidden`, so it never fights the settings that hide their own rows.
+function filterSettings(): void {
+	const query = settingsSearch.value.trim().toLocaleLowerCase();
+	let anyMatch = false;
+	for (const tab of tabButtons) {
+		const panel = document.getElementById(tab.getAttribute('aria-controls')!)!;
+		const sections: { heading: Element; items: Element[] }[] = [];
+		for (const item of panel.children) {
+			if (item.tagName === 'H3') sections.push({ heading: item, items: [] });
+			else sections.at(-1)?.items.push(item);
+		}
+		let panelMatch = false;
+		for (const { heading, items } of sections) {
+			// A matching heading keeps its whole section, so "sound" lists every sound setting.
+			const headingMatch = heading.textContent!.toLocaleLowerCase().includes(query);
+			let sectionMatch = false;
+			for (const item of items) {
+				const name = item.querySelector('.field__label')?.textContent ?? item.getAttribute('aria-label') ?? '';
+				const match = !query || headingMatch || name.toLocaleLowerCase().includes(query);
+				item.classList.toggle('search-miss', !match);
+				if (match && !(item as HTMLElement).hidden) sectionMatch = true;
+			}
+			heading.classList.toggle('search-miss', query !== '' && !sectionMatch);
+			panelMatch ||= sectionMatch;
+		}
+		panel.hidden = query ? !panelMatch : tab.getAttribute('aria-selected') !== 'true';
+		anyMatch ||= panelMatch;
+	}
+	settingsNoMatch.hidden = !query || anyMatch;
+	settingsPanel.toggleAttribute('data-searching', query !== '');
+}
+settingsSearch.oninput = filterSettings;
 for (const [index, tab] of tabButtons.entries()) {
 	tab.onclick = () => {
 		for (const item of tabButtons) {
@@ -260,6 +378,9 @@ for (const [index, tab] of tabButtons.entries()) {
 			item.setAttribute('aria-selected', String(item === tab));
 			document.getElementById(item.getAttribute('aria-controls')!)!.hidden = item !== tab;
 		}
+		settingsSearch.value = '';
+		filterSettings();
+		settingsBody.scrollTop = 0;
 	};
 	tab.onkeydown = event => {
 		let next = index;
@@ -386,6 +507,35 @@ for (const button of settingsPanel.querySelectorAll<HTMLButtonElement>('[data-vi
 		if (key === 'showMetronome') updateLiveAids();
 	};
 	settings.subscribe(values => button.setAttribute('aria-pressed', String(values[key] === value)));
+}
+// A mouse opens previews on hover; touch has no hover, so it keeps the click toggle.
+for (const toggle of settingsPanel.querySelectorAll<HTMLButtonElement>('.preview-toggle')) {
+	const preview = toggle.popoverTargetElement as HTMLElement;
+	// While hover-opened, `data-hover` lets the pointer pass through the preview to the rows it covers.
+	const setHover = (hover: boolean) => preview.toggleAttribute('data-hover', hover);
+	toggle.onpointerenter = event => {
+		if (event.pointerType !== 'mouse' || preview.matches(':popover-open')) return;
+		// `source` makes the button the anchor, as a click on `popovertarget` does.
+		preview.showPopover({ source: toggle });
+		setHover(true);
+	};
+	toggle.onpointerleave = event => {
+		if (event.pointerType === 'mouse' && preview.hasAttribute('data-hover')) preview.hidePopover();
+	};
+	// A click on a hovered preview pins it open instead of toggling it shut.
+	toggle.onclick = event => {
+		if (!preview.hasAttribute('data-hover')) return;
+		event.preventDefault();
+		setHover(false);
+	};
+	preview.addEventListener('toggle', () => {
+		if (!preview.matches(':popover-open')) setHover(false);
+	});
+}
+for (const button of settingsPanel.querySelectorAll<HTMLButtonElement>('[data-caret]')) {
+	const key = button.dataset.caret as Parameters<typeof caretControl>[0];
+	button.onclick = () => settings.set(key, button.value as typeof settings.values[typeof key]);
+	settings.subscribe(values => button.setAttribute('aria-pressed', String(values[key] === button.value)));
 }
 for (const select of settingsPanel.querySelectorAll<HTMLSelectElement>('[data-choice]')) {
 	const key = select.dataset.choice as Parameters<typeof choiceControl>[0];
@@ -998,7 +1148,13 @@ document.querySelector<HTMLButtonElement>('#settings-close')!.addEventListener('
 });
 settingsPanel.addEventListener('keydown', (event) => {
 	if (event.key !== 'Escape') return;
-	if (fonts.matches(':popover-open')) return;
+	if (event.target === settingsSearch && settingsSearch.value) {
+		settingsSearch.value = '';
+		filterSettings();
+		return;
+	}
+	// The open font list or preview closes first; the panel stays.
+	if (settingsPanel.querySelector(':popover-open')) return;
 	if (CSS.supports('selector(:open)') && settingsPanel.querySelector('select:open')) return;
 	showSettings(false);
 	input.focus();
