@@ -173,12 +173,12 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 - [ ] U7.9 Audit the landing page and app against WCAG 2.2 Level AA and record failures by success criterion.
 
 ## U8. Offline / PWA
-- [ ] U8.1 Web app manifest, icons, `display: standalone`.
+- [x] U8.1 Web app manifest, icons, `display: standalone`. — [diary](../diary/2026-12-23_offline_shell.md)
 - [x] U8.2 Service worker: precache app shell (hashed assets) at install; network-first for `index.html`. — [diary](../diary/2026-12-23_offline_shell.md)
 - [x] U8.3 Open downloaded books fully offline after the first visit. — [diary](../diary/2026-12-23_offline_shell.md)
     - [x] Load downloaded books cache-first from a separate cache (B4.2). — [diary](../diary/2026-12-23_roadmap.md)
-- [ ] U8.4 Update flow: new version waits; quiet "update available, reload" note outside a typing session.
-- [ ] U8.5 Install prompt: custom button on `beforeinstallprompt` (Chromium); short instructions for Safari and Firefox.
+- [x] U8.4 Update flow: new version waits; quiet "update available, reload" note outside a typing session. — [diary](../diary/2026-12-23_offline_shell.md)
+- [ ] U8.5 Install prompt: custom button on `beforeinstallprompt` (Chromium); short instructions for Safari and Firefox. Unchecked: code done, install button and Safari/Firefox steps not tried in a real browser. — [diary](../diary/2026-12-23_offline_shell.md)
 
 ## U9. Test automation
 - [ ] U9.1 Unit tests (Vitest) for the input adapter with recorded event sequences per browser.

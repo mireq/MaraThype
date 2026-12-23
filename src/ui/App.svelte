@@ -12,10 +12,47 @@
 	// Inlined, not an image, so the logo follows the theme colors.
 	import logo from '../../presentation/assets/logo.svg?raw';
 
-	let { onroute }: { onroute: (route: Route) => void } = $props();
+	let { onroute, worker }: { onroute: (route: Route) => void; worker: Promise<ServiceWorkerRegistration | undefined> | undefined } = $props();
 	let route = $state(parseRoute(location.hash));
 	let revision = $state(0);
 	$effect(() => onroute(route));
+
+	let waitingWorker = $state<ServiceWorker | null>(null);
+	void worker?.then(registration => {
+		if (!registration) return;
+		// Another tab can activate the waiting worker, so every state change rechecks.
+		const check = () => (waitingWorker = registration.waiting);
+		const watch = (candidate: ServiceWorker | null) => candidate?.addEventListener('statechange', check);
+		check();
+		watch(registration.waiting);
+		registration.addEventListener('updatefound', () => watch(registration.installing));
+	});
+	function reloadUpdate(): void {
+		navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+		waitingWorker?.postMessage('skip-waiting');
+	}
+
+	// Chromium only; other browsers install from their own menus.
+	type InstallPromptEvent = Event & { prompt(): Promise<unknown> };
+	let installPrompt = $state<InstallPromptEvent | undefined>();
+	$effect(() => {
+		const offer = (event: Event) => {
+			event.preventDefault();
+			installPrompt = event as InstallPromptEvent;
+		};
+		const installed = () => (installPrompt = undefined);
+		addEventListener('beforeinstallprompt', offer);
+		addEventListener('appinstalled', installed);
+		return () => {
+			removeEventListener('beforeinstallprompt', offer);
+			removeEventListener('appinstalled', installed);
+		};
+	});
+	function install(): void {
+		// The event allows one prompt; Chromium sends a new one if the user declines.
+		installPrompt?.prompt().catch(console.error);
+		installPrompt = undefined;
+	}
 
 	let storageLow = $state(false);
 	let quotaSmall = $state(false);
@@ -98,6 +135,9 @@
 				<a class="site-header__link" href={routeHash({ screen: 'stats' })} aria-current={route.screen === 'stats' ? 'page' : undefined}>Stats</a>
 				<!-- Settings live in the panel beside the book, so the link opens the reader too. -->
 				<a class="site-header__link" href={settingsHref}>Settings</a>
+				{#if installPrompt}
+					<button class="site-header__link" type="button" onclick={install}>Install</button>
+				{/if}
 				{#if import.meta.env.VITE_GOOGLE_CLIENT_ID}
 					<GoogleSync clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID} typing={route.screen === 'typing'} refresh={() => { syncedHistory(); revision++; }} />
 				{/if}
@@ -106,6 +146,13 @@
 	</header>
 	{#if route.screen !== 'typing'}
 	<main class="wrap">
+		{#if waitingWorker}
+			<div class="notice library__status" role="status">
+				<span class="notice__icon" aria-hidden="true">i</span>
+				<span class="notice__title">Update available</span>
+				<span class="notice__text">A new version of zen-type is ready. <button class="link-button" type="button" onclick={reloadUpdate}>Reload</button> to use it.</span>
+			</div>
+		{/if}
 		{#if storageLow || quotaSmall || persistenceDenied || backupDue}
 			<div class="notice library__status" role="status">
 				<span class="notice__icon" aria-hidden="true">i</span>

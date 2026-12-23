@@ -509,6 +509,8 @@ a { color: inherit; }
 .site-header__link { text-decoration: none; color: var(--color-ink-muted); transition: color var(--duration-fast) ease-out; }
 .site-header__link:hover, .site-header__link[aria-current="page"] { color: var(--color-ink); }
 .site-header__link[aria-current="page"] { text-decoration: underline 1px; text-underline-offset: 6px; }
+button.site-header__link, .link-button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.link-button { color: inherit; text-decoration: underline; }
 .running-head { display: flex; align-items: baseline; gap: var(--space-4); margin: 0 0 var(--space-8); font: 400 var(--text-xs)/1.6 var(--font-sans); letter-spacing: .09em; text-transform: uppercase; color: var(--color-ink-muted); }
 .running-head::after { content: ""; flex: 1; order: 1; border-top: var(--rule); transform: translateY(-.3em); }
 .running-head__number { font: italic 400 var(--text-lg)/1 var(--font-serif); letter-spacing: 0; text-transform: none; color: var(--color-leaf); }

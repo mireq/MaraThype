@@ -14,6 +14,8 @@
 		{ shelf: 'recent', label: 'Recently opened' },
 	];
 	const BACKUP_TYPES = '.gz,.json,application/gzip,application/json';
+	// Chromium shows an Install button in the header instead.
+	const showInstallSteps = !('onbeforeinstallprompt' in window) && !matchMedia('(display-mode: standalone)').matches && !('standalone' in navigator && navigator.standalone === true);
 	let { revision }: { revision: number } = $props();
 
 	let shelf = $state<Shelf>('all');
@@ -157,7 +159,8 @@
 		<button class="button button--quiet" type="button" aria-describedby="storage-notice" onclick={downloadBackup}>Export backup</button>
 		<label class="button button--quiet file-button">Restore backup<input class="visually-hidden" type="file" accept={BACKUP_TYPES} onchange={restoreBackup} disabled={restoring}></label>
 	</div>
-	<p class="hint" id="storage-notice">Clearing site data deletes local books, progress, statistics and settings. Private windows can lose them on close. Export a backup first.</p>
+	<p class="hint" id="storage-notice">Clearing site data deletes local books, progress, statistics and settings. Private windows can lose them on close. Export a backup first.{#if showInstallSteps}
+		To open zen-type from your home screen or Dock, install it. In Safari on iPhone or iPad, tap Share, then Add to Home Screen. In Safari on Mac, choose File, then Add to Dock. In Firefox for Android, open the menu, then Add to Home screen.{/if}</p>
 </div>
 {#if uploadStatus}<p class="notice library__status" role="status">{uploadStatus}</p>{/if}
 <dialog bind:this={removalDialog} aria-labelledby="remove-title" aria-describedby="remove-description remove-detail" onclose={removeBook}>

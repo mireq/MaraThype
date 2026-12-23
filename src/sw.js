@@ -16,6 +16,11 @@ async function activate() {
 
 self.addEventListener('activate', event => event.waitUntil(activate()));
 
+// Waits for the user's reload, so an open typing session keeps HTML and assets from one build.
+self.addEventListener('message', event => {
+	if (event.data === 'skip-waiting') self.skipWaiting();
+});
+
 async function navigate(request) {
 	// Keep the installed HTML paired with its hashed assets while a newer worker waits.
 	try {

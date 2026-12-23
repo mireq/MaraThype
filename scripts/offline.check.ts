@@ -1,6 +1,6 @@
 // Run node scripts/offline.check.ts with Chrome installed.
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { appendFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { strToU8, zipSync } from 'fflate';
@@ -33,6 +33,23 @@ try {
 			assert.equal(await page.evaluate(() => caches.has('zen-type:books')), true);
 			await page.getByRole('button', { name: 'Download', exact: true }).click();
 			await page.getByRole('button', { name: 'Download again' }).waitFor();
+
+			const manifest = await page.evaluate(async () => {
+				const url = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')!.href;
+				const { display, icons } = await (await fetch(url)).json() as { display: string; icons: { src: string }[] };
+				const statuses = await Promise.all(icons.map(async icon => (await fetch(new URL(icon.src, url))).status));
+				return { display, statuses };
+			});
+			assert.deepEqual(manifest, { display: 'standalone', statuses: [200, 200, 200] });
+
+			// A new build waits until the user reloads from the notice.
+			await appendFile(join(outDir, 'app/sw.js'), '\n// next build\n');
+			await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())!.update());
+			const reload = page.getByRole('button', { name: 'Reload' });
+			await reload.waitFor();
+			await Promise.all([page.waitForEvent('load'), reload.click()]);
+			await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())!.waiting === null);
+			assert.equal(await reload.count(), 0);
 
 			// Only network responses after install have this header.
 			server.httpServer.prependListener('request', (_, response) => response.setHeader('X-Online', 'yes'));
@@ -124,7 +141,7 @@ try {
 			assert.equal(await (await exported).failure(), null);
 			await notice.waitFor({ state: 'detached' });
 			assert.deepEqual(failedAssets, []);
-			console.log('Network-first navigation, offline typing, EPUB import, offline reload, quota recovery, warnings and backup reminders passed.');
+			console.log('Manifest, update reload, network-first navigation, offline typing, EPUB import, offline reload, quota recovery, warnings and backup reminders passed.');
 		}
 		finally {
 			await browser.close();
