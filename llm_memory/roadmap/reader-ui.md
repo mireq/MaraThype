@@ -276,9 +276,9 @@ Added 2026-12-09 (user).
 - Note: `::highlight()` cannot insert glyphs. Marks go in the U3.7 overlay layer, anchored to the char rect, with zero reflow.
 
 ## U18. PDF page view
-Added 2026-12-16 (user). Typing a PDF book: the current PDF page on top, the standard typing area below.
+Added 2026-12-16 (user). Typing a PDF book shows both views at once: the current PDF page on top, the standard typing area with the extracted text below.
 - [ ] U18.1 Split screen: the top pane renders the current PDF page; the bottom pane is the U6.4 typing surface with the same plain text and UI as other books (needs B12.5, B12.6).
-- [ ] U18.2 The top pane highlights the text being typed and follows the caret.
+- [ ] U18.2 The PDF page highlights the current paragraph and marks the caret position inside it; both follow the caret (needs B12.5). Decision: paragraph plus caret (user, 2026-12-23).
 - [ ] U18.3 The top pane turns to the next page when the caret crosses a page boundary; opening a chapter shows its page.
 - [ ] U18.4 The PDF renderer lives in `ui/` and loads only for PDF books; `reader/` stays free of it (U1.3).
 - [ ] U18.5 Page rendering and highlight updates stay off the keystroke hot path, within the U4 frame budget.
@@ -364,6 +364,3 @@ Decision: no iOS-specific work.
 - Colorize typed words by their speed relative to the user (user idea, 2026-12-09, "maybe in future").
 - PDF pane size as a setting, with an option to hide the pane (U18, U10).
 - Raise error text contrast to 4.5:1 on the error background in all schemes; 18 variants fail WCAG 1.4.3 (U7.9 audit).
-
-## Open questions
-- PDF highlight (U18.2): current word, current line or current paragraph?

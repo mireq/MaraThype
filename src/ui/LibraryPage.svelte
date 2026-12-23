@@ -166,7 +166,7 @@
 <dialog bind:this={removalDialog} aria-labelledby="remove-title" aria-describedby="remove-description remove-detail" onclose={removeBook}>
 	<h2 id="remove-title">Remove book?</h2>
 	<p id="remove-description">Remove “{selected?.title}” from this device? Your progress and statistics will stay.</p>
-	<p id="remove-detail">{selected?.uploaded ? 'Keep the original EPUB or a backup to import it again. Book sync may restore this copy.' : 'The book will stay in the catalog. You can download it again.'}</p>
+	<p id="remove-detail">{selected?.uploaded ? 'Keep the original file or a backup to import it again. Book sync may restore this copy.' : 'The book will stay in the catalog. You can download it again.'}</p>
 	<form method="dialog">
 		<button value="cancel" class="button button--ghost">Cancel</button>
 		<button value="remove" class="button">Remove book</button>

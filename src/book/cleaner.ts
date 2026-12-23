@@ -14,7 +14,7 @@ const binaryFile = /\.(?:jpe?g|png|gif|webp|svg|bmp|tiff?|ico|ttf|otf|woff2?|eot
 const fontObfuscation = new Set(['http://www.idpf.org/2008/embedding', 'http://ns.adobe.com/pdf/enc#RC']);
 // A bare numeral ("XII", "3.") or numeral with a title after a period ("I. The Start"); "I Sing" stays a plain heading.
 const numeral = String.raw`(?:(?=[ivxlcdm])m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})|\d+)`;
-const chapterHeading = new RegExp(String.raw`^(?:(?:chapter|book|part|volume)(?:\s+\S|[ivxlcdm\d]+\b)|(?:prologue|epilogue|preface|foreword|introduction|afterword|appendix)\b|${numeral}(?:\.?$|\.\s))`, 'i');
+export const chapterHeading = new RegExp(String.raw`^(?:(?:chapter|book|part|volume)(?:\s+\S|[ivxlcdm\d]+\b)|(?:prologue|epilogue|preface|foreword|introduction|afterword|appendix)\b|${numeral}(?:\.?$|\.\s))`, 'i');
 const gluedHeading = /^(chapter|book|part|volume)(?=[ivxlcdm\d]+\.?$)/i;
 const contentsHeading = /^(?:(?:table of )?contents|list of illustrations|footnotes|transcriber[’']?s notes?)\.?$/i;
 // `l` and `lg` are TEI line and line group classes used by older Gutenberg books.

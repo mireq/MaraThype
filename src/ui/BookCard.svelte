@@ -17,7 +17,7 @@
 		<!-- The title link stretches over the whole card (style.css), so the cover opens the book too. -->
 		<a class="book-card__title" href={routeHash({ screen: 'book', bookId: entry.id })}>{entry.title}</a>
 		<span class="book-card__chapter">
-			{#if entry.uploaded}<span class="tag">EPUB</span>{/if}
+			{#if entry.uploaded}<span class="tag">Imported</span>{/if}
 			{#if entry.lastChapter !== undefined}Continue from chapter&nbsp;{entry.lastChapter + 1}{:else}Not started{/if}
 		</span>
 		{#if entry.typed !== undefined}<span class="book-card__meta"><span class="meter" aria-hidden="true"><span class="meter__fill" style:--value={entry.typed}></span></span>{Math.floor(entry.typed * 100)}%</span>{/if}

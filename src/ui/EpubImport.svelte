@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { routeHash } from './router.ts';
-	import { addEpub } from './upload.ts';
+	import { addBook } from './upload.ts';
 
-	const EPUB_TYPES = '.epub,application/epub+zip';
+	const BOOK_TYPES = '.epub,application/epub+zip,.txt,text/plain,.md,.markdown,text/markdown';
 	let { status = $bindable(), dropzone = false }: { status: string; dropzone?: boolean } = $props();
 	let dragging = $state(false);
 
 	async function upload(file: File | undefined): Promise<void> {
 		if (!file) return;
 		try {
-			const id = await addEpub(file, (text) => { status = text; });
+			const id = await addBook(file, (text) => { status = text; });
 			// The book page lets the user pick where to start.
 			if (id) location.hash = routeHash({ screen: 'book', bookId: id });
 		}
@@ -33,9 +33,9 @@
 
 {#if dropzone}
 	<label class="dropzone" class:dropzone--active={dragging} ondragover={(event) => { event.preventDefault(); dragging = true; }} ondragleave={() => (dragging = false)} ondrop={dropped}>
-		<span class="dropzone__plus" aria-hidden="true">+</span><span>Drop an EPUB here<br>or choose a file</span>
-		<input class="visually-hidden" type="file" accept={EPUB_TYPES} onchange={chosen}>
+		<span class="dropzone__plus" aria-hidden="true">+</span><span>Drop an EPUB, TXT or Markdown file here<br>or choose a file</span>
+		<input class="visually-hidden" type="file" accept={BOOK_TYPES} onchange={chosen}>
 	</label>
 {:else}
-	<label class="button button--quiet file-button">Import EPUB<input class="visually-hidden" type="file" accept={EPUB_TYPES} onchange={chosen}></label>
+	<label class="button button--quiet file-button">Import book<input class="visually-hidden" type="file" accept={BOOK_TYPES} onchange={chosen}></label>
 {/if}

@@ -5,12 +5,25 @@ import type { LintIssue, LintReport } from '../book/lint.ts';
 import { saveStoredBook, saveStoredCover } from '../store/storage.ts';
 import typingMap from '../engine/typing-map.json';
 
-/** Cleans an EPUB, shows its lint report and stores it when the user accepts; resolves the new book id, or undefined when the user cancels. */
-export async function addEpub(file: File, onStatus: (text: string) => void): Promise<string | undefined> {
+/** Cleans an EPUB, TXT or Markdown file, shows its lint report and stores it when the user accepts; resolves the new book id, or undefined when the user cancels. */
+export async function addBook(file: File, onStatus: (text: string) => void): Promise<string | undefined> {
 	onStatus(`Cleaning ${file.name}…`);
 	// The cleaner and its zip library load only when a user opens a file.
-	const [{ cleanEpub, epubCover }, { lintBook }] = await Promise.all([import('../book/cleaner.ts'), import('../book/lint.ts')]);
-	const bytes = new Uint8Array(await file.arrayBuffer());
+	const [{ cleanEpub, epubCover }, { lintBook }, { textEpub }] = await Promise.all([import('../book/cleaner.ts'), import('../book/lint.ts'), import('../book/text.ts')]);
+	const [, name = file.name, extension = ''] = /^(.*?)(?:\.([^.]*))?$/.exec(file.name) ?? [];
+	const markdown = /^(?:md|markdown)$/i.test(extension) || file.type === 'text/markdown';
+	const plain = !markdown && (/^(?:txt|text)$/i.test(extension) || file.type === 'text/plain');
+	let bytes: Uint8Array = new Uint8Array(await file.arrayBuffer());
+	if (plain || markdown) {
+		let source: string;
+		try {
+			source = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+		}
+		catch {
+			throw new Error('The file is not UTF-8 text');
+		}
+		bytes = textEpub(source, name, markdown);
+	}
 	const html = cleanEpub(bytes, new DOMParser());
 	const cleaned = await parseBook(html);
 	if (!cleaned.text) throw new Error('No text found');

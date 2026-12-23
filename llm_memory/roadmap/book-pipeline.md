@@ -8,7 +8,7 @@ The cleaner runs in the browser for user uploads and in an agent-assisted workfl
 Done for now: B2 cleaner core, B3.1–B3.4 and B3.6 lint and tests, B4.4 reader mode, B5.1–B5.2 and B5.4–B5.6 chapters, B10.1–B10.2 uploads, B10.5 DRM message and B11 covers. — [diary](../diary/2026-12-23_roadmap.md)
 1. B9.8 Review unmapped characters now that B3.6 reports them. B9.9 gives reviewers control over B9.7 rounds.
 2. B4.2 Offline access to stored books is complete. — [diary](../diary/2026-12-23_offline_shell.md)
-3. B12 TXT, Markdown and PDF uploads — TXT and Markdown reuse the upload flow cheaply; PDF comes last because U18 needs its page map.
+3. B12 PDF uploads (B12.4–B12.7) — TXT and Markdown are done; U18 needs the PDF page map and the stored file.
 4. B6 Remap saved positions before replacing published texts. S7.1 supplies the hashes.
 5. B7 Scale, catalog, legal — explicitly late.
 6. B8 Non-English books — per-language typable-char tables.
@@ -128,17 +128,18 @@ Decision: covers are shown in the library GUI, built later; no hand-made covers 
 
 ## B12. TXT, Markdown and PDF uploads
 Added 2026-12-16 (user). All formats produce the same cleaned book model, lint and typing as EPUB uploads.
-- [ ] B12.1 One upload entry point picks the parser by file type; the B10.2 lint review and B11.3 fallback cover apply to every format (needs B10.1).
-- [ ] B12.2 TXT: decode UTF-8, blank lines end paragraphs, the B2.9 normalization applies; chapters from heading lines (B5.2 patterns), else size chunks (B5.3).
-- [ ] B12.3 Markdown: headings become chapters, emphasis becomes italic and bold marks, `---` becomes a split; images dropped, link text kept.
+- [x] B12.1 One upload entry point picks the parser by file type; the B10.2 lint review and B11.3 fallback cover apply to every format (needs B10.1). — [diary](../diary/2026-12-23_text_uploads.md). Decision: TXT and Markdown become a one-file EPUB and go through the EPUB cleaner unchanged.
+- [x] B12.2 TXT: decode UTF-8, blank lines end paragraphs, the B2.9 normalization applies; chapters from heading lines (B5.2 patterns), else size chunks (B5.3). — [diary](../diary/2026-12-23_text_uploads.md). Decision: a single line break joins into the paragraph (hard-wrapped text), as B12.2 states. Unchecked: a heading line followed by a subtitle line without a blank line stays a paragraph.
+- [x] B12.3 Markdown: headings become chapters, emphasis becomes italic and bold marks, `---` becomes a split; images dropped, link text kept. — [diary](../diary/2026-12-23_text_uploads.md). Decision: chapters start at the top heading level used more than once; deeper headings stay inside chapters. Unchecked: raw HTML, tables and setext headings stay literal text.
 - [ ] B12.4 PDF text: extract the text layer, join lines into paragraphs, rejoin words hyphenated at line ends, drop running headers, footers and page numbers; chapters from the PDF outline, else heading detection.
-- [ ] B12.5 PDF page map: for each text range, its page and position on that page, stored with the book; U18 highlights from it. Persisted format: append-only.
+- [ ] B12.5 PDF page map: for each text range, its page and the boxes of its glyphs on that page, stored with the book. U18.2 needs the box of any char (caret) and of any paragraph. Persisted format: append-only.
 - [ ] B12.6 Store the original PDF in IndexedDB with the book; "remove book" deletes it too (B4.3).
 - [ ] B12.7 PDFs without a text layer (scans) are rejected with a clear message.
 - [ ] B12.8 Tests on small fixtures per format, including the PDF page map.
+    - [x] TXT and Markdown — [diary](../diary/2026-12-23_text_uploads.md)
+    - [ ] PDF text and page map
 
 ## Open questions
-- TXT: does a single line break join into the paragraph (hard-wrapped text) or stay a typed Enter (verse)?
 - PDF scans: reject only (B12.7), or add OCR later?
 
 ## Technical spec
