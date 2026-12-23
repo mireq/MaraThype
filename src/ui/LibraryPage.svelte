@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import BookCard from './BookCard.svelte';
 	import EpubImport from './EpubImport.svelte';
 	import { filterBooks, loadLibrary, type Shelf } from './library.ts';
-	import { exportBackup, importBackup, localDay, PROGRESS_MIRROR_KEY } from '../store/storage.ts';
+	import { loadBook } from '../book/books.ts';
+	import { exportBackup, importBackup, localDay, PROGRESS_MIRROR_KEY, type BackupPreview } from '../store/storage.ts';
 	import { loadSettings, parseSettings, saveSettings, serializeSettings } from '../settings/settings.ts';
 
 	const SHELVES: { shelf: Shelf; label: string }[] = [
@@ -18,6 +19,9 @@
 	let shelf = $state<Shelf>('all');
 	let query = $state('');
 	let uploadStatus = $state('');
+	let backupDialog: HTMLDialogElement;
+	let preview = $state<BackupPreview>();
+	let restoring = $state(false);
 	let library = $state.raw(loadLibrary());
 	let latest: typeof library | undefined;
 	let destroyed = false;
@@ -38,6 +42,7 @@
 	});
 	onDestroy(() => {
 		destroyed = true;
+		backupDialog?.close('cancel');
 		revoke(library);
 	});
 
@@ -65,24 +70,25 @@
 		const input = event.currentTarget as HTMLInputElement;
 		const file = input.files?.[0];
 		input.value = '';
-		if (!file) return;
+		if (!file || restoring) return;
+		restoring = true;
+		let merging = false;
 		let settingsText: string | undefined | false;
 		try {
 			uploadStatus = 'Checking the backup…';
-			settingsText = await importBackup(file, ({ exportedAt, books, chapters, sessions, hasSettings }) => {
-				const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(exportedAt);
-				const accepted = confirm([
-					`Restore backup from ${date}?`,
-					'',
-					`Uploaded books: ${books}`,
-					`Chapters with saved progress: ${chapters}`,
-					`Typing sessions: ${sessions}`,
-					'',
-					'This replaces all uploaded books, progress and statistics on this device.',
-					hasSettings ? 'The backup will also replace your settings.' : 'Your current settings will stay unchanged.',
-				].join('\n'));
-				uploadStatus = accepted ? 'Restoring the backup…' : '';
-				return accepted;
+			settingsText = await importBackup(file, async summary => {
+				preview = summary;
+				uploadStatus = '';
+				await tick();
+				if (destroyed) return false;
+				backupDialog.returnValue = 'cancel';
+				backupDialog.showModal();
+				const action = await new Promise<string>(resolve => backupDialog.addEventListener('close', () => resolve(backupDialog.returnValue), { once: true }));
+				if (destroyed) return false;
+				merging = action === 'merge';
+				if (!merging && action !== 'replace') return false;
+				uploadStatus = merging ? 'Merging the backup…' : 'Restoring the backup…';
+				return merging ? { merge: loadBook } : true;
 			});
 			if (settingsText === false) return;
 		}
@@ -90,9 +96,13 @@
 			uploadStatus = `Could not restore ${file.name}: ${error instanceof Error ? error.message : String(error)}`;
 			return;
 		}
+		finally {
+			restoring = false;
+			preview = undefined;
+		}
 		try {
 			// A mirror newer than the restored progress would win over it on the next load.
-			localStorage.removeItem(PROGRESS_MIRROR_KEY);
+			if (!merging) localStorage.removeItem(PROGRESS_MIRROR_KEY);
 			// Backups made before U10.7, or with damaged settings, keep the current settings.
 			const settings = settingsText === undefined ? undefined : parseSettings(settingsText);
 			if (settings) saveSettings(localStorage, settings);
@@ -115,10 +125,28 @@
 		<label class="search"><span class="visually-hidden">Search books</span><input class="search__input" type="search" placeholder="Title or author" bind:value={query}></label>
 		<EpubImport bind:status={uploadStatus} />
 		<button class="button button--quiet" type="button" onclick={downloadBackup}>Export backup</button>
-		<label class="button button--quiet file-button">Restore backup<input class="visually-hidden" type="file" accept={BACKUP_TYPES} onchange={restoreBackup}></label>
+		<label class="button button--quiet file-button">Restore backup<input class="visually-hidden" type="file" accept={BACKUP_TYPES} onchange={restoreBackup} disabled={restoring}></label>
 	</div>
 </div>
 {#if uploadStatus}<p class="notice library__status" role="status">{uploadStatus}</p>{/if}
+<dialog bind:this={backupDialog} aria-labelledby="backup-title">
+	<h2 id="backup-title">Restore backup</h2>
+	{#if preview}
+		<p>Saved {new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(preview.exportedAt)}</p>
+		<dl>
+			<dt>Uploaded books</dt><dd>{preview.books}</dd>
+			<dt>Saved chapter positions</dt><dd>{preview.chapters}</dd>
+			<dt>Typing sessions</dt><dd>{preview.sessions}</dd>
+		</dl>
+		<p><strong>Merge</strong> combines books and history. It keeps the latest save per chapter and your current settings.</p>
+		<p><strong>Replace</strong> overwrites your uploaded books, progress and statistics. {preview.hasSettings ? 'It also replaces your settings.' : 'Your settings stay unchanged.'}</p>
+	{/if}
+	<form method="dialog">
+		<button value="cancel" class="button button--ghost">Cancel</button>
+		<button value="replace" class="button button--quiet">Replace</button>
+		<button value="merge" class="button">Merge</button>
+	</form>
+</dialog>
 {#await library}
 	<p class="page-head__meta" role="status">Loading books…</p>
 {:then { entries, recentIds }}
@@ -147,3 +175,17 @@
 		</div>
 	{/if}
 {/await}
+
+<style>
+	dialog { --dialog-width: 32rem; font-size: var(--text-sm); }
+	dialog p { margin: 0; }
+	dialog p + p { margin-top: var(--space-3); }
+	dl { display: grid; grid-template-columns: 1fr auto; margin-block: var(--space-4); padding-block: var(--space-3); border-block: var(--rule); }
+	dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+	form { flex-wrap: wrap; }
+	@media (max-width: 25rem) {
+		dialog { padding: var(--space-4); }
+		form { gap: var(--space-2); margin-top: var(--space-4); }
+		form .button { padding-inline: var(--space-2); }
+	}
+</style>

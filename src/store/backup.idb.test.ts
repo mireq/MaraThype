@@ -9,7 +9,7 @@ import { Engine } from '../engine/engine.ts';
 import { decodeBackup, encodeBackup } from './backup.ts';
 import { recordFlush, Recorder } from './recorder.ts';
 import { CharStats } from './stats.ts';
-import { DB_VERSION, exportBackup, importBackup, loadLastChapter, loadStoredCover, localDay, saveFlush, saveLastChapter, saveStoredBook, saveStoredCover, SessionClock, toRecord } from './storage.ts';
+import { DB_VERSION, exportBackup, importBackup, loadLastChapter, loadProgress, loadStoredCover, localDay, rebuildAggregates, saveFlush, saveLastChapter, saveStoredBook, saveStoredCover, SessionClock, toRecord } from './storage.ts';
 
 const text = 'Title\naaaa\nNext';
 const chapter = [6, 10] as const;
@@ -191,4 +191,43 @@ test('a current HTML upload restores without replacing settings from a damaged e
 	const backup = await exportBackup(JSON.stringify({ version: 4, values: null }));
 	assert.equal(await importBackup(backup), undefined);
 	assert.deepEqual((await readStores()).books!.find(([key]) => key === 'upload:book')?.[1], upload);
+});
+
+test('merge unions history once, keeps newer progress and preserves device days across rebuilds', async () => {
+	await importBackup(new Blob([readFileSync(new URL('v1.json', fixtures), 'utf8')]));
+	await setDeviceId('local');
+	await seed();
+	await saveStoredBook('local', book);
+	const backup = await decodeBackup(new Blob([readFileSync(new URL('v5.json', fixtures), 'utf8')]), DB_VERSION);
+	backup.settings = JSON.stringify({ version: 4, values: { theme: 'dark' } });
+	backup.stores.books!.push(['remote', book]);
+	const progress = backup.stores.progress![0]![1] as { updatedAt: number };
+	progress.updatedAt = 200;
+	const merge = () => ({ merge: async () => assert.fail('the backup contains the book') });
+	const file = await encodeBackup(backup);
+	assert.equal(await importBackup(file, merge), undefined);
+	const combined = await readStores();
+	assert.equal(combined.sessions!.length, 2);
+	assert.equal(combined.rawChunks!.length, 2);
+	assert.equal(combined.daily!.length, 2);
+	assert.equal(combined.books!.length, 3);
+	assert.ok(combined.meta!.some(([key, value]) => key === 'deviceId' && (value as { value: string }).value === 'local'));
+	assert.equal((combined.units![0]![1] as { attempts: number }).attempts, 8);
+	assert.equal((await loadProgress('book', 0))?.updatedAt, 200);
+	await importBackup(file, merge);
+	assert.deepEqual(await readStores(), combined);
+	progress.updatedAt = 100;
+	await importBackup(await encodeBackup(backup), merge);
+	assert.deepEqual(await readStores(), combined);
+	await rebuildAggregates(async () => book);
+	assert.deepEqual((await readStores()).daily, combined.daily);
+});
+
+test('merge rolls back books, progress and history if replay needs an unavailable version', async () => {
+	await importBackup(new Blob([readFileSync(new URL('v1.json', fixtures), 'utf8')]));
+	const before = await readStores();
+	const backup = await decodeBackup(new Blob([readFileSync(new URL('v5.json', fixtures), 'utf8')]), DB_VERSION);
+	backup.stores.books = [];
+	await assert.rejects(importBackup(await encodeBackup(backup), () => ({ merge: async () => ({ ...book, textHash: 'changed' }) })), /Merge cancelled/);
+	assert.deepEqual(await readStores(), before);
 });

@@ -78,7 +78,7 @@ Record every keystroke and every committed alignment op cheaply and durably, kee
 - [x] S6.2 File header with format id, file format version, schema version, export time, device id. Decision (user, 2026-12-20): file format version instead of app version. — [diary](../diary/2026-12-20_backup.md)
 - [x] S6.3 Import: decompress, validate header and shapes, migrate old schema up before writing. Decision (user, 2026-12-20): every export stays importable; imports run the database migrations; fixture per schema version. — [diary](../diary/2026-12-23_backup.md)
 - [x] S6.4 Import mode replace: wipe stores, write all, in one transaction. — [diary](../diary/2026-12-20_backup.md)
-- [ ] S6.5 Import mode merge: union by keys, rebuild decayed stats from merged raw, per-book progress from the newest save. Decision (user, 2026-12-08).
+- [x] S6.5 Import mode merge: union by keys, rebuild decayed stats from merged raw, per-book progress from the newest save. Decision (user, 2026-12-08). — [diary](../diary/2026-12-23_backup.md)
 - [x] S6.6 Reject files with a newer schema than the app with a clear message. — [diary](../diary/2026-12-20_backup.md)
 - [x] S6.7 Fallback when `CompressionStream` is missing: plain JSON export. — [diary](../diary/2026-12-20_backup.md)
 - [ ] S6.8 Optional Google Drive sync. Decision: keep browser-only sync available without a backend. Unchecked: live Google authorization and Drive transfer.
