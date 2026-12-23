@@ -903,7 +903,9 @@ function validPdf(value: unknown): boolean {
 	const lines = pdf.lineStarts?.length;
 	return pdf.file instanceof Blob && typeof pdf.textHash === 'string' && pdf.lineStarts instanceof Uint32Array
 		&& pdf.linePages instanceof Uint16Array && pdf.linePages.length === lines && pdf.lineBoxes instanceof Uint16Array && pdf.lineBoxes.length === lines * 2
-		&& pdf.charBoxes instanceof Uint16Array && pdf.charBoxes.length % 2 === 0 && pdf.lineStarts.every((start, i) => start < pdf.charBoxes.length / 2 && (!i || start > pdf.lineStarts[i - 1]!));
+		&& pdf.charBoxes instanceof Uint16Array && pdf.charBoxes.length % 2 === 0
+		&& (pdf.lineVertical === undefined || (pdf.lineVertical instanceof Uint8Array && pdf.lineVertical.length === lines))
+		&& pdf.lineStarts.every((start, i) => start < pdf.charBoxes.length / 2 && (!i || start > pdf.lineStarts[i - 1]!));
 }
 
 const HISTORY_STORES = ['progress', 'sessions', 'rawChunks', 'daily', 'meta'];

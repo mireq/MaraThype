@@ -1028,7 +1028,24 @@ button.site-header__link, .link-button { padding: 0; border: 0; background: none
 	--edge-fade: min(.875em, 8.75%);
 	mask-image: linear-gradient(transparent, black var(--edge-fade), black calc(100% - var(--edge-fade)), transparent);
 }
+/* PDF books (U18): the page on top, scrolled to the caret's paragraph; the typing area keeps the rest. */
+.pdf-view { flex: none; height: 45dvh; overflow: hidden auto; }
+.pdf-view[hidden], .pdf-view__handle[hidden] { display: none; }
+/* Collapsed, only the handle stays; it is the drag target, so it is taller than its grip. */
+.pdf-view__handle { flex: none; display: grid; place-items: center; height: 16px; border-block: var(--rule); cursor: row-resize; touch-action: none; }
+.pdf-view__handle::before { content: ""; width: 40px; height: 4px; border-radius: 2px; background: var(--color-ink-muted); opacity: .5; }
+.pdf-view__handle:hover::before, .pdf-view__handle:focus-visible::before { opacity: 1; }
+.pdf-view__handle:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.pdf-view__page { position: relative; background: #fff; }
+.pdf-view__page canvas { display: block; width: 100%; height: 100%; }
+.pdf-view__marks { position: absolute; inset: 0; pointer-events: none; }
+.pdf-view__paragraph { position: absolute; background: color-mix(in srgb, var(--color-primary) 18%, transparent); mix-blend-mode: multiply; }
+.pdf-view__caret { position: absolute; min-width: 2px; margin-left: -1px; background: var(--caret-color); }
+.pdf-view__caret--across { min-width: 0; min-height: 2px; margin: -1px 0 0; }
+.pdf-view__caret[hidden] { display: none; }
 @media (max-height: 500px) {
+	/* Too short for both panes; typing wins. */
+	.pdf-view, .pdf-view__handle { display: none; }
 	.typing__bar, .book-page__foot { padding-block: 0; }
 	#live-aids:not([hidden]) { order: 0; margin-left: 0; justify-content: flex-start; gap: var(--space-1); }
 	#live-aids .tag { padding: var(--space-1) var(--space-2); gap: var(--space-1); }
@@ -1072,7 +1089,8 @@ main.wrap { padding-block: var(--space-12); }
 #text { position: relative; display: flow-root; }
 .reader-pages { position: absolute; inset: 0 0 auto; visibility: hidden; overflow: clip; }
 .reader-pages.preview { visibility: visible; overflow: hidden; color: var(--color-ink); }
-.book-page__body:has(.preview) { mask-image: none; }
+/* Horizontal swipes turn pages (U14.4); vertical pans and zoom stay with the browser. */
+.book-page__body:has(.preview) { mask-image: none; touch-action: pan-y pinch-zoom; }
 .book-page__body:has(.preview) :is(#text, #overlay) { visibility: hidden; }
 [data-show-chapter-progress="false"] .typing__bar :is(.meter, #chapter-progress),
 .typing:has(.book-page .preview) .typing__bar :is(.meter, #chapter-progress) { display: none; }

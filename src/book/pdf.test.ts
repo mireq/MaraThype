@@ -4,7 +4,7 @@ import { DOMParser } from 'linkedom';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { cleanEpub } from './cleaner.ts';
 import { parseBook } from './html.ts';
-import { boxScale, pdfEpub, pdfPageMap, readPdf } from './pdf.ts';
+import { boxScale, pdfEpub, pdfPageMap, readPdf, type PdfLine, type PdfSource } from './pdf.ts';
 
 GlobalWorkerOptions.workerSrc = import.meta.resolve('pdfjs-dist/legacy/build/pdf.worker.mjs');
 
@@ -18,6 +18,8 @@ interface FixtureLine {
 	y: number;
 	size?: number;
 	text: string;
+	/** Runs upwards, turned 90° counterclockwise. */
+	rotated?: boolean;
 }
 
 /** Minimal PDF with Helvetica text lines, an optional outline and document info. */
@@ -31,7 +33,7 @@ function fixturePdf(pages: FixtureLine[][], outline: { title: string; page: numb
 		`<< /Type /Outlines${outline.length ? ` /First ${outlineId(0)} 0 R /Last ${outlineId(outline.length - 1)} 0 R` : ''} /Count ${outline.length} >>`,
 	];
 	pages.forEach((lines, page) => {
-		const content = lines.map((line) => `BT /F1 ${line.size ?? 10} Tf ${line.x} ${pageHeight - line.y} Td (${line.text.replace(/[\\()]/g, '\\$&')}) Tj ET`).join('\n');
+		const content = lines.map((line) => `BT /F1 ${line.size ?? 10} Tf ${line.rotated ? `0 1 -1 0 ${line.x} ${pageHeight - line.y} Tm` : `${line.x} ${pageHeight - line.y} Td`} (${line.text.replace(/[\\()]/g, '\\$&')}) Tj ET`).join('\n');
 		objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 ${fontId} 0 R >> >> /Contents ${pageId(page) + 1} 0 R >>`);
 		objects.push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
 	});
@@ -93,6 +95,8 @@ test('PDF: outline chapters, joined lines and hyphens, headers and page numbers 
 	const lineOf = (index: number) => map.lineStarts.findLastIndex((start) => start <= index);
 	assert.equal(lineOf(offset + 3), line + 1);
 	assert.equal(map.charBoxes[2 * (offset + 3)], Math.round(50 / pageWidth * boxScale));
+	// Helvetica "r" is 0.333 em wide at size 10, so the "e" after it starts 3.33 points later.
+	assert.ok(Math.abs(map.charBoxes[2 * (offset + 4)]! / boxScale * pageWidth - 53.33) < 0.05);
 	assert.ok(Math.abs(map.lineBoxes[2 * (line + 1) + 1]! / boxScale * pageHeight - 134) < 1);
 	// The heading text maps to its printed line, the space after it to nothing.
 	const heading = book.chapters[2]!.start;
@@ -111,6 +115,41 @@ test('PDF without an outline: larger lines become headings', async () => {
 	const book = await parseBook(cleanEpub(pdfEpub(await load(fixturePdf(pages)), 'file'), parser), parser);
 	assert.equal(book.title, 'file');
 	assert.deepEqual(book.chapters.map((chapter) => chapter.title), ['Part 1', 'Part 2', 'Part 3']);
+});
+
+test('PDF: a rotated margin note on every page is dropped, a single rotated line keeps boxes along y', async () => {
+	const pages = [0, 1, 2].map((page) => [
+		{ x: 20, y: 500, size: 8, text: 'DRAFT ver. 2 Copyright note', rotated: true },
+		...page === 1 ? [{ x: 380, y: 400, text: 'Sideways caption', rotated: true }] : [],
+		...Array.from({ length: 8 }, (_, i) => ({ x: i ? 50 : 70, y: 120 + i * 12, text: filler })),
+	]);
+	const source = await load(fixturePdf(pages));
+	const book = await parseBook(cleanEpub(pdfEpub(source, 'file'), parser), parser);
+	assert.ok(!book.text.includes('DRAFT'));
+	const caption = book.text.indexOf('Sideways caption');
+	assert.ok(caption >= 0);
+	const map = pdfPageMap(book.text, book.textHash, source);
+	const line = map.lineStarts.findLastIndex((start) => start <= caption);
+	assert.equal(map.lineVertical![line], 1);
+	// Text running up: glyph tops to the left of the baseline at x = 380, the first glyph starts at y = 400 and ends above it.
+	const points = (value: number, size: number) => value / boxScale * size;
+	assert.deepEqual([points(map.lineBoxes[2 * line]!, pageWidth), points(map.lineBoxes[2 * line + 1]!, pageWidth)].map(Math.round), [372, 382]);
+	assert.ok(Math.abs(points(map.charBoxes[2 * caption]!, pageHeight) - 400) < 0.05);
+	assert.ok(Math.abs(points(map.charBoxes[2 * caption + 1]!, pageHeight) - (400 - 6.67)) < 0.05);
+	assert.ok(map.charBoxes[2 * book.text.indexOf('Plain', caption) + 1]! > 0);
+});
+
+test('page map: text missing from the page never resyncs on a repeat pages ahead', () => {
+	const line = (page: number, baseline: number, text: string): PdfLine => ({
+		page, baseline, left: 0, right: text.length, size: 10, vertical: 0, text,
+		glyphs: [...text].map((char, i) => ({ char, left: i, right: i + 1 })),
+	});
+	const body = 'The body text of the first page goes on for a while.';
+	const source: PdfSource = { title: '', author: '', pageSizes: [[100, 100], [100, 100]], outline: [], lines: [line(0, 10, body), line(1, 10, '1.1 Intro The body'), line(1, 20, 'Other words on the second page.')] };
+	const text = `1.1 Intro\n${body}\nOther words on the second page.`;
+	const map = pdfPageMap(text, 'hash', source);
+	assert.equal(map.linePages[map.lineStarts.findLastIndex((start) => start <= text.indexOf('body'))], 0);
+	assert.ok(map.charBoxes[2 * text.indexOf('body') + 1]! > 0);
 });
 
 test('PDF without a text layer is rejected', async () => {

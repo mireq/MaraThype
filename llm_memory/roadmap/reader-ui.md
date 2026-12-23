@@ -15,7 +15,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 8. [x] U5 Calm design system (19 of 19) — [diary](../diary/2026-12-23_roadmap.md)
 9. [x] U17 Whitespace display (4 of 4) — [diary](../diary/2026-12-17_whitespace.md)
 10. [ ] U6 Screens (38 of 41) — book language filtering can proceed independently of storage protection.
-11. [ ] U18 PDF page view (0 of 5) — U6.4, the page map and the stored PDF (B12.5, B12.6) are ready.
+11. [x] U18 PDF page view — [diary](../diary/2026-12-24_pdf_page_view.md)
 12. [x] U7 Accessibility (12 of 12) — [diary](../diary/2026-12-23_accessibility.md)
 13. [x] U8 Offline / PWA (6 of 6) — app installs and works offline.
 14. [x] U11 Reader mode (2 of 2) — cheap once the text surface and U16 pagination exist.
@@ -277,18 +277,18 @@ Added 2026-12-09 (user).
 
 ## U18. PDF page view
 Added 2026-12-16 (user). Typing a PDF book shows both views at once: the current PDF page on top, the standard typing area with the extracted text below.
-- [ ] U18.1 Split screen: the top pane renders the current PDF page; the bottom pane is the U6.4 typing surface with the same plain text and UI as other books (needs B12.5, B12.6).
-- [ ] U18.2 The PDF page highlights the current paragraph and marks the caret position inside it; both follow the caret (needs B12.5). Decision: paragraph plus caret (user, 2026-12-23).
-- [ ] U18.3 The top pane turns to the next page when the caret crosses a page boundary; opening a chapter shows its page.
-- [ ] U18.4 The PDF renderer lives in `ui/` and loads only for PDF books; `reader/` stays free of it (U1.3).
-- [ ] U18.5 Page rendering and highlight updates stay off the keystroke hot path, within the U4 frame budget.
+- [x] U18.1 Split screen: the top pane renders the current PDF page; the bottom pane is the U6.4 typing surface with the same plain text and UI as other books (needs B12.5, B12.6). — [diary](../diary/2026-12-24_pdf_page_view.md). Decision: a drag handle resizes the pane and collapses it fully to the handle (user, 2026-12-24); hidden below 500px height.
+- [x] U18.2 The PDF page highlights the current paragraph and marks the caret position inside it; both follow the caret (needs B12.5). Decision: paragraph plus caret (user, 2026-12-23). — [diary](../diary/2026-12-24_pdf_page_view.md)
+- [x] U18.3 The top pane turns to the next page when the caret crosses a page boundary; opening a chapter shows its page. — [diary](../diary/2026-12-24_pdf_page_view.md).
+- [x] U18.4 The PDF renderer lives in `ui/` and loads only for PDF books; `reader/` stays free of it (U1.3). — [diary](../diary/2026-12-24_pdf_page_view.md)
+- [x] U18.5 Page rendering and highlight updates stay off the keystroke hot path, within the U4 frame budget. — [diary](../diary/2026-12-24_pdf_page_view.md). Unchecked: not measured with the U4 benchmark.
 
 ## U14. Mobile layout
 Decision: no iOS-specific work.
 - [x] U14.1 Responsive layout: one column, reader top bar collapses, stats charts stack. — [diary](../diary/2026-12-22_mobile_layout.md)
 - [x] U14.2 Virtual keyboard: keep the caret line above the keyboard. — [diary](../diary/2026-12-22_mobile_layout.md)
 - [x] U14.3 Bluetooth keyboard on phone and tablet: the same input path as desktop. — [diary](../diary/2026-12-22_mobile_layout.md)
-- [ ] U14.4 Touch reader mode: swipe or scroll to read, tap to start typing.
+- [x] U14.4 Touch reader mode: swipe or scroll to read, tap to start typing. Decision: horizontal swipe turns pages; a tap continues typing at the caret, not at the read page. — [diary](../diary/2026-12-24_touch_reader.md). Unchecked: on a real phone.
 
 ## U19. Translation support
 - [ ] U19.1 Generate static translations of the landing page with Python and Jinja2.
@@ -362,5 +362,4 @@ Decision: no iOS-specific work.
 
 ## Suggestions
 - Colorize typed words by their speed relative to the user (user idea, 2026-12-09, "maybe in future").
-- PDF pane size as a setting, with an option to hide the pane (U18, U10).
 - Raise error text contrast to 4.5:1 on the error background in all schemes; 18 variants fail WCAG 1.4.3 (U7.9 audit).

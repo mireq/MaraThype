@@ -52,11 +52,9 @@ export async function addBook(file: File, onStatus: (text: string) => void): Pro
 	return id;
 }
 
-/** Text layer of a PDF; pdf.js and its worker load only for PDF uploads. */
 async function readPdfFile(bytes: Uint8Array): Promise<PdfSource> {
-	const [pdfjs, { default: workerSrc }, { readPdf }] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url'), import('../book/pdf.ts')]);
-	pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
-	const task = pdfjs.getDocument({ data: bytes });
+	const [library, { readPdf }] = await Promise.all([import('./pdf-view.ts').then(({ pdfjs }) => pdfjs()), import('../book/pdf.ts')]);
+	const task = library.getDocument({ data: bytes });
 	try {
 		let document: PDFDocumentProxy;
 		try {
