@@ -12,7 +12,7 @@ from PIL import Image
 
 from cleaner import epub_cover, length
 from cleaner_cli import clean
-from refine import apply_html_review, export_html_review, merge_review, write_json
+from refine import apply_html_review, export_html_review, merge_review, read_json, write_json
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,24 +41,24 @@ def write_cover(epub, output):
 	return True
 
 
-def main():
-	parser = argparse.ArgumentParser()
-	parser.add_argument('input')
-	parser.add_argument('--id')
-	args = parser.parse_args()
-	book_id = args.id if args.id is not None else Path(args.input).stem
+def book_directory(book_id):
 	if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', book_id):
 		raise ValueError('Book id must be lowercase letters, digits and dashes')
-	directory = ROOT / 'fixtures' / 'books' / book_id
+	return ROOT / 'fixtures' / 'books' / book_id
+
+
+def prepare(input_path, book_id):
+	"""Clean the EPUB into a new work directory and write everything the review agent reads; return the directory."""
+	directory = book_directory(book_id)
 	if directory.exists():
 		raise ValueError(f'{directory} exists; remove it or pass another --id')
 	(directory / 'proposals').mkdir(parents=True)
 	(directory / 'accepted').mkdir()
 	epub = directory / 'book.epub'
-	shutil.copyfile(args.input, epub)
+	shutil.copyfile(input_path, epub)
 	# Published next to the book as public/books/<id>.jpg.
 	cover = directory / f'{book_id}.jpg'
-	has_cover = write_cover(epub, cover)
+	write_cover(epub, cover)
 
 	override = ROOT / 'overrides' / f'{book_id}.json'
 	# Review can fix cleaner lint errors; the final book is linted again.
@@ -83,7 +83,25 @@ def main():
 	prompt = (ROOT / 'scripts' / 'review-prompt.md').read_text(encoding='utf-8')
 	prompt = prompt.replace('{{groups}}', ', '.join(json.dumps(group) for group in groups)).replace('{{count}}', str(len(review['chapters'])))
 	(directory / 'PROMPT.md').write_text(prompt, encoding='utf-8')
-	subprocess.run(['codex', 'exec', '--skip-git-repo-check', '-s', 'workspace-write', '-C', str(directory), 'Read PROMPT.md in the working directory and do the task it describes.'], stdin=subprocess.DEVNULL, check=True)
+	return directory
+
+
+def run_agent(directory, output=None):
+	subprocess.run(['codex', 'exec', '--skip-git-repo-check', '-s', 'workspace-write', '-C', str(directory), 'Read PROMPT.md in the working directory and do the task it describes.'], stdin=subprocess.DEVNULL, stdout=output, stderr=output, check=True)
+
+
+def main():
+	parser = argparse.ArgumentParser()
+	parser.add_argument('input')
+	parser.add_argument('--id')
+	args = parser.parse_args()
+	book_id = args.id if args.id is not None else Path(args.input).stem
+	directory = prepare(args.input, book_id)
+	cover = directory / f'{book_id}.jpg'
+	has_cover = cover.exists()
+	book = (directory / 'book.html').read_text(encoding='utf-8')
+	review = read_json(directory / 'review.json')
+	run_agent(directory)
 	accepted = list((directory / 'accepted').glob('*.json'))
 	if len(accepted) != len(review['chapters']):
 		raise ValueError(f"Expected {len(review['chapters'])} accepted proposal files, found {len(accepted)}; see {directory}")

@@ -99,14 +99,14 @@ Done for now: B2 cleaner core, B3.1–B3.4 and B3.6 lint and tests, B4.4 reader 
     - [x] One command for a prebuilt book: `node scripts/add-book.ts <book.epub>` (cleaner, codex review, merge, validate) — [diary](../diary/2026-12-09_cleaner.md)
     - [x] Swarm review of a messy book: proposal merging works, including deletions — [diary](../diary/2026-12-09_cleaner.md). Decision: no book-specific entries in the shared cleaner; such fixes stay in agent review or `overrides/` (user, 2026-12-09).
 
-- [ ] B9.9 Add prebuilt books through a web editor that runs the existing cleaner and AI agent review.
-    - [ ] Mark every change against the source, including deletions, and flag potential issues even when the agent proposes no edit.
-    - [ ] Show the original and proposed content for each change. Let the reviewer accept, reject, or revise it and undo approval.
-    - [ ] Let the reviewer add, edit, or delete content anywhere in the book, including unmarked passages.
-    - [ ] Give each issue type a checkbox with Check all and Uncheck all controls. Filters affect visibility only, never approval.
-    - [ ] Jump to the next or previous issue across the book, skipping unchecked types.
-    - [ ] Require explicit approval of the whole book before final conversion and saving. Validate the edited text before saving.
-    - [ ] Use a fixed design with Literata for book text and a sans-serif font for the interface.
+- [x] B9.9 Add prebuilt books through a web editor that runs the existing cleaner and AI agent review. Decision: Python, stdlib server in `python/review_app.py`, separate from the public Flask backend (user, 2026-12-23). — [diary](../diary/2026-12-23_review_app.md)
+    - [x] Mark every change against the source, including deletions, and flag potential issues even when the agent proposes no edit.
+    - [x] Show the original and proposed content for each change. Let the reviewer accept, reject, or revise it and undo approval.
+    - [x] Let the reviewer add, edit, or delete content anywhere in the book, including unmarked passages.
+    - [x] Give each issue type a checkbox with Check all and Uncheck all controls. Filters affect visibility only, never approval.
+    - [x] Jump to the next or previous issue across the book, skipping unchecked types.
+    - [x] Require explicit approval of the whole book before final conversion and saving. Validate the edited text before saving.
+    - [x] Use a fixed design with Literata for book text and a sans-serif font for the interface.
 
 ## B10. User uploads
 - [x] B10.1 Upload an EPUB in the browser; run the shared cleaner without agents; store the cleaned book in IndexedDB — [diary](../diary/2026-12-10_browser_upload.md). Unchecked: main-thread cleaning time on large books.
@@ -134,7 +134,6 @@ Added 2026-12-16 (user). All formats produce the same cleaned book model, lint a
 - [ ] B12.8 Tests on small fixtures per format, including the PDF page map.
 
 ## Open questions
-- B9.9 Should the review web app use Python?
 - TXT: does a single line break join into the paragraph (hard-wrapped text) or stay a typed Enter (verse)?
 - PDF scans: reject only (B12.7), or add OCR later?
 

@@ -1,0 +1,17 @@
+[
+	{
+		"id": "pride-and-prejudice",
+		"title": "Pride and Prejudice",
+		"author": "Jane Austen"
+	},
+	{
+		"id": "alice-in-wonderland",
+		"title": "Alice's Adventures in Wonderland",
+		"author": "Lewis Carroll"
+	},
+	{
+		"id": "1984",
+		"title": "Nineteen Eighty-Four",
+		"author": "George Orwell"
+	}
+]

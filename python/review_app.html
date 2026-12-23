@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book review</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+:root {
+	--ui: 'Inter', system-ui, sans-serif;
+	--book: 'Literata', Georgia, serif;
+	--ink: #1f2328;
+	--muted: #656d76;
+	--line: #d8dee4;
+	--paper: #fbfaf7;
+	--panel: #ffffff;
+	--accent: #2f5fd0;
+	--added: #e6f4ea;
+	--removed: #fbe9e7;
+	--flag: #fff4d6;
+	--done: #3f8f5a;
+	--space: 16px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 var(--ui); color: var(--ink); background: var(--paper); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px var(--space); background: var(--panel); border-bottom: 1px solid var(--line); }
+header h1 { margin: 0; font-size: 16px; }
+header .group { display: flex; gap: 8px; align-items: center; }
+.steps { display: grid; flex: 1 1 100%; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; align-content: start; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); }
+.steps li > div { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.steps li > button { grid-column: 2; justify-self: start; padding: 2px 10px; }
+.steps .detail { font-size: 12px; }
+.steps .number { display: grid; flex: none; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #eef1f4; font-size: 12px; font-weight: 600; }
+.steps li.done .number { background: var(--done); color: #fff; }
+.steps li.current { border-color: var(--accent); background: #f3f6fd; color: var(--ink); }
+.steps li.current .number { background: var(--accent); color: #fff; }
+.steps li.current button:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #fff; }
+.panel { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 10px var(--space); background: #f3f6fd; border-bottom: 1px solid var(--line); }
+.panel[hidden] { display: none; }
+.file-button { padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); cursor: pointer; }
+.file-button:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.file-button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.muted { color: var(--muted); }
+#message { padding: 8px var(--space); background: var(--removed); border-bottom: 1px solid var(--line); white-space: pre-wrap; }
+#message.info { background: var(--added); }
+main { display: grid; grid-template-columns: 280px minmax(0, 1fr); }
+aside { position: sticky; top: var(--header, 53px); align-self: start; height: calc(100vh - var(--header, 53px)); overflow: auto; padding: var(--space); border-right: 1px solid var(--line); background: var(--panel); }
+aside h2 { margin: 16px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+aside h2:first-child { margin-top: 0; }
+aside label { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; }
+aside label .count { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+aside .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.type { padding: 4px 0; border-bottom: 1px solid #eef1f4; }
+.type .bulk { display: flex; gap: 6px; padding-left: 24px; }
+.type .bulk button { padding: 1px 8px; font-size: 12px; }
+aside ol { margin: 0; padding-left: 20px; }
+aside a { color: var(--accent); text-decoration: none; }
+#book { max-width: 760px; padding: var(--space) 32px 50vh; font: 18px/1.6 var(--book); }
+#book > section { margin-bottom: 48px; }
+.chapter-title { display: flex; gap: 12px; align-items: baseline; border-bottom: 1px solid var(--line); margin: 24px 0 16px; }
+.chapter-title h2 { margin: 0; font-size: 24px; font-weight: 600; }
+.chapter-title button { font: 12px var(--ui); }
+.line { position: relative; border-radius: 4px; }
+.line p, .line h1, .line h2, .line h3, .line h4, .line h5, .line h6, .line blockquote { margin: 0 0 .6em; }
+.line blockquote { margin-left: 1.5em; }
+.line p.verse { margin: 0; text-align: center; }
+.line p.stanza-end { margin-bottom: .6em; }
+.line hr { border: 0; border-top: 1px solid var(--line); width: 30%; margin: 1em auto; }
+.unmapped { color: #c4001a; font-weight: 800; }
+.line .raw { font-family: monospace; font-size: 14px; color: #a40e26; }
+.plain:hover { background: #f1efe9; cursor: text; }
+.hunk { margin: 8px -12px 16px; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid #c99a06; border-radius: 6px; background: var(--panel); }
+.hunk.change { border-left-color: var(--accent); }
+.hunk.decided { border-left-color: var(--done); }
+.hunk.current { box-shadow: 0 0 0 3px #c7d6f8; }
+.hunk .meta { font: 13px/1.45 var(--ui); }
+.hunk .meta ul { margin: 0 0 8px; padding: 0; list-style: none; }
+.hunk .meta li + li { margin-top: 4px; }
+.tag { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 4px; background: #eef1f4; color: var(--muted); font-size: 12px; }
+.quote { display: block; margin-top: 2px; padding-left: 8px; border-left: 2px solid var(--line); color: var(--muted); font: 12px/1.5 ui-monospace, 'DejaVu Sans Mono', monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.context { display: inline; margin-left: 6px; font-family: var(--book); overflow-wrap: anywhere; }
+.context mark { background: #ffd2cc; color: #c4001a; font-weight: 700; border-radius: 2px; padding: 0 2px; }
+.flagged { outline: 2px solid #e0533f; outline-offset: 2px; border-radius: 2px; }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.compare > div { min-width: 0; padding: 6px 8px; border-radius: 4px; }
+.compare .original { background: var(--removed); }
+.compare .proposed { background: var(--added); }
+.compare.flag > div { background: var(--flag); grid-column: 1 / -1; }
+.compare h3 { margin: 0 0 4px; font: 600 11px var(--ui); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.empty { font: italic 13px var(--ui); color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; font: 13px var(--ui); }
+.actions .status { color: var(--muted); }
+.actions .status.done { color: var(--done); font-weight: 600; }
+.editor textarea { width: 100%; min-height: 120px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; font: 13px/1.5 monospace; }
+.editor .error { color: #a40e26; font: 13px var(--ui); white-space: pre-wrap; }
+@media (max-width: 800px) {
+	.steps { grid-template-columns: 1fr 1fr; }
+	main { grid-template-columns: 1fr; }
+	aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+	#book { padding: var(--space); }
+	.compare { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+	<h1>Book review</h1>
+	<div class="group">
+		<label for="books">Book</label>
+		<select id="books"></select>
+		<button id="new-book">New book…</button>
+	</div>
+	<ol class="steps">
+		<li id="step-clean"><span class="number">1</span><div><strong>Clean EPUB</strong><span class="detail" id="clean-detail"></span></div></li>
+		<li id="step-agent"><span class="number">2</span><div><strong>Agent review</strong><span class="detail" id="agent-status"></span></div><button id="run-agent">Run agent</button></li>
+		<li id="step-review"><span class="number">3</span><div><strong>Review changes</strong><span class="detail" id="progress"></span></div><button id="next-pending" title="Next change not reviewed yet (u)">Next unreviewed</button></li>
+		<li id="step-approve"><span class="number">4</span><div><strong>Approve and save</strong><span class="detail" id="approve-detail"></span></div><button id="approve">Approve</button></li>
+		<li id="step-publish"><span class="number">5</span><div><strong>Publish</strong><span class="detail" id="publish-detail"></span></div><button id="publish">Publish to project</button></li>
+	</ol>
+</header>
+<form id="upload" class="panel" hidden>
+	<strong>New book</strong>
+	<label class="file-button">Choose EPUB…<input type="file" id="epub" accept=".epub,application/epub+zip" required></label>
+	<span id="file-name" class="muted">No file chosen</span>
+	<label>Book id <input id="new-id" pattern="[a-z0-9][a-z0-9\-]*" required size="36" title="Lowercase letters, digits and dashes; suggested from author and title"></label>
+	<button class="primary">Clean EPUB</button>
+	<button type="button" id="cancel-upload">Cancel</button>
+</form>
+<div id="message" role="status" hidden></div>
+<main>
+	<aside>
+		<h2>Issue types</h2>
+		<div class="row"><button id="check-all">Check all</button><button id="uncheck-all">Uncheck all</button></div>
+		<div id="types"></div>
+		<h2>Navigate</h2>
+		<div class="row"><button id="previous" title="Previous issue (p)">Previous</button><button id="next" title="Next issue (n)">Next</button></div>
+		<label><input type="checkbox" id="pending-only" checked> Skip reviewed changes</label>
+		<p id="position" class="empty"></p>
+		<h2>Chapters</h2>
+		<ol id="chapters"></ol>
+	</aside>
+	<div id="book"></div>
+</main>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+let model = null;
+let state = null;
+let agent = '';
+let saved = false;
+let hidden = new Set();
+let currentId = null;
+const editing = new Map();
+
+function element(tag, props = {}, ...children) {
+	const node = document.createElement(tag);
+	for (const [key, value] of Object.entries(props)) {
+		if (key === 'class') node.className = value;
+		else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+		else node.setAttribute(key, value);
+	}
+	node.append(...children.filter((child) => child !== null && child !== undefined));
+	return node;
+}
+
+function show(text, info = false) {
+	$('message').hidden = !text;
+	$('message').textContent = text || '';
+	$('message').className = info ? 'info' : '';
+}
+
+async function api(path, body, raw = false) {
+	const options = body === undefined ? {} : { method: 'POST', body: raw ? body : JSON.stringify(body), headers: { 'Content-Type': raw ? 'application/epub+zip' : 'application/json' } };
+	const response = await fetch(path, options);
+	const result = await response.json();
+	if (!response.ok) throw new Error(result.error || response.statusText);
+	return result;
+}
+
+// Book lines come from agent output and EPUB text, so only the book's own tags are rebuilt; anything else shows as raw text.
+const BLOCKS = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE']);
+// Same test as the lint rule "unmapped letter": a non-ASCII letter without a typing map entry.
+function markUnmapped(text) {
+	return text.split(/(\p{L})/u).filter(Boolean).map((part) => part.length === 1 && part.charCodeAt(0) > 127 && /\p{L}/u.test(part) && !model.mapped.includes(part)
+		? element('span', { class: 'unmapped', title: `Unmapped letter U+${part.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}` }, part)
+		: part);
+}
+
+function renderLine(line) {
+	if (line === '<hr>') return element('hr');
+	const template = new DOMParser().parseFromString(`<body>${line}</body>`, 'text/html').body;
+	const block = template.firstElementChild;
+	const copy = (node, target) => {
+		for (const child of node.childNodes) {
+			if (child.nodeType === Node.TEXT_NODE) target.append(...markUnmapped(child.data));
+			else if (child.nodeType === Node.ELEMENT_NODE && (child.tagName === 'EM' || child.tagName === 'STRONG') && !child.attributes.length) copy(child, target.appendChild(document.createElement(child.tagName)));
+			else return false;
+		}
+		return true;
+	};
+	if (template.childNodes.length === 1 && block && BLOCKS.has(block.tagName)) {
+		const result = document.createElement(block.tagName);
+		const verse = block.tagName === 'P' && ['verse', 'verse stanza-end'].includes(block.getAttribute('class'));
+		if (verse) result.className = block.getAttribute('class');
+		if ((block.attributes.length === 0 || (verse && block.attributes.length === 1)) && copy(block, result)) return result;
+	}
+	return element('p', { class: 'raw' }, line);
+}
+
+function renderLines(lines) {
+	return lines.length ? lines.map(renderLine) : [element('p', { class: 'empty' }, 'No text')];
+}
+
+function manualHunks(chapter) {
+	return Object.entries(state.manual).filter(([, edit]) => edit.chapter === chapter.index).map(([id, edit]) => ({
+		id, chapter: chapter.index, start: edit.start, end: edit.end, manual: true, change: false, types: ['manual edit'],
+		items: [{ type: 'manual edit', note: 'Reviewer edit' }],
+		base: edit.start < 0 ? [chapter.title] : chapter.base.slice(edit.start, edit.end), proposal: edit.lines, original: [], source: null,
+	}));
+}
+
+function allHunks(chapter) {
+	return [...chapter.hunks, ...manualHunks(chapter)].sort((a, b) => a.start - b.start || a.end - b.end);
+}
+
+function decisionOf(hunk) {
+	return hunk.manual ? 'revised' : state.decisions[hunk.id]?.decision || 'pending';
+}
+
+function chosen(hunk) {
+	const decision = decisionOf(hunk);
+	if (hunk.manual) return hunk.proposal;
+	if (decision === 'accepted') return hunk.proposal;
+	if (decision === 'rejected') return hunk.original;
+	if (decision === 'revised') return state.decisions[hunk.id].lines;
+	return hunk.base;
+}
+
+function visible(hunk) {
+	return hunk.types.some((type) => !hidden.has(type));
+}
+
+function chapterTitle(chapter) {
+	const title = allHunks(chapter).find((hunk) => hunk.start < 0);
+	return title ? chosen(title)[0] ?? chapter.title : chapter.title;
+}
+
+async function send(request) {
+	const result = await api(`/api/books/${model.id}/decision`, request);
+	state = result.state;
+	saved = result.saved;
+	editing.delete(request.id ?? `${request.chapter}:${request.start}:${request.end}`);
+	renderChapter(model.chapters[request.chapter]);
+	renderSidebar();
+	renderHeader();
+}
+
+function editor(key, lines, onSave, source) {
+	const textarea = element('textarea', { 'aria-label': 'Book HTML, one block per line' });
+	textarea.value = lines.join('\n');
+	const error = element('div', { class: 'error', role: 'alert' });
+	const save = async () => {
+		try {
+			await onSave(textarea.value);
+		}
+		catch (problem) {
+			error.textContent = problem.message;
+		}
+	};
+	const close = () => {
+		editing.delete(key);
+		renderChapter(model.chapters[Number(key.split(':')[0])]);
+	};
+	textarea.addEventListener('keydown', (event) => {
+		if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) save();
+		if (event.key === 'Escape') close();
+	});
+	queueMicrotask(() => textarea.focus());
+	return element('div', { class: 'editor' }, textarea, error, element('div', { class: 'actions' },
+		element('button', { class: 'primary', onclick: save }, 'Save'),
+		source ? element('button', { onclick: () => { textarea.value = source.join('\n'); } }, 'Use source') : null,
+		element('button', { onclick: close }, 'Cancel'),
+		element('span', { class: 'status' }, 'One block per line: <p>, <h1>–<h6>, <blockquote>, <hr>; inside only <em> and <strong>. Ctrl+Enter saves.')));
+}
+
+// The flagged line, shortened around the match, with the match marked.
+function context(item) {
+	const at = Math.max(0, item.line.indexOf(item.match));
+	const start = Math.max(0, at - 80);
+	const end = Math.min(item.line.length, at + item.match.length + 80);
+	// A whole-paragraph match shows only its ends; ␣ makes spaces visible only where they are the finding.
+	const match = item.match.length > 80 ? `${item.match.slice(0, 40)} … ${item.match.slice(-30)}` : /\S/.test(item.match) && !/ {2}/.test(item.match) ? item.match : item.match.replace(/ /g, '␣');
+	return element('span', { class: 'context' }, start ? '…' : '', item.line.slice(start, at), element('mark', {}, match), item.line.slice(at + item.match.length, end), end < item.line.length ? '…' : '');
+}
+
+function renderHunk(chapter, hunk) {
+	const decision = decisionOf(hunk);
+	const isTitle = hunk.start < 0;
+	const request = hunk.manual ? { chapter: chapter.index, start: hunk.start, end: hunk.end } : { chapter: chapter.index, id: hunk.id };
+	const key = hunk.id;
+	const flagOnly = !hunk.change && !hunk.manual;
+	const card = element('div', { class: `hunk${hunk.change ? ' change' : ''}${decision !== 'pending' ? ' decided' : ''}${hunk.id === currentId ? ' current' : ''}`, id: `hunk-${hunk.id}`, 'data-id': hunk.id });
+	const notes = element('ul', {}, ...hunk.items.map((item) => element('li', {}, element('span', { class: 'tag' }, item.type), item.note, item.source ? element('span', { class: 'quote' }, item.source) : null, item.line ? context(item) : null)));
+	card.append(element('div', { class: 'meta' }, notes));
+	const render = (lines) => isTitle ? [element('h2', {}, lines[0] ?? '')] : renderLines(lines);
+	if (editing.has(key)) {
+		card.append(editor(key, editing.get(key), (text) => send({ ...request, decision: 'revised', text }), hunk.source));
+		return card;
+	}
+	if (flagOnly) {
+		card.append(element('div', { class: 'compare flag' }, element('div', { class: 'line' }, ...(hunk.base.length || decision === 'revised' ? render(chosen(hunk)) : [element('p', { class: 'empty' }, 'Chapter notes')]))));
+	}
+	else {
+		const after = decision === 'pending' || decision === 'rejected' ? hunk.proposal : chosen(hunk);
+		const label = hunk.manual || decision === 'revised' ? 'Revised' : hunk.restore ? 'Cleaner output' : 'Proposed';
+		const before = hunk.manual ? hunk.base : hunk.original;
+		card.append(element('div', { class: 'compare' },
+			element('div', { class: 'line original' }, element('h3', {}, hunk.restore ? 'Source' : 'Original'), ...render(before)),
+			element('div', { class: 'line proposed' }, element('h3', {}, label), ...render(after))));
+	}
+	const status = { pending: hunk.change ? 'Needs a decision' : 'Not checked', accepted: flagOnly ? 'Checked' : 'Accepted', rejected: 'Rejected', revised: 'Revised' }[decision];
+	const actions = element('div', { class: 'actions' }, element('span', { class: `status${decision !== 'pending' ? ' done' : ''}` }, status));
+	const editable = !(hunk.start === 0 && hunk.end === 0 && !hunk.base.length && hunk.id.endsWith(':notes'));
+	if (decision === 'pending') {
+		actions.append(element('button', { onclick: () => act(() => send({ ...request, decision: 'accepted' })) }, flagOnly ? 'Mark checked' : 'Accept'));
+		if (!flagOnly) actions.append(element('button', { onclick: () => act(() => send({ ...request, decision: 'rejected' })) }, hunk.restore ? 'Restore source' : 'Reject'));
+	}
+	if (editable) actions.append(element('button', { onclick: () => { editing.set(key, chosen(hunk).length || decision !== 'pending' ? chosen(hunk) : hunk.proposal); renderChapter(chapter); } }, 'Revise'));
+	if (decision !== 'pending') actions.append(element('button', { onclick: () => act(() => send({ ...request, decision: 'pending' })) }, 'Undo'));
+	card.append(actions);
+	// Outline each rendered line a lint item points at, so a finding in a long hunk is easy to spot.
+	const flagged = new Set(hunk.items.map((item) => item.line).filter(Boolean));
+	for (const node of card.querySelectorAll('.compare > div > :not(h3)')) if (flagged.has(node.textContent)) node.classList.add('flagged');
+	return card;
+}
+
+function renderChapter(chapter) {
+	const section = $(`chapter-${chapter.index}`);
+	const hunks = allHunks(chapter);
+	const titleHunk = hunks.find((hunk) => hunk.start < 0);
+	const titleKey = `${chapter.index}:title:new`;
+	const heading = element('div', { class: 'chapter-title' }, element('h2', {}, chapterTitle(chapter)));
+	if (!titleHunk) heading.append(element('button', { onclick: () => { editing.set(titleKey, [chapter.title]); renderChapter(chapter); } }, 'Edit title'));
+	const children = [heading];
+	if (editing.has(titleKey)) children.push(element('div', { class: 'hunk' }, editor(titleKey, editing.get(titleKey), (text) => send({ chapter: chapter.index, start: -1, end: -1, decision: 'revised', text }))));
+	let at = 0;
+	const plain = (start, end) => {
+		for (let index = start; index < end; index++) {
+			const key = `${chapter.index}:${index}:${index + 1}`;
+			if (editing.has(key)) {
+				children.push(element('div', { class: 'hunk' }, editor(key, editing.get(key), (text) => send({ chapter: chapter.index, start: index, end: index + 1, decision: 'revised', text }))));
+				continue;
+			}
+			children.push(element('div', { class: 'line plain', title: 'Double-click to edit', ondblclick: () => { editing.set(key, [chapter.base[index]]); renderChapter(chapter); } }, renderLine(chapter.base[index])));
+		}
+	};
+	for (const hunk of hunks) {
+		if (hunk.start < 0) {
+			if (visible(hunk)) children.splice(1, 0, element('div', { class: 'line' }, renderHunk(chapter, hunk)));
+			continue;
+		}
+		plain(at, hunk.start);
+		at = Math.max(at, hunk.end);
+		// A filtered-out hunk still shows the text it puts in the book.
+		children.push(visible(hunk) ? renderHunk(chapter, hunk) : element('div', { class: 'line' }, ...chosen(hunk).map(renderLine)));
+	}
+	plain(at, chapter.base.length);
+	section.replaceChildren(...children);
+}
+
+function typeCounts() {
+	const counts = new Map();
+	for (const chapter of model.chapters) for (const hunk of allHunks(chapter)) for (const type of hunk.types) counts.set(type, (counts.get(type) || 0) + 1);
+	return [...counts].sort(([a], [b]) => a.localeCompare(b));
+}
+
+function navigable(pendingOnly = $('pending-only').checked) {
+	return model.chapters.flatMap((chapter) => allHunks(chapter)).filter((hunk) => visible(hunk) && (!pendingOnly || decisionOf(hunk) === 'pending'));
+}
+
+function renderSidebar() {
+	const locked = agent === 'running' || state.approved;
+	$('types').replaceChildren(...typeCounts().map(([type, count]) => {
+		const box = element('input', { type: 'checkbox' });
+		box.checked = !hidden.has(type);
+		box.addEventListener('change', () => {
+			if (box.checked) hidden.delete(type);
+			else hidden.add(type);
+			renderAll();
+		});
+		const open = model.chapters.flatMap((chapter) => chapter.hunks).filter((hunk) => hunk.types.includes(type) && !state.decisions[hunk.id]);
+		const changes = open.filter((hunk) => hunk.change).length;
+		const bulk = element('div', { class: 'bulk' });
+		if (open.length && !locked) {
+			bulk.append(element('button', { onclick: () => decideType(type, 'accepted', open.length) }, changes ? `Accept all ${open.length}` : `Mark all ${open.length} checked`));
+			if (changes) bulk.append(element('button', { onclick: () => decideType(type, 'rejected', changes) }, `Reject all ${changes}`));
+		}
+		return element('div', { class: 'type' }, element('label', {}, box, type, element('span', { class: 'count', title: 'Not reviewed / all' }, `${open.length} / ${count}`)), bulk);
+	}));
+	$('chapters').replaceChildren(...model.chapters.map((chapter) => element('li', {}, element('a', { href: `#chapter-${chapter.index}` }, chapterTitle(chapter)))));
+	const list = navigable();
+	const index = list.findIndex((hunk) => hunk.id === currentId);
+	$('position').textContent = `${index >= 0 ? index + 1 : '–'} of ${list.length} shown issues`;
+}
+
+function renderHeader() {
+	const changes = model.chapters.flatMap((chapter) => chapter.hunks).filter((hunk) => hunk.change);
+	const pending = changes.filter((hunk) => !state.decisions[hunk.id]).length;
+	const running = agent === 'running';
+	const published = state.approved && saved && state.published;
+	// Each step is done, current (the first one not done) or still ahead.
+	const done = { clean: true, agent: agent === 'done', review: pending === 0, approve: state.approved && saved, publish: Boolean(published) };
+	const current = Object.keys(done).find((step) => !done[step]);
+	for (const step of Object.keys(done)) {
+		$(`step-${step}`).classList.toggle('done', done[step]);
+		$(`step-${step}`).classList.toggle('current', step === current);
+	}
+	$('clean-detail').textContent = `${model.chapters.length} chapters`;
+	if (!running) $('agent-status').textContent = agent === 'done' ? 'Done' : agent;
+	$('run-agent').disabled = running || state.approved;
+	$('run-agent').textContent = agent === 'done' ? 'Run again' : 'Run agent';
+	$('progress').textContent = `${changes.length - pending} of ${changes.length} changes decided`;
+	$('next-pending').disabled = !navigable(true).length;
+	$('approve-detail').textContent = state.approved ? (saved ? `Saved ${model.id}.html` : 'Approved') : pending ? 'Decide every change first' : 'Validates, lints and saves';
+	$('approve').textContent = state.approved ? 'Withdraw' : 'Approve';
+	$('approve').disabled = running || (!state.approved && pending > 0);
+	$('publish-detail').textContent = published ? `Published as ${state.published}` : 'Copies book and cover into the app';
+	$('publish').disabled = !(state.approved && saved);
+	document.querySelectorAll('#book button').forEach((button) => { button.disabled = running || state.approved; });
+}
+
+function renderAll() {
+	for (const chapter of model.chapters) renderChapter(chapter);
+	renderSidebar();
+	renderHeader();
+}
+
+// Clears the last message before the action, so a success message the action shows stays visible.
+async function act(action) {
+	show('');
+	try {
+		await action();
+	}
+	catch (problem) {
+		show(problem.message);
+	}
+}
+
+async function load(id) {
+	const result = await api(`/api/books/${id}`);
+	({ model, state, agent, saved } = result);
+	editing.clear();
+	currentId = null;
+	$('book').replaceChildren(element('h1', { style: 'font-size:28px;margin:8px 0 0' }, model.title || model.id), element('p', { class: 'empty' }, model.author || ''), ...model.chapters.map((chapter) => element('section', { id: `chapter-${chapter.index}` })));
+	renderAll();
+	if (agent === 'running') act(() => watchAgent(id));
+}
+
+async function watchAgent(id) {
+	while (model.id === id) {
+		const progress = await api(`/api/books/${id}/agent`);
+		if (progress.status !== 'running') return load(id);
+		$('agent-status').textContent = `Running: ${progress.proposals} proposed, ${progress.accepted} checked of ${progress.chapters}`;
+		$('agent-status').title = progress.log;
+		await new Promise((resolve) => setTimeout(resolve, 5000));
+	}
+}
+
+function move(step, pendingOnly = $('pending-only').checked) {
+	const list = navigable(pendingOnly);
+	if (!list.length) return;
+	const order = model.chapters.flatMap((chapter) => allHunks(chapter)).map((hunk) => hunk.id);
+	const at = order.indexOf(currentId);
+	let index;
+	if (at >= 0) {
+		// From the selected change, even when it was just decided and so left the list.
+		index = step > 0 ? list.findIndex((hunk) => order.indexOf(hunk.id) > at) : list.findLastIndex((hunk) => order.indexOf(hunk.id) < at);
+		if (index < 0) index = step > 0 ? 0 : list.length - 1;
+	}
+	else {
+		// Start from the issue nearest to the viewport when nothing is selected yet.
+		const top = window.innerHeight / 3;
+		index = list.findIndex((hunk) => ($(`hunk-${hunk.id}`)?.getBoundingClientRect().top ?? -Infinity) > top);
+		index = index < 0 ? (step > 0 ? 0 : list.length - 1) : step > 0 ? index : index - 1;
+		index = (index + list.length) % list.length;
+	}
+	const previous = currentId && $(`hunk-${currentId}`);
+	previous?.classList.remove('current');
+	currentId = list[index].id;
+	const card = $(`hunk-${currentId}`);
+	card?.classList.add('current');
+	card?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+	card?.querySelector('button')?.focus({ preventScroll: true });
+	renderSidebar();
+}
+
+// The header wraps on narrow screens; the sticky sidebar starts below it.
+new ResizeObserver(([entry]) => document.documentElement.style.setProperty('--header', `${entry.target.offsetHeight}px`)).observe(document.querySelector('header'));
+$('books').addEventListener('change', () => act(() => load($('books').value)));
+$('check-all').addEventListener('click', () => { hidden.clear(); renderAll(); });
+$('uncheck-all').addEventListener('click', () => { hidden = new Set(typeCounts().map(([type]) => type)); renderAll(); });
+$('next').addEventListener('click', () => move(1));
+$('previous').addEventListener('click', () => move(-1));
+document.addEventListener('keydown', (event) => {
+	if (event.target.closest('textarea, input, select') || event.ctrlKey || event.metaKey || event.altKey) return;
+	if (event.key === 'n') move(1);
+	if (event.key === 'p') move(-1);
+	if (event.key === 'u') move(1, true);
+});
+$('next-pending').addEventListener('click', () => move(1, true));
+$('pending-only').addEventListener('change', () => renderSidebar());
+
+async function decideType(type, decision, count) {
+	const verb = decision === 'rejected' ? 'Reject' : 'Accept';
+	if (!confirm(`${verb} all ${count} unreviewed "${type}" item(s)? A change that also has other types is decided as a whole. Decided items stay as they are.`)) return;
+	await act(async () => {
+		const result = await api(`/api/books/${model.id}/decide-type`, { type, decision });
+		state = result.state;
+		saved = result.saved;
+		renderAll();
+		show(`${verb}ed ${result.applied} item(s).${result.errors.length ? `\nNot valid, left undecided:\n${result.errors.join('\n')}` : ''}`, !result.errors.length);
+	});
+}
+$('run-agent').addEventListener('click', () => act(async () => {
+	if (!confirm('Run the codex review agent on the whole book? It can take a long time and uses the codex account.')) return;
+	await api(`/api/books/${model.id}/agent`, {});
+	await load(model.id);
+}));
+$('approve').addEventListener('click', () => act(async () => {
+	if (state.approved) {
+		if (!confirm(`Withdraw the approval and delete ${model.id}.html?`)) return;
+	}
+	else if (!confirm('Approve the whole book? It is validated, linted and saved.')) return;
+	const result = await api(`/api/books/${model.id}/approve`, { approved: !state.approved });
+	state = result.state;
+	saved = result.saved;
+	renderAll();
+	show(state.approved ? `Saved ${model.id}.html` : 'Approval withdrawn', true);
+}));
+$('publish').addEventListener('click', () => act(async () => {
+	const target = prompt('Publish as book id (an existing id replaces that book; saved reading positions then fall back to a context search):', model.id);
+	if (target === null) return;
+	const result = await api(`/api/books/${model.id}/publish`, { target: target.trim() });
+	state = result.state;
+	renderHeader();
+	show(`${result.replaced ? 'Replaced' : 'Added'} ${result.published} in public/books/ ${result.cover ? 'with its cover' : 'without a cover (none in the EPUB)'} and in src/book/catalog.json. Run npm run build to ship it.`, true);
+}));
+$('new-book').addEventListener('click', () => { $('upload').hidden = false; $('epub').focus(); });
+$('cancel-upload').addEventListener('click', () => { $('upload').hidden = true; });
+$('epub').addEventListener('change', () => act(async () => {
+	const file = $('epub').files[0];
+	$('file-name').textContent = file ? file.name : 'No file chosen';
+	if (!file) return;
+	const suggestion = await api('/api/suggest-id', file, true);
+	$('new-id').value = suggestion.id;
+	$('file-name').textContent = `${file.name}: ${suggestion.title || 'no title'}${suggestion.creator ? ` by ${suggestion.creator}` : ''}`;
+}));
+$('upload').addEventListener('submit', (event) => act(async () => {
+	event.preventDefault();
+	const id = $('new-id').value;
+	show('Cleaning…', true);
+	await api(`/api/books?id=${encodeURIComponent(id)}`, $('epub').files[0], true);
+	$('upload').reset();
+	$('upload').hidden = true;
+	$('file-name').textContent = 'No file chosen';
+	await loadBooks(id);
+	show(`Cleaned ${id}. Next: run the agent review (step 2).`, true);
+}));
+
+async function loadBooks(selected) {
+	const { books } = await api('/api/books');
+	$('books').replaceChildren(...books.map((id) => element('option', { value: id }, id)));
+	const id = selected || new URLSearchParams(location.search).get('book') || books[0];
+	if (id) {
+		$('books').value = id;
+		await load(id);
+	}
+	// Without a book, cleaning one is the only step there is.
+	else $('upload').hidden = false;
+}
+act(() => loadBooks());
+</script>
+</body>
+</html>

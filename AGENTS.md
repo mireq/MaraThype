@@ -14,7 +14,7 @@ Typing trainer that types through whole books in the browser. Browser-only: data
 - `src/settings/`: typed settings registry and the store that applies settings live as CSS variables and data attributes.
 - `src/reader/`: framework-free input, rendering and layout.
 - `src/ui/`: app shell, router, typing screen, session and storage wiring.
-- `python/`: offline book pipeline (cleaner, refine, add book).
+- `python/`: offline book pipeline (cleaner, refine, add book, review web app).
 - `scripts/`: Node scripts (golden corpus, benchmark, cleaner CLI).
 
 ## Commands

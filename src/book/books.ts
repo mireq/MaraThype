@@ -1,17 +1,13 @@
 import { bookHtml, parseBook, type ReaderBook } from './html.ts';
 import { loadStoredBook } from '../store/storage.ts';
+import catalog from './catalog.json' with { type: 'json' };
 
 /** Book ids with this prefix are uploads stored in IndexedDB; other ids are prebuilt books under `books/`. */
 export const uploadPrefix = 'upload:';
 export const defaultBookId = 'pride-and-prejudice';
 
-/** Prebuilt books under `books/`, in library order; each may have a `<id>.jpg` cover beside it. */
-// shortcut: hardcoded; generate from the catalog index (B4) when it exists.
-export const builtInBooks = [
-	{ id: defaultBookId, title: 'Pride and Prejudice', author: 'Jane Austen' },
-	{ id: 'alice-in-wonderland', title: 'Alice\'s Adventures in Wonderland', author: 'Lewis Carroll' },
-	{ id: '1984', title: 'Nineteen Eighty-Four', author: 'George Orwell' },
-];
+/** Prebuilt books under `books/`, in library order; each may have a `<id>.jpg` cover beside it. The review app (`python/review_app.py`) adds entries when it publishes a book. */
+export const builtInBooks: readonly { id: string; title: string; author: string }[] = catalog;
 
 /** Cache holding the downloaded prebuilt books, keyed by their URL. */
 const bookCacheName = 'zen-type:books';

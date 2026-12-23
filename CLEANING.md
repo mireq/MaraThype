@@ -66,7 +66,7 @@ npm run golden -- --update-golden   # accept the current output
 node scripts/add-book.ts path/to/book.epub [--id book-id]
 ```
 
-The command runs the shared cleaner (with `overrides/<id>.json` when present) and exports the review. It then runs one `codex exec` process with `scripts/review-prompt.md`. Codex spawns one subagent per group of chapters (about 100K characters each); subagents write proposals, and the main codex agent checks them against the source and writes the accepted ones to `accepted/`. Each edit must match exactly once in its chapter HTML. The command merges accepted proposals with `refine.ts merge`, validates them with `refine.ts apply`, and collects open issues. Everything goes to `fixtures/books/<id>/`, which must not exist yet. Read `issues.json`, fix what needs a per-book override, and rerun with a new directory. Copy `<id>.html` to `public/books/` and add it to the book list only after that review. The command also writes the EPUB cover as `<id>.jpg`, resized to fit 400x600 and never enlarged; copy it to `public/books/` with the book. Without a readable cover in the EPUB, no image is written.
+The command runs the shared cleaner (with `overrides/<id>.json` when present) and exports the review. It then runs one `codex exec` process with `scripts/review-prompt.md`. Codex spawns one subagent per group of chapters (about 100K characters each); subagents write proposals, and the main codex agent checks them against the source and writes the accepted ones to `accepted/`. Each edit must match exactly once in its chapter HTML. The command merges accepted proposals with `refine.ts merge`, validates them with `refine.ts apply`, and collects open issues. Everything goes to `fixtures/books/<id>/`, which must not exist yet. Read `issues.json`, fix what needs a per-book override, and rerun with a new directory. Copy `<id>.html` to `public/books/` and add it to `src/book/catalog.json` only after that review. The command also writes the EPUB cover as `<id>.jpg`, resized to fit 400x600 and never enlarged; copy it to `public/books/` with the book. Without a readable cover in the EPUB, no image is written.
 
 The Python version runs the same workflow using the Python cleaner and review tools. It requires the `codex` command and a configured Codex session:
 
@@ -75,6 +75,14 @@ The Python version runs the same workflow using the Python cleaner and review to
 ```
 
 For manual review, Python also provides `python/refine.py` with the same `export`, `merge`, and `apply` arguments as `scripts/refine.ts`.
+
+The review web app runs the same steps with a human decision on every change. It listens on localhost only:
+
+```sh
+./venv/bin/python python/review_app.py --port 8765
+```
+
+Open `http://127.0.0.1:8765/` and follow the five numbered steps at the top: clean the EPUB, run the agent review, review the changes, approve and save, publish. "New book…" suggests the book id from the EPUB author and title. The app lists every agent edit, every difference between the cleaner output and the chapter source (including dropped text), agent issues and per-line lint findings. A source block of only decoration (`* * *`, `⁂`) counts as a scene break, the same as `<hr>`. Accept, reject or revise each change, or use "Accept all" or "Reject all" for one type; double-click any other paragraph to edit it. Issue type checkboxes only hide changes and limit Previous and Next; they never approve anything. "Skip reviewed changes" and "Next unreviewed" (key `u`) jump only to changes without a decision. Decisions are saved in `fixtures/books/<id>/editor.json`. "Approve and save book" stays disabled until every change has a decision; it validates and lints the whole book, and only then writes `<id>.html`. "Publish to project" then copies `<id>.html` and its cover to `public/books/` under a book id you choose, and adds or replaces the entry in `src/book/catalog.json`, the library's list of built-in books. Run `npm run build` to ship it. Replacing an existing id changes its text hash: saved reading positions fall back to the context search (B6.4) until offset remaps exist.
 
 ## Agent review loop
 
