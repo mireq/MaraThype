@@ -9,7 +9,7 @@ import { Engine } from '../engine/engine.ts';
 import { decodeBackup, encodeBackup } from './backup.ts';
 import { recordFlush, Recorder } from './recorder.ts';
 import { CharStats } from './stats.ts';
-import { DB_VERSION, exportBackup, importBackup, loadLastChapter, loadProgress, loadStoredCover, localDay, rebuildAggregates, removeStoredBook, requestPersistence, saveFlush, saveLastChapter, saveStoredBook, saveStoredCover, SessionClock, toRecord } from './storage.ts';
+import { DB_VERSION, exportBackup, importBackup, loadLastChapter, loadProgress, loadStoredCover, localDay, pruneRawChunks, rebuildAggregates, recordBackupExport, removeStoredBook, requestPersistence, saveFlush, saveLastChapter, saveStoredBook, saveStoredCover, SessionClock, storageHistory, toRecord } from './storage.ts';
 
 const text = 'Title\naaaa\nNext';
 const chapter = [6, 10] as const;
@@ -41,12 +41,12 @@ async function readStores(): Promise<Record<string, [IDBValidKey, unknown][]>> {
 }
 
 /** One typed session with a raw chunk, an uploaded book with a cover and a last chapter: a record in every store. */
-async function seed(): Promise<void> {
+async function seed(start = new Date(2026, 11, 14, 10).getTime()): Promise<void> {
 	const engine = new Engine(text, { chapter });
 	const clock = new SessionClock();
 	const charStats = new CharStats();
 	let recorder: Recorder | undefined;
-	let t = new Date(2026, 11, 14, 10).getTime();
+	let t = start;
 	for (const key of 'aaax') {
 		const header = clock.input(t += 120, 'book', 'hash', engine.cursor(), 1);
 		if (header) recorder = new Recorder(header);
@@ -271,4 +271,54 @@ test('persistence needs 500 saved characters in one session and keeps a denial l
 	await requestPersistence();
 	assert.equal(persist.mock.callCount(), 1);
 	assert.deepEqual((await readStores()).meta!.find(([key]) => key === 'persistGranted')?.[1], { name: 'persistGranted', value: false });
+});
+
+test('retention needs a completed daily rollup and never replaces totals with partial replay', async () => {
+	await importBackup(new Blob([readFileSync(new URL('v1.json', fixtures), 'utf8')]));
+	await seed();
+	const backup = await exportBackup();
+	const withoutDaily = await decodeBackup(backup, DB_VERSION);
+	withoutDaily.stores.daily = [];
+	await importBackup(await encodeBackup(withoutDaily));
+	const expired = new Date(2027, 11, 15).getTime();
+	await pruneRawChunks(expired);
+	assert.equal((await readStores()).rawChunks!.length, 1);
+	await importBackup(backup);
+	const before = await readStores();
+	await pruneRawChunks(new Date(2027, 11, 14).getTime());
+	assert.deepEqual(await readStores(), before);
+	await pruneRawChunks(expired);
+	const retained = { ...before, rawChunks: [] };
+	assert.deepEqual(await readStores(), retained);
+	for (const syncing of [true, false]) {
+		assert.equal((await rebuildAggregates(async () => book, syncing)).replayed, 0);
+		assert.deepEqual(await readStores(), retained);
+	}
+	await recordBackupExport();
+	const history = await storageHistory();
+	assert.ok(history.firstSessionAt && history.lastExportAt);
+	const exported = await decodeBackup(await exportBackup(), DB_VERSION);
+	assert.ok(!exported.stores.meta!.some(([key]) => key === 'lastExportAt'));
+	await importBackup(backup);
+	assert.deepEqual(await storageHistory(), history);
+});
+
+test('a quota failure prunes expired raw chunks and retries the same flush exactly once', async t => {
+	await importBackup(new Blob([readFileSync(new URL('v1.json', fixtures), 'utf8')]));
+	await seed();
+	const today = new Date(2027, 11, 15, 10).getTime();
+	t.mock.method(Date, 'now', () => today);
+	const put = IDBObjectStore.prototype.put;
+	let attempts = 0;
+	t.mock.method(IDBObjectStore.prototype, 'put', function (this: IDBObjectStore, value: unknown, key?: IDBValidKey) {
+		if (this.name === 'rawChunks' && ++attempts === 1) throw new DOMException('Full', 'QuotaExceededError');
+		return put.call(this, value, key);
+	});
+	await seed(today);
+	const stores = await readStores();
+	assert.equal(attempts, 2);
+	assert.deepEqual(stores.rawChunks!.map(([, chunk]) => (chunk as { day: string }).day), [localDay(today)]);
+	assert.equal(stores.sessions!.length, 2);
+	assert.equal(stores.daily!.length, 2);
+	assert.equal((stores.chapters![0]![1] as { attempts: number }).attempts, 8);
 });

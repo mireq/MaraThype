@@ -47,8 +47,39 @@ try {
 			assert.equal(await offline.headerValue('X-Online'), null);
 			await page.locator('#typing-setup header button').click();
 			await page.locator('#input:focus:read-write').waitFor({ state: 'attached' });
+			await page.evaluate(() => {
+				const put = IDBObjectStore.prototype.put;
+				let failures = 2;
+				IDBObjectStore.prototype.put = function (value, key) {
+					if (this.name === 'rawChunks' && failures-- > 0) throw new DOMException('Full', 'QuotaExceededError');
+					return put.call(this, value, key);
+				};
+			});
 			await page.keyboard.press('T');
 			await page.waitForFunction(() => Number(document.querySelector<HTMLElement>('#chapter-meter')?.style.getPropertyValue('--value')) > 0);
+			await page.keyboard.press('Escape');
+			await page.locator('#status:not(:has(#book-title))').waitFor({ state: 'attached' });
+			const counts = () => page.evaluate(async () => {
+				const database = await new Promise<IDBDatabase>(resolve => {
+					const request = indexedDB.open('zen-type');
+					request.onsuccess = () => resolve(request.result);
+				});
+				const stores = ['progress', 'sessions', 'rawChunks', 'daily'];
+				const transaction = database.transaction(stores);
+				const result = await Promise.all(stores.map(name => new Promise<number>(resolve => {
+					const request = transaction.objectStore(name).count();
+					request.onsuccess = () => resolve(request.result);
+				})));
+				database.close();
+				return result;
+			});
+			assert.deepEqual(await counts(), [1, 0, 0, 0]);
+			await page.keyboard.press('Escape');
+			await page.locator('#input:focus').waitFor({ state: 'attached' });
+			await page.keyboard.press('o');
+			await page.keyboard.press('Escape');
+			await page.locator('#book-title').waitFor({ state: 'attached' });
+			assert.deepEqual(await counts(), [1, 1, 2, 1]);
 
 			// The importer and lint modules have not loaded before going offline.
 			await page.goto(app + 'index.html#/library');
@@ -65,16 +96,35 @@ try {
 			await page.locator('#input:focus:read-write').waitFor({ state: 'attached' });
 			await page.evaluate(() => document.fonts.ready.then(() => undefined));
 			await page.addInitScript(() => {
-				const usage = Number(new URLSearchParams(location.search).get('usage'));
-				navigator.storage.estimate = async () => ({ usage, quota: 1000 });
+				const params = new URLSearchParams(location.search);
+				const usage = Number(params.get('usage'));
+				const quota = Number(params.get('quota'));
+				navigator.storage.estimate = async () => ({ usage: usage * 1024 * 1024, quota: quota * 1024 * 1024 });
 			});
-			for (const usage of [800, 801]) {
-				await page.goto(app + '?usage=' + usage + '#/library');
+			for (const [usage, quota, warn] of [[800, 1000, false], [801, 1000, true], [1, 99, true], [1, 100, false]] as const) {
+				await page.goto(app + `?usage=${usage}&quota=${quota}#/library`);
 				await page.locator('.book-card').first().waitFor();
-				assert.equal(await page.locator('main > .notice[role="status"]').isVisible(), usage > 800);
+				assert.equal(await page.locator('main > .notice[role="status"]').isVisible(), warn);
 			}
+			await page.addInitScript(() => {
+				const params = new URLSearchParams(location.search);
+				Object.defineProperty(navigator, 'vendor', { value: 'Apple Computer, Inc.' });
+				Object.defineProperty(navigator, 'standalone', { value: params.has('installed') });
+				navigator.storage.persisted = async () => params.has('persistent');
+			});
+			const notice = page.locator('main > .notice[role="status"]');
+			for (const [days, flags, warn] of [[13, '', false], [14, 'installed&persistent', false], [14, 'installed', true], [14, 'persistent', true]] as const) {
+				await page.clock.setFixedTime(new Date(Date.now() + days * 86_400_000));
+				await page.goto(app + '?quota=1000&' + flags + '#/library');
+				await page.locator('.book-card').first().waitFor();
+				assert.equal(await notice.isVisible(), warn);
+			}
+			const exported = page.waitForEvent('download');
+			await page.getByRole('button', { name: 'Export backup' }).click();
+			assert.equal(await (await exported).failure(), null);
+			await notice.waitFor({ state: 'detached' });
 			assert.deepEqual(failedAssets, []);
-			console.log('Network-first navigation, offline typing with a downloaded book, EPUB import, offline reload and quota warnings passed.');
+			console.log('Network-first navigation, offline typing, EPUB import, offline reload, quota recovery, warnings and backup reminders passed.');
 		}
 		finally {
 			await browser.close();

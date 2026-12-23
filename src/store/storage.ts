@@ -14,6 +14,8 @@ const WEAK_GRAMS_NAME = 'weakGrams';
 const DEVICE_ID_NAME = 'deviceId';
 const PERSIST_GRANTED = 'persistGranted';
 const PERSIST_AFTER_CHARS = 500;
+const LAST_EXPORT_AT = 'lastExportAt';
+const RAW_RETENTION_DAYS = 365;
 const SYNC_REBUILD = 'syncRebuild';
 /** `meta` record name of the day the last `dayUnits` write went to; its trigrams are capped once a write goes to another day. */
 const LAST_UNIT_DAY_NAME = 'lastUnitDay';
@@ -185,12 +187,14 @@ export class WriteBuffer {
 	private batch: Batch = { ops: [], keys: [] };
 	private commits = 0;
 	private timer: ReturnType<typeof setTimeout> | undefined;
-	private readonly write: (batch: Batch) => Promise<void>;
-	private readonly onError: (error: unknown) => void;
+	private readonly write: (batch: Batch) => () => Promise<void>;
+	private readonly pending: (() => Promise<void>)[] = [];
+	private writing = false;
+	private readonly onError: (error: unknown) => void | Promise<void>;
 	private readonly maxCommits: number;
 	private readonly idleMs: number;
 
-	constructor(write: (batch: Batch) => Promise<void>, onError: (error: unknown) => void, maxCommits = 200, idleMs = 5000) {
+	constructor(write: (batch: Batch) => () => Promise<void>, onError: (error: unknown) => void | Promise<void>, maxCommits = 200, idleMs = 5000) {
 		this.write = write;
 		this.onError = onError;
 		this.maxCommits = maxCommits;
@@ -212,16 +216,30 @@ export class WriteBuffer {
 		clearTimeout(this.timer);
 		this.timer = undefined;
 		const batch = this.batch;
-		if (!batch.ops.length && !batch.keys.length) return;
-		this.batch = { ops: [], keys: [] };
-		this.commits = 0;
-		this.write(batch).catch((error: unknown) => {
+		if (batch.ops.length || batch.keys.length) {
+			// The recorder advances its key and chunk indices during preparation, so retries reuse the snapshot.
+			this.pending.push(this.write(batch));
+			this.batch = { ops: [], keys: [] };
+			this.commits = 0;
+		}
+		if (!this.writing && this.pending.length) void this.drain();
+	}
+
+	private async drain(): Promise<void> {
+		this.writing = true;
+		try {
+			while (this.pending.length) {
+				await this.pending[0]!();
+				this.pending.shift();
+			}
+		}
+		catch (error) {
 			// Failed events go back in front of newer ones, so the next flush retries them in order.
-			this.batch.ops.unshift(...batch.ops);
-			this.batch.keys.unshift(...batch.keys);
-			this.commits += batch.ops.filter((event) => event.type === 'op').length;
-			this.onError(error);
-		});
+			await this.onError(error);
+		}
+		finally {
+			this.writing = false;
+		}
 	}
 }
 
@@ -552,6 +570,22 @@ export async function loadChapterOffsets(bookId: string): Promise<Pick<ProgressR
 
 let requestingPersistence = false;
 
+export async function storageHistory() {
+	const transaction = (await db()).transaction(['meta', 'sessions']);
+	const meta = transaction.objectStore('meta');
+	const [permission, lastExport, first] = await Promise.all([
+		requestResult<{ value?: boolean } | undefined>(meta.get(PERSIST_GRANTED)),
+		requestResult<{ value: number } | undefined>(meta.get(LAST_EXPORT_AT)),
+		requestResult<IDBCursorWithValue | null>(transaction.objectStore('sessions').openCursor()),
+	]);
+	return { granted: permission?.value, lastExportAt: lastExport?.value, firstSessionAt: (first?.value as SessionHeader | undefined)?.startedAt };
+}
+
+export async function recordBackupExport(): Promise<void> {
+	await put([], ['meta'], transaction => transaction.objectStore('meta').put({ name: LAST_EXPORT_AT, value: Date.now() }));
+	databaseEvents.dispatchEvent(new Event('storage-status'));
+}
+
 export async function requestPersistence(): Promise<void> {
 	if (requestingPersistence || !navigator.storage?.persist) return;
 	requestingPersistence = true;
@@ -561,17 +595,47 @@ export async function requestPersistence(): Promise<void> {
 		if ((pending?.committed ?? 0) < PERSIST_AFTER_CHARS) return;
 		const value = await navigator.storage.persist();
 		await put([], ['meta'], transaction => transaction.objectStore('meta').put({ name: PERSIST_GRANTED, value }));
+		databaseEvents.dispatchEvent(new Event('storage-status'));
 	}
 	finally {
 		requestingPersistence = false;
 	}
 }
 
+export async function pruneRawChunks(now = Date.now()): Promise<void> {
+	const cutoff = new Date(now);
+	cutoff.setDate(cutoff.getDate() - RAW_RETENTION_DAYS);
+	const expired = IDBKeyRange.upperBound(localDay(cutoff.getTime()), true);
+	await put([], ['rawChunks', 'daily'], transaction => {
+		const chunks = transaction.objectStore('rawChunks');
+		const days = transaction.objectStore('daily').index('day').getAllKeys(expired);
+		days.onsuccess = () => {
+			const rolledUp = new Set(days.result.map(key => (key as IDBValidKey[])[0]));
+			if (!rolledUp.size) return;
+			const request = chunks.index('day').openKeyCursor(expired);
+			request.onsuccess = () => {
+				const cursor = request.result;
+				if (!cursor) return;
+				if (rolledUp.has(cursor.key)) chunks.delete(cursor.primaryKey);
+				cursor.continue();
+			};
+		};
+	});
+}
+
+export function quotaExceeded(error: unknown): boolean {
+	return error instanceof Error && error.name === 'QuotaExceededError';
+}
+
+export async function saveProgressOnly(progress: ProgressRecord): Promise<void> {
+	await put([['progress', progress]]);
+}
+
 /** One flush, all or nothing: chapter progress, the session header, the raw chunk, the daily and chapter counts, and the per-char, per-key and per-day unit stats of the flushed events (S2.4). */
 export async function saveFlush(progress: ProgressRecord, session: SessionHeader, chunk: RawChunk | undefined, stats: StatsDelta | undefined, day: string): Promise<ChapterRecord> {
 	const writes: Write[] = [['progress', progress], ...(chunk ? [['rawChunks', chunk] as Write] : [])];
 	let chapter!: ChapterRecord;
-	await put(writes, ['meta', 'sessions', 'daily', 'chapters', 'units', 'confusion', 'physKeys', 'dayUnits'], (transaction) => {
+	const commit = () => put(writes, ['meta', 'sessions', 'daily', 'chapters', 'units', 'confusion', 'physKeys', 'dayUnits'], (transaction) => {
 		const meta = transaction.objectStore('meta');
 		const sessions = transaction.objectStore('sessions');
 		const daily = transaction.objectStore('daily');
@@ -655,6 +719,14 @@ export async function saveFlush(progress: ProgressRecord, session: SessionHeader
 			}
 		};
 	});
+	try {
+		await commit();
+	}
+	catch (error) {
+		if (!quotaExceeded(error)) throw error;
+		await pruneRawChunks().catch(console.error);
+		await commit();
+	}
 	return chapter;
 }
 
@@ -899,7 +971,7 @@ export async function mergeSnapshot(stores: Record<string, StoreRecords>, books:
 export async function exportBackup(settings?: string): Promise<Blob> {
 	// shortcut: holds the whole database in memory twice (records and JSON); stream store by store if backups pass about 100 MB.
 	const stores = await readStores(await db());
-	if (stores.meta) stores.meta = stores.meta.filter(([key]) => key !== PERSIST_GRANTED);
+	if (stores.meta) stores.meta = stores.meta.filter(([key]) => key !== PERSIST_GRANTED && key !== LAST_EXPORT_AT);
 	const device = stores.meta?.find(([key]) => key === DEVICE_ID_NAME)?.[1] as { value: string } | undefined;
 	return encodeBackup({ header: { format: BACKUP_FORMAT, formatVersion: BACKUP_FORMAT_VERSION, schemaVersion: DB_VERSION, exportedAt: Date.now(), deviceId: device?.value ?? null }, stores, settings });
 }
@@ -1110,11 +1182,13 @@ export async function importBackup(file: Blob, confirmRestore?: (preview: Backup
 	await put([], Array.from(database.objectStoreNames), (transaction) => {
 		const meta = transaction.objectStore('meta');
 		const persistence = meta.get(PERSIST_GRANTED);
+		const lastExport = meta.get(LAST_EXPORT_AT);
 		const deviceRequest = meta.get(DEVICE_ID_NAME);
 		deviceRequest.onsuccess = () => {
 			for (const name of Array.from(transaction.objectStoreNames)) transaction.objectStore(name).clear();
 			putRecords(transaction, records);
 			if (persistence.result) meta.put(persistence.result);
+			if (lastExport.result) meta.put(lastExport.result);
 			// Daily records are keyed by device, so this device must not take over the exporting device's id.
 			if (deviceRequest.result) meta.put(deviceRequest.result);
 		};
@@ -1186,7 +1260,15 @@ type Write = [store: string, value: unknown, key?: IDBValidKey];
 async function put(writes: Write[], updateStores: string[] = [], update?: (transaction: IDBTransaction) => void): Promise<void> {
 	const transaction = (await db()).transaction([...writes.map(([store]) => store), ...updateStores], 'readwrite');
 	try {
-		for (const [store, value, key] of writes) transaction.objectStore(store).put(value, key);
+		for (const [store, value, key] of writes) {
+			const target = transaction.objectStore(store);
+			// A delayed retry must not roll back a newer fallback save or chapter reset.
+			if (store === 'progress' && (value as ProgressRecord).sessionId) {
+				const progress = value as ProgressRecord;
+				mergeRecord(target, [progress.bookId, progress.chapter], progress, () => {});
+			}
+			else target.put(value, key);
+		}
 		update?.(transaction);
 	}
 	catch (error) {
@@ -1195,13 +1277,13 @@ async function put(writes: Write[], updateStores: string[] = [], update?: (trans
 		throw error;
 	}
 	// Requests made in `update` callbacks need an open transaction; then it commits on its own. A throwing callback aborts it.
-	if (!update) transaction.commit();
+	if (!update && !writes.some(([store]) => store === 'progress')) transaction.commit();
 	return new Promise((resolve, reject) => {
 		transaction.oncomplete = () => {
 			if (writes.length) databaseEvents.dispatchEvent(new Event(writes.some(([name]) => BOOK_STORES.includes(name)) ? 'book-saved' : 'saved'));
 			resolve();
 		};
-		transaction.onerror = () => reject(transaction.error);
+		transaction.onerror = event => reject((event.target as IDBRequest).error ?? transaction.error);
 		transaction.onabort = () => reject(transaction.error);
 	});
 }

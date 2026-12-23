@@ -120,10 +120,14 @@ test('write buffer flushes at the commit limit, after idle, on demand, and retri
 	const written: Batch[] = [];
 	let fail = false;
 	const errors: unknown[] = [];
-	const buffer = new WriteBuffer(async (batch) => {
-		if (fail) throw new Error('quota');
-		written.push(batch);
-	}, (error) => errors.push(error), 3, 5000);
+	let prepared = 0;
+	const buffer = new WriteBuffer(batch => {
+		prepared++;
+		return async () => {
+			if (fail) throw new Error('quota');
+			written.push(batch);
+		};
+	}, (error) => { errors.push(error); }, 3, 5000);
 	const op = (pos: number): OpEvent => ({ type: 'op', op: OP.MATCH, pos, expected: 'a', typed: null, t: pos, erased: false, retype: false });
 	const key = (pos: number): KeyEvent => ({ t: pos, key: 'a', pos, verdict: OP.MATCH });
 
@@ -131,6 +135,7 @@ test('write buffer flushes at the commit limit, after idle, on demand, and retri
 	buffer.add({ ops: [op(0), op(1)], keys: [key(2)] });
 	assert.equal(written.length, 1, 'third op commit flushes; rewind does not count');
 	assert.equal(written[0]!.ops.length, 4);
+	await Promise.resolve();
 
 	buffer.add({ ops: [], keys: [key(3)] });
 	t.mock.timers.tick(4999);
@@ -139,6 +144,7 @@ test('write buffer flushes at the commit limit, after idle, on demand, and retri
 	assert.equal(written.length, 1, 'input restarts the idle timer');
 	t.mock.timers.tick(1);
 	assert.deepEqual(written[1]!.keys.map((k) => k.pos), [3, 4]);
+	await Promise.resolve();
 
 	buffer.flush();
 	assert.equal(written.length, 2, 'empty buffer writes nothing');
@@ -152,8 +158,10 @@ test('write buffer flushes at the commit limit, after idle, on demand, and retri
 	fail = false;
 	buffer.add({ ops: [op(3)], keys: [key(6)] });
 	buffer.flush();
-	assert.deepEqual(written[2]!.keys.map((k) => k.pos), [5, 6], 'failed events retry first');
-	assert.deepEqual(written[2]!.ops.map((o) => o.pos), [2, 3]);
+	await Promise.resolve();
+	assert.equal(prepared, 4);
+	assert.deepEqual(written.slice(2).flatMap(batch => batch.keys.map(k => k.pos)), [5, 6], 'failed events retry first');
+	assert.deepEqual(written.slice(2).flatMap(batch => batch.ops.map(o => o.pos)), [2, 3]);
 });
 
 test('session starts at first input, after a book change and after a long idle gap', () => {

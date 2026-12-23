@@ -1,7 +1,7 @@
 import { loadBook as fetchBook } from '../book/books.ts';
 import { type Alternatives, Engine, ENGINE_VERSION, OP } from '../engine/engine.ts';
 import type { ReaderBook } from '../book/html.ts';
-import { databaseEvents, flagsFromRecord, fromRecord, loadLastChapter, loadProgress, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, rebuildAggregates, remapProgress, requestPersistence, resetChapter, restartChapterAt, saveFlush, saveLastChapter, SessionClock, skippedState, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from '../store/storage.ts';
+import { databaseEvents, flagsFromRecord, fromRecord, loadLastChapter, loadProgress, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, pruneRawChunks, quotaExceeded, rebuildAggregates, remapProgress, requestPersistence, resetChapter, restartChapterAt, saveFlush, saveLastChapter, saveProgressOnly, SessionClock, skippedState, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from '../store/storage.ts';
 import { MARKER, PAUSE_REASON_BY_MARKER, type PauseMarker } from '../store/rawlog.ts';
 import { recordFlush, Recorder } from '../store/recorder.ts';
 import { CharStats, speed } from '../store/stats.ts';
@@ -405,6 +405,8 @@ for (const [index, tab] of tabButtons.entries()) {
 }
 const settingsToggle = document.querySelector<HTMLButtonElement>('#settings-toggle')!;
 const status = document.querySelector<HTMLElement>('#status')!;
+const bookTitle = document.createElement('span');
+bookTitle.id = 'book-title';
 const showPosition = document.querySelector<HTMLButtonElement>('#show-position')!;
 const hidePosition = document.querySelector<HTMLButtonElement>('#hide-position')!;
 const bookPosition = document.querySelector<HTMLElement>('#book-position')!;
@@ -757,6 +759,8 @@ function checkPersistence(): void {
 }
 let recorder: Recorder | undefined;
 const charStats = new CharStats();
+let latestProgress: ProgressRecord;
+let saveWarning = '';
 // Input always starts a session first, so a non-empty batch has a session and a recorder.
 const buffer = new WriteBuffer(
 	(batch) => {
@@ -767,6 +771,7 @@ const buffer = new WriteBuffer(
 		const position = { offset, context: book.text.slice(offset, offset + PROGRESS_CONTEXT_CHARS), updatedAt: now(), sessionId: session.sessionId };
 		loadedProgressTime = position.updatedAt;
 		const record = toRecord(bookId, chapterIndex, book.textHash, state, charStats.flags(state.start, state.end), position);
+		latestProgress = record;
 		// Synchronous, so it survives a page close that cuts the IndexedDB write short.
 		try {
 			// A pause alone must not supersede saved typing if unload cuts its transaction short.
@@ -778,21 +783,38 @@ const buffer = new WriteBuffer(
 		catch (error) {
 			console.error(error);
 		}
-		return saveFlush(record, flushed.session, flushed.chunk, flushed.stats, localDay(now()))
+		// The clock adds active time to `session` meanwhile, so take only the flush counts.
+		const { errorsByType, matchedChars, latencyHistogram, series } = flushed.session;
+		Object.assign(session, { errorsByType, matchedChars, latencyHistogram, series });
+		const header = structuredClone(flushed.session);
+		const day = localDay(position.updatedAt);
+		const paused = offset === state.end || batch.keys.some(event => PAUSE_REASON_BY_MARKER.has(event.key));
+		return () => saveFlush(record, header, flushed.chunk, flushed.stats, day)
 			.then(chapter => {
+				if (record === latestProgress && saveWarning && status.textContent === saveWarning) {
+					status.replaceChildren(bookTitle);
+					saveWarning = '';
+				}
 				if (chapterEnd.open && chapter.bookId === bookId && chapter.chapter === chapterIndex && offset === state.end) {
 					const errorRate = chapter.attempts ? (100 * chapter.errors / chapter.attempts).toFixed(1) + '%' : '–';
 					chapterResult.textContent = `${Math.round(speed([chapter]).wpm)} WPM · ${errorRate} error rate`;
 				}
-				// The clock adds active time to `session` meanwhile, so take only the flush counts.
-				const { errorsByType, matchedChars, latencyHistogram, series } = flushed.session;
-				Object.assign(session, { errorsByType, matchedChars, latencyHistogram, series });
-				if (offset === state.end || batch.keys.some(event => PAUSE_REASON_BY_MARKER.has(event.key))) checkPersistence();
+				if (paused) checkPersistence();
 				tabs.postMessage({ type: 'progress', bookId: record.bookId, chapter: record.chapter } satisfies TabMessage);
 			});
 	},
-	(error) => {
-		status.textContent = `Could not save progress: ${String(error)}`;
+	async (error) => {
+		saveWarning = `Could not save progress: ${String(error)}`;
+		if (quotaExceeded(error)) {
+			try {
+				await saveProgressOnly(latestProgress);
+				saveWarning = 'Storage full. Progress saved. Free space to save statistics.';
+			}
+			catch (failure) {
+				saveWarning = `Could not save progress: ${String(failure)}`;
+			}
+		}
+		status.textContent = saveWarning;
 		if (chapterEnd.open) chapterResult.textContent = status.textContent;
 	},
 );
@@ -1068,7 +1090,10 @@ function setWriter(value: boolean): void {
 	// An outdated tab runs the old schema and stays read-only until reloaded.
 	input.readOnly = !value || outdated;
 	readonlyNotice.hidden = value || outdated;
-	if (value) checkPersistence();
+	if (value) {
+		checkPersistence();
+		void pruneRawChunks().catch(console.error);
+	}
 }
 
 /** Requests the writer lock and holds it until the page closes or another tab steals it; resolves whether this tab got it. */
@@ -1171,8 +1196,6 @@ async function openChapter(next: ReaderBook, nextId: string, index: number, sync
 	// A fresh engine emits no retype, so flags saved with a rejected state do no harm.
 	// Flags of another text sit at the wrong positions.
 	charStats.restoreFlags(chapter.start, flagsFromRecord(sameText ? record : undefined, chapter.start, chapter.end));
-	const bookTitle = document.createElement('span');
-	bookTitle.id = 'book-title';
 	bookTitle.textContent = `${book.title} · ${book.author}`;
 	bookTitle.title = bookTitle.textContent;
 	status.replaceChildren(bookTitle);

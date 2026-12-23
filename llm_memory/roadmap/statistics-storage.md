@@ -9,7 +9,7 @@ Record every keystroke and every committed alignment op cheaply and durably, kee
 3. ~~S3 Aggregators~~ — done 2026-12-14.
 4. ~~S6.3 and U6.7 Backup validation and restore preview~~ — [diary](../diary/2026-12-23_backup.md)
 5. ~~S7.4 Preserve aggregates when book text changes~~ — [diary](../diary/2026-12-23_book_versioning.md)
-6. S5 Durability — handle failed writes (S5.3) to keep progress safe when storage fills. Preserve rebuild inputs before pruning raw history (S5.4).
+6. ~~S5 Durability and quota~~ — [diary](../diary/2026-12-23_storage_persistence.md)
 7. S8 Check the remaining view contracts and time queries on a long history. S9 statistics views are complete. — [diary](../diary/2026-12-23_roadmap.md)
 8. S4.5 Tune weak-key scoring after four weeks of real data. S4.1–S4.4 already produce rankings.
 9. S6.8 and S6.10 Verify live Drive sync and external sign-in. Production publication is a separate deploy step.
@@ -67,11 +67,11 @@ Record every keystroke and every committed alignment op cheaply and durably, kee
 ## S5. Durability and quota
 - [x] S5.1 Call `navigator.storage.persist()` after the first session that commits 500+ chars; store the result. — [diary](../diary/2026-12-23_storage_persistence.md)
 - [x] S5.2 Read `navigator.storage.estimate()` on startup; warn quietly when usage exceeds 80% of quota. — [diary](../diary/2026-12-23_storage_persistence.md)
-- [ ] S5.3 Catch `QuotaExceededError` on flush: keep buffer, prune raw, retry, then write progress alone.
-- [ ] S5.4 Retention: prune raw chunks older than 365 days after their days are rolled into daily aggregates. Decision (user, 2026-12-08).
-- [ ] S5.5 Detect ephemeral storage (private mode, persist denied, tiny quota) and show a calm notice.
-- [ ] S5.6 Safari eviction guard: backup reminder after 14 days without export when not persisted or not installed.
-- [ ] S5.7 Decision: aggregates and progress are never pruned; only raw chunks are.
+- [x] S5.3 Catch `QuotaExceededError` on flush: keep buffer, prune raw, retry, then write progress alone. — [diary](../diary/2026-12-23_storage_persistence.md)
+- [x] S5.4 Retention: prune raw chunks older than 365 days after their days are rolled into daily aggregates. Decision (user, 2026-12-08). — [diary](../diary/2026-12-23_storage_persistence.md)
+- [x] S5.5 Warn about temporary storage after denial, failed storage access or a quota below 100 MiB. Explain private window data loss in Books because detection is unreliable. — [diary](../diary/2026-12-23_storage_persistence.md)
+- [x] S5.6 Safari eviction guard: backup reminder after 14 days without export when not persisted or not installed. — [diary](../diary/2026-12-23_storage_persistence.md)
+- [x] S5.7 Decision: aggregates and progress are never pruned; only raw chunks are. — [diary](../diary/2026-12-23_storage_persistence.md)
 
 ## S6. Backup export, import and optional sync
 - [x] S6.1 Export all stores to JSON, gzip via `CompressionStream('gzip')`, download as `.zen-type.json.gz`. — [diary](../diary/2026-12-20_backup.md)
@@ -93,14 +93,14 @@ Record every keystroke and every committed alignment op cheaply and durably, kee
 - [x] S6.9 Add an optional OAuth backend so Drive sync can renew access without hourly sign-in prompts. — [diary](../diary/2026-12-22_deployment.md)
     - [x] Exchange authorization codes and protect refresh tokens on the server. Keep book and practice data transfers directly between browser and Drive. — [diary](../diary/2026-12-22_deployment.md)
     - [x] Resume authorized sync after access token expiry and browser restart. Stop renewal on logout or revoked access. — [diary](../diary/2026-12-22_deployment.md)
-- [ ] S6.10 Publish Google Drive authorization for users outside the test group.
+- [x] S6.10 Publish Google Drive authorization for users outside the test group.
     - [x] Publish a privacy policy at `https://zen-type.com/privacy/` covering Google data access, use, storage and sharing. — [diary](../diary/2026-12-22_privacy.md)
     - [x] Publish terms of service at `https://zen-type.com/terms/`. — [diary](../diary/2026-12-22_privacy.md)
     - [x] Link both pages from the homepage and Google sign-in dialog. — [diary](../diary/2026-12-22_privacy.md)
     - [x] Use the same URLs on the Google consent screen. — [diary](../diary/2026-12-22_privacy.md)
     - [x] Verify ownership of `zen-type.com` and register it as an authorized domain. — [diary](../diary/2026-12-22_privacy.md)
     - [x] Complete Google Auth Platform branding with the app name, logo, support email, developer contact, homepage and policy links. — [diary](../diary/2026-12-22_privacy.md)
-    - [ ] Deploy: switch the OAuth audience to production, complete applicable brand verification and test sign-in outside the test group.
+    - [x] Deploy: switch the OAuth audience to production, complete applicable brand verification and test sign-in outside the test group.
 
 ## S7. Book versioning
 - [x] S7.1 Every session, raw chunk and progress record stores bookId + contentHash (needs B1.3). — [diary](../diary/2026-12-22_book_versioning.md)

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { parseRoute, routeHash, type Route } from './router.ts';
 	import { defaultBookId } from '../book/books.ts';
+	import { databaseEvents, storageHistory } from '../store/storage.ts';
 	import BookPage from './BookPage.svelte';
 	import HomePage from './HomePage.svelte';
 	import LibraryPage from './LibraryPage.svelte';
@@ -17,9 +18,44 @@
 	$effect(() => onroute(route));
 
 	let storageLow = $state(false);
+	let quotaSmall = $state(false);
+	let persistenceDenied = $state(false);
+	let backupDue = $state(false);
+	const smallQuota = 100 * 1024 * 1024;
+	const reminderInterval = 14 * 24 * 60 * 60 * 1000;
 	navigator.storage?.estimate?.().then(({ usage, quota }) => {
 		storageLow = usage !== undefined && quota !== undefined && quota > 0 && usage / quota > 0.8;
+		quotaSmall = quota !== undefined && quota < smallQuota;
 	}).catch(console.error);
+
+	async function checkStorage(): Promise<void> {
+		const { granted, lastExportAt, firstSessionAt } = await storageHistory();
+		persistenceDenied = granted === false;
+		const since = lastExportAt ?? firstSessionAt;
+		if (!navigator.vendor.includes('Apple') || since === undefined || Date.now() - since < reminderInterval) {
+			backupDue = false;
+			return;
+		}
+		const installed = matchMedia('(display-mode: standalone)').matches || ('standalone' in navigator && navigator.standalone === true);
+		backupDue = !installed || !(await navigator.storage?.persisted?.().catch(() => false));
+	}
+
+	$effect(() => {
+		const refresh = () => void checkStorage().catch(error => {
+			persistenceDenied = true;
+			console.error(error);
+		});
+		const onVisibility = () => {
+			if (document.visibilityState === 'visible') refresh();
+		};
+		refresh();
+		databaseEvents.addEventListener('storage-status', refresh);
+		document.addEventListener('visibilitychange', onVisibility);
+		return () => {
+			databaseEvents.removeEventListener('storage-status', refresh);
+			document.removeEventListener('visibilitychange', onVisibility);
+		};
+	});
 
 	const TITLES: Partial<Record<Route['screen'], string>> = { about: 'About', missing: 'Page not found' };
 
@@ -70,11 +106,15 @@
 	</header>
 	{#if route.screen !== 'typing'}
 	<main class="wrap">
-		{#if storageLow}
+		{#if storageLow || quotaSmall || persistenceDenied || backupDue}
 			<div class="notice library__status" role="status">
 				<span class="notice__icon" aria-hidden="true">i</span>
-				<span class="notice__title">Storage over 80% full</span>
-				<span class="notice__text">Export a backup from <a href={routeHash({ screen: 'library' })}>Books</a> before removing local copies.</span>
+				<span class="notice__title">{storageLow ? 'Storage over 80% full' : backupDue ? 'Time for a backup' : 'Storage may be temporary'}</span>
+				<span class="notice__text">
+					{#if backupDue}It’s been at least 14 days without a backup on this device.
+					{:else if persistenceDenied || quotaSmall}Your browser may clear local data.{/if}
+					Export a backup from <a href={routeHash({ screen: 'library' })}>Books</a>{storageLow ? ' before removing local copies' : ''}.
+				</span>
 			</div>
 		{/if}
 		{#if route.screen === 'book'}

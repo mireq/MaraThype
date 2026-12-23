@@ -4,7 +4,7 @@
 	import EpubImport from './EpubImport.svelte';
 	import { filterBooks, loadLibrary, type BookEntry, type Shelf } from './library.ts';
 	import { loadBook, removeDownloadedBook } from '../book/books.ts';
-	import { exportBackup, importBackup, localDay, PROGRESS_MIRROR_KEY, removeStoredBook, type BackupPreview } from '../store/storage.ts';
+	import { exportBackup, importBackup, localDay, PROGRESS_MIRROR_KEY, recordBackupExport, removeStoredBook, type BackupPreview } from '../store/storage.ts';
 	import { loadSettings, parseSettings, saveSettings, serializeSettings } from '../settings/settings.ts';
 
 	const SHELVES: { shelf: Shelf; label: string }[] = [
@@ -89,6 +89,7 @@
 			link.href = URL.createObjectURL(backup);
 			link.download = `backup-${localDay(Date.now())}.zen-type.json${backup.type === 'application/gzip' ? '.gz' : ''}`;
 			link.click();
+			void recordBackupExport().catch(console.error);
 			setTimeout(() => URL.revokeObjectURL(link.href));
 		}
 		catch (error) {
@@ -156,7 +157,7 @@
 		<button class="button button--quiet" type="button" aria-describedby="storage-notice" onclick={downloadBackup}>Export backup</button>
 		<label class="button button--quiet file-button">Restore backup<input class="visually-hidden" type="file" accept={BACKUP_TYPES} onchange={restoreBackup} disabled={restoring}></label>
 	</div>
-	<p class="hint" id="storage-notice">Clearing site data deletes local books, progress, statistics and settings. Export a backup first.</p>
+	<p class="hint" id="storage-notice">Clearing site data deletes local books, progress, statistics and settings. Private windows can lose them on close. Export a backup first.</p>
 </div>
 {#if uploadStatus}<p class="notice library__status" role="status">{uploadStatus}</p>{/if}
 <dialog bind:this={removalDialog} aria-labelledby="remove-title" aria-describedby="remove-description remove-detail" onclose={removeBook}>
