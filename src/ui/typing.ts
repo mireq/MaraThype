@@ -56,7 +56,7 @@ function schemeOption(scheme: typeof SETTINGS.colorScheme.choices[number]): stri
 }
 
 // Reader colors first, then the progress and live stats around the text.
-const colorKeys = ['backgroundColor', 'pageTextColor', 'textColor', 'typedTextColor', 'nextWordColor', 'caretColor', 'errorColor', 'errorBackground', 'mutedTextColor', 'primaryColor', 'dividerColor'] as const;
+const colorKeys = ['backgroundColor', 'pageTextColor', 'textColor', 'typedTextColor', 'nextWordColor', 'caretColor', 'errorColor', 'errorBackground', 'praiseColor', 'praiseBadgeColor', 'praiseStarColor', 'mutedTextColor', 'primaryColor', 'dividerColor'] as const;
 function colorControl(key: typeof colorKeys[number]): string {
 	return `<div class="field"><label class="field__label" for="${key}">${SETTINGS[key].label}</label>
 		<div class="field__control"><button class="button button--ghost button--small" type="button" aria-label="Reset ${SETTINGS[key].label}" title="Reset to theme color" data-reset="${key}" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>

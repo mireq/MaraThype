@@ -80,6 +80,8 @@ export const SETTINGS = {
 	extraColor: { type: 'color', group: 'colors', label: 'Extra char color', default: '', cssVariable: '--extra-color-light' },
 	extraBackground: { type: 'color', group: 'colors', label: 'Extra char background', default: '', cssVariable: '--extra-background-light' },
 	praiseColor: { type: 'color', group: 'colors', label: 'Word praise color', default: '', cssVariable: '--praise-color-light' },
+	praiseBadgeColor: { type: 'color', group: 'colors', label: '2–3 star badge color', default: '', cssVariable: '--praise-badge-color-light' },
+	praiseStarColor: { type: 'color', group: 'colors', label: '2–3 star symbol color', default: '', cssVariable: '--praise-star-color-light' },
 	// The same colors for the dark color scheme; each key above is its light color.
 	backgroundColorDark: { type: 'color', group: 'text', label: 'Background color', default: '', cssVariable: '--color-paper-dark' },
 	textColorDark: { type: 'color', group: 'text', label: 'Text color', default: '', cssVariable: '--color-pending-dark' },
@@ -102,6 +104,8 @@ export const SETTINGS = {
 	extraColorDark: { type: 'color', group: 'colors', label: 'Extra char color', default: '', cssVariable: '--extra-color-dark' },
 	extraBackgroundDark: { type: 'color', group: 'colors', label: 'Extra char background', default: '', cssVariable: '--extra-background-dark' },
 	praiseColorDark: { type: 'color', group: 'colors', label: 'Word praise color', default: '', cssVariable: '--praise-color-dark' },
+	praiseBadgeColorDark: { type: 'color', group: 'colors', label: '2–3 star badge color', default: '', cssVariable: '--praise-badge-color-dark' },
+	praiseStarColorDark: { type: 'color', group: 'colors', label: '2–3 star symbol color', default: '', cssVariable: '--praise-star-color-dark' },
 	allowRepeat: { type: 'boolean', group: 'input', label: 'Repeat held keys', default: false },
 	allowWordDelete: { type: 'boolean', group: 'input', label: 'Ctrl+Backspace deletes a word', default: true },
 	// Off: typographic chars (`„`, `—`, `æ`) need the exact char, no ASCII stand-in.

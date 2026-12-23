@@ -30,13 +30,25 @@ try {
 			settings.subscribe(reader.refreshLayout);
 			const start = 17;
 			const line = 'a'.repeat(120);
+			const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+			const opening = `${line}alpha\nbeta`;
+			reader.openChapter({ start: 0, end: opening.length, html: `<p>${line}alpha</p>\n<p>beta</p>` },
+				new Engine(opening, { chapter: [0, opening.length] }));
+			const firstParagraph = document.querySelector<HTMLElement>('#text p')!;
+			const paragraphRange = document.createRange();
+			paragraphRange.selectNodeContents(firstParagraph);
+			const returnOffset = document.querySelector('.whitespace')!.getBoundingClientRect().top - [...paragraphRange.getClientRects()].at(-1)!.top;
+			// A skipped paragraph reserves four lines even when its text range spans more.
+			firstParagraph.style.height = '4lh';
+			reader.refreshLayout();
+			await frame();
+			const strayReturn = document.querySelector('.whitespace')!.checkVisibility();
 			const end = start + line.length;
 			const engine = new Engine(' '.repeat(start) + line, { chapter: [start, end] });
 			for (let index = 0; index < 85; index++) engine.key('a', index);
 			reader.openChapter({ start, end, html: `<p><em>${line.slice(0, 15)}</em>${line.slice(15)}</p>` }, engine);
 			const original = reader.pagination();
 			const boundary = reader.pagination(start + 40);
-			const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
 			settings.set('writingMode', 'pages');
 			await frame();
 			const pageLeft = () => document.getElementById('reader')!.getBoundingClientRect().left - area.getBoundingClientRect().left;
@@ -98,10 +110,12 @@ try {
 			reader.openChapter({ start: 0, end: text.length, html: `<p>${paragraph}</p>\n<p>${paragraph}</p>` },
 				new Engine(text, { chapter: [0, text.length] }));
 			reader.input.focus();
-			return { original, boundary, taller, larger, wider, wrapped, five, lastLine, fragments, originalLeft, tallerLeft, centered, width: bounds.width, newline: reader.pagination(96),
+			return { returnOffset, strayReturn, original, boundary, taller, larger, wider, wrapped, five, lastLine, fragments, originalLeft, tallerLeft, centered, width: bounds.width, newline: reader.pagination(96),
 				end: reader.pagination(text.length), cursor,
 				visible: caret.top >= bounds.top && caret.bottom <= bounds.bottom };
 		});
+		assert.ok(Math.abs(result.returnOffset) < 1);
+		assert.equal(result.strayReturn, false);
 		assert.deepEqual(result.original, { starts: [17, 57, 97], index: 2 });
 		assert.equal(result.boundary.index, 1);
 		assert.deepEqual(result.taller, { starts: [17, 97], index: 1 });

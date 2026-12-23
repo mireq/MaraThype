@@ -148,7 +148,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, isReading, touc
 		const starMarks = document.createElement('span');
 		starMarks.className = 'praise__stars';
 		starMarks.textContent = '★'.repeat(stars);
-		element.append(`${Math.round(wpm)} `, starMarks);
+		element.append(`${Math.round(wpm)}`, starMarks);
 		overlay.append(element);
 		praiseLabels.push({ pos, end, element, placed: false });
 	}
@@ -632,11 +632,17 @@ export function createReader({ inputAdapter, menuEntry, isShown, isReading, touc
 			const range = document.createRange();
 			for (const { start, end, node } of nodes) {
 				if (start < chapter.start || start >= chapter.end) continue;
+				let paragraphBottom: number | undefined;
 				const addMark = (position: number, symbol: string) => {
 					range.setStart(node, position - start);
 					range.setEnd(node, Math.min(position + 1, end) - start);
 					const rect = range.getBoundingClientRect();
 					const element = document.createElement('span');
+					// Offscreen text ranges can extend past the height reserved by content-visibility.
+					if (writingMode === 'continuous') {
+						paragraphBottom ??= node.parentElement!.closest('#text > *')!.getBoundingClientRect().bottom;
+						if (rect.top >= paragraphBottom) element.style.display = 'none';
+					}
 					element.textContent = symbol;
 					const left = rect.left - bounds.left;
 					const column = writingMode === 'pages' && bounds.width ? columnIndex(left, bounds.width) : 0;
@@ -672,6 +678,11 @@ export function createReader({ inputAdapter, menuEntry, isShown, isReading, touc
 		const bounds = overlay.getBoundingClientRect();
 		const character = characterRect(cursor);
 		const rect = character ?? point(cursor);
+		// Moving the reader changes range coordinates relative to the captured bounds.
+		positionWhitespace(bounds, cursor);
+		positionMarks(currentView.extras, extraMarks, 'extra', bounds);
+		positionMarks(currentView.substitutions, mistypedMarks, 'mistyped', bounds);
+		positionPraise(bounds);
 		if (rect) {
 			const left = rect.left - bounds.left;
 			let caretLeft = `${left}px`;
@@ -697,10 +708,6 @@ export function createReader({ inputAdapter, menuEntry, isShown, isReading, touc
 			else caret.style.removeProperty('--caret-char-width');
 			input.style.transform = `translate(${left}px, ${top}px)`;
 		}
-		positionWhitespace(bounds, cursor);
-		positionMarks(currentView.extras, extraMarks, 'extra', bounds);
-		positionMarks(currentView.substitutions, mistypedMarks, 'mistyped', bounds);
-		positionPraise(bounds);
 	}
 
 	function resetSink(): void {

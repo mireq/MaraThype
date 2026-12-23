@@ -88,6 +88,8 @@
 	--theme-extra-background: light-dark(#f6c9b1, #3d2522);
 	/* Moss from the logo crown: a success color apart from the brown caret and red errors. */
 	--theme-praise-color: light-dark(#4a5a1c, #8c9d48);
+	--theme-praise-badge-color: var(--color-primary);
+	--theme-praise-star-color: var(--color-accent);
 }
 /* Each variable here has a light and a dark color setting (settings.test.ts), set inline on :root as `--<variable>-light` and `--<variable>-dark`.
    A setting changes only its own color scheme; the theme color fills the other. */
@@ -113,6 +115,8 @@
 	--extra-color: light-dark(var(--extra-color-light, var(--theme-extra-color)), var(--extra-color-dark, var(--theme-extra-color)));
 	--extra-background: light-dark(var(--extra-background-light, var(--theme-extra-background)), var(--extra-background-dark, var(--theme-extra-background)));
 	--praise-color: light-dark(var(--praise-color-light, var(--theme-praise-color)), var(--praise-color-dark, var(--theme-praise-color)));
+	--praise-badge-color: light-dark(var(--praise-badge-color-light, var(--theme-praise-badge-color)), var(--praise-badge-color-dark, var(--theme-praise-badge-color)));
+	--praise-star-color: light-dark(var(--praise-star-color-light, var(--theme-praise-star-color)), var(--praise-star-color-dark, var(--theme-praise-star-color)));
 }
 /* Color settings reach only the typing area; the settings panel keeps theme colors, so it stays readable whatever the reader uses.
    The color scheme palette and scheme previews ignore them too. */
@@ -138,6 +142,8 @@
 	--extra-color: var(--theme-extra-color);
 	--extra-background: var(--theme-extra-background);
 	--praise-color: var(--theme-praise-color);
+	--praise-badge-color: var(--theme-praise-badge-color);
+	--praise-star-color: var(--theme-praise-star-color);
 }
 :root[data-theme="dark"] { color-scheme: dark; --settings-mode: dark; }
 :root[data-theme="light"] { color-scheme: light; --settings-mode: light; }
@@ -1086,11 +1092,23 @@ main.wrap { padding-block: var(--space-12); }
 /* Popup over a substituted character with the key typed instead (U13.6). */
 .mistyped { position: absolute; padding: .1em .25em; border-radius: var(--radius-sm); color: var(--extra-color); background: var(--extra-background); font-size: .55em; line-height: 1; transform: translate(-50%, -70%); white-space: pre; pointer-events: none; }
 /* Word speed praise sits in the line gap above the word start, quiet enough to read past (U15.4). */
-.praise { --praise-label-color: var(--praise-color); position: absolute; padding: .2em .55em; border: 1px solid color-mix(in srgb, var(--praise-label-color) 55%, transparent); border-radius: 999px; color: var(--praise-label-color); background: color-mix(in srgb, var(--praise-label-color) 12%, var(--color-paper)); font-size: .45em; font-weight: 600; line-height: 1; transform: translate(-50%, -85%); white-space: pre; pointer-events: none; }
+.praise {
+	--praise-label-color: var(--praise-color);
+	position: absolute;
+	height: .68em;
+	color: var(--praise-label-color);
+	background: var(--color-paper);
+	box-shadow: 0 0 .22em .06em var(--color-paper);
+	font: 700 .5em/1 var(--font-sans);
+	transform: translate(-50%, -50%);
+	white-space: pre;
+	pointer-events: none;
+}
+.praise:not([hidden]) { display: flex; align-items: center; }
 /* Two and three stars switch from the praise color to the primary, so rarer praise stands out. */
-.praise--2, .praise--3 { --praise-label-color: var(--color-primary); }
+.praise--2, .praise--3 { --praise-label-color: var(--praise-badge-color); }
 .praise__stars { font-size: .8em; }
-.praise--2 .praise__stars, .praise--3 .praise__stars { color: var(--color-accent); }
+.praise--2 .praise__stars, .praise--3 .praise__stars { color: var(--praise-star-color); }
 :root:not([data-show-word-praise="true"]) .praise { display: none; }
 [data-show-word-praise="true"] ::highlight(praised) { color: var(--praise-color); }
 [data-error-display="hidden"] .extra, [data-error-display="recent"] .extra.old, [data-error-display="hidden"] .mistyped, [data-error-display="recent"] .mistyped.old { display: none; }
