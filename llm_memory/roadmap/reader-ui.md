@@ -14,7 +14,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 7. [x] U10 Settings system (21 of 21) — [diary](../diary/2026-12-23_roadmap.md)
 8. [x] U5 Calm design system (19 of 19) — [diary](../diary/2026-12-23_roadmap.md)
 9. [x] U17 Whitespace display (4 of 4) — [diary](../diary/2026-12-17_whitespace.md)
-10. [ ] U6 Screens (26 of 39) — reuse the controls for first-start setup (U6.14).
+10. [ ] U6 Screens (37 of 40) — book language filtering can proceed independently of storage protection.
 11. [ ] U18 PDF page view (0 of 5) — U6.4 is ready. Wait for the page map and stored PDF (B12.5, B12.6).
 12. [ ] U7 Accessibility (2 of 10) — audit the existing screens now.
 13. [ ] U8 Offline / PWA (1 of 6) — downloaded books already load from cache. Cache the app shell next.
@@ -148,12 +148,12 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 - [x] U6.11 Library filter and search: All, Built-in, Uploaded, Recently opened; Uploaded ends with the drop zone; empty filter shows an empty state (needs U6.1). Decision: the EPUB upload left the settings panel; "Import EPUB" also sits in the library head. Unchecked: Firefox, drag and drop by hand. — [diary](../diary/2026-12-17_book_page.md)
 - [x] U6.12 Chapter end: after the last char of a chapter, show that chapter's WPM and error rate; any key or click opens the next chapter (user, 2026-12-16). Decision: unlike the U5.7 session end, this screen shows speed. — [diary](../diary/2026-12-17_chapter_end.md)
 - [x] U6.13 Site root sends a returning typist to the last typing place; `?home` keeps the landing page, linked as "Intro" in the app bar (user, 2026-12-16). — [diary](../diary/2026-12-16_landing_root.md)
-- [ ] U6.14 First-start setup: on first start a window asks how distraction free typing should be (user, 2026-12-16). Writes U10 settings, so it shows once and the U6.6 screen can change it later.
-    - [ ] Two presets on top, side by side, each a preview card: "Distraction free" and "With errors"; the settings sit below them. Choosing a preset sets the options below. Decision: distraction free is the default, with errors and speed markers hidden (user, 2026-12-16).
-    - [ ] Segmented controls: errors (hidden, current and previous word, shown, U13.8), speed markers (hidden, last word only, shown, U15), WPM, errors count and progress shown or hidden (U10.6 live statistics, live errors, chapter progress). Decision: "last word only" speed marks fade out once the next word starts (user, 2026-12-16). Decision: the errors segment uses "current and previous word" in place of "last word only" (user, 2026-12-22). U15 supports on/off. The last-word-only option remains.
-    - [ ] Close button; Escape closes the window too. Decision: every change applies and saves live, no save or confirm button; closing keeps what is set (user, 2026-12-16).
-    - [ ] Live preview of the typing page next to the controls; it renders every element from the current choices.
-    - [ ] Hover on a segment previews it: "show" fades that element in, "hide" fades it out; leaving the control restores the chosen state. Unchecked: keyboard focus should preview the same way (U7).
+- [x] U6.14 First-start setup opens once when typing begins without saved settings. U6.6 lets readers change these choices later. — [diary](../diary/2026-12-23_first_start.md)
+    - [x] Two side-by-side preview cards above the controls. Distraction free hides all five indicators by default. With errors shows errors, WPM, accuracy and chapter progress. It hides word praise and the error count. — [diary](../diary/2026-12-23_first_start.md)
+    - [x] Segmented controls: errors (hidden, current and previous word, shown, U13.8), speed markers (hidden, last word only, shown, U15), WPM, errors count and progress shown or hidden (U10.6 live statistics, live errors, chapter progress). Decision: "last word only" speed marks fade out once the next word starts (user, 2026-12-16). Decision: the errors segment uses "current and previous word" in place of "last word only" (user, 2026-12-22). — [diary](../diary/2026-12-23_first_start.md)
+    - [x] Save each change immediately. Close with the button or Escape. — [diary](../diary/2026-12-23_first_start.md)
+    - [x] Live preview of the typing page next to the controls; it renders every element from the current choices. — [diary](../diary/2026-12-23_first_start.md)
+    - [x] Hover and keyboard focus preview each option with a fade. Leaving restores the saved choice. — [diary](../diary/2026-12-23_first_start.md)
 
 - [ ] U6.15 Filter library books by language.
 - [x] U6.16 Make the landing page preview clickable. Open the exact book and chapter shown, ready for typing. — [diary](../diary/2026-12-18_landing_preview.md)
@@ -247,10 +247,10 @@ Idea from TypingClub per-word labels, cut down to stay calm (user, 2026-12-09). 
 - [x] U15.1 Word speed: time from the end of the previous word to the end of this word; counts the trailing space (needs U13.1). Decision: words with an idle gap inside get no speed. — [diary](../diary/2026-12-22_word_praise.md)
 - [x] U15.2 Label only on words clearly faster than the user's own current speed, as motivation. Decision: never on every word. Decision: about 25% of words get a label, so the threshold is the 75th percentile of the user's recent word speeds (user, 2026-12-09). Decision: last 50 words, no label before 10. — [diary](../diary/2026-12-22_word_praise.md)
 - [x] U15.3 No label on words with an error or with any edit (backspace inside the word). — [diary](../diary/2026-12-22_word_praise.md)
-- [x] U15.4 Label sits above the word start: speed number, "wow" or similar praise, 1–3 tiny stars by how much faster than the user. Labels stay once shown. Decision: 1 star nice (above 75th percentile), 2 great (above 90th), 3 wow (faster than all recent words). — [diary](../diary/2026-12-22_word_praise.md)
+- [x] U15.4 Label sits above the word start: speed number, "wow" or similar praise, 1–3 tiny stars by how much faster than the user. Labels stay visible in Show mode. Decision: 1 star nice (above 75th percentile), 2 great (above 90th), 3 wow (faster than all recent words). — [diary](../diary/2026-12-22_word_praise.md)
 - [x] U15.5 Labels never overlap: check against existing labels before placing; skip the label if there is no free space. Unchecked: labels can overlap after a relayout (font size change). — [diary](../diary/2026-12-22_word_praise.md)
 - [x] U15.6 No next-word marker and no other extra info.
-- [x] U15.7 On/off setting in U10 (needs U10.1). Decision: off by default (user, 2026-12-09). — [diary](../diary/2026-12-22_word_praise.md)
+- [x] U15.7 Show, last word only or hide in U10 (needs U10.1). Decision: off by default (user, 2026-12-09). — [diary](../diary/2026-12-22_word_praise.md) — [diary](../diary/2026-12-23_first_start.md)
 
 ## U16. Writing modes and navigation
 Added 2026-12-09: navigation inside a book was missing from the roadmap.

@@ -171,6 +171,16 @@ export function createReader({ inputAdapter, menuEntry, isShown, isReading, touc
 		highlight.priority = 1;
 		highlight.clear();
 		if (!praiseLabels.length || !isShown()) return;
+		if (document.documentElement.dataset.wordPraise === 'last') {
+			const cursor = engine.cursor();
+			for (let i = praiseLabels.length - 1; i >= 0; i--) {
+				const { end, element } = praiseLabels[i]!;
+				if (cursor > end && !/\S/.test(engine.text.slice(end + 1, cursor))) continue;
+				praiseLabels.splice(i, 1);
+				element.classList.add('praise--fading');
+				void Promise.allSettled(element.getAnimations().map(animation => animation.finished)).then(() => element.remove());
+			}
+		}
 		const words = praiseLabels.map(({ pos, end }) => textRange(pos, end));
 		praiseLabels.forEach(({ element }, index) => {
 			const word = words[index];
@@ -737,7 +747,7 @@ export function createReader({ inputAdapter, menuEntry, isShown, isReading, touc
 					if (correct) onCorrectKey();
 					const praise = wordSpeed.key(engine.text, cursor, correct, event.t);
 					// Off: no labels made, so switching on later shows none from the hidden time.
-					if (praise && document.documentElement.dataset.showWordPraise === 'true') addPraise(praise);
+					if (praise && document.documentElement.dataset.wordPraise !== 'hidden') addPraise(praise);
 					if (cursor === engine.chapterEnd) {
 						engine.finishChapter();
 						break;

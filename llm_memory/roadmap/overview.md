@@ -83,7 +83,7 @@ Calm, non-competitive typing trainer in the browser. User opens page, picks a cl
 5. ~~Statistics recorder + per-chapter progress on the new schema (S1, S2.3–S2.6, S3.12)~~ — done 2026-12-15. Open: takeover handoff message (S2.8). Unchecked: real browser for most S1–S3 items.
 6. ~~Settings, design and core screens~~ — U10, U5, home, library, book page, chapter end, reader mode, praise and statistics views are complete. Library removal and practice drills remain separate. — [diary](../diary/2026-12-23_roadmap.md)
 7. Backup validation, restore preview, aggregate preservation and file merge are complete (S6.3, U6.7, S7.4, S6.5). Merges that require replay need the original book versions. — [diary](../diary/2026-12-23_backup.md)
-8. Finish settings search and preview (U6.6), then reuse the controls for first-start setup (U6.14). Error modes, praise and live statistics are available.
+8. Settings search, previews and first-start setup are complete (U6.6, U6.14). — [diary](../diary/2026-12-23_first_start.md)
 9. Finish book size and removal controls (B4.3). Cache the app shell (U8.2) for offline access to stored books (B4.2, U8.3). Add storage protection (S5, U6.8) before pruning any history.
 10. Review unmapped characters (B9.8). Before replacing published book text, produce remap files (B6.2, B6.1), then consume them (S7.2, B6.3).
 11. Add TXT and Markdown before PDF (B12). The PDF view (U18) needs both the page map and the stored file.

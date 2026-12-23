@@ -111,6 +111,8 @@ try {
 			}
 		});
 		await page.goto(`${server.resolvedUrls!.local[0]}app/?perf#/book/${bookId}/${chapterIndex + 1}`);
+		await page.locator('.setup-presets [value="shown"]').click();
+		await page.locator('#typing-setup header button').click();
 		await page.waitForSelector('#input:focus:read-write');
 		await page.evaluate(() => document.fonts.ready.then(() => undefined));
 		console.log(`Chrome ${browser.version()}, ${bookId} chapter ${chapterIndex + 1}, ${keyCount} keys`);

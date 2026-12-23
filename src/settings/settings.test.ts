@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { applySetting, coerceSetting, defaultSettings, loadSettings, normalizeSettings, parseSettings, saveSettings, serializeSettings, SETTING_KEYS, SETTINGS, SETTINGS_FORMAT_VERSION, SETTINGS_STORAGE_KEY, SettingsStore, type SettingDefinition, type Settings, type SettingsStorage, type SettingsTarget } from './settings.ts';
+import { applySetting, coerceSetting, defaultSettings, loadSettings, normalizeSettings, parseSettings, saveSettings, serializeSettings, SETTING_KEYS, SETTINGS, SETTINGS_FORMAT_VERSION, SETTINGS_STORAGE_KEY, SETTINGS_UPDATED_KEY, SettingsStore, type SettingDefinition, type Settings, type SettingsStorage, type SettingsTarget } from './settings.ts';
 
 const fakeTarget = (): SettingsTarget & { properties: Map<string, string> } => {
 	const properties = new Map<string, string>();
@@ -20,6 +20,26 @@ test('every theme color has a light and a dark color setting, so a custom theme 
 	const colorVariables = SETTING_KEYS.map((key): SettingDefinition => SETTINGS[key]).filter((definition) => definition.type === 'color').map((definition) => definition.cssVariable);
 	assert.deepEqual(palette.toSorted(), colorVariables.toSorted());
 	for (const name of themeColors) assert.ok(css.includes(`light-dark(var(--${name}-light, var(--theme-${name})), var(--${name}-dark, var(--theme-${name})))`), name);
+});
+
+test('only new readers start distraction free', () => {
+	const defaults = defaultSettings();
+	assert.equal(defaults.errorDisplay, 'hidden');
+	assert.equal(defaults.wordPraise, 'hidden');
+	assert.ok(!defaults.showLiveStats && !defaults.showLiveErrors && !defaults.showChapterProgress);
+	const previous = parseSettings(JSON.stringify({ version: 4, values: {} }));
+	assert.deepEqual(previous, { ...defaults, errorDisplay: 'shown', showLiveStats: true, showChapterProgress: true });
+	const custom = parseSettings(JSON.stringify({ version: 4, values: { errorDisplay: 'recent', showLiveStats: false } }));
+	assert.deepEqual(custom, { ...defaults, errorDisplay: 'recent', showChapterProgress: true });
+});
+
+test('old praise choices survive the new last-word mode', () => {
+	for (const showWordPraise of [true, false]) {
+		const saved = JSON.stringify({ version: 4, values: { showWordPraise } });
+		assert.equal(parseSettings(saved)?.wordPraise, showWordPraise ? 'shown' : 'hidden');
+	}
+	const saved = serializeSettings({ ...defaultSettings(), wordPraise: 'last' });
+	assert.equal(parseSettings(saved)?.wordPraise, 'last');
 });
 
 test('a version 1 color applies in both color schemes', () => {
@@ -74,6 +94,17 @@ test('writing mode defaults to continuous and preserves saved alternatives', () 
 		saveSettings(storage, { ...defaultSettings(), writingMode });
 		assert.equal(loadSettings(storage).writingMode, writingMode);
 	}
+});
+
+test('upgrading saved settings preserves their sync timestamp until a user edit', () => {
+	const storage = fakeStorage();
+	storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 4, values: {} }));
+	storage.setItem(SETTINGS_UPDATED_KEY, '123');
+	const settings = loadSettings(storage);
+	saveSettings(storage, settings);
+	assert.equal(storage.getItem(SETTINGS_UPDATED_KEY), '123');
+	saveSettings(storage, { ...settings, showLiveStats: false });
+	assert.ok(Number(storage.getItem(SETTINGS_UPDATED_KEY)) > 123);
 });
 
 test('save keeps only changed values and load merges them over defaults', () => {

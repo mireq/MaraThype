@@ -843,6 +843,60 @@ a { color: inherit; }
 .sample__bar .meter { flex: 0 1 6rem; height: 6px; border-radius: 3px; }
 .sample__stat { padding: 0 var(--space-2); border-radius: var(--radius-sm); background: var(--color-wash); }
 .sample__stat--wpm { background: var(--color-primary); color: var(--color-on-primary); }
+
+#typing-setup { --dialog-width: 56rem; }
+#typing-setup header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-5); }
+#setup-title { margin: 0; }
+#typing-setup header button { flex: none; width: 40px; min-height: 40px; padding: 0; }
+.setup-layout { display: grid; grid-template-columns: 1.15fr 1fr; gap: var(--space-6); }
+.setup-presets { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); margin-bottom: var(--space-2); }
+.setup-presets button[value] { display: grid; grid-template-rows: 1fr auto; align-items: center; padding: var(--space-3); font: 600 var(--text-sm)/1.4 var(--font-sans); }
+.setup-presets button[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-wash); box-shadow: inset 0 0 0 1px var(--color-primary); }
+.setup-presets button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.setup-presets .sample { padding-inline: 0; margin-top: var(--space-2); }
+.setup-controls .field { padding-block: var(--space-2); }
+.setup-controls .field:last-child { padding-bottom: 0; border-bottom: none; }
+.setup-controls .field__control { width: 15rem; }
+.setup-controls .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
+.setup-controls .segmented .segmented__option { min-height: 36px; padding: 2px var(--space-1); }
+.setup-page.sample { display: flex; flex-direction: column; padding: var(--space-6); white-space: normal; font-size: 1.25rem; line-height: 1.85; border: var(--rule); border-radius: var(--radius); }
+.setup-page .sample__head { justify-content: center; padding-bottom: var(--space-3); border-bottom: var(--rule); }
+.setup-page p { margin: auto 0; padding-block: var(--space-5); }
+.setup-page .sample__bar { justify-content: center; flex-wrap: wrap; }
+.setup-page .setup-progress { margin-bottom: var(--space-3); }
+.setup-progress .meter { flex: 1; }
+.setup-page :is(.sample__praise, .sample__stat, .setup-progress) { transition: opacity var(--duration-fast); }
+.setup-page :is(.sample__error, .sample__praised) { transition: color var(--duration-fast), background-color var(--duration-fast), text-decoration-color var(--duration-fast); }
+.setup-page[data-error-display="hidden"] .sample__error,
+.setup-page[data-error-display="recent"] .sample__error:has(~ .sample__error) { color: inherit; background: transparent; text-decoration-color: transparent; }
+.setup-page[data-word-praise="hidden"] .sample__praised,
+.setup-page[data-word-praise="last"] .sample__praised:has(~ .sample__praised) { color: inherit; }
+.setup-page[data-word-praise="hidden"] .sample__praise,
+.setup-page[data-word-praise="last"] .sample__praised:has(~ .sample__praised) .sample__praise,
+.setup-page[data-show-live-stats="false"] .sample__stat:not(:last-child),
+.setup-page[data-show-live-errors="false"] .sample__stat:last-child,
+.setup-page[data-show-chapter-progress="false"] .setup-progress { opacity: 0; }
+@media (max-width: 49rem) {
+	#typing-setup { --dialog-width: 30rem; padding: var(--space-4); }
+	#typing-setup header { margin-bottom: var(--space-3); }
+	#setup-title { font-size: var(--text-lg); }
+	.setup-layout { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-4); min-height: 0; }
+	.setup-controls { overflow-y: auto; }
+	.setup-page.sample { padding: var(--space-3); font-size: 1rem; }
+	.setup-page .sample__head { display: none; }
+	.setup-page p { padding-block: var(--space-1); margin: 0 0 var(--space-2); }
+	.setup-page .setup-progress { margin-bottom: var(--space-1); }
+	.setup-controls .field__control { width: 12rem; }
+	.setup-presets button[value] { padding: var(--space-2); }
+}
+@media (max-width: 25rem) {
+	.setup-controls .field__control { width: 10.5rem; }
+	.setup-controls .segmented .segmented__option, .setup-controls .field__label, .setup-presets button[value] { font-size: var(--text-xs); }
+}
+@media (max-height: 30rem) {
+	#typing-setup { max-height: 96dvh; }
+	.setup-layout { min-height: auto; }
+}
 /* Caret segments: the sample caret uses the panel text color on the chosen segment, so it shows on the primary background. */
 .settings-panel .caret-choices { width: 100%; }
 .settings-panel .caret-choices .segmented__option { display: grid; justify-items: center; gap: var(--space-1); padding-block: var(--space-2); }
@@ -863,7 +917,8 @@ a { color: inherit; }
 /* Scheme previews: each shows the reader in its own palette; the option frame keeps panel colors, so the selection reads on every scheme. */
 .scheme-list:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
 /* Two classes outrank the shared `button:not(.button)` control look. */
-.scheme-list .scheme-option { display: grid; padding: 3px; border: 2px solid transparent; border-radius: calc(var(--radius) + 5px); background: transparent; }
+.scheme-list .scheme-option, .setup-presets button[value] { border-radius: calc(var(--radius) + 5px); }
+.scheme-list .scheme-option { display: grid; padding: 3px; border: 2px solid transparent; background: transparent; }
 .scheme-list .scheme-option:hover { border-color: var(--color-rule-strong); }
 .scheme-list .scheme-option[aria-pressed="true"] { border-color: var(--color-primary); }
 .scheme-preview { display: grid; overflow: hidden; border: var(--rule); border-radius: var(--radius); }
@@ -1169,8 +1224,9 @@ main.wrap { padding-block: var(--space-12); }
 .praise--2, .praise--3 { --praise-label-color: var(--praise-badge-color); }
 .praise__stars { font-size: .8em; }
 .praise--2 .praise__stars, .praise--3 .praise__stars { color: var(--praise-star-color); }
-:root:not([data-show-word-praise="true"]) .praise { display: none; }
-[data-show-word-praise="true"] ::highlight(praised) { color: var(--praise-color); }
+.praise--fading { opacity: 0; transition: opacity var(--duration-fast); }
+[data-word-praise="hidden"] .praise { display: none; }
+:root:not([data-word-praise="hidden"]) ::highlight(praised) { color: var(--praise-color); }
 [data-error-display="hidden"] .extra, [data-error-display="recent"] .extra.old, [data-error-display="hidden"] .mistyped, [data-error-display="recent"] .mistyped.old { display: none; }
 /* Recent keeps errors only in the current and previous word, so old slips stop nagging (U13.8). */
 [data-error-display="recent"] ::highlight(recent-errors) { color: var(--error-color); background: var(--error-background); text-decoration: underline wavy var(--error-color) 1.5px; text-underline-offset: .2em; }

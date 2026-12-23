@@ -38,18 +38,18 @@ export const SETTINGS = {
 	backgroundColor: { type: 'color', group: 'text', label: 'Background color', default: '', cssVariable: '--color-paper-light' },
 	textColor: { type: 'color', group: 'text', label: 'Text color', default: '', cssVariable: '--color-pending-light' },
 	typedTextColor: { type: 'color', group: 'text', label: 'Typed text color', default: '', cssVariable: '--typed-text-color-light' },
-	errorDisplay: { type: 'choice', group: 'text', label: 'Errors', default: 'shown', choices: ['shown', 'hidden', 'recent'], dataAttribute: 'errorDisplay' },
+	errorDisplay: { type: 'choice', group: 'text', label: 'Errors', default: 'hidden', choices: ['shown', 'hidden', 'recent'], dataAttribute: 'errorDisplay' },
 	// Off by default: the progress foot stays in view while typing (U5.10).
 	showReturns: { type: 'boolean', group: 'text', label: 'Return symbols', default: true, dataAttribute: 'showReturns' },
 	showSpaces: { type: 'boolean', group: 'text', label: 'Space marks', default: false, dataAttribute: 'showSpaces' },
 	// The word after the one being typed, so the eye can read ahead (U13.7).
 	showNextWord: { type: 'boolean', group: 'text', label: 'Next word', default: false, dataAttribute: 'showNextWord' },
 	// Praise above words clearly faster than the user's recent words (U15).
-	showWordPraise: { type: 'boolean', group: 'text', label: 'Word speed praise', default: false, dataAttribute: 'showWordPraise' },
+	wordPraise: { type: 'choice', group: 'text', label: 'Word speed praise', default: 'hidden', choices: ['shown', 'last', 'hidden'], dataAttribute: 'wordPraise' },
 	focusMode: { type: 'boolean', group: 'text', label: 'Focus mode', default: false, dataAttribute: 'focusMode' },
 	showPosition: { type: 'boolean', group: 'text', label: 'Page and chapter', default: false },
-	showChapterProgress: { type: 'boolean', group: 'text', label: 'Chapter progress', default: true, dataAttribute: 'showChapterProgress' },
-	showLiveStats: { type: 'boolean', group: 'text', label: 'WPM and accuracy', default: true },
+	showChapterProgress: { type: 'boolean', group: 'text', label: 'Chapter progress', default: false, dataAttribute: 'showChapterProgress' },
+	showLiveStats: { type: 'boolean', group: 'text', label: 'WPM and accuracy', default: false },
 	wpmWindow: { type: 'choice', group: 'text', label: 'WPM', default: 'average', choices: ['average', 'last-minute'] },
 	showLiveErrors: { type: 'boolean', group: 'text', label: 'Error count', default: false },
 	showGhost: { type: 'boolean', group: 'caret', label: 'Ghost cursor', default: false },
@@ -164,7 +164,8 @@ export const SETTINGS_UPDATED_KEY = 'zen-type:settings-updated';
 // Version 2: color keys hold the light color, `…Dark` keys the dark one; a version 1 color applied in both.
 // Version 3: sepia moved from `theme` to `colorScheme`.
 // Version 4: color settings apply only with `colorMode: 'custom'`; saved colors switch it on.
-export const SETTINGS_FORMAT_VERSION = 4;
+// Version 5: new readers start distraction free. Word speed praise can stay visible for just the last word.
+export const SETTINGS_FORMAT_VERSION = 5;
 
 /** The part of `Storage` persistence uses, so tests pass a fake. */
 export type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>;
@@ -195,6 +196,7 @@ export function parseSettings(text: string): Settings | undefined {
 	}
 	if (version < 3 && migrated['theme'] === 'sepia') migrated = { ...migrated, theme: 'light', colorScheme: 'sepia' };
 	if (version < 4 && SETTING_KEYS.some((key) => SETTINGS[key].type === 'color' && migrated[key])) migrated = { ...migrated, colorMode: 'custom' };
+	if (version < 5) migrated = { errorDisplay: 'shown', showChapterProgress: true, showLiveStats: true, wordPraise: migrated.showWordPraise === true ? 'shown' : 'hidden', ...migrated };
 	return normalizeSettings(migrated);
 }
 
@@ -214,12 +216,13 @@ export function saveSettings(storage: SettingsStorage, values: Settings): void {
 	try {
 		const text = serializeSettings(values);
 		const previous = storage.getItem(SETTINGS_STORAGE_KEY);
-		if (previous === text) {
+		if (previous !== text) storage.setItem(SETTINGS_STORAGE_KEY, text);
+		// A format upgrade must not outrank a newer edit on another device.
+		if (previous === text || (previous !== null && serializeSettings(parseSettings(previous) ?? defaultSettings()) === text)) {
 			// Settings saved before sync should beat untouched defaults on a new device.
 			if (storage.getItem(SETTINGS_UPDATED_KEY) === null && text !== serializeSettings(defaultSettings())) storage.setItem(SETTINGS_UPDATED_KEY, '1');
 			return;
 		}
-		storage.setItem(SETTINGS_STORAGE_KEY, text);
 		if (previous !== null || text !== serializeSettings(defaultSettings())) storage.setItem(SETTINGS_UPDATED_KEY, String(Date.now()));
 	}
 	catch (error) {

@@ -10,7 +10,7 @@ import { InputAdapter } from '../reader/input.ts';
 import { createReader } from '../reader/reader.ts';
 import { lastMinuteWpm, minuteMs, sessionSummary } from './session.ts';
 import { KeySound } from '../reader/sound.ts';
-import { loadSettings, parseSettings, saveSettings, serializeSettings, SETTINGS, SETTINGS_STORAGE_KEY, SettingsStore, type SettingsStorage } from '../settings/settings.ts';
+import { loadSettings, parseSettings, saveSettings, serializeSettings, SETTINGS, SETTINGS_STORAGE_KEY, SettingsStore, type Settings, type SettingsStorage } from '../settings/settings.ts';
 import { routeHash, type Route } from './router.ts';
 // Inlined, not an image, so the logo follows the theme colors.
 import logo from '../../presentation/assets/logo.svg?raw';
@@ -22,6 +22,7 @@ const sampleError = (text: string) => `<span class="sample__error">${text}</span
 const sampleMark = (mark: string) => `<span class="sample__mark">${mark}</span>`;
 const sampleText = '<span class="sample__line">It is a truth universally</span>';
 const sampleBar = (content: string) => `<span class="sample__bar">${content}</span>${sampleText}`;
+const praised = (word: string, speed: number) => `<span class="sample__praised">${word}<span class="sample__praise">${speed}<span class="praise__stars">★</span></span></span>`;
 const settingPreviews: Partial<Record<string, [choice: string, sample: string][]>> = {
 	showReturns: [
 		['Show', `${typed('in want of a wife.')}${sampleMark('↵')}<br>${sampleCaret}However little known`],
@@ -35,8 +36,9 @@ const settingPreviews: Partial<Record<string, [choice: string, sample: string][]
 		['Show', `${typed('It is a ')}${sampleCaret}<span class="sample__next">truth</span> universally`],
 		['Hide', `${typed('It is a ')}${sampleCaret}truth universally`],
 	],
-	showWordPraise: [
-		['Show', `${typed('It is a ')}<span class="sample__praised">truth<span class="sample__praise">92<span class="praise__stars">★</span></span></span>${typed(' ')}${sampleCaret}universally`],
+	wordPraise: [
+		['Show', `${praised('It', 84)}${typed(' is a ')}${praised('truth', 92)} ${sampleCaret}universally`],
+		['Last word', `${typed('It is a ')}${praised('truth', 92)} ${sampleCaret}universally`],
 		['Hide', `${typed('It is a truth ')}${sampleCaret}universally`],
 	],
 	errorDisplay: [
@@ -81,15 +83,20 @@ function standInHelp(): string {
 		<p>${Object.keys(standIns).length} characters in total.</p></div>`;
 }
 
-function visibilityControl(key: 'showReturns' | 'showSpaces' | 'showNextWord' | 'showWordPraise' | 'showChapterProgress' | 'showLiveStats' | 'showLiveErrors' | 'showGhost' | 'showMetronome' | 'keySound' | 'allowStandIns' | 'errorDisplay'): string {
+const setupKeys = ['errorDisplay', 'wordPraise', 'showLiveStats', 'showLiveErrors', 'showChapterProgress'] as const;
+type VisibilityKey = typeof setupKeys[number] | 'showReturns' | 'showSpaces' | 'showNextWord' | 'showGhost' | 'showMetronome' | 'keySound' | 'allowStandIns';
+
+function visibilityControl(key: VisibilityKey, setup = false): string {
 	const audio = key === 'keySound' || key === 'showMetronome' || key === 'allowStandIns';
 	const { label } = SETTINGS[key];
-	return `<div class="field"><span class="field__label" id="${key}-label">${label}</span>
-		<div class="field__control"><span class="segmented" role="group" aria-labelledby="${key}-label">
+	const labelId = `${setup ? 'setup-' : ''}${key}-label`;
+	return `<div class="field"><span class="field__label" id="${labelId}">${label}</span>
+		<div class="field__control"><span class="segmented" role="group" aria-labelledby="${labelId}">
 			<button class="segmented__option" type="button" data-visibility="${key}" value="shown">${audio ? 'On' : 'Show'}</button>
-			${key === 'errorDisplay' ? '<button class="segmented__option" type="button" data-visibility="errorDisplay" value="recent">Recent</button>' : ''}
+			${key === 'errorDisplay' ? '<button class="segmented__option" type="button" data-visibility="errorDisplay" value="recent" title="Current and previous word">Recent</button>' : ''}
+			${key === 'wordPraise' ? '<button class="segmented__option" type="button" data-visibility="wordPraise" value="last" title="Last word only">Last word</button>' : ''}
 			<button class="segmented__option" type="button" data-visibility="${key}" value="hidden">${audio ? 'Off' : 'Hide'}</button>
-		</span>${key === 'allowStandIns' ? standInHelp() : previewToggle(key, label)}</div></div>`;
+		</span>${setup ? '' : key === 'allowStandIns' ? standInHelp() : previewToggle(key, label)}</div></div>`;
 }
 
 function choiceLabel(value: string): string {
@@ -228,7 +235,7 @@ app.innerHTML = `<div class="typing"><header class="wrap typing__bar"><a class="
 		${visibilityControl('showReturns')}
 		${visibilityControl('showSpaces')}
 		${visibilityControl('showNextWord')}
-		${visibilityControl('showWordPraise')}
+		${visibilityControl('wordPraise')}
 		${visibilityControl('errorDisplay')}
 		${visibilityControl('allowStandIns')}
 		<h3>Caret</h3>
@@ -444,13 +451,16 @@ const keySound = new KeySound();
 let previewBeat = false;
 // Reading `localStorage` throws when the browser blocks site storage; settings then live for this page load only.
 let settingsStorage: SettingsStorage = { getItem: () => null, setItem: () => {} };
+let setupPending = true;
 try {
+	setupPending = localStorage.getItem(SETTINGS_STORAGE_KEY) === null;
 	settingsStorage = localStorage;
 }
 catch (error) {
 	console.error(error);
 }
-const settings = new SettingsStore(document.documentElement, loadSettings(settingsStorage));
+const initialSettings = loadSettings(settingsStorage);
+const settings = new SettingsStore(document.documentElement, initialSettings);
 const fonts = settingsPanel.querySelector<HTMLElement>('#fonts')!;
 const fontFace = settingsPanel.querySelector<HTMLButtonElement>('#font-face')!;
 const fontButtons = [...fonts.querySelectorAll('button')];
@@ -498,15 +508,77 @@ function markSingleVariantSchemes(): void {
 		preview.toggleAttribute('data-single-variant', getComputedStyle(preview).colorScheme !== 'light dark');
 	}
 }
-for (const button of settingsPanel.querySelectorAll<HTMLButtonElement>('[data-visibility]')) {
-	const key = button.dataset.visibility as Parameters<typeof visibilityControl>[0];
-	const value = key === 'errorDisplay' ? button.value as 'shown' | 'hidden' | 'recent' : button.value === 'shown';
+function bindVisibility(button: HTMLButtonElement, preview?: (values: Settings) => void): () => void {
+	const key = button.dataset.visibility as VisibilityKey;
+	const value = key === 'errorDisplay' || key === 'wordPraise' ? button.value as Settings[typeof key] : button.value === 'shown';
 	button.onclick = () => {
 		if (key === 'showMetronome') previewBeat = value === true;
 		settings.set(key, value);
 		if (key === 'showMetronome') updateLiveAids();
 	};
-	settings.subscribe(values => button.setAttribute('aria-pressed', String(values[key] === value)));
+	if (preview) {
+		const show = () => preview({ ...settings.values, [key]: value });
+		const restore = () => preview(settings.values);
+		button.onpointerenter = event => { if (event.pointerType === 'mouse') show(); };
+		button.onpointerleave = restore;
+		button.onfocus = show;
+		button.onblur = restore;
+	}
+	return settings.subscribe(values => button.setAttribute('aria-pressed', String(values[key] === value)));
+}
+for (const button of settingsPanel.querySelectorAll<HTMLButtonElement>('[data-visibility]')) bindVisibility(button);
+
+function showSetup(): void {
+	const dialog = document.createElement('dialog');
+	dialog.id = 'typing-setup';
+	dialog.setAttribute('aria-labelledby', 'setup-title');
+	dialog.innerHTML = `
+		<header><h2 id="setup-title">What would you like to see while typing?</h2>
+			<button class="button button--ghost" type="button" aria-label="Close setup" autofocus><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+		</header>
+		<div class="setup-layout">
+			<div class="setup-controls">
+				<div class="setup-presets">
+					<button type="button" value="hidden">Distraction free<span class="sample" aria-hidden="true">${typed('It is a ')}${sampleCaret}truth</span></button>
+					<button type="button" value="shown">With errors<span class="sample" aria-hidden="true">${typed(`It i${sampleError('s')} a `)}${sampleCaret}truth</span></button>
+				</div>
+				${setupKeys.map(key => visibilityControl(key, true)).join('')}
+			</div>
+			<div class="setup-page sample" aria-hidden="true">
+				<div class="sample__head">Chapter 1</div>
+				<p>${typed(`The e${sampleError('a')}rly morning ${praised('light', 84)} fell across the o${sampleError('p')}en ${praised('book', 92)} `)}${sampleCaret}and a soft breeze stirred the pages.</p>
+				<div class="sample__bar setup-progress"><span class="meter"><span class="meter__fill" style="--value: .4"></span></span>40%</div>
+				<div class="sample__bar"><span class="sample__stat sample__stat--wpm"><strong>64</strong> wpm</span><span class="sample__stat"><strong>97%</strong> accuracy</span><span class="sample__stat"><strong>2</strong> errors</span></div>
+			</div>
+		</div>`;
+	const page = dialog.querySelector<HTMLElement>('.setup-page')!;
+	const preview = (values: Settings) => {
+		for (const key of setupKeys) page.dataset[key] = String(values[key]);
+	};
+	const unsubscribe = [...dialog.querySelectorAll<HTMLButtonElement>('[data-visibility]')].map(button => bindVisibility(button, preview));
+	unsubscribe.push(settings.subscribe(preview));
+	for (const button of dialog.querySelectorAll<HTMLButtonElement>('.setup-presets button')) {
+		const withErrors = button.value === 'shown';
+		const preset = {
+			errorDisplay: withErrors ? 'shown' : 'hidden',
+			wordPraise: 'hidden',
+			showLiveStats: withErrors,
+			showLiveErrors: false,
+			showChapterProgress: withErrors,
+		} as const;
+		button.onclick = () => settings.replaceAll({ ...settings.values, ...preset });
+		unsubscribe.push(settings.subscribe(values => {
+			const selected = setupKeys.every(key => values[key] === preset[key]);
+			button.setAttribute('aria-pressed', String(selected));
+		}));
+	}
+	dialog.querySelector('header button')!.addEventListener('click', () => dialog.close());
+	dialog.onclose = () => {
+		for (const stop of unsubscribe) stop();
+		dialog.remove();
+	};
+	typingPage.append(dialog);
+	dialog.showModal();
 }
 // A mouse opens previews on hover; touch has no hover, so it keeps the click toggle.
 for (const toggle of settingsPanel.querySelectorAll<HTMLButtonElement>('.preview-toggle')) {
@@ -611,7 +683,11 @@ settings.subscribe((values) => {
 	alternatives = chosen;
 	engine?.setAlternatives(alternatives);
 });
-settings.subscribe((values) => saveSettings(settingsStorage, values));
+settings.subscribe(values => {
+	if (setupPending && values === initialSettings) return;
+	setupPending = false;
+	saveSettings(settingsStorage, values);
+});
 // Settings file (U10.7): same JSON as storage, so an import runs the storage migrations.
 const settingsFileStatus = settingsPanel.querySelector<HTMLElement>('#settings-file-status')!;
 const importConfirm = document.querySelector<HTMLDialogElement>('#settings-import-confirm')!;
@@ -1104,6 +1180,14 @@ async function openChapter(next: ReaderBook, nextId: string, index: number, sync
 }
 
 input.addEventListener('focus', () => {
+	if (setupPending && !input.readOnly) {
+		setupPending = false;
+		if (settingsStorage.getItem(SETTINGS_STORAGE_KEY) !== null) settings.replaceAll(loadSettings(settingsStorage));
+		else {
+			saveSettings(settingsStorage, settings.values);
+			if (settingsPanel.hidden) showSetup();
+		}
+	}
 	if (readChapter !== undefined) {
 		readChapter = undefined;
 		typingHint.hidden = false;
@@ -1303,6 +1387,7 @@ export function showRoute(route: Route): void {
 		previewBeat = false;
 		keySound.setMetronome(0);
 		navigation.close();
+		document.querySelector<HTMLDialogElement>('#typing-setup')?.close();
 		chapterEnd.close();
 		input.blur();
 	}

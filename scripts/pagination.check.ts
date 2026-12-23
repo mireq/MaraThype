@@ -157,6 +157,35 @@ try {
 		await page.keyboard.press('Backspace');
 		await waitForPage(0);
 
+		await page.goto(server.resolvedUrls!.local[0]! + 'app/#/book/pride-and-prejudice/1');
+		const setup = page.locator('#typing-setup');
+		await setup.waitFor();
+		const setupPage = setup.locator('.setup-page');
+		const withErrors = setup.locator('.setup-presets [value="shown"]');
+		await setup.locator('[data-visibility="showLiveErrors"][value="shown"]').click();
+		await setup.locator('[data-visibility="wordPraise"][value="shown"]').click();
+		await withErrors.click();
+		assert.equal(await withErrors.getAttribute('aria-pressed'), 'true');
+		assert.deepEqual(await setupPage.evaluate(element => ({ ...(element as HTMLElement).dataset })), {
+			errorDisplay: 'shown', wordPraise: 'hidden', showLiveStats: 'true', showLiveErrors: 'false', showChapterProgress: 'true',
+		});
+		assert.equal(await page.locator('html').getAttribute('data-error-display'), 'shown');
+		const lastWord = setup.locator('[data-visibility="wordPraise"][value="last"]');
+		await lastWord.hover();
+		assert.equal(await setupPage.getAttribute('data-word-praise'), 'last');
+		assert.equal(await page.locator('html').getAttribute('data-word-praise'), 'hidden');
+		await setup.locator('h2').hover();
+		assert.equal(await setupPage.getAttribute('data-word-praise'), 'hidden');
+		await lastWord.focus();
+		assert.equal(await setupPage.getAttribute('data-word-praise'), 'last');
+		await page.keyboard.press('Enter');
+		assert.equal(await withErrors.getAttribute('aria-pressed'), 'false');
+		await page.keyboard.press('Escape');
+		await page.waitForSelector('#input:focus', { state: 'attached' });
+		await page.reload();
+		await page.waitForSelector('#input:focus', { state: 'attached' });
+		assert.equal(await setup.count(), 0);
+		assert.equal(await page.locator('html').getAttribute('data-word-praise'), 'last');
 		await page.goto(server.resolvedUrls!.local[0]! + 'app/#/');
 		const settingsLink = page.getByRole('link', { name: 'Settings' });
 		await settingsLink.click();

@@ -91,9 +91,15 @@ async function device(page: Page, url: string, seed = true) {
 	});
 }
 
+async function focusTyping(page: Page) {
+	await page.waitForSelector('#input:focus, #typing-setup[open]', { state: 'attached' });
+	if (await page.isVisible('#typing-setup')) await page.keyboard.press('Escape');
+	await page.waitForSelector('#input:focus', { state: 'attached' });
+}
+
 async function practice(page: Page, book: string, keys: string) {
 	await page.evaluate(id => { location.hash = '#/book/' + encodeURIComponent(id) + '/1'; }, book);
-	await page.waitForFunction(() => document.activeElement?.closest('#app'));
+	await focusTyping(page);
 	await page.keyboard.type(keys, { delay: 30 });
 	await page.evaluate(() => { location.hash = '#/'; });
 	await page.waitForFunction(() => localStorage.getItem('zen-type:progress'));
@@ -281,7 +287,7 @@ try {
 		const reader = url + 'app/#/book/' + encodeURIComponent(book) + '/1';
 		await sender.keyboard.press('Escape');
 		await sender.goto(reader);
-		await sender.waitForFunction(() => document.activeElement?.closest('#app'));
+		await focusTyping(sender);
 		await sender.keyboard.type('Where the ', { delay: 30 });
 		await sender.waitForTimeout(1500);
 		await sender.close();
@@ -289,7 +295,7 @@ try {
 		assert.ok(sent.some(snapshot => snapshot.stores.progress?.length), 'The sender closed without uploading progress');
 		await receiver.goto(reader);
 		await receiver.reload();
-		await receiver.waitForFunction(() => document.activeElement?.closest('#app'));
+		await focusTyping(receiver);
 		await receiver.waitForFunction(() => CSS.highlights.get('correct')?.size);
 		assert.equal(await receiver.evaluate(async bookId => {
 			const source = '/src/store';
@@ -301,7 +307,7 @@ try {
 		await receiver.waitForFunction(() => localStorage.getItem('zen-type:progress'));
 		assert.equal((await history(receiver))[2], 16);
 		await receiver.goto(reader);
-		await receiver.waitForFunction(() => document.activeElement?.closest('#app'));
+		await focusTyping(receiver);
 		await receiver.keyboard.type('stand ', { delay: 30 });
 		// Chrome can deliver keepalive requests after the page and its Playwright routes are gone.
 		const endpoint = createHttpServer(async (request, response) => {
