@@ -1,8 +1,9 @@
-import { loadBook as fetchBook, loadRemaps } from '../book/books.ts';
+import { loadBook as fetchBook, loadRemaps, uploadPrefix } from '../book/books.ts';
+import type { PdfView } from './pdf-view.ts';
 import { remapOffset } from '../book/remap.ts';
 import { type Alternatives, Engine, ENGINE_VERSION, OP } from '../engine/engine.ts';
 import type { ReaderBook } from '../book/html.ts';
-import { databaseEvents, flagsFromRecord, fromRecord, loadLastChapter, loadProgress, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, pruneRawChunks, quotaExceeded, rebuildAggregates, remapProgress, requestPersistence, resetChapter, restartChapterAt, saveFlush, saveLastChapter, saveProgressOnly, SessionClock, skippedState, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from '../store/storage.ts';
+import { databaseEvents, flagsFromRecord, fromRecord, loadLastChapter, loadProgress, loadStoredPdf, localDay, mirrorJson, PROGRESS_CONTEXT_CHARS, PROGRESS_MIRROR_KEY, pruneRawChunks, quotaExceeded, rebuildAggregates, remapProgress, requestPersistence, resetChapter, restartChapterAt, saveFlush, saveLastChapter, saveProgressOnly, SessionClock, skippedState, stateFromMirror, toRecord, WriteBuffer, type ProgressRecord } from '../store/storage.ts';
 import { MARKER, PAUSE_REASON_BY_MARKER, type PauseMarker } from '../store/rawlog.ts';
 import { recordFlush, Recorder } from '../store/recorder.ts';
 import { CharStats, speed } from '../store/stats.ts';
@@ -283,6 +284,8 @@ app.innerHTML = `<div class="typing"><header class="wrap typing__bar"><a class="
 	</div>
 </aside>
 <main class="typing__page"><h1 class="visually-hidden" id="typing-heading">Typing</h1><p id="readonly" hidden>This book is open for typing in another tab. <button id="takeover" type="button">Continue here</button></p><p id="outdated" hidden>Zen-type was updated in another tab. <button id="reload" type="button">Reload</button></p>
+<section id="pdf-view" class="pdf-view" aria-hidden="true" hidden></section>
+<div id="pdf-handle" class="pdf-view__handle" role="separator" aria-orientation="horizontal" aria-label="PDF page size" aria-valuemin="0" aria-valuemax="80" tabindex="0" title="Drag to resize or collapse the PDF page" hidden></div>
 <article class="book-page"><header class="book-page__head">
 <div id="book-position" hidden><span id="chapter-name"></span><span id="page-number"></span></div>
 </header>
@@ -422,6 +425,8 @@ const chapterNumber = document.querySelector<HTMLButtonElement>('#chapter-number
 const previousPage = document.querySelector<HTMLButtonElement>('#previous-page')!;
 const nextPage = document.querySelector<HTMLButtonElement>('#next-page')!;
 const returnToCaret = document.querySelector<HTMLButtonElement>('#return-to-caret')!;
+const pdfPane = document.querySelector<HTMLElement>('#pdf-view')!;
+const pdfHandle = document.querySelector<HTMLElement>('#pdf-handle')!;
 const typingHint = document.querySelector<HTMLElement>('.book-page__foot .hint')!;
 const startHere = document.querySelector<HTMLButtonElement>('#start-here')!;
 const navigation = document.querySelector<HTMLDialogElement>('#navigation')!;
@@ -891,6 +896,30 @@ function startReading(index: number): void {
 previousPage.onclick = () => { reader.turnPage(-1); updateNavigation(); };
 nextPage.onclick = () => { reader.turnPage(1); updateNavigation(); };
 returnToCaret.onclick = () => input.focus({ preventScroll: true });
+// Touch reader (U14.4): touch has no hover or page keys, so swipes turn pages and a tap starts typing.
+const SWIPE_MIN_PX = 48;
+const writingArea = document.querySelector<HTMLElement>('.book-page__body')!;
+let swipeStart: PointerEvent | undefined;
+let swiped = false;
+writingArea.addEventListener('pointerdown', event => {
+	swiped = false;
+	swipeStart = event.pointerType === 'touch' && event.isPrimary && reader.previewChapter ? event : undefined;
+});
+writingArea.addEventListener('pointercancel', () => { swipeStart = undefined; });
+writingArea.addEventListener('pointerup', event => {
+	if (!swipeStart || event.pointerId !== swipeStart.pointerId) return;
+	const across = event.clientX - swipeStart.clientX;
+	const down = event.clientY - swipeStart.clientY;
+	swipeStart = undefined;
+	if (Math.abs(across) < SWIPE_MIN_PX || Math.abs(across) < 2 * Math.abs(down)) return;
+	swiped = true;
+	// A disabled button ignores `click()`, so the first and last page stay put.
+	(across < 0 ? nextPage : previousPage).click();
+});
+// The mouse keeps the U11 rule that clicks do not start typing, so text stays selectable.
+writingArea.addEventListener('click', event => {
+	if (event.pointerType === 'touch' && readChapter !== undefined && !swiped) input.focus({ preventScroll: true });
+});
 chapterNumber.onclick = () => {
 	document.querySelector<HTMLElement>('#navigation-book')!.textContent = book.title;
 	contents.replaceChildren(...book.chapters.map((chapter, index) => new Option(`${index + 1}. ${chapter.title}`)));
@@ -986,6 +1015,7 @@ let pacingTimer: number | undefined;
 
 function recordInput(batch: ReturnType<Engine['drain']>): void {
 	buffer.add(batch);
+	pdfView?.follow(engine.cursor());
 	if (syncInterval !== undefined) {
 		clearTimeout(syncIdle);
 		syncIdle = window.setTimeout(save, SYNC_IDLE_MS);
@@ -1132,6 +1162,34 @@ async function loadBook(id: string, chapter: number | undefined): Promise<void> 
 	}
 }
 
+let pdfView: PdfView | undefined;
+let pdfViewText = '';
+
+/** Opens the PDF page pane for PDF uploads whose page map fits the current text (U18), and moves it to the caret. */
+async function showPdfView(): Promise<void> {
+	const key = `${bookId}\n${book.textHash}`;
+	if (key !== pdfViewText) {
+		pdfViewText = key;
+		pdfView?.close();
+		pdfView = undefined;
+		if (!bookId.startsWith(uploadPrefix)) return;
+		try {
+			const pdf = await loadStoredPdf(bookId);
+			// A map of another text would point at the wrong glyphs.
+			if (!pdf || pdf.textHash !== book.textHash || key !== pdfViewText) return;
+			const view = await (await import('./pdf-view.ts')).openPdfView(pdfPane, pdfHandle, pdf, book.text);
+			if (key !== pdfViewText) return view.close();
+			pdfView = view;
+		}
+		catch (error) {
+			// The text stays typeable without the page view.
+			console.error(error);
+			return;
+		}
+	}
+	pdfView?.follow(engine.cursor());
+}
+
 async function openChapter(next: ReaderBook, nextId: string, index: number, syncing = false): Promise<void> {
 	const version = syncing ? openVersion : ++openVersion;
 	const chapter = next.chapters[index]!;
@@ -1211,6 +1269,7 @@ async function openChapter(next: ReaderBook, nextId: string, index: number, sync
 	status.replaceChildren(bookTitle);
 	// The chapter text starts with its own heading, so the title shows only in the foot.
 	reader.openChapter(chapter, engine, book.chapters);
+	void showPdfView();
 	chapterNumber.disabled = false;
 	updateNavigation();
 	if (readChapter !== undefined) startReading(readChapter);
