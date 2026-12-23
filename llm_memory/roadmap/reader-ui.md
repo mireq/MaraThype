@@ -17,7 +17,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 10. [ ] U6 Screens (37 of 40) — book language filtering can proceed independently of storage protection.
 11. [ ] U18 PDF page view (0 of 5) — U6.4 is ready. Wait for the page map and stored PDF (B12.5, B12.6).
 12. [ ] U7 Accessibility (2 of 10) — audit the existing screens now.
-13. [ ] U8 Offline / PWA (1 of 6) — downloaded books already load from cache. Cache the app shell next.
+13. [ ] U8 Offline / PWA (3 of 6) — U8.4 can now notify readers about a waiting update.
 14. [x] U11 Reader mode (2 of 2) — cheap once the text surface and U16 pagination exist.
 15. [ ] U13 Live aids (9 of 10) — S9.5 records beat timing. U13.4 can use it.
 16. [x] U15 Word speed praise (7 of 7) — [diary](../diary/2026-12-22_word_praise.md)
@@ -173,8 +173,8 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 
 ## U8. Offline / PWA
 - [ ] U8.1 Web app manifest, icons, `display: standalone`.
-- [ ] U8.2 Service worker: precache app shell (hashed assets) at install; network-first for `index.html`.
-- [ ] U8.3 Open downloaded books fully offline after the first visit (needs U8.2).
+- [x] U8.2 Service worker: precache app shell (hashed assets) at install; network-first for `index.html`. — [diary](../diary/2026-12-23_offline_shell.md)
+- [x] U8.3 Open downloaded books fully offline after the first visit. — [diary](../diary/2026-12-23_offline_shell.md)
     - [x] Load downloaded books cache-first from a separate cache (B4.2). — [diary](../diary/2026-12-23_roadmap.md)
 - [ ] U8.4 Update flow: new version waits; quiet "update available, reload" note outside a typing session.
 - [ ] U8.5 Install prompt: custom button on `beforeinstallprompt` (Chromium); short instructions for Safari and Firefox.
