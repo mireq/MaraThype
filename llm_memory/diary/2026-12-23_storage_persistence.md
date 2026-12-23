@@ -13,3 +13,9 @@ S5.2 covers quota warnings. U6.8 still needs the notice about browser data clear
 The app reads the browser estimate once per startup. Above 80% of quota, a quiet status notice links to Books for backup and removal. Typing hides the notice until the reader returns to the app pages. The next startup refreshes the estimate.
 
 TypeScript and the production offline check passed. Chrome with simulated estimates showed the notice at 80.1% and stayed quiet at 79.9% and 80%. Missing, rejected, incomplete and zero-quota estimates left the library usable. Verified the Books link and inspected the layout at 320 px and 1050 px. Firefox and Safari remain unchecked.
+
+## U6.8 Storage notice
+
+The Books page explains what clearing site data deletes and recommends exporting a backup first. The notice also describes the Export backup button through aria-describedby. It remains visible independently of quota and persistence status.
+
+Chrome showed one line at 1280 px and three lines at 320 px without overflow. Verified the button association and a successful backup download.

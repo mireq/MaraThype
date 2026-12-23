@@ -153,9 +153,10 @@
 	<div class="page-head__actions">
 		<label class="search"><span class="visually-hidden">Search books</span><input class="search__input" type="search" placeholder="Title or author" bind:value={query}></label>
 		<EpubImport bind:status={uploadStatus} />
-		<button class="button button--quiet" type="button" onclick={downloadBackup}>Export backup</button>
+		<button class="button button--quiet" type="button" aria-describedby="storage-notice" onclick={downloadBackup}>Export backup</button>
 		<label class="button button--quiet file-button">Restore backup<input class="visually-hidden" type="file" accept={BACKUP_TYPES} onchange={restoreBackup} disabled={restoring}></label>
 	</div>
+	<p class="hint" id="storage-notice">Clearing site data deletes local books, progress, statistics and settings. Export a backup first.</p>
 </div>
 {#if uploadStatus}<p class="notice library__status" role="status">{uploadStatus}</p>{/if}
 <dialog bind:this={removalDialog} aria-labelledby="remove-title" aria-describedby="remove-description remove-detail" onclose={removeBook}>
