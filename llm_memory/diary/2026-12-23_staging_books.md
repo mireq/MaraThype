@@ -15,6 +15,16 @@ User plans to review every book manually. Only the demo stays published.
 - `src/reader.browser-check.ts` (alice: 12 chapters, `<hr>`, `<em>`) and `scripts/reader.bench.ts` (needs a long pride chapter from `public/books`) still need the removed books. Not changed; they fail until a real book is published again.
 - 1984 is US public domain only from 2045; it must stay hidden in the US (B7.5, not built yet).
 
+## Cleaner GUI list
+- No remove button: the review app lists `fixtures/books/<id>` folders with `book.html` and `chapters/`. Moved `fixtures/books/alice-in-wonderland` and the work folder of the published `lewis-carroll-alices-adventures-in-wonderland` to `removed-books-2026-12-23/` on user request. The published book stays in `public/books/` and `catalog.json`.
+
+## 1984 cover
+- User published 1984 as `george-orwell-nineteen-eighty-four`; its cover was the calibre placeholder from the EPUB.
+- Replaced with the 1949 first-edition jacket by Michael Kennard from Wikimedia Commons (`File:1984_first_edition_cover.jpg`, `PD-textlogo` plus `Trademarked`), 220x327, 27 KB, not enlarged. Copied to `public/books/george-orwell-nineteen-eighty-four.jpg` and the work folder `fixtures/books/george-orwell-nineteen-eighty-four/`, so a re-publish keeps it.
+- Downloads and the old placeholder: `~/temp/-home-mirec-Documents-Praca-python-marathype-web/cover-1984/`.
+- Rejected: Penguin-style cover by Sally Wilson (CC BY-SA 2.0, needs attribution and share-alike), Soviet 1984 edition.
+- Unchecked: PD-textlogo is a US threshold-of-originality call; the EU threshold can be lower. No credits page exists yet (B7.3).
+
 ## 1984 source
 - gutenberg.org lacks 1984 (US copyright). Project Gutenberg Australia has ebook 0100021 with an EPUB (linked from `plusfifty-n-z.html`, not from the book page).
 - Downloaded EPUB is byte-identical to the staging copy (sha256 `c150c5b1…`), so the old file came from PGA. `fetched.tsv` date set to 2026-12-23.

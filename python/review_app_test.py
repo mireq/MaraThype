@@ -159,6 +159,18 @@ class ReviewAppTest(unittest.TestCase):
 			archive.writestr('book.opf', '<package xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata><dc:title>Alice’s Adventures in Wonderland</dc:title><dc:creator>Lewis Carroll</dc:creator></metadata></package>')
 		self.assertEqual(review_app.suggest_id(epub), {'id': 'lewis-carroll-alices-adventures-in-wonderland', 'creator': 'Lewis Carroll', 'title': 'Alice’s Adventures in Wonderland'})
 
+	def test_changes_that_only_validate_together_can_be_decided(self):
+		# Heading edit and title change: either one alone leaves heading and title different.
+		(self.directory / 'accepted' / 'chapter-0.json').write_text(json.dumps({'index': 0, 'title': 'Chapter One', 'edits': [{'find': '<h2>Chapter I</h2>', 'replace': '<h2>Chapter One</h2>', 'reason': 'Heading'}]}))
+		model, state = self.model()
+		edit, title = self.hunk(model, 0, 'agent edit'), self.hunk(model, 0, 'agent title')
+		state = review_app.decide(self.directory, model, state, {'chapter': 0, 'id': edit['id'], 'decision': 'accepted'})
+		with self.assertRaisesRegex(ValueError, 'differ'):
+			review_app.decide(self.directory, model, state, {'chapter': 0, 'id': title['id'], 'decision': 'rejected'})
+		state = review_app.decide(self.directory, model, state, {'chapter': 0, 'id': title['id'], 'decision': 'accepted'})
+		state = review_app.approve(self.directory, model, state)
+		self.assertIn('aria-label="Chapter One"', review_app.output_path(self.directory).read_text())
+
 
 if __name__ == '__main__':
 	unittest.main()

@@ -328,6 +328,21 @@ def validate_chapter(chapter, state):
 	validate_text(title, text, chapter['title'], chapter['text'], chapter['index'] + 1)
 
 
+def validate_decision(chapter, state):
+	"""Validate a chapter after a decision; if it fails, retry with the chapter's undecided changes accepted."""
+	try:
+		validate_chapter(chapter, state)
+	except ValueError as error:
+		# Some agent changes only validate together (removing a title page heading and retitling the chapter), so neither can be decided first.
+		pending = {item['id']: {'decision': 'accepted', 'fingerprint': item['fingerprint']} for item in chapter['hunks'] if item['change'] and item['id'] not in state['decisions']}
+		if not pending:
+			raise
+		try:
+			validate_chapter(chapter, {**state, 'decisions': {**state['decisions'], **pending}})
+		except ValueError:
+			raise error from None
+
+
 def clean_lines(value):
 	if not isinstance(value, str) or '\r' in value:
 		raise ValueError('Expected text with "\\n" line breaks')
@@ -374,7 +389,7 @@ def decide(directory, model, state, request):
 			if start < 0 and len(lines) != 1:
 				raise ValueError('A title is one line')
 			updated['manual'][identity] = {'chapter': chapter_index, 'start': start, 'end': end, 'lines': lines}
-	validate_chapter(chapter, updated)
+	validate_decision(chapter, updated)
 	write_state(directory, updated)
 	return updated
 
@@ -392,7 +407,7 @@ def decide_type(directory, model, state, kind, decision):
 			continue
 		trial = {**updated, 'decisions': {**updated['decisions'], **{item['id']: {'decision': decision, 'fingerprint': item['fingerprint']} for item in targets}}}
 		try:
-			validate_chapter(chapter, trial)
+			validate_decision(chapter, trial)
 		except ValueError as error:
 			errors.append(f"{chapter['title']}: {error}")
 			continue

@@ -66,3 +66,9 @@
 - Plain lines are editable only by double-click (not keyboard reachable).
 - Revising raw HTML lines in a textarea; no rich editor.
 - Every chapter without agent review gets an "agent problem" note (noisy before the agent runs).
+
+## Coupled changes fix
+- Bug (jane-austen-pride-and-prejudice, chapter 1): agent edit `0:0:10` removes the title page `<h1>`, agent title `0:title` renames to `PREFACE.`. Each alone fails "Heading and title differ", so neither could be decided in the GUI (HTTP 400).
+- Fix: `validate_decision` in `review_app.py`, used by `decide` and `decide_type`. On a failed check it retries with the chapter's undecided changes accepted; the original error is raised if that also fails. Invalid revisions still fail at once. `approve` still validates the whole book.
+- Test `test_changes_that_only_validate_together_can_be_decided`; review_app 8 OK. Checked read-only on the real Pride chapter 1: accepting `0:0:10` with the title pending validates.
+- User flow: Undo the revised title, accept `0:0:10`, then accept or revise the title. Server restart needed.

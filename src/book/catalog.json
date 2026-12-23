@@ -3,5 +3,20 @@
 		"id": "pride-and-prejudice-demo",
 		"title": "Pride and Prejudice Demo",
 		"author": "Jane Austen"
+	},
+	{
+		"id": "lewis-carroll-alices-adventures-in-wonderland",
+		"title": "Alice's Adventures in Wonderland",
+		"author": "Lewis Carroll"
+	},
+	{
+		"id": "jane-austen-pride-and-prejudice",
+		"title": "Pride and Prejudice",
+		"author": "Jane Austen"
+	},
+	{
+		"id": "george-orwell-nineteen-eighty-four",
+		"title": "Nineteen eighty-four",
+		"author": "George Orwell"
 	}
 ]
