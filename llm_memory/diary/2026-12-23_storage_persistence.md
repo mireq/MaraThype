@@ -7,3 +7,9 @@ The local IndexedDB meta record persistGranted retains either a grant or a denia
 TypeScript and 16 focused storage and backup tests passed. The threshold test covered 499 and 500, separate sessions, simultaneous requests and restore. Chrome saved 448 characters before the first pause and 648 before the next. It requested persistence only on the second pause and retained a real denial across reload. A simulated exception retried on reload and a simulated grant stopped further requests. Firefox and Safari remain unchecked.
 
 S5.2 covers quota warnings. U6.8 still needs the notice about browser data clearing.
+
+## S5.2 Quota warning
+
+The app reads the browser estimate once per startup. Above 80% of quota, a quiet status notice links to Books for backup and removal. Typing hides the notice until the reader returns to the app pages. The next startup refreshes the estimate.
+
+TypeScript and the production offline check passed. Chrome with simulated estimates showed the notice at 80.1% and stayed quiet at 79.9% and 80%. Missing, rejected, incomplete and zero-quota estimates left the library usable. Verified the Books link and inspected the layout at 320 px and 1050 px. Firefox and Safari remain unchecked.

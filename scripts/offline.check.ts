@@ -64,8 +64,17 @@ try {
 			await page.reload();
 			await page.locator('#input:focus:read-write').waitFor({ state: 'attached' });
 			await page.evaluate(() => document.fonts.ready.then(() => undefined));
+			await page.addInitScript(() => {
+				const usage = Number(new URLSearchParams(location.search).get('usage'));
+				navigator.storage.estimate = async () => ({ usage, quota: 1000 });
+			});
+			for (const usage of [800, 801]) {
+				await page.goto(app + '?usage=' + usage + '#/library');
+				await page.locator('.book-card').first().waitFor();
+				assert.equal(await page.locator('main > .notice[role="status"]').isVisible(), usage > 800);
+			}
 			assert.deepEqual(failedAssets, []);
-			console.log('Network-first navigation, offline typing with a downloaded book, EPUB import and offline reload passed.');
+			console.log('Network-first navigation, offline typing with a downloaded book, EPUB import, offline reload and quota warnings passed.');
 		}
 		finally {
 			await browser.close();

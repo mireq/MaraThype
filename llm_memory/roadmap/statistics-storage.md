@@ -9,7 +9,7 @@ Record every keystroke and every committed alignment op cheaply and durably, kee
 3. ~~S3 Aggregators~~ — done 2026-12-14.
 4. ~~S6.3 and U6.7 Backup validation and restore preview~~ — [diary](../diary/2026-12-23_backup.md)
 5. ~~S7.4 Preserve aggregates when book text changes~~ — [diary](../diary/2026-12-23_book_versioning.md)
-6. S5 Durability — add quota warnings (S5.2) before handling failed writes (S5.3). Preserve rebuild inputs before pruning raw history (S5.4).
+6. S5 Durability — handle failed writes (S5.3) to keep progress safe when storage fills. Preserve rebuild inputs before pruning raw history (S5.4).
 7. S8 Check the remaining view contracts and time queries on a long history. S9 statistics views are complete. — [diary](../diary/2026-12-23_roadmap.md)
 8. S4.5 Tune weak-key scoring after four weeks of real data. S4.1–S4.4 already produce rankings.
 9. S6.8 and S6.10 Verify live Drive sync and external sign-in. Production publication is a separate deploy step.
@@ -66,7 +66,7 @@ Record every keystroke and every committed alignment op cheaply and durably, kee
 
 ## S5. Durability and quota
 - [x] S5.1 Call `navigator.storage.persist()` after the first session that commits 500+ chars; store the result. — [diary](../diary/2026-12-23_storage_persistence.md)
-- [ ] S5.2 Read `navigator.storage.estimate()` on startup; warn quietly when usage exceeds 80% of quota.
+- [x] S5.2 Read `navigator.storage.estimate()` on startup; warn quietly when usage exceeds 80% of quota. — [diary](../diary/2026-12-23_storage_persistence.md)
 - [ ] S5.3 Catch `QuotaExceededError` on flush: keep buffer, prune raw, retry, then write progress alone.
 - [ ] S5.4 Retention: prune raw chunks older than 365 days after their days are rolled into daily aggregates. Decision (user, 2026-12-08).
 - [ ] S5.5 Detect ephemeral storage (private mode, persist denied, tiny quota) and show a calm notice.

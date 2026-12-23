@@ -16,6 +16,11 @@
 	let revision = $state(0);
 	$effect(() => onroute(route));
 
+	let storageLow = $state(false);
+	navigator.storage?.estimate?.().then(({ usage, quota }) => {
+		storageLow = usage !== undefined && quota !== undefined && quota > 0 && usage / quota > 0.8;
+	}).catch(console.error);
+
 	const TITLES: Partial<Record<Route['screen'], string>> = { about: 'About', missing: 'Page not found' };
 
 	/** Book the Chapters link opens: the one on screen, else the last opened; none until the user picks a book. */
@@ -65,6 +70,13 @@
 	</header>
 	{#if route.screen !== 'typing'}
 	<main class="wrap">
+		{#if storageLow}
+			<div class="notice library__status" role="status">
+				<span class="notice__icon" aria-hidden="true">i</span>
+				<span class="notice__title">Storage over 80% full</span>
+				<span class="notice__text">Export a backup from <a href={routeHash({ screen: 'library' })}>Books</a> before removing local copies.</span>
+			</div>
+		{/if}
 		{#if route.screen === 'book'}
 			<BookPage bookId={route.bookId} {revision} />
 		{:else if route.screen === 'library'}
