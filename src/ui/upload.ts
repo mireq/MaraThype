@@ -2,10 +2,12 @@ import { uploadPrefix } from '../book/books.ts';
 import { parseBook, type ReaderBook } from '../book/html.ts';
 import { coverQuality, coverSize } from '../book/cover.ts';
 import type { LintIssue, LintReport } from '../book/lint.ts';
-import { saveStoredBook, saveStoredCover } from '../store/storage.ts';
+import type { PdfSource } from '../book/pdf.ts';
+import { saveStoredBook, saveStoredCover, saveStoredPdf } from '../store/storage.ts';
+import type { PDFDocumentProxy } from 'pdfjs-dist';
 import typingMap from '../engine/typing-map.json';
 
-/** Cleans an EPUB, TXT or Markdown file, shows its lint report and stores it when the user accepts; resolves the new book id, or undefined when the user cancels. */
+/** Cleans an EPUB, PDF, TXT or Markdown file, shows its lint report and stores it when the user accepts; resolves the new book id, or undefined when the user cancels. */
 export async function addBook(file: File, onStatus: (text: string) => void): Promise<string | undefined> {
 	onStatus(`Cleaning ${file.name}…`);
 	// The cleaner and its zip library load only when a user opens a file.
@@ -13,8 +15,14 @@ export async function addBook(file: File, onStatus: (text: string) => void): Pro
 	const [, name = file.name, extension = ''] = /^(.*?)(?:\.([^.]*))?$/.exec(file.name) ?? [];
 	const markdown = /^(?:md|markdown)$/i.test(extension) || file.type === 'text/markdown';
 	const plain = !markdown && (/^(?:txt|text)$/i.test(extension) || file.type === 'text/plain');
+	const pdf = /^pdf$/i.test(extension) || file.type === 'application/pdf';
 	let bytes: Uint8Array = new Uint8Array(await file.arrayBuffer());
-	if (plain || markdown) {
+	let pdfSource: PdfSource | undefined;
+	if (pdf) {
+		pdfSource = await readPdfFile(bytes);
+		bytes = (await import('../book/pdf.ts')).pdfEpub(pdfSource, name);
+	}
+	else if (plain || markdown) {
 		let source: string;
 		try {
 			source = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
@@ -36,11 +44,32 @@ export async function addBook(file: File, onStatus: (text: string) => void): Pro
 	// The same text reuses its id, so saved progress still applies after a re-upload.
 	const id = `${uploadPrefix}${cleaned.textHash}`;
 	const cover = await resizeCover(epubCover(bytes, new DOMParser()));
-	// Cover first: a failed book save leaves only an unused cover, never a book that lost its cover.
+	// Cover and PDF first: a failed book save leaves only unused records, never a book that lost them.
 	if (cover) await saveStoredCover(id, cover);
+	if (pdfSource) await saveStoredPdf(id, { file, ...(await import('../book/pdf.ts')).pdfPageMap(cleaned.text, cleaned.textHash, pdfSource) });
 	await saveStoredBook(id, { title: cleaned.title, html });
 	onStatus(`Added ${cleaned.title || file.name}.`);
 	return id;
+}
+
+/** Text layer of a PDF; pdf.js and its worker load only for PDF uploads. */
+async function readPdfFile(bytes: Uint8Array): Promise<PdfSource> {
+	const [pdfjs, { default: workerSrc }, { readPdf }] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url'), import('../book/pdf.ts')]);
+	pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
+	const task = pdfjs.getDocument({ data: bytes });
+	try {
+		let document: PDFDocumentProxy;
+		try {
+			document = await task.promise;
+		}
+		catch (error) {
+			throw new Error(error instanceof Error && error.name === 'PasswordException' ? 'The PDF is password protected' : 'The file is not a readable PDF');
+		}
+		return await readPdf(document);
+	}
+	finally {
+		await task.destroy();
+	}
 }
 
 /** JPEG of the EPUB cover within `coverSize`, never enlarged; undefined without a cover the browser can decode. */

@@ -1,5 +1,6 @@
 import type { CleanBook } from '../book/cleaner.ts';
 import { parseBook, type BookText } from '../book/html.ts';
+import type { PdfPageMap } from '../book/pdf.ts';
 import { type ChapterState, type KeyEvent, OP, OP_MASK, type OpEvent } from '../engine/engine.ts';
 import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, decodeBackup, encodeBackup, type StoreRecords } from './backup.ts';
 import type { RawChunk } from './recorder.ts';
@@ -399,6 +400,10 @@ const migrations: Migration[] = [
 			cursor.update({ ...cursor.value, attemptCounters: [] });
 			cursor.continue();
 		};
+	},
+	// Version 6: original files of uploaded PDFs with their page maps (B12.5, B12.6), apart from `books` so listing books never reads them.
+	(db) => {
+		db.createObjectStore('pdfs');
 	},
 ];
 
@@ -883,8 +888,26 @@ export async function saveStoredCover(id: string, cover: Blob): Promise<void> {
 	return put([['covers', cover, id]]);
 }
 
+export type StoredPdf = PdfPageMap & { file: Blob };
+
+export async function loadStoredPdf(id: string): Promise<StoredPdf | undefined> {
+	return requestResult((await db()).transaction('pdfs').objectStore('pdfs').get(id));
+}
+
+export async function saveStoredPdf(id: string, pdf: StoredPdf): Promise<void> {
+	return put([['pdfs', pdf, id]]);
+}
+
+function validPdf(value: unknown): boolean {
+	const pdf = value as StoredPdf;
+	const lines = pdf.lineStarts?.length;
+	return pdf.file instanceof Blob && typeof pdf.textHash === 'string' && pdf.lineStarts instanceof Uint32Array
+		&& pdf.linePages instanceof Uint16Array && pdf.linePages.length === lines && pdf.lineBoxes instanceof Uint16Array && pdf.lineBoxes.length === lines * 2
+		&& pdf.charBoxes instanceof Uint16Array && pdf.charBoxes.length % 2 === 0 && pdf.lineStarts.every((start, i) => start < pdf.charBoxes.length / 2 && (!i || start > pdf.lineStarts[i - 1]!));
+}
+
 const HISTORY_STORES = ['progress', 'sessions', 'rawChunks', 'daily', 'meta'];
-const BOOK_STORES = ['books', 'covers'];
+const BOOK_STORES = ['books', 'covers', 'pdfs'];
 
 export async function needsSyncRebuild(): Promise<boolean> {
 	const request = (await db()).transaction('meta').objectStore('meta').getKey(SYNC_REBUILD);
@@ -956,6 +979,7 @@ export async function mergeSnapshot(stores: Record<string, StoreRecords>, books:
 				}
 				if (name === 'rawChunks' && !((value as RawChunk).keys instanceof Uint8Array && (value as RawChunk).ops instanceof Uint8Array)) throw new Error('Invalid typing history.');
 				if (name === 'covers' && !(value instanceof Blob)) throw new Error('Invalid cover.');
+				if (name === 'pdfs' && !validPdf(value)) throw new Error('Invalid PDF.');
 				mergeRecord(store, key, value, () => {
 					if (!rebuild && (name === 'rawChunks' || name === 'sessions')) {
 						transaction.objectStore('meta').put({ name: SYNC_REBUILD });
@@ -999,6 +1023,7 @@ function validDay(value: unknown): boolean {
 function validBackupRecord(name: string, key: IDBValidKey, value: unknown): boolean {
 	if (!value || typeof value !== 'object') return false;
 	if (name === 'covers') return typeof key === 'string' && value instanceof Blob;
+	if (name === 'pdfs') return typeof key === 'string' && validPdf(value);
 	if (Object.getPrototypeOf(value) !== Object.prototype) return false;
 	const record = value as Record<string, unknown>;
 	if (record.updatedAt !== undefined && !Number.isFinite(record.updatedAt)) return false;

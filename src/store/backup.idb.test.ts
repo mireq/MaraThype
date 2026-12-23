@@ -9,7 +9,7 @@ import { Engine } from '../engine/engine.ts';
 import { decodeBackup, encodeBackup } from './backup.ts';
 import { recordFlush, Recorder } from './recorder.ts';
 import { CharStats } from './stats.ts';
-import { DB_VERSION, exportBackup, importBackup, loadLastChapter, loadProgress, loadStoredCover, localDay, pruneRawChunks, rebuildAggregates, recordBackupExport, removeStoredBook, requestPersistence, saveFlush, saveLastChapter, saveStoredBook, saveStoredCover, SessionClock, storageHistory, toRecord } from './storage.ts';
+import { DB_VERSION, exportBackup, importBackup, loadLastChapter, loadProgress, loadStoredCover, localDay, pruneRawChunks, rebuildAggregates, recordBackupExport, removeStoredBook, requestPersistence, saveFlush, saveLastChapter, saveStoredBook, saveStoredCover, saveStoredPdf, SessionClock, storageHistory, toRecord } from './storage.ts';
 
 const text = 'Title\naaaa\nNext';
 const chapter = [6, 10] as const;
@@ -57,6 +57,7 @@ async function seed(start = new Date(2026, 11, 14, 10).getTime()): Promise<void>
 	await saveFlush(toRecord('book', 0, 'hash', engine.state(), charStats.flags(...chapter)), flushed.session, flushed.chunk, flushed.stats, localDay(t));
 	await saveStoredBook('book', book);
 	await saveStoredCover('book', new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' }));
+	await saveStoredPdf('book', { file: new Blob(['%PDF-1.4'], { type: 'application/pdf' }), textHash: 'hash', lineStarts: new Uint32Array([0]), linePages: new Uint16Array([0]), lineBoxes: new Uint16Array([10, 20]), charBoxes: new Uint16Array([1, 2, 0, 0]) });
 	await saveLastChapter('book', 0);
 }
 
@@ -122,7 +123,7 @@ test('backups of every shipped schema version import', async () => {
 		const json = readFileSync(new URL(file, fixtures), 'utf8');
 		await importBackup(new Blob([json]));
 		const stores = await readStores();
-		assert.equal(Object.keys(stores).length, 12, file);
+		assert.equal(Object.keys(stores).length, 13, file);
 		const { header, stores: saved } = await decodeBackup(new Blob([json]), DB_VERSION);
 		for (const [, unit] of stores.units!) {
 			const { attemptCounters } = unit as { attemptCounters: number[] };
@@ -151,7 +152,7 @@ test('a newer, damaged or foreign file is rejected and changes nothing', async (
 
 test('damaged records never reach the restore prompt or replace local data', async () => {
 	const before = await readStores();
-	const original = await decodeBackup(new Blob([readFileSync(new URL('v5.json', fixtures), 'utf8')]), DB_VERSION);
+	const original = await decodeBackup(new Blob([readFileSync(new URL('v6.json', fixtures), 'utf8')]), DB_VERSION);
 	const corruptions: Record<string, (value: Record<string, unknown>) => void> = {
 		books: record => { record.chapters = [null]; },
 		chapters: record => { record.activeMs = null; },
@@ -175,6 +176,7 @@ test('damaged records never reach the restore prompt or replace local data', asy
 		await rejectDamaged(({ stores }) => corrupt(stores[name]![0]![1] as Record<string, unknown>));
 	}
 	await rejectDamaged(({ stores }) => { stores.covers![0]![1] = {}; });
+	await rejectDamaged(({ stores }) => { (stores.pdfs![0]![1] as { linePages: Uint16Array }).linePages = new Uint16Array(2); });
 	await rejectDamaged(({ stores }) => { stores.books![0]![1] = { title: 'Broken', html: '<p>Incomplete</p>' }; });
 	await rejectDamaged(({ stores }) => { stores.progress![0]![1] = { $bytes: 'AA==', type: 'Uint16Array' }; });
 	await rejectDamaged(({ stores }) => { delete stores.daily; });
@@ -232,7 +234,7 @@ test('merge rolls back books, progress and history if replay needs an unavailabl
 	assert.deepEqual(await readStores(), before);
 });
 
-test('removing an upload deletes only its book and cover, keeping progress and statistics', async () => {
+test('removing an upload deletes only its book, cover and PDF, keeping progress and statistics', async () => {
 	await seed();
 	await saveStoredBook('other', book);
 	const before = await readStores();
@@ -241,6 +243,7 @@ test('removing an upload deletes only its book and cover, keeping progress and s
 		...before,
 		books: before.books!.filter(([id]) => id !== 'book'),
 		covers: before.covers!.filter(([id]) => id !== 'book'),
+		pdfs: [],
 	});
 });
 

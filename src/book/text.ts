@@ -2,7 +2,7 @@ import { strToU8, zipSync } from 'fflate';
 import { chapterHeading } from './cleaner.ts';
 import { escape } from './html.ts';
 
-interface Block {
+export interface Block {
 	tag: string;
 	html: string;
 }
@@ -11,7 +11,11 @@ const heading = /^h[1-6]$/;
 
 /** Wraps plain text or Markdown as a one-file EPUB, so every upload format goes through the same cleaner, chapters and lint. */
 export function textEpub(source: string, title: string, markdown: boolean): Uint8Array {
-	const blocks = (markdown ? markdownBlocks : textBlocks)(source.replace(/\r\n?/g, '\n'));
+	return blocksEpub((markdown ? markdownBlocks : textBlocks)(source.replace(/\r\n?/g, '\n')), title);
+}
+
+/** One-file EPUB of `blocks`; chapters start at the top heading level used more than once. */
+export function blocksEpub(blocks: Block[], title: string, author = ''): Uint8Array {
 	const levels = blocks.map((block) => block.tag).filter((tag) => heading.test(tag)).sort();
 	// A level used once is usually the document title above the real chapters.
 	const chapterTag = levels.find((tag, i) => levels[i + 1] === tag) ?? levels[0];
@@ -32,7 +36,7 @@ export function textEpub(source: string, title: string, markdown: boolean): Uint
 	const page = (content: string) => `<?xml version="1.0" encoding="UTF-8"?>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>${escape(title)}</title></head><body>\n${content}\n</body></html>`;
 	return zipSync({
 		'META-INF/container.xml': strToU8('<?xml version="1.0"?><container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0"><rootfiles><rootfile full-path="content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'),
-		'content.opf': strToU8(`<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" version="3.0"><metadata><dc:title>${escape(title)}</dc:title></metadata><manifest><item id="nav" href="nav.xhtml" properties="nav" media-type="application/xhtml+xml"/><item id="text" href="text.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="text"/></spine></package>`),
+		'content.opf': strToU8(`<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" version="3.0"><metadata><dc:title>${escape(title)}</dc:title>${author ? `<dc:creator>${escape(author)}</dc:creator>` : ''}</metadata><manifest><item id="nav" href="nav.xhtml" properties="nav" media-type="application/xhtml+xml"/><item id="text" href="text.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="text"/></spine></package>`),
 		'nav.xhtml': strToU8(page(`<nav epub:type="toc"><ol>${toc.join('')}</ol></nav>`)),
 		'text.xhtml': strToU8(page(body.join('\n'))),
 	}, { level: 0 });

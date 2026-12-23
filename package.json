@@ -21,6 +21,7 @@
 	"dependencies": {
 		"fflate": "^0.8.2",
 		"linkedom": "^0.18.12",
+		"pdfjs-dist": "^6.5.438",
 		"uplot": "^1.6.32"
 	},
 	"devDependencies": {

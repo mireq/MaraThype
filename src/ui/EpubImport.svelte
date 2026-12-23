@@ -2,7 +2,7 @@
 	import { routeHash } from './router.ts';
 	import { addBook } from './upload.ts';
 
-	const BOOK_TYPES = '.epub,application/epub+zip,.txt,text/plain,.md,.markdown,text/markdown';
+	const BOOK_TYPES = '.epub,application/epub+zip,.pdf,application/pdf,.txt,text/plain,.md,.markdown,text/markdown';
 	let { status = $bindable(), dropzone = false }: { status: string; dropzone?: boolean } = $props();
 	let dragging = $state(false);
 
@@ -33,7 +33,7 @@
 
 {#if dropzone}
 	<label class="dropzone" class:dropzone--active={dragging} ondragover={(event) => { event.preventDefault(); dragging = true; }} ondragleave={() => (dragging = false)} ondrop={dropped}>
-		<span class="dropzone__plus" aria-hidden="true">+</span><span>Drop an EPUB, TXT or Markdown file here<br>or choose a file</span>
+		<span class="dropzone__plus" aria-hidden="true">+</span><span>Drop an EPUB, PDF, TXT or Markdown file here<br>or choose a file</span>
 		<input class="visually-hidden" type="file" accept={BOOK_TYPES} onchange={chosen}>
 	</label>
 {:else}

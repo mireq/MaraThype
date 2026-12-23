@@ -15,7 +15,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 8. [x] U5 Calm design system (19 of 19) — [diary](../diary/2026-12-23_roadmap.md)
 9. [x] U17 Whitespace display (4 of 4) — [diary](../diary/2026-12-17_whitespace.md)
 10. [ ] U6 Screens (38 of 41) — book language filtering can proceed independently of storage protection.
-11. [ ] U18 PDF page view (0 of 5) — U6.4 is ready. Wait for the page map and stored PDF (B12.5, B12.6).
+11. [ ] U18 PDF page view (0 of 5) — U6.4, the page map and the stored PDF (B12.5, B12.6) are ready.
 12. [x] U7 Accessibility (12 of 12) — [diary](../diary/2026-12-23_accessibility.md)
 13. [x] U8 Offline / PWA (6 of 6) — app installs and works offline.
 14. [x] U11 Reader mode (2 of 2) — cheap once the text surface and U16 pagination exist.
