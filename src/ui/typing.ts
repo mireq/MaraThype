@@ -882,6 +882,7 @@ function updateNavigation(): void {
 function startReading(index: number): void {
 	readChapter = index;
 	typingHint.hidden = true;
+	updateLiveAids();
 	input.blur();
 	reader.browse(book.chapters[index] ?? book.chapters[chapterIndex]!);
 	updateNavigation();
@@ -1040,7 +1041,8 @@ function updateLiveAids(): void {
 		errorLabel.textContent = errors === 1 ? 'error' : 'errors';
 	}
 	clearTimeout(pacingTimer);
-	liveAids.hidden = !showLiveStats && !showLiveErrors;
+	// Reader mode drops the stats so the header keeps no empty slot for them.
+	liveAids.hidden = readChapter !== undefined || (!showLiveStats && !showLiveErrors);
 	liveAids.style.visibility = started ? '' : 'hidden';
 	const idleAfter = showGhost || showMetronome ? sessions.idleThreshold : 0;
 	function tick(): void {
@@ -1227,6 +1229,7 @@ input.addEventListener('focus', () => {
 	if (readChapter !== undefined) {
 		readChapter = undefined;
 		typingHint.hidden = false;
+		updateLiveAids();
 		history.replaceState(null, '', routeHash({ screen: 'typing', bookId, chapter: chapterIndex }));
 	}
 	if (!returnToCaret.hidden) updateNavigation();
@@ -1437,6 +1440,7 @@ export function showRoute(route: Route): void {
 	showSettings(!!route.settings);
 	readChapter = 'read' in route ? route.chapter : undefined;
 	typingHint.hidden = readChapter !== undefined;
+	updateLiveAids();
 	const chapter = readChapter === undefined ? route.chapter ?? chapterIndex : chapterIndex;
 	if (!refreshAfterSync && engine && bookId === route.bookId && book.chapters[chapter]) {
 		// A book still loading would open after this route and override it.
