@@ -91,7 +91,7 @@ class RefineTest(unittest.TestCase):
 			root = Path(directory)
 			(root / 'book.json').write_text(json.dumps(BOOK))
 			review = export_review(BOOK, 'source.epub')
-			review['chapters'][0] = merge_proposal(review['chapters'][0], {'edits': [{'find': 'world', 'replace': 'Gutenberg'}]}, lambda _: None)
+			review['chapters'][0] = merge_proposal(review['chapters'][0], {'edits': [{'find': 'world', 'replace': 'Project Gutenberg'}]}, lambda _: None)
 			(root / 'review.json').write_text(json.dumps(review))
 			command = [sys.executable, str(ROOT / 'python/refine.py'), 'apply', str(root / 'book.json'), str(root / 'review.json'), str(root / 'output.json')]
 			result = subprocess.run(command, capture_output=True, text=True)
@@ -148,7 +148,7 @@ class RefineTest(unittest.TestCase):
 				work = Path(command[command.index('-C') + 1])
 				review = json.loads((work / 'review.json').read_text())
 				for chapter in review['chapters']:
-					proposal = {'index': 0 if work.name == 'duplicate-book' else chapter['index'], 'edits': [{'find': 'Story.', 'replace': 'Gutenberg' if work.name == 'lint-book' else 'Story corrected.'}], 'issues': [{'note': 'Check source.'}]}
+					proposal = {'index': 0 if work.name == 'duplicate-book' else chapter['index'], 'edits': [{'find': 'Story.', 'replace': 'Project Gutenberg' if work.name == 'lint-book' else 'Story corrected.'}], 'issues': [{'note': 'Check source.'}]}
 					(work / 'accepted' / f"chapter-{chapter['index']}.json").write_text(json.dumps(proposal))
 				return subprocess.CompletedProcess(command, 0)
 			with patch.object(add_book, 'ROOT', root), patch.object(sys, 'argv', ['add_book.py', str(epub), '--id', 'test-book']), patch.object(subprocess, 'run', side_effect=fake_codex) as codex:

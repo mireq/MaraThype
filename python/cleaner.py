@@ -55,6 +55,12 @@ def closest(node, predicate):
 	return None
 
 
+def contents_entry(item):
+	"""A list item that is only one link inside the book is a contents entry, not book text."""
+	links = [node for node in item.iter() if local(node) == 'a' and node.get('href')]
+	return len(links) == 1 and not re.match(r'[a-z][a-z0-9+.-]*:', links[0].get('href'), re.I) and ''.join(links[0].itertext()).strip() == ''.join(item.itertext()).strip()
+
+
 def matches(node, selector):
 	return node in node.getroottree().getroot().cssselect(selector)
 
@@ -421,6 +427,8 @@ def clean_epub(path, options=None, sources=None):
 			if not href:
 				raise ValueError('Missing spine item')
 			spine.append(resolve(package_path, href))
+	# Wikisource exports end with an "about this e-book" page: license and contributor list, never typed.
+	spine = [name for name in spine if '<title>MediaWiki:Wsexport_about</title>' not in read(name)]
 	if not spine:
 		raise ValueError('Empty EPUB spine')
 	docs = [content(name) for name in spine]
@@ -503,9 +511,11 @@ def clean_epub(path, options=None, sources=None):
 						targets.append((element, title))
 			for node in all_nodes:
 				name = local(node).lower()
-				if name not in ('p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'div', 'pre'):
+				if name not in ('p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'div', 'pre', 'li', 'dd', 'dt', 'blockquote'):
 					continue
-				if name == 'div' and any(local(n) in ('p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'blockquote', 'ul', 'ol', 'table', 'pre') for n in node.iterdescendants()):
+				if name in ('div', 'li', 'dd', 'dt', 'blockquote') and any(local(n) in ('p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'blockquote', 'ul', 'ol', 'dl', 'li', 'table', 'pre') for n in node.iterdescendants()):
+					continue
+				if name == 'li' and contents_entry(node):
 					continue
 				while targets and (targets[0][0] is None or targets[0][0] in node.iter() or order[targets[0][0]] <= order[node]):
 					pending = targets.pop(0)[1]

@@ -250,6 +250,13 @@ test('skips non-linear spine items and text after the Project Gutenberg end mark
 	assert.equal(book.textHash, createHash('sha256').update(book.text).digest('hex'));
 });
 
+test('skips the Wikisource export about page', async () => {
+	const files = epubFiles('<h2>Chapter I</h2><p>Story.</p>', '');
+	files['book/p1.xhtml'] = strToU8('<html><head><title>MediaWiki:Wsexport_about</title></head><body><h1>O e-knize</h1><ul><li>AzaToth</li></ul></body></html>');
+	const book = await cleanAndParse(zipSync(files), parser);
+	assert.equal(book.text, 'Chapter I\nStory.');
+});
+
 test('rejects DRM but accepts font obfuscation', async () => {
 	const encryption = (algorithm: string) => strToU8(`<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#"><enc:EncryptedData><enc:EncryptionMethod Algorithm="${algorithm}"/></enc:EncryptedData></encryption>`);
 	const files = epubFiles('<h2>Chapter I</h2><p>Story.</p>');

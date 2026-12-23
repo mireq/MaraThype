@@ -65,7 +65,7 @@ const errorRules: [string, RegExp][] = [
 	['double space', / {2}/g],
 	['space next to newline', / \n|\n /g],
 	['space at text edge', /^ | $/g],
-	['leftover boilerplate', /Gutenberg|\*\*\* ?START|\*\*\* ?END|eBook|http/g],
+	['leftover boilerplate', /Project Gutenberg|Gutenberg(?:-tm|™| Literary| EBook)|\*\*\* ?START|\*\*\* ?END|eBook|http/g],
 ];
 const warningRules: [string, RegExp][] = [
 	['markup-like character', /[[\]{}<>_*#|~]/g],

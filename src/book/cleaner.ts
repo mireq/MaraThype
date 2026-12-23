@@ -64,6 +64,12 @@ function typedAncestor(element: Element | null, types: string[]): boolean {
 	return false;
 }
 
+/** A list item that is only one link inside the book is a contents entry, not book text. */
+function isContentsEntry(item: Element): boolean {
+	const links = Array.from(item.querySelectorAll('a[href]'));
+	return links.length === 1 && !/^[a-z][a-z0-9+.-]*:/i.test(links[0]!.getAttribute('href')!) && links[0]!.textContent!.trim() === item.textContent!.trim();
+}
+
 function isVerse(element: Element): boolean {
 	return verseClass.test(element.getAttribute('class') ?? '') || verseTypes.some((type) => epubType(element, type));
 }
@@ -469,7 +475,9 @@ export function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOp
 		const href = manifest.get(item.getAttribute('idref'));
 		if (!href) throw new Error('Missing spine item');
 		return resolve(packagePath, href);
-	});
+	})
+		// Wikisource exports end with an "about this e-book" page: license and contributor list, never typed.
+		.filter((path) => !/<title>MediaWiki:Wsexport_about<\/title>/.test(read(path)));
 	if (!spine.length) throw new Error('Empty EPUB spine');
 	const docs = spine.map(content);
 	// collect() removes nodes from docs, so record child index paths before it runs.
@@ -566,6 +574,7 @@ export function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOp
 				// Only leaf containers hold paragraph text; wrappers are visited through their children.
 				// shortcut: text beside block children in a wrapper ("Item<ul>…</ul>") is lost; read mixed content if a book needs it.
 				if (/^(?:div|li|dd|dt|blockquote)$/.test(node.localName) && node.querySelector('p, div, h1, h2, h3, h4, h5, h6, hr, blockquote, ul, ol, dl, li, table, pre')) continue;
+				if (node.localName === 'li' && isContentsEntry(node)) continue;
 				// A target starts its chapter at the first text block that is, holds, or follows it.
 				while (targets[0] && (!targets[0].element || node.contains(targets[0].element) || order.get(targets[0].element)! <= order.get(node)!)) {
 					pending = targets.shift()!.title;

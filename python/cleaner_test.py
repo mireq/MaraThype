@@ -102,6 +102,13 @@ class CleanerParityTest(unittest.TestCase):
 		self.assertIn('Opening paragraph.', book)
 		self.assertNotIn('Index entry.', book)
 
+	def test_lists_keep_text_items_and_drop_contents_entries(self):
+		pages = ['<h2>Part One</h2><ul><li><a href="p1.xhtml">Chapter One</a></li></ul><ul><li>Biscuits, 20 lb.</li><li>See <a href="p1.xhtml">chapter one</a> for more.</li><li><a href="https://example.com">Web</a></li></ul>', '<h2>Chapter One</h2><p>Story.</p>']
+		book = self.compare(pages)
+		self.assertNotIn('Chapter One</p>', book)
+		for text in ('Biscuits, 20 lb.', 'See chapter one for more.', 'Web'):
+			self.assertIn(text, book)
+
 	def test_end_only_contents_fall_back_to_spine(self):
 		pages = ['<p>Opening paragraph.</p>', '<p id="end">End.</p><aside id="note">Note.</aside>']
 		toc = '<li><a href="p1.xhtml#end">End</a></li><li><a href="p1.xhtml#note">Note</a></li>'
@@ -147,6 +154,22 @@ class CleanerParityTest(unittest.TestCase):
 
 	def test_long_chapter(self):
 		self.compare(['<h2>Chapter I</h2>' + ('<p>' + 'Plain prose. ' * 4 + '</p>') * 1600])
+
+
+class OverrideReplaceTest(unittest.TestCase):
+	def test_replaces_exactly_one_match(self):
+		from cleaner_cli import replace_once
+		self.assertEqual(replace_once('<p>EncyclopÃ¦dia</p>', [{'find': 'Ã¦', 'replace': 'æ'}]), '<p>Encyclopædia</p>')
+		for html in ('<p>none</p>', '<p>Ã¦ Ã¦</p>'):
+			with self.assertRaises(ValueError):
+				replace_once(html, [{'find': 'Ã¦', 'replace': 'æ'}])
+
+	def test_lint_ignores_the_printer_name(self):
+		import regex
+		from lint import ERRORS
+		boilerplate = dict(ERRORS)['leftover boilerplate']
+		self.assertIsNone(regex.search(boilerplate, 'Murtagh Gutenberg sat down.'))
+		self.assertIsNotNone(regex.search(boilerplate, 'The Project Gutenberg text.'))
 
 
 if __name__ == '__main__':

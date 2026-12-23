@@ -14,7 +14,7 @@ The Python version writes the same book and report:
 ./venv/bin/python -m unittest discover -s python -p '*_test.py'
 ```
 
-An override file holds book-specific fixes as `{"skip": ["<CSS selector>", ...], "chapters": "<mode>"}`, both optional. Matching blocks and inline elements are dropped. `chapters` forces how the book splits: `toc` (top-level contents entries), `nested` (contents entries at every depth), `headings` or `files`. The review app compares all modes for a book and can ask the agent which one fits. Keep one file per book in `overrides/` and never put book-specific rules into the shared cleaner.
+An override file holds book-specific fixes as `{"skip": ["<CSS selector>", ...], "chapters": "<mode>", "replace": [{"find": "<book HTML>", "replace": "<book HTML>"}, ...]}`, all optional. Matching blocks and inline elements are dropped. `replace` corrects source errors that agent review must keep, such as mojibake or typos; each `find` must match the cleaned book HTML exactly once, and the command line cleaners apply it after cleaning. `chapters` forces how the book splits: `toc` (top-level contents entries), `nested` (contents entries at every depth), `headings` or `files`. The review app compares all modes for a book and can ask the agent which one fits. Keep one file per book in `overrides/` and never put book-specific rules into the shared cleaner.
 
 The shared cleaner serves user uploads, so it keeps few rules and relies on explicit markup. Prebuilt books get the agent review below on top of it; fix their remaining source-specific problems there or with an override, not with new cleaner guesses.
 

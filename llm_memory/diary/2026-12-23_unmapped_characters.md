@@ -239,3 +239,28 @@ None of the cases appear in the five published books. All of them are in staging
 - Ulysses: the boilerplate hit `Murtagh Gutenberg` is a character name in the book. It is a false positive, so keep it.
 - Franklin: the boilerplate hits are in the PG editor's Introduction and Production Notes front matter. Keeping or dropping that front matter is a user decision.
 - Krakatit `bęte`: still in the output. It is likely a typo for `bête`. Not checked against a printed edition.
+
+## Corrections applied
+
+- Overrides now accept `replace: [{find, replace}]`. Both command line cleaners apply it to the cleaned book HTML, and each `find` must match exactly once. The review prompt tells agents to keep source spelling, so they cannot make these fixes. Files changed: `python/cleaner_cli.py` (`replace_once`), `scripts/cleaner-cli.ts` and `CLEANING.md`. `corpus-golden.ts` does not apply `replace`, but no corpus book uses it.
+- New overrides: `winnie-the-pooh.json` (`Encyclopædia`), `devils-dictionary.json` (`Let us dissemble.` with `Adam` as its own attribution paragraph, matching the book's other attributions) and `krakatit.json` (`c’est bête`).
+- The boilerplate lint rule now matches `Project Gutenberg|Gutenberg(?:-tm|™| Literary| EBook)` instead of bare `Gutenberg`, in both `python/lint.py` and `src/book/lint.ts`. This clears the Ulysses false positive (`Murtagh Gutenberg`). Two tests in `refine_test.py` now use `Project Gutenberg` as their trigger.
+- Results with the Python cleaner: Winnie-the-Pooh, The Devil's Dictionary, Švejk, Ulysses and Krakatit have 0 errors. Franklin still has 2 errors, from its PG editor Introduction and Production Notes. The review prompt already removes distributor and transcriber notes.
+- The TypeScript cleaner keeps the Wikisource credits page in Švejk and Krakatit, which adds `↑` and boilerplate errors. The Python cleaner drops it. This divergence existed before the change and is not fixed.
+- Checks: Python cleaner, refine and review app tests pass (36). TypeScript lint and cleaner tests pass (42). Golden tests pass (34). `npx tsc --noEmit` is clean.
+
+## Wikisource about page
+
+- Both cleaners kept the Wikisource export page `about.xhtml` (`<title>MediaWiki:Wsexport_about</title>`), which holds the license, the contributor list and `↑` back-links. Python showed no errors only because it skips leaf `li` elements, so the contributor list never reached its output.
+- Fix: both cleaners now drop spine files with that title (`src/book/cleaner.ts`, `python/cleaner.py`). A new TypeScript test covers it.
+- All 5 Wikisource staging books (babicka, krakatit, povidky-malostranske, svejk, tovarna-na-absolutno) now have 0 lint errors in both cleaners.
+- Checks: TypeScript cleaner tests pass (36). Python cleaner tests pass (19). Golden tests pass (34). `npx tsc --noEmit` is clean.
+- Remaining divergence: TypeScript output is 70 to 1,286 characters longer on these books. It types in-text contents lists (`li` chapter names, for example Švejk part openers), and Python drops them. This is the same leaf `li` difference noted for The Worst Journey in the World, where the list items are real content. Not fixed: a rule must tell contents lists from content lists.
+
+## List parity
+
+- The Python cleaner now reads leaf `li`, `dd`, `dt` and `blockquote` blocks, the same set as TypeScript. Its wrapper check also counts `dl` and `li`, matching TypeScript.
+- Both cleaners skip a list item whose whole text is one link inside the book: a relative `href` with no URL scheme. These are in-text contents entries, such as the Wikisource part openers in Švejk. Items with other text around the link, and external links, stay. The functions are `contents_entry` in `python/cleaner.py` and `isContentsEntry` in `src/book/cleaner.ts`.
+- Results: all 162 staging EPUBs now have the same text length in both cleaners (script: `~/temp/<project>/b98-review/parity.sh`). Before, the 5 Wikisource books differed by 70 to 1,286 characters, and Worst Journey differed by 525 list lines. Python output for Worst Journey grew from 1,287,587 to 1,301,561 characters because it now keeps the real list items.
+- Five books still differ in HTML, by emphasis markup only, with identical text: elements-of-style, great-gatsby, interpretation-of-dreams, murder-of-roger-ackroyd and propaganda. Example: TypeScript keeps `<em>` around a blockquote's text or book titles, and Python drops it. Not fixed.
+- Checks: Python cleaner tests (20) pass, including a new parity case for lists. TypeScript cleaner tests pass (36). Refine and review app tests pass (17). Golden tests pass (34). `npx tsc --noEmit` is clean.

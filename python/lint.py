@@ -20,7 +20,7 @@ ERRORS = [
 	('double space', r' {2}'),
 	('space next to newline', r' \n|\n '),
 	('space at text edge', r'^ | $'),
-	('leftover boilerplate', r'Gutenberg|\*\*\* ?START|\*\*\* ?END|eBook|http'),
+	('leftover boilerplate', r'Project Gutenberg|Gutenberg(?:-tm|™| Literary| EBook)|\*\*\* ?START|\*\*\* ?END|eBook|http'),
 ]
 WARNINGS = [
 	('markup-like character', r'[\[\]{}<>_*#|~]'),

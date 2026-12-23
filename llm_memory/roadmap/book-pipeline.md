@@ -6,7 +6,7 @@ The cleaner runs in the browser for user uploads and in an agent-assisted workfl
 
 ## Suggested order
 Done for now: B2 cleaner core, B3.1–B3.4 and B3.6 lint and tests, B4.4 reader mode, B5.1–B5.2 and B5.4–B5.6 chapters, B10.1–B10.2 uploads, B10.5 DRM message and B11 covers. — [diary](../diary/2026-12-23_roadmap.md)
-1. B9.8 Review unmapped characters now that B3.6 reports them. B9.9 gives reviewers control over B9.7 rounds.
+1. B9.8 Unmapped characters are reviewed. — [diary](../diary/2026-12-23_unmapped_characters.md) B9.9 gives reviewers control over B9.7 rounds.
 2. B4.2 Offline access to stored books is complete. — [diary](../diary/2026-12-23_offline_shell.md)
 3. B12 PDF uploads (B12.4–B12.7) — TXT and Markdown are done; U18 needs the PDF page map and the stored file.
 4. B6 offset remap is complete. — [diary](../diary/2026-12-23_book_versioning.md)
@@ -88,11 +88,11 @@ Done for now: B2 cleaner core, B3.1–B3.4 and B3.6 lint and tests, B4.4 reader 
 - [x] B9.1 Corpus: about 30 diverse EPUBs (novels, verse, plays, footnote-heavy, old PG files, Standard Ebooks) under `~/temp/<project>/epub-corpus/` — [diary](../diary/2026-12-09_cleaner.md).
 - [x] B9.2 Agent workflow: run the shared cleaner, divide the book into source-linked chunks, and have subagents refine and review them against the source; join and validate the result — [diary](../diary/2026-12-09_cleaner.md).
 - [x] B9.3 Give subagents consistent instructions: preserve book content and heading capitalization; enforce one newline between paragraphs, no repeated spaces, and no invisible or untypable non-letter characters without an accepted keyboard alternative. Preserve accented letters. Represent scene breaks as semantic breaks, not typed decoration — [diary](../diary/2026-12-09_cleaner.md).
-- [ ] B9.8 Review the B3.6 report, record decisions and rerun validation after corrections.
+- [x] B9.8 Review the B3.6 report, record decisions and rerun validation after corrections.
     - [x] Inventory unmapped characters in the original and staged EPUBs. — [diary](../diary/2026-12-23_unmapped_characters.md)
     - [x] Recover skipped text from incomplete contents lists and rescan the corpus. — [diary](../diary/2026-12-23_unmapped_characters.md)
     - [x] Apply approved keyboard alternatives, flag unmapped numbers and rerun validation. — [diary](../diary/2026-12-23_unmapped_characters.md)
-    - [ ] Review remaining local corrections and validate corrected books.
+    - [x] Review remaining local corrections and validate corrected books. Decision: override `replace` holds source errors agent review must keep. Unchecked: Franklin editor front matter is left to agent review. — [diary](../diary/2026-12-23_unmapped_characters.md)
     - [x] Corpus round 13 reviewed: `§` accepts `S`; Greek letters stay typed and accept Latin transliteration (all Greek and Greek Extended letters mapped) (user, 2026-12-09) — [diary](../diary/2026-12-09_cleaner.md)
 - [ ] B9.4 Detect OCR and pagination damage, including page numbers or footers interrupting continuous text. Compare with the source, repair only supported corrections, and report uncertain cases for review.
 - [ ] B9.5 Feed recurring fixes back into shared cleaner rules and tests; keep documented per-book corrections for cases that cannot be generalized. Compare automatic and agent-refined output to reduce the gap.

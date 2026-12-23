@@ -24,14 +24,23 @@ async function main(args: string[]): Promise<void> {
 }
 
 export async function clean(input: string, outputDir: string, overridePath?: string, sources?: string[]): Promise<number> {
-	const options = overridePath ? JSON.parse(await readFile(overridePath, 'utf8')) as CleanOptions : {};
+	const options = overridePath ? JSON.parse(await readFile(overridePath, 'utf8')) as CleanOptions & { replace?: { find: string; replace: string }[] } : {};
+	const replacements = options.replace ?? [];
+	if (!Array.isArray(replacements) || replacements.some((item) => typeof item?.find !== 'string' || !item.find || typeof item.replace !== 'string')) {
+		throw new Error('Override "replace" must be [{"find": "<book HTML>", "replace": "<book HTML>"}, ...]');
+	}
 	if (typeof options !== 'object' || options === null || (options.skip !== undefined && (!Array.isArray(options.skip) || options.skip.some((selector) => typeof selector !== 'string' || !selector.trim()))) || (options.chapters !== undefined && !chapterModes.includes(options.chapters))) {
 		throw new Error(`Override must be {"skip": ["<CSS selector>", ...], "chapters": one of ${chapterModes.join(', ')}}, both optional`);
 	}
 	const inputPath = resolve(input);
 	const name = basename(inputPath, extname(inputPath));
 	const parser = new DOMParser() as unknown as globalThis.DOMParser;
-	const html = cleanEpub(new Uint8Array(await readFile(inputPath)), parser, options, sources);
+	// Documented per-book corrections the source cannot support, such as mojibake or typos.
+	const html = replacements.reduce((text, { find, replace }) => {
+		const count = text.split(find).length - 1;
+		if (count !== 1) throw new Error(`Override replace ${JSON.stringify(find)} matches ${count} times, expected 1`);
+		return text.replace(find, () => replace);
+	}, cleanEpub(new Uint8Array(await readFile(inputPath)), parser, options, sources));
 	const book = await parseBook(html, parser);
 	const report = {
 		input: inputPath,
