@@ -9,7 +9,7 @@
 	"scripts": {
 		"predev": "node scripts/fonts.ts",
 		"dev": "vite",
-		"prebuild": "node scripts/fonts.ts",
+		"prebuild": "node scripts/fonts.ts && node scripts/roadmap.ts",
 		"build": "tsc && vite build",
 		"preview": "vite preview",
 		"typecheck": "tsc",
