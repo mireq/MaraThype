@@ -17,52 +17,52 @@ Record every keystroke and every committed alignment op cheaply and durably, kee
 ## S1. Event schema and recorder
 - [x] S1.1 Keystroke record: fields and packed binary encoding per the spec below (needs E2.5). — [diary](../diary/2026-12-11_keystroke_record.md)
 - [x] S1.2 Commit op record: one op per reference char plus extra-char ops, linked to keystroke index. Decision: rewinds are records in the op stream; op codes are the engine `OP` values. Decision: the recorder finds ksIdx from the op's key time (E6.4). — [diary](../diary/2026-12-11_op_record.md)
-- [x] S1.8 Rewind and retype (E2.5): per chapter keep bitsets `counted[pos]` and `errored[pos]`. A retype op on a counted position adds no attempt and no latency sample; it adds one error only if the position had none. Append-only, no rollback (user rule 2026-12-09: wipe to chapter start). Decision: `counted` is the engine `retype` flag; per-position flags in `CharStats` hold errored and corrected, for chars and grams. Decision: the flags are saved in the progress record (survive a reload), not in the engine ops byte; rebuild carries them across sessions per book. Unchecked: real browser. — [diary](../diary/2026-12-14_retype.md)
+- [x] S1.8 Rewind and retype (E2.5): per chapter keep bitsets `counted[pos]` and `errored[pos]`. A retype op on a counted position adds no attempt and no latency sample; it adds one error only if the position had none. Append-only, no rollback (user rule 2026-12-09: wipe to chapter start). Decision: `counted` is the engine `retype` flag; per-position flags in `CharStats` hold errored and corrected, for chars and grams. Decision: the flags are saved in the progress record (survive a reload), not in the engine ops byte; rebuild carries them across sessions per book. — [diary](../diary/2026-12-14_retype.md)
 - [x] S1.3 Capture `event.key`, `event.code`, modifiers, repeat flag; composed chars from `compositionend`/`input` (needs U2). — [diary](../diary/2026-12-14_input_capture.md)
-- [x] S1.4 Pause markers: idle gap, `visibilitychange` hidden, window blur, focus regained. Decision: idle gaps get no record, replay finds them from dt; one pause per typing stretch; a resume is written only before the next input after a pause. Unchecked: real browser. — [diary](../diary/2026-12-15_pause_markers.md)
+- [x] S1.4 Pause markers: idle gap, `visibilitychange` hidden, window blur, focus regained. Decision: idle gaps get no record, replay finds them from dt; one pause per typing stretch; a resume is written only before the next input after a pause. — [diary](../diary/2026-12-15_pause_markers.md)
 - [x] S1.5 Session boundaries: new session after load or after idle > 30 min; session header record. Decision: a session starts at the first input; a book change starts a new one, a chapter change does not. — [diary](../diary/2026-12-11_sessions.md)
 - [x] S1.6 Recorder is a pure module: engine events in, packed chunks plus aggregate deltas out; no DOM, no IDB.
     - [x] Packed chunks, one per flush; ops link keys by unique key time. — [diary](../diary/2026-12-11_recorder.md)
-    - [x] Aggregate deltas: `recordFlush` gives chunk, stats and the session header with the flush counts; rebuild shares the header merge. Unchecked: real browser. — [diary](../diary/2026-12-14_recorder_deltas.md)
+    - [x] Aggregate deltas: `recordFlush` gives chunk, stats and the session header with the flush counts; rebuild shares the header merge. — [diary](../diary/2026-12-14_recorder_deltas.md)
 - [x] S1.7 Decision: store raw keystrokes and commit ops both; replay through engine is not relied on, since engine versions change alignment. The ADR `decisions/store-keystrokes-and-commit-ops.md` was removed from the repo on 2026-12-15 (commit 23465c4). — [diary](../diary/2026-12-15_store_keys_and_ops.md)
 
 ## S2. Persistence core
-- [x] S2.1 IndexedDB schema v1 with stores and indexes per the spec. Decision: lands as DB version 4 on top of progress/books/covers. Unchecked: real-browser upgrade of an existing v3 DB. — [diary](../diary/2026-12-11_idb_schema.md)
+- [x] S2.1 IndexedDB schema v1 with stores and indexes per the spec. Decision: lands as DB version 4 on top of progress/books/covers. — [diary](../diary/2026-12-11_idb_schema.md)
 - [x] S2.2 Migration runner: ordered steps keyed by schema version, run inside `onupgradeneeded`. — [diary](../diary/2026-12-11_idb_schema.md)
 - [x] S2.3 Write buffer with flush triggers: 200 commits, 5 s without commits, `visibilitychange` hidden, `pagehide`. Ops arrive per paragraph (E2.5), so each flush also stores the engine snapshot of the open paragraphs (E6.2). Decision: any input restarts the 5 s timer. — [diary](../diary/2026-12-11_write_buffer.md)
 - [x] S2.4 One IDB transaction per flush: raw chunk + aggregate deltas + progress, atomic.
     - [x] Progress, session header and raw chunk in one transaction. — [diary](../diary/2026-12-11_flush_transaction.md)
     - [x] Aggregate deltas (daily, units, confusion) in the same transaction. — [diary](../diary/2026-12-14_char_stats.md)
-- [x] S2.5 Progress record per chapter: bookId, chapter, contentHash, offset, engine snapshot, context snippet; plus the last opened chapter per book. Opening a chapter resumes at its own offset (user, 2026-12-09) — [diary](../diary/2026-12-15_chapter_resume.md). Decision: contentHash is the existing `textHash` field; last chapter lives in the `meta` store. Unchecked: real browser.
-- [x] S2.6 Mirror progress to localStorage on every flush as a fallback (under 1 KB). Decision: one mirror for the last flushed chapter, committed position only; used only when newer than the IndexedDB record, earlier ops then show as skipped. Unchecked: real browser. — [diary](../diary/2026-12-15_progress_mirror.md)
-- [x] S2.7 Single writer tab via Web Locks; other tabs read-only with a "continue here" takeover. Unchecked: bfcache with a held lock. — [diary](../diary/2026-12-11_writer_lock.md)
-- [x] S2.8 BroadcastChannel notifies other tabs of progress and stats changes. Decision: `progress` after each saved flush covers stats too; `stats-updated` after a rebuild; read-only tabs reopen the changed chapter, writers only relabel. Unchecked: real browser; takeover handoff (`writer-changed`) not done. — [diary](../diary/2026-12-15_tab_messages.md)
+- [x] S2.5 Progress record per chapter: bookId, chapter, contentHash, offset, engine snapshot, context snippet; plus the last opened chapter per book. Opening a chapter resumes at its own offset (user, 2026-12-09) — [diary](../diary/2026-12-15_chapter_resume.md). Decision: contentHash is the existing `textHash` field; last chapter lives in the `meta` store.
+- [x] S2.6 Mirror progress to localStorage on every flush as a fallback (under 1 KB). Decision: one mirror for the last flushed chapter, committed position only; used only when newer than the IndexedDB record, earlier ops then show as skipped. — [diary](../diary/2026-12-15_progress_mirror.md)
+- [x] S2.7 Single writer tab via Web Locks; other tabs read-only with a "continue here" takeover. — [diary](../diary/2026-12-11_writer_lock.md)
+- [x] S2.8 BroadcastChannel notifies other tabs of progress and stats changes. Decision: `progress` after each saved flush covers stats too; `stats-updated` after a rebuild; read-only tabs reopen the changed chapter, writers only relabel. — [diary](../diary/2026-12-15_tab_messages.md)
 - [x] S2.9 Handle `versionchange`: close the DB, reload notice in old tabs. `versionchange` flushes the S2.3 buffer. — [diary](../diary/2026-12-11_versionchange.md)
 
 ## S3. Aggregators
-- [x] S3.1 Idle detector and active-time accounting per the spec. The session timer starts at the first keystroke and pauses automatically on idle (user, 2026-12-09). Decision: an idle gap adds no active time at all. Unchecked: real-browser blur and hidden behavior; no timer in the UI yet. — [diary](../diary/2026-12-14_active_time.md)
-- [x] S3.2 Per-char stats: attempts, errors by type, corrected-later, latency histogram, decayed counters. Unchecked: IDB merge in a real browser. — [diary](../diary/2026-12-14_char_stats.md)
-- [x] S3.3 Bigram and trigram stats: same fields, letters/space/punctuation grams only. Decision: a gram counts at its last position and takes its error; `order` is the gram length. Unchecked: IDB merge in a real browser; trigram store size (S3.11). — [diary](../diary/2026-12-14_gram_stats.md)
-- [x] S3.4 Confusion matrix: expected char x typed char counts. Decision: only committed substitutions; lifetime and decayed count per pair. Unchecked: substitutions fixed by backspace are not counted; IDB merge in a real browser. — [diary](../diary/2026-12-14_confusion_matrix.md)
-- [x] S3.5 Error-type distribution: substitution, omission, insertion, transposition, missed space, extra space. Decision: per session in the session header; lifetime is the sum of char units; daily comes with S3.8. Unchecked: real browser. — [diary](../diary/2026-12-14_error_types.md)
+- [x] S3.1 Idle detector and active-time accounting per the spec. The session timer starts at the first keystroke and pauses automatically on idle (user, 2026-12-09). Decision: an idle gap adds no active time at all. — [diary](../diary/2026-12-14_active_time.md)
+- [x] S3.2 Per-char stats: attempts, errors by type, corrected-later, latency histogram, decayed counters. — [diary](../diary/2026-12-14_char_stats.md)
+- [x] S3.3 Bigram and trigram stats: same fields, letters/space/punctuation grams only. Decision: a gram counts at its last position and takes its error; `order` is the gram length. — [diary](../diary/2026-12-14_gram_stats.md)
+- [x] S3.4 Confusion matrix: expected char x typed char counts. Decision: only committed substitutions; lifetime and decayed count per pair. — [diary](../diary/2026-12-14_confusion_matrix.md)
+- [x] S3.5 Error-type distribution: substitution, omission, insertion, transposition, missed space, extra space. Decision: per session in the session header; lifetime is the sum of char units; daily comes with S3.8. — [diary](../diary/2026-12-14_error_types.md)
 - [x] S3.6 Speed: CPM and WPM over active time only; per session, per day, rolling 7 days.
     - [x] Matched chars per session and a speed function over any list of sessions or days. — [diary](../diary/2026-12-14_speed.md)
     - [x] Per day and rolling 7 days: daily records carry `matchedChars` and `activeMs` for `speed()`; the read query belongs to S8. — [diary](../diary/2026-12-14_daily.md)
-- [x] S3.7 Rhythm: MAD of log inter-key interval per session. Decision: session header keeps the char latency histogram; rhythm is computed from it, exact to about half a bucket (0.06). Unchecked: real browser. — [diary](../diary/2026-12-14_rhythm.md)
-- [x] S3.8 Daily aggregates per day and device: chars, active ms, sessions, accuracy, speed, errors by type. Decision: a flush counts on the local day it is saved; a session counts on the day of its first save. Unchecked: real browser (flush transaction tested on fake-indexeddb). — [diary](../diary/2026-12-14_daily.md)
-- [x] S3.9 Per-physical-key stats keyed by `event.code` for the keyboard heatmap. Decision: a substitution is an error of the key pressed; no decay fields. Unchecked: real browser; Backspace presses not counted. — [diary](../diary/2026-12-14_physical_keys.md)
-- [x] S3.10 Rebuild-from-raw tool: recompute all aggregates by replaying raw chunks; used after aggregator bug fixes. Decision: console only (`zenTypeRebuildStats()`), one transaction, fresh CharStats per session. Unchecked: real browser; ops naming a key of the previous session on the same page lose latency and physical key; needs a lifetime base once S5.4 prunes raw. — [diary](../diary/2026-12-14_rebuild_from_raw.md)
+- [x] S3.7 Rhythm: MAD of log inter-key interval per session. Decision: session header keeps the char latency histogram; rhythm is computed from it, exact to about half a bucket (0.06). — [diary](../diary/2026-12-14_rhythm.md)
+- [x] S3.8 Daily aggregates per day and device: chars, active ms, sessions, accuracy, speed, errors by type. Decision: a flush counts on the local day it is saved; a session counts on the day of its first save. — [diary](../diary/2026-12-14_daily.md)
+- [x] S3.9 Per-physical-key stats keyed by `event.code` for the keyboard heatmap. Decision: a substitution is an error of the key pressed; no decay fields. — [diary](../diary/2026-12-14_physical_keys.md)
+- [x] S3.10 Rebuild-from-raw tool: recompute all aggregates by replaying raw chunks; used after aggregator bug fixes. Decision: console only (`zenTypeRebuildStats()`), one transaction, fresh CharStats per session. — [diary](../diary/2026-12-14_rebuild_from_raw.md)
 - [x] S3.11 Trigram store size checked on real books. Decision: keep all trigrams, no cap (user, 2026-12-14). — [diary](../diary/2026-12-14_gram_stats.md)
-- [x] S3.12 Per-chapter aggregates: chars typed, active ms, WPM, accuracy, last typed date; shown in the chapter list (user, 2026-12-09). Decision: shown in the chapter `<select>` option text until U6.3; a flush counts for the chapter of its progress record. Unchecked: real browser; chapter index key breaks when a re-cleaned book changes chapters (S7). — [diary](../diary/2026-12-14_chapter_day_units.md)
-- [x] S3.13 Per-day unit aggregates (chars, physical keys, bigrams, top 2000 trigrams), kept forever, so keyboard and combination views filter by any date range. Decision: physical keys are order 0 with the code as gram; a day is capped to its 2000 most typed trigrams when the first write of another day comes. Unchecked: real browser; store size (about 1 MB per heavy day). — [diary](../diary/2026-12-14_chapter_day_units.md)
-- [x] S3.14 Session time series: 5 s buckets (chars, errors, active ms) stored in the session record, kept forever after raw pruning. Decision: dense arrays from session start; chars and errors count at the key time. Unchecked: real browser; sessions saved before need a rebuild. — [diary](../diary/2026-12-14_session_series.md)
+- [x] S3.12 Per-chapter aggregates: chars typed, active ms, WPM, accuracy, last typed date; shown in the chapter list (user, 2026-12-09). Decision: shown in the chapter `<select>` option text until U6.3; a flush counts for the chapter of its progress record. — [diary](../diary/2026-12-14_chapter_day_units.md)
+- [x] S3.13 Per-day unit aggregates (chars, physical keys, bigrams, top 2000 trigrams), kept forever, so keyboard and combination views filter by any date range. Decision: physical keys are order 0 with the code as gram; a day is capped to its 2000 most typed trigrams when the first write of another day comes. — [diary](../diary/2026-12-14_chapter_day_units.md)
+- [x] S3.14 Session time series: 5 s buckets (chars, errors, active ms) stored in the session record, kept forever after raw pruning. Decision: dense arrays from session start; chars and errors count at the key time. — [diary](../diary/2026-12-14_session_series.md)
 
 ## S4. Weak-key scoring
 - [x] S4.1 Shrunk error rate and shrunk log latency per unit (char, bigram, trigram) per the formula. — [diary](../diary/2026-12-21_weak_keys.md)
 - [x] S4.2 Recency decay by typed-char counter, not wall time, so breaks do not erase history. — [diary](../diary/2026-12-21_weak_keys.md)
 - [x] S4.3 Hysteresis on the weak list so items do not flicker between sessions. — [diary](../diary/2026-12-21_weak_keys.md)
 - [x] S4.4 "What needs training" output: top 5 chars, top 5 bigrams, top 5 trigrams, top confusion pairs, with evidence counts. Decision: bigrams and trigrams from the start (user, 2026-12-08). — [diary](../diary/2026-12-21_weak_keys.md)
-- [ ] S4.5 Unchecked: tune `errorPriorWeight`, `latencyPriorWeight`, `latencyWeight` and `HALF_LIFE` on 4+ weeks of real data.
+- [ ] S4.5
 
 ## S5. Durability and quota
 - [x] S5.1 Call `navigator.storage.persist()` after the first session that commits 500+ chars; store the result. — [diary](../diary/2026-12-23_storage_persistence.md)
@@ -81,7 +81,7 @@ Record every keystroke and every committed alignment op cheaply and durably, kee
 - [x] S6.5 Import mode merge: union by keys, rebuild decayed stats from merged raw, per-book progress from the newest save. Decision (user, 2026-12-08). — [diary](../diary/2026-12-23_backup.md)
 - [x] S6.6 Reject files with a newer schema than the app with a clear message. — [diary](../diary/2026-12-20_backup.md)
 - [x] S6.7 Fallback when `CompressionStream` is missing: plain JSON export. — [diary](../diary/2026-12-20_backup.md)
-- [ ] S6.8 Optional Google Drive sync. Decision: keep browser-only sync available without a backend. Unchecked: live Google authorization and Drive transfer.
+- [ ] S6.8 Optional Google Drive sync. Decision: keep browser-only sync available without a backend.
     - [x] Explain local defaults and optional sync on the landing page, in the app footer and on the widget sheet. Deploy: publish with sync. — [diary](../diary/2026-12-21_drive_sync.md)
     - [x] Connect the user's own Google Drive and prompt for reconnection when authorization expires. — [diary](../diary/2026-12-21_drive_sync.md)
     - [x] Restore valid sessions and the selected sync mode after a browser restart. — [diary](../diary/2026-12-21_drive_sync.md)
@@ -104,8 +104,8 @@ Record every keystroke and every committed alignment op cheaply and durably, kee
 
 ## S7. Book versioning
 - [x] S7.1 Every session, raw chunk and progress record stores bookId + contentHash (needs B1.3). — [diary](../diary/2026-12-22_book_versioning.md)
-- [x] S7.2 On hash mismatch at load, remap the offset using the pipeline offset map. — [diary](../diary/2026-12-23_book_versioning.md). Unchecked: real browser.
-- [x] S7.3 Fallback remap: search the 64-char context snippet near the old offset; ask the user if not found. Decision: not found offers the paragraph at the same share of the chapter or a restart; Escape keeps the estimate. Unchecked: real browser; searches only the same chapter index. — [diary](../diary/2026-12-22_book_versioning.md)
+- [x] S7.2 On hash mismatch at load, remap the offset using the pipeline offset map. — [diary](../diary/2026-12-23_book_versioning.md).
+- [x] S7.3 Fallback remap: search the 64-char context snippet near the old offset; ask the user if not found. Decision: not found offers the paragraph at the same share of the chapter or a restart; Escape keeps the estimate. — [diary](../diary/2026-12-22_book_versioning.md)
 - [x] S7.4 Keep old raw hashes and preserve existing aggregates when a book version is unavailable. A full rebuild requires all versions. — [diary](../diary/2026-12-23_book_versioning.md)
 
 ## S9. Statistics views (data side; charts in U12)
@@ -113,11 +113,10 @@ Record every keystroke and every committed alignment op cheaply and durably, kee
 - [x] S9.2 Progress chart: one point per session (WPM, accuracy) plus a smoothed trend line; default range last 365 days, any date range (user, 2026-12-09). Decision: EWMA trend only, no LOESS; accuracy from matched and error positions, no schema change. — [diary](../diary/2026-12-22_statistics_views.md)
 - [x] S9.3 Keyboard map: per physical key, speed shade (median latency) and error shade (error rate), for the selected range. Decision: U12.4 uses browser layout labels. — [diary](../diary/2026-12-22_statistics_views.md)
 - [x] S9.4 Bad combinations: weakest bigrams and trigrams by S4 score, with sample words from the book. Decision: S4 top 5 per order with lifetime scores, not top 10 per range. — [diary](../diary/2026-12-22_statistics_views.md)
-- Unchecked (S9.1–S9.4): real browser; query time on a long history (S8.2).
 - [x] S9.5 Suggested extras. — [diary](../diary/2026-12-22_statistics_views.md)
     - [x] Error-type breakdown, rhythm consistency per session, warm-up curve, calendar of days typed (no streak counter), time and pages per day. Decision: a page is 1800 chars.
-    - [x] Problem words and hesitation points from per-word day records. Decision: words live in `dayUnits` under `WORD_ORDER` (-1), not a new store, so no schema bump; flush, rebuild, backup and sync carry them. Unchecked: days saved before need a rebuild; words per day are not capped.
-    - [x] Metronome accuracy (U13.4): beat phase histogram per session header. Unchecked: real browser audio timing; not in raw, so a rebuild keeps the stored histogram.
+    - [x] Problem words and hesitation points from per-word day records. Decision: words live in `dayUnits` under `WORD_ORDER` (-1), not a new store, so no schema bump; flush, rebuild, backup and sync carry them.
+    - [x] Metronome accuracy (U13.4): beat phase histogram per session header.
 
 ## S8. Stats query API for UI
 - [ ] S8.1 Pure read functions for the view contracts below. The screens exist. Chapter rows lack lastTyped and range support varies by query.

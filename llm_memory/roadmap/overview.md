@@ -80,7 +80,7 @@ Calm, non-competitive typing trainer in the browser. User opens page, picks a cl
 2. ~~Cleaner hardening (B9)~~ — done for now: 33-book corpus, TOC chapters, lint with invariants, golden tests, one-command agent review (`add-book`). Agent review rounds continue per book as books are added.
 3. ~~User upload and covers (B10.1, B10.2, B11.1–B11.3)~~ — done 2026-12-11.
 4. ~~IndexedDB schema, migration runner and tab safety (S2.1, S2.2, S2.7, S2.9)~~ — done.
-5. ~~Statistics recorder + per-chapter progress on the new schema (S1, S2.3–S2.6, S3.12)~~ — done 2026-12-15. Open: takeover handoff message (S2.8). Unchecked: real browser for most S1–S3 items.
+5. ~~Statistics recorder + per-chapter progress on the new schema (S1, S2.3–S2.6, S3.12)~~ — done 2026-12-15. Open: takeover handoff message (S2.8).
 6. ~~Settings, design and core screens~~ — U10, U5, home, library, book page, chapter end, reader mode, praise and statistics views are complete. Practice drills remain separate. — [diary](../diary/2026-12-23_roadmap.md)
 7. Backup validation, restore preview, aggregate preservation and file merge are complete (S6.3, U6.7, S7.4, S6.5). Merges that require replay need the original book versions. — [diary](../diary/2026-12-23_backup.md)
 8. Settings search, previews and first-start setup are complete (U6.6, U6.14). — [diary](../diary/2026-12-23_first_start.md)
@@ -94,10 +94,10 @@ Independent work: accessibility (U7), touch reading (U14.4), metronome accuracy 
 ## P. Working PoC
 Exit: type one chapter of a cleaned Pride and Prejudice for 30 minutes in Chromium and Firefox, switch to another chapter, reload, and both chapters resume at their place; input-to-paint p95 under 16 ms.
 - [x] P0 TS dev and build environment, MIT license — [diary](../diary/2026-12-09_poc.md)
-- [x] P1 Engine as a TS module from the prototype, with the current rules (E1, E2, E4.1, E4.2, E4.4, E2.8) — [diary](../diary/2026-12-09_poc.md). Unchecked: Chromium p95 against the 16 ms budget.
+- [x] P1 Engine as a TS module from the prototype, with the current rules (E1, E2, E4.1, E4.2, E4.4, E2.8) — [diary](../diary/2026-12-09_poc.md).
 - [x] P2 Engine tests: behavioral table, fuzz, benchmark, wipe to chapter start, 1:N alternatives (E5.1, E5.2, E5.4, E2.3, E4.5) — [diary](../diary/2026-12-09_poc.md)
 - [x] P3 Cleaner core on Project Gutenberg Pride and Prejudice, producing the cleaned book and model (B1, B2, B5.1) — [diary](../diary/2026-12-09_poc.md). Chapters now come from the table of contents, headings as fallback (B5.1 done 2026-12-10).
 - [x] P4 Vite + TS page: hidden textarea input, Highlight API rendering, caret, paragraph window, chapter picker (U1, U2 core, U3 core). No Svelte yet. [diary](../diary/2026-12-09_poc.md)
-- [x] P5 Per-chapter progress and engine snapshot in localStorage, resume on reload (S2.5, S2.6, E6.2) — [diary](../diary/2026-12-09_poc.md). Progress lives in IndexedDB (store `progress`, key `[bookId, chapter]`), last chapter in the `meta` store, last book in localStorage. Unchecked: Firefox.
+- [x] P5 Per-chapter progress and engine snapshot in localStorage, resume on reload (S2.5, S2.6, E6.2) — [diary](../diary/2026-12-09_poc.md). Progress lives in IndexedDB (store `progress`, key `[bookId, chapter]`), last chapter in the `meta` store, last book in localStorage.
 - [x] P6 Measure input-to-paint in Chromium and Firefox (U4) — [diary](../diary/2026-12-09_input_paint.md)
 

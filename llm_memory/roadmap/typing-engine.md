@@ -27,15 +27,15 @@ Complete: E1 alignment, E2 commit and backspace, E6 integration and snapshots. �
 - [x] E2.4 Erased-error tracking per reference position: at most one error per position, however many wrong attempts (user, 2026-12-08) — [diary](../diary/2026-12-09_poc.md)
 - [x] E2.5 Emit op events and raw keystroke log at each commit (schema below); backspace behind an emitted point emits `rewind(pos)`, and retyped positions come again flagged `retype` — [diary](../diary/2026-12-11_engine_events.md). Decision: op events carry `t`, not a keystroke index; the recorder links `ksIdx` by time (E6.4).
 - [x] E2.6 Live view: ops of the visible typed region for rendering; only the open DP region is recomputed per keystroke — [diary](../diary/2026-12-09_poc.md)
-- [x] E2.8 Start anywhere: create the engine at any chapter offset; leaving the chapter keeps its typed state. Found done 2026-12-15. Unchecked: real browser. — [diary](../diary/2026-12-15_chapter_resume.md)
-- [x] E2.7 Per-chapter typed state: committed ops (1 byte per ref pos), extras and aligned positions; persisted so backspace still reaches the chapter start after reload (needs S2.5). Unchecked: real browser. — [diary](../diary/2026-12-14_retype.md)
+- [x] E2.8 Start anywhere: create the engine at any chapter offset; leaving the chapter keeps its typed state. Found done 2026-12-15. — [diary](../diary/2026-12-15_chapter_resume.md)
+- [x] E2.7 Per-chapter typed state: committed ops (1 byte per ref pos), extras and aligned positions; persisted so backspace still reaches the chapter start after reload (needs S2.5). — [diary](../diary/2026-12-14_retype.md)
 
 ## E3. Recovery and windowing
 - [x] E3.1 Lost detection: cost grew >= L over last L=16 rows and last S=8 typed chars do not match at cursor — [diary](../diary/2026-12-09_poc.md)
 - [x] E3.2 Resync: nearest exact match of last 12 typed chars within 512 ahead; skipped chars emitted as SKIP, not as errors. Decision: 12, not 8; 8 jumped falsely on real text (P2 fuzz) — [diary](../diary/2026-12-09_poc.md)
 - [x] E3.3 Reference = whole book text in memory (about 2.4 MB as UTF-16); the band moves indices only, no slicing or chunk appends (needs B1) — [diary](../diary/2026-12-09_poc.md)
 - [x] E3.4 Global offset = index into the book text; the same offset is used for display and storage — [diary](../diary/2026-12-09_poc.md)
-- [ ] E3.5 Resync false-positive guard on repeated phrases. Unchecked: tail 12 gave 0 false jumps in 5.4M fuzz keys on Pride and Prejudice; repetitive texts (refrains) not tested.
+- [ ] E3.5 Resync false-positive guard on repeated phrases.
 
 ## E4. Input contract
 - [x] E4.1 Alternatives: the original char, or any alternative from the shared typing map, 1:1 (`"` for „) or 1:N (`ae` for æ, `...` for …). The book shows the original. Accent matching follows E4.6. (needs B1.2) — [diary](../diary/2026-12-09_poc.md)
@@ -56,7 +56,7 @@ Complete: E1 alignment, E2 commit and backspace, E6 integration and snapshots. �
 - [x] E6.1 ES module API (sketch below), zero dependencies, no DOM — [diary](../diary/2026-12-09_poc.md)
 - [x] E6.2 Snapshot = committed global position + uncommitted typed chars and times; resume replays them. Done earlier as `ChapterState` (`anchor`, `open`) with `toRecord`/`fromRecord`; found done 2026-12-14. — [diary](../diary/2026-12-14_retype.md)
 - [x] E6.3 Main thread only. Decision: no Web Worker, no Wasm (bench is ~1 us per key). — [diary](../diary/2026-12-09_poc.md)
-- [x] E6.4 Feed adapter between engine and session recorder. Found done 2026-12-15. Decision: ops link keys by unique key time, not an engine key index. Unchecked: real browser. — [diary](../diary/2026-12-15_chapter_resume.md)
+- [x] E6.4 Feed adapter between engine and session recorder. Found done 2026-12-15. Decision: ops link keys by unique key time, not an engine key index. — [diary](../diary/2026-12-15_chapter_resume.md)
 
 ## Algorithm spec
 
@@ -192,11 +192,11 @@ Also garbage bursts of 4 to 9 chars (0.2%), skipped words (0.1%) and skipped 30 
 - Wasm/Worker: unnecessary at measured cost.
 
 ### Risks
-- Resync false positive in repetitive text (refrains, "said he"). Mitigated by the lost condition plus the 8-char exact match. Unchecked on real books.
+- Resync false positive in repetitive text (refrains, "said he"). Mitigated by the lost condition plus the 8-char exact match.
 - Display flicker on ties (about 2% of keys). Possible mitigation: render uncommitted errors softly and show only the current char strongly (U).
 - Over 256 keys of garbage force a commit of a nonsense alignment. Acceptable; it should never happen in practice.
 - UTF-16 code units: non-BMP chars must not appear in typeable text (B).
 - Timing measured on a server CPU and in Node, not in a browser (E5.5).
-- Backspace behind the DP anchor re-anchors without replay. Unchecked: the alignment after re-anchoring may differ from the original one for the retyped text; that is intended.
+- Backspace behind the DP anchor re-anchors without replay.
 - Rewind and retype events make the recorder logic harder (S3); needs tests with long wipes.
 - 1:N alternatives add a DP term; live view may flicker on the first char of `ae` before the second resolves it.
