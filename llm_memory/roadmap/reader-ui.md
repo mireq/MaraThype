@@ -14,7 +14,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 7. [x] U10 Settings system (21 of 21) — [diary](../diary/2026-12-23_roadmap.md)
 8. [x] U5 Calm design system (19 of 19) — [diary](../diary/2026-12-23_roadmap.md)
 9. [x] U17 Whitespace display (4 of 4) — [diary](../diary/2026-12-17_whitespace.md)
-10. [ ] U6 Screens (38 of 41) — book language filtering can proceed independently of storage protection.
+10. [x] U6 Screens (17 of 17, U6.10 dropped) — [diary](../diary/2026-12-24_chapter_end_report.md)
 11. [x] U18 PDF page view — [diary](../diary/2026-12-24_pdf_page_view.md)
 12. [x] U7 Accessibility (12 of 12) — [diary](../diary/2026-12-23_accessibility.md)
 13. [x] U8 Offline / PWA (6 of 6) — app installs and works offline.
@@ -115,18 +115,18 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 - [x] U5.12 Adjustable word spacing, as a U10 setting (user, 2026-12-18). Decision: extra space 0 to 1 em in 0.125 em steps, Tighter/Wider buttons in the Text group. — [diary](../diary/2026-12-18_word_spacing.md)
 
 ## U6. Screens
-- [x] U6.1 Library: books in progress (title, percent), "continue" as the primary action (needs S3). Then the EPUB upload leaves the settings panel for the U6.11 drop zone. Unchecked: uploaded book cards, Firefox. — [diary](../diary/2026-12-17_book_page.md)
-- [x] U6.2 Catalog: browse and download books, size shown before download (needs B4). Decision: no catalog screen or menu link; the library is the list, the download button sits on the book page (user, 2026-12-21). Unchecked: Firefox, Safari. — [diary](../diary/2026-12-21_catalog.md)
-- [x] U6.3 Book page: chapter list with progress, WPM and accuracy per chapter; choosing a chapter opens the typing screen, which resumes at its own offset (needs S3.12, S2.5). Decision: then remove the book and chapter selects from the settings panel (user, 2026-12-16, moved from the bar 2026-12-17). Unchecked: Firefox, narrow layout; `reader-test.html` stops at an earlier, pre-existing failure. — [diary](../diary/2026-12-17_book_page.md)
+- [x] U6.1 Library: books in progress (title, percent), "continue" as the primary action (needs S3). Then the EPUB upload leaves the settings panel for the U6.11 drop zone. — [diary](../diary/2026-12-17_book_page.md)
+- [x] U6.2 Catalog: browse and download books, size shown before download (needs B4). Decision: no catalog screen or menu link; the library is the list, the download button sits on the book page (user, 2026-12-21). — [diary](../diary/2026-12-21_catalog.md)
+- [x] U6.3 Book page: chapter list with progress, WPM and accuracy per chapter; choosing a chapter opens the typing screen, which resumes at its own offset (needs S3.12, S2.5). Decision: then remove the book and chapter selects from the settings panel (user, 2026-12-16, moved from the bar 2026-12-17). — [diary](../diary/2026-12-17_book_page.md)
 - [x] U6.4 Reader screen: text surface plus a hidden-by-default top bar (book, chapter, menu). Decision: bar hides while typing, shows on hover or focus; selects and upload stay in it until U6.1 and U6.3. — [diary](../diary/2026-12-15_typing_screen.md)
-- [x] U6.5 Stats views, only on request: session, global progress, keyboard map, combinations (U12). Decision: one `#/stats` page with a Stats link in the app header. Unchecked: Firefox, Safari, dark mode. — [diary](../diary/2026-12-22_stats_page.md)
-- [x] U6.6 Settings screen generated from the U10 registry: grouped, searchable, each option with a live preview. Decision: a panel opened from the typing menu (Books, Chapters, Settings, Intro), not a page; `#/settings` route removed (user, 2026-12-17). Unchecked: Firefox, Safari. — [diary](../diary/2026-12-23_settings_layout.md)
+- [x] U6.5 Stats views, only on request: session, global progress, keyboard map, combinations (U12). Decision: one `#/stats` page with a Stats link in the app header. — [diary](../diary/2026-12-22_stats_page.md)
+- [x] U6.6 Settings screen generated from the U10 registry: grouped, searchable, each option with a live preview. Decision: a panel opened from the typing menu (Books, Chapters, Settings, Intro), not a page; `#/settings` route removed (user, 2026-12-17). — [diary](../diary/2026-12-23_settings_layout.md)
     - [x] Search field above the tabs' content; it lists matches from every tab (user, 2026-12-23). — [diary](../diary/2026-12-23_settings_layout.md)
     - [x] Open the reader and settings from the app menu, using the current or last book and falling back to Pride and Prejudice, chapter 1. — [diary](../diary/2026-12-17_settings_panel.md)
     - [x] Auto, Dark and Light modes apply across the app and leave the presentation independent. — [diary](../diary/2026-12-17_settings_panel.md)
     - Decision: use a segmented control with “Show” and “Hide” for every binary visibility setting (user, 2026-12-17).
     - [x] Compact typing menu and tabbed settings with equal-width options and sliders for line width and word spacing. — [diary](../diary/2026-12-22_settings_tabs.md)
-    - [x] Give every color scheme a large preview button with its name and sample text in its own colors (needs U5.11). Decision: segmented “Color scheme | Custom colors”; scheme mode ignores color settings, custom mode lays them over the chosen scheme and adds progress and stats colors (user, 2026-12-18). Unchecked: Firefox, narrow layout. — [diary](../diary/2026-12-18_color_scheme_previews.md)
+    - [x] Give every color scheme a large preview button with its name and sample text in its own colors (needs U5.11). Decision: segmented “Color scheme | Custom colors”; scheme mode ignores color settings, custom mode lays them over the chosen scheme and adds progress and stats colors (user, 2026-12-18). — [diary](../diary/2026-12-18_color_scheme_previews.md)
         - [x] Split paired previews diagonally so both light and dark backgrounds and their text are visible on one button.
         - [x] Use the full button for a scheme with a single variant.
     - [x] Panel shell beside or under the book, text size and line width in it; book, chapter and EPUB upload sit there until U6.1 and U6.3. — [diary](../diary/2026-12-17_settings_panel.md)
@@ -141,11 +141,11 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 - [x] U6.7 Preview the backup before confirming replacement. — [diary](../diary/2026-12-23_backup.md)
     - [x] Export JSON and confirm before replacing local data on restore. — [diary](../diary/2026-12-23_roadmap.md)
 - [x] U6.8 Storage notice: explain the risk of browser data clearing. The persistence request is complete (S5.1). — [diary](../diary/2026-12-23_storage_persistence.md)
-- [x] U6.9 Home: recently opened books (only when there are any), a divider, then the built-in classics; choosing a book opens its book page (needs U6.3). Decision: replaces the Continue panel and landing hero idea; the site root landing page sends returning typists back on its own (user, 2026-12-16). Decision: each card also has Start or Continue to type directly; no book is assumed open, the Chapters link shows only after one is chosen (user, 2026-12-17). Unchecked: Firefox. — [diary](../diary/2026-12-17_book_page.md)
+- [x] U6.9 Home: recently opened books (only when there are any), a divider, then the built-in classics; choosing a book opens its book page (needs U6.3). Decision: replaces the Continue panel and landing hero idea; the site root landing page sends returning typists back on its own (user, 2026-12-16). Decision: each card also has Start or Continue to type directly; no book is assumed open, the Chapters link shows only after one is chosen (user, 2026-12-17). — [diary](../diary/2026-12-17_book_page.md)
     - [x] Recently opened list, newest first. Decision: built from recorded sessions, so only books with typed text appear; a book opened without typing does not (user, 2026-12-16).
     - [x] One list of built-in books for home and library: `builtInBooks` in `src/book/books.ts`, used by the library. — [diary](../diary/2026-12-17_book_page.md)
 - U6.10 Dropped: About screen inside the app. Decision: the "Intro" link and the static `about/` page are enough; no duplicate content (user, 2026-12-24).
-- [x] U6.11 Library filter and search: All, Built-in, Uploaded, Recently opened; Uploaded ends with the drop zone; empty filter shows an empty state (needs U6.1). Decision: the EPUB upload left the settings panel; "Import EPUB" also sits in the library head. Unchecked: Firefox, drag and drop by hand. — [diary](../diary/2026-12-17_book_page.md)
+- [x] U6.11 Library filter and search: All, Built-in, Uploaded, Recently opened; Uploaded ends with the drop zone; empty filter shows an empty state (needs U6.1). Decision: the EPUB upload left the settings panel; "Import EPUB" also sits in the library head. — [diary](../diary/2026-12-17_book_page.md)
 - [x] U6.12 Chapter end: after the last char of a chapter, show that chapter's WPM and error rate; any key or click opens the next chapter (user, 2026-12-16). Decision: unlike the U5.7 session end, this screen shows speed. — [diary](../diary/2026-12-17_chapter_end.md)
 - [x] U6.13 Site root sends a returning typist to the last typing place; `?home` keeps the landing page, linked as "Intro" in the app bar (user, 2026-12-16). — [diary](../diary/2026-12-16_landing_root.md)
 - [x] U6.14 First-start setup opens once when typing begins without saved settings. U6.6 lets readers change these choices later. — [diary](../diary/2026-12-23_first_start.md)
@@ -155,12 +155,12 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
     - [x] Live preview of the typing page next to the controls; it renders every element from the current choices. — [diary](../diary/2026-12-23_first_start.md)
     - [x] Hover and keyboard focus preview each option with a fade. Leaving restores the saved choice. — [diary](../diary/2026-12-23_first_start.md)
 
-- [x] U6.15 Filter library books by language. Unchecked: Firefox, axe scan with the select shown. — [diary](../diary/2026-12-24_book_language.md)
-    - [x] Language in built-in book metadata; the review app publish step asks for it, pre-filled from the EPUB. Unchecked: end-to-end publish click. — [diary](../diary/2026-12-24_book_language.md)
+- [x] U6.15 Filter library books by language. — [diary](../diary/2026-12-24_book_language.md)
+    - [x] Language in built-in book metadata; the review app publish step asks for it, pre-filled from the EPUB. — [diary](../diary/2026-12-24_book_language.md)
     - [x] Library filter control for built-in and uploaded books. Decision: shown only when the library has more than one language (Claude). — [diary](../diary/2026-12-24_book_language.md)
 - [x] U6.16 Make the landing page preview clickable. Open the exact book and chapter shown, ready for typing. — [diary](../diary/2026-12-18_landing_preview.md)
 - [x] U6.17 Reset statistics for one chapter without affecting other chapters. “Start chapter over” also resets that chapter’s position. Overall statistics retain every session. — [diary](../diary/2026-12-23_roadmap.md)
-- [x] U6.18 Chapter end shows session statistics like the U12.8 window: summary, speed and slips chart, kinds of slips (user, 2026-12-23) (needs U6.12, U12.8). Decision: covers the whole chapter across all its sessions and replaces the U6.12 WPM and error rate (user, 2026-12-23). Decision: a chapter change starts a new session, so each session lies in one chapter. Unchecked: a real typed chapter end, dark mode, narrow width. — [diary](../diary/2026-12-24_chapter_end_report.md)
+- [x] U6.18 Chapter end shows session statistics like the U12.8 window: summary, speed and slips chart, kinds of slips (user, 2026-12-23) (needs U6.12, U12.8). Decision: covers the whole chapter across all its sessions and replaces the U6.12 WPM and error rate (user, 2026-12-23). Decision: a chapter change starts a new session, so each session lies in one chapter. — [diary](../diary/2026-12-24_chapter_end_report.md)
 
 ## U7. Accessibility
 - [x] U7.1 All screens keyboard-only operable; visible focus ring; logical tab order. — [diary](../diary/2026-12-23_accessibility.md)

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import type { Settings, SettingsStore } from '../settings/settings.ts';
 	import VisibilityField from './VisibilityField.svelte';
 	import { setupSamples } from './samples.ts';
@@ -14,7 +14,7 @@
 	} as const;
 	let dialog: HTMLDialogElement;
 	// Hovered or focused choices show on the sample page before they are picked.
-	let previewValues = $state<Settings>(settings.values);
+	let previewValues = $state<Settings>(untrack(() => settings.values));
 	$effect(() => {
 		previewValues = $settings;
 	});

@@ -272,6 +272,8 @@
 		<span class="scheme-preview__foot">{@html '64 WPM<span class="meter"><span class="meter__fill" style="--value: .4"></span></span>40%'}</span></span>
 {/snippet}
 
+<!-- Escape bubbles up from any control inside the panel. -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <aside class="settings-panel" id="settings" aria-labelledby="settings-title" hidden={!open} data-searching={searching || undefined} bind:this={panel} onkeydown={panelKeydown}>
 	<div class="settings-tabs" role="tablist" aria-label="Settings" aria-orientation="vertical">
 		{#each tabs as { name, label, path }, index (name)}
@@ -324,7 +326,7 @@
 			<div class="field">
 				<label class="field__label" id="font-label" for="font-face">Font</label>
 				<span class="navigation-select"><button type="button" id="font-face" popovertarget="fonts" aria-labelledby="font-label font-face" bind:this={fontFace}>{choiceLabel($settings.fontFace)}</button></span>
-				<div id="fonts" popover="auto" role="group" aria-labelledby="font-label" bind:this={fonts} onkeydown={fontKeydown}
+				<div id="fonts" popover="auto" role="toolbar" aria-orientation="vertical" tabindex="-1" aria-labelledby="font-label" bind:this={fonts} onkeydown={fontKeydown}
 					ontoggle={() => { if (fonts.matches(':popover-open')) fonts.querySelector<HTMLButtonElement>('[aria-pressed="true"]')!.focus(); }}>
 					{#each SETTINGS.fontFace.choices as value (value)}
 						<button type="button" data-reader-font={value} aria-pressed={$settings.fontFace === value} onclick={() => pickFont(value)}>{choiceLabel(value)}<span aria-hidden="true">The quick fox 123</span></button>
@@ -398,5 +400,6 @@
 <dialog id="settings-import-confirm" aria-labelledby="settings-import-title" aria-describedby="settings-import-text" bind:this={importConfirm}>
 	<h2 id="settings-import-title">Replace settings?</h2>
 	<p id="settings-import-text">{importText}</p>
+	<!-- svelte-ignore a11y_autofocus -->
 	<form method="dialog"><button value="cancel" autofocus>Cancel</button><button value="accept">Replace settings</button></form>
 </dialog>
