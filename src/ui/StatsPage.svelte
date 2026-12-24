@@ -88,8 +88,9 @@
 		if (value && next.from <= next.to) range = next;
 	}
 
-	const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-	const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+	// Month names follow the app language set in main.ts, not the browser's.
+	const dateTime = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' });
+	const date = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'medium' });
 	const percent = (share: number): string => `${(share * 100).toFixed(1)}%`;
 
 	const progressOptions: ChartOptions = (library, color, font) => ({
@@ -112,7 +113,7 @@
 		{:else}
 			<h1 class="page-head__title">Your <em>statistics</em></h1>
 		{/if}
-		<p class="page-head__meta">Speed, accuracy{scope ? '' : ' and keys'} from {date.format(new Date(`${range.from}T00:00`))} to {date.format(new Date(`${range.to}T00:00`))}.</p>
+		<p class="page-head__meta">Speed, accuracy{scope ? '' : /* @wc-include */ ' and keys'} from {date.format(new Date(`${range.from}T00:00`))} to {date.format(new Date(`${range.to}T00:00`))}.</p>
 	</div>
 	<div class="page-head__actions stats__range">
 		<label class="stats__date"><span class="label">From</span><input type="date" value={range.from} max={range.to} onchange={(event) => setRange('from', event.currentTarget.value)}></label>
@@ -144,7 +145,7 @@
 		<p class="stats__note">{[chapter.title, ...(chapter.totals ? [`${Math.round(chapter.totals.wpm)} wpm`, `${percent(chapter.totals.accuracy)} accuracy`, `${Math.round(chapter.totals.activeMs / 60_000)} min typed in total`] : [])].join(' · ')}</p>
 	{/if}
 	{#if !sessions.length}
-		<div class="empty-state"><span class="empty-state__mark" aria-hidden="true">§</span><h2 class="empty-state__title">No typing in this {scope ? 'chapter' : 'range'}</h2><p class="empty-state__text">Type a page or two, or choose a wider date range.</p>{#if scope}<a class="button" href={routeHash({ screen: 'typing', bookId: scope.bookId, chapter: scope.chapter })}>Type this chapter</a>{:else}<a class="button" href={routeHash({ screen: 'home' })}>Choose a book</a>{/if}</div>
+		<div class="empty-state"><span class="empty-state__mark" aria-hidden="true">§</span><h2 class="empty-state__title">{scope ? 'No typing in this chapter' : 'No typing in this range'}</h2><p class="empty-state__text">Type a page or two, or choose a wider date range.</p>{#if scope}<a class="button" href={routeHash({ screen: 'typing', bookId: scope.bookId, chapter: scope.chapter })}>Type this chapter</a>{:else}<a class="button" href={routeHash({ screen: 'home' })}>Choose a book</a>{/if}</div>
 	{:else}
 		{@const session = sessions.find(entry => entry.sessionId === sessionId) ?? sessions[0]!}
 		<section class="stats__section" aria-labelledby="stats-progress">
@@ -196,7 +197,7 @@
 					{/each}
 				</div>
 			{/await}
-			<p class="stats__note muted">Darker keys are {keyShade === 'speed' ? 'slower' : 'slipped more often'}. Keys with fewer than 20 presses stay plain.</p>
+			<p class="stats__note muted">{keyShade === 'speed' ? 'Darker keys are slower.' : 'Darker keys slipped more often.'} Keys with fewer than 20 presses stay plain.</p>
 			<details class="stats__table">
 				<summary>Show as a table</summary>
 				<table>

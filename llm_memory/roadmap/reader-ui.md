@@ -296,6 +296,10 @@ Decision: no iOS-specific work.
 - [x] U19.1 Generate static translations of the landing, about, privacy and terms pages with Python and Jinja2: German, French, Spanish, Czech, Slovak; English pages redirect to the browser language. Decision: a language picked in the footer wins over the browser language. Unchecked: native-speaker review of the translations, especially the legal pages. — [diary](../diary/2026-12-24_landing_translations.md)
 - [ ] U19.2 Support translations in the app. Decision: use Wuchale for Svelte.
     - [x] Evaluate and choose a translation solution for Svelte. — [diary](../diary/2026-12-16_translations.md)
+    - [x] Svelte screens (home, library, book, stats, session, sync) in the five landing languages; the app picks the same language as the landing pages. Unchecked: native-speaker review. — [diary](../diary/2026-12-24_landing_translations.md)
+    - [x] Settings panel and first-run setup dialog as Svelte components, translated. Unchecked: native-speaker review. — [diary](../diary/2026-12-24_landing_translations.md)
+    - [x] Typing screen and session line. Decision (user): Wuchale vanilla adapter, no Svelte rewrite. Unchecked: native-speaker review. — [diary](../diary/2026-12-24_landing_translations.md)
+    - [ ] User-visible error messages from `store/`, `book/` and `ui/upload.ts`.
 
 ## Technical spec
 

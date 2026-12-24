@@ -1,0 +1,1751 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2\n"
+"X-Plurals-Order: one, other\n"
+
+#: src/ui/App.svelte
+msgid "Page not found"
+msgstr "Seite nicht gefunden"
+
+#: src/ui/App.svelte
+msgid "zen-type"
+msgstr "zen-type"
+
+#: src/ui/App.svelte
+msgid "App"
+msgstr "App"
+
+#: src/ui/App.svelte
+#: src/ui/BookPage.svelte
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Chapters"
+msgstr "Kapitel"
+
+#: src/ui/App.svelte
+msgid "Install"
+msgstr "Installieren"
+
+#: src/ui/App.svelte
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Home"
+msgstr "Start"
+
+#: src/ui/App.svelte
+#: src/ui/LibraryPage.svelte
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Books"
+msgstr "Bücher"
+
+#: src/ui/App.svelte
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SettingsPanel.svelte
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: src/ui/App.svelte
+msgid "Update available"
+msgstr "Update verfügbar"
+
+#: src/ui/App.svelte
+msgid "A new version of zen-type is ready. <0>Reload</0> to use it."
+msgstr "Eine neue Version von zen-type ist bereit. <0>Neu laden</0>, um sie zu nutzen."
+
+#: src/ui/App.svelte
+msgid "Storage over 80% full"
+msgstr "Speicher zu über 80 % voll"
+
+#: src/ui/App.svelte
+msgid "Time for a backup"
+msgstr "Zeit für eine Sicherung"
+
+#: src/ui/App.svelte
+msgid "Storage may be temporary"
+msgstr "Speicher ist eventuell nur vorübergehend"
+
+#: src/ui/App.svelte
+msgid "It’s been at least 14 days without a backup on this device."
+msgstr "Auf diesem Gerät gab es seit mindestens 14 Tagen keine Sicherung."
+
+#: src/ui/App.svelte
+msgid "Your browser may clear local data."
+msgstr "Dein Browser kann lokale Daten löschen."
+
+#. 0: storageLow ? /* @wc-include */ ' before removing local copies' \\: ''
+#: src/ui/App.svelte
+msgid "<0/> Export a backup from <1>Books</1>{0}."
+msgstr "<0/> Exportiere eine Sicherung unter <1>Bücher</1>{0}."
+
+#: src/ui/App.svelte
+msgid "Coming soon"
+msgstr "Demnächst"
+
+#: src/ui/App.svelte
+msgid "Nothing here"
+msgstr "Hier ist nichts"
+
+#: src/ui/App.svelte
+msgid "Choose a book to type in the meantime."
+msgstr "Wähle in der Zwischenzeit ein Buch zum Tippen."
+
+#: src/ui/App.svelte
+#: src/ui/StatsPage.svelte
+msgid "Choose a book"
+msgstr "Wähle ein Buch"
+
+#: src/ui/App.svelte
+msgid "No tracking. No account required. Just words."
+msgstr "Kein Tracking. Kein Konto nötig. Nur Wörter."
+
+#: src/ui/BookCard.svelte
+msgid "Imported"
+msgstr "Importiert"
+
+#. 0: entry.lastChapter + 1
+#: src/ui/BookCard.svelte
+msgid "Continue from chapter {0}"
+msgstr "Ab Kapitel {0} fortsetzen"
+
+#: src/ui/BookCard.svelte
+#: src/ui/BookPage.svelte
+msgid "Not started"
+msgstr "Nicht begonnen"
+
+#. 0: entry.title; 1: entry.lastChapter + 1
+#: src/ui/BookCard.svelte
+msgid "Continue {0}, chapter {1}"
+msgstr "{0} fortsetzen, Kapitel {1}"
+
+#: src/ui/BookCard.svelte
+msgid "Continue"
+msgstr "Fortsetzen"
+
+#. 0: entry.title
+#: src/ui/BookCard.svelte
+msgid "Start typing {0}"
+msgstr "{0} lostippen"
+
+#: src/ui/BookCard.svelte
+msgid "Start"
+msgstr "Starten"
+
+#. 0: entry.title
+#: src/ui/BookCard.svelte
+msgid "Remove book: {0}"
+msgstr "Buch entfernen: {0}"
+
+#. 0: Math.ceil(entry.bytes / 1000).toLocaleString()
+#: src/ui/BookCard.svelte
+msgid "Stored · {0} KB"
+msgstr "Gespeichert · {0} KB"
+
+#: src/ui/BookCard.svelte
+#: src/ui/LibraryPage.svelte
+msgid "Remove book"
+msgstr "Buch entfernen"
+
+#: src/ui/Chart.svelte
+msgid "The chart could not load. Check the connection and reload the page."
+msgstr "Das Diagramm konnte nicht geladen werden. Prüfe die Verbindung und lade die Seite neu."
+
+#. 0: book.chapters.length
+#. 0: book.chapters.length
+#: src/ui/BookPage.svelte
+#: src/ui/BookPage.svelte
+msgid "{0} chapters"
+msgstr "{0} Kapitel"
+
+#. 0: Math.floor(typed * 100)
+#: src/ui/BookPage.svelte
+msgid "<0/>{0}% typed"
+msgstr "<0/>{0} % getippt"
+
+#: src/ui/BookPage.svelte
+msgid "Start typing"
+msgstr "Los tippen"
+
+#. 0: last + 1
+#: src/ui/BookPage.svelte
+msgid "Continue chapter {0}"
+msgstr "Kapitel {0} fortsetzen"
+
+#: src/ui/BookPage.svelte
+msgid "Read"
+msgstr "Lesen"
+
+#. 0: left
+#: src/ui/BookPage.svelte
+msgid "{0} at your pace"
+msgstr "{0} in deinem Tempo"
+
+#. 0: characters.toLocaleString()
+#: src/ui/BookPage.svelte
+msgid "{0} characters"
+msgstr "{0} Zeichen"
+
+#: src/ui/BookPage.svelte
+msgid "No."
+msgstr "Nr."
+
+#: src/ui/BookPage.svelte
+#: src/ui/typing.ts
+msgid "Chapter"
+msgstr "Kapitel"
+
+#: src/ui/BookPage.svelte
+#: src/ui/GoogleSync.svelte
+#: src/ui/SettingsPanel.svelte
+#: src/ui/StatsPage.svelte
+msgid "Progress"
+msgstr "Fortschritt"
+
+#: src/ui/BookPage.svelte
+#: src/ui/SessionChart.svelte
+#: src/ui/SessionChart.svelte
+#: src/ui/StatsPage.svelte
+#: src/ui/StatsPage.svelte
+msgid "Speed"
+msgstr "Tempo"
+
+#: src/ui/BookPage.svelte
+#: src/ui/StatsPage.svelte
+msgid "Accuracy"
+msgstr "Genauigkeit"
+
+#. 0: row.wpm
+#. 0: round(point.wpm)
+#. 0: Math.round(chapter.totals.wpm)
+#. 0: round(point.wpm)
+#. 0: round(point.trendWpm)
+#: src/ui/BookPage.svelte
+#: src/ui/SessionChart.svelte
+#: src/ui/StatsPage.svelte
+#: src/ui/StatsPage.svelte
+#: src/ui/StatsPage.svelte
+msgid "{0} wpm"
+msgstr "{0} WpM"
+
+#: src/ui/BookPage.svelte
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Loading book…"
+msgstr "Buch wird geladen…"
+
+#: src/ui/BookPage.svelte
+msgid "Could not open this book"
+msgstr "Dieses Buch konnte nicht geöffnet werden"
+
+#: src/ui/BookPage.svelte
+msgid "Back to books"
+msgstr "Zurück zu den Büchern"
+
+#: src/ui/DownloadButton.svelte
+msgid "Size unknown"
+msgstr "Größe unbekannt"
+
+#. 0: reason instanceof Error ? reason.message \\: String(reason)
+#: src/ui/DownloadButton.svelte
+msgid "Could not download: {0}"
+msgstr "Download fehlgeschlagen: {0}"
+
+#: src/ui/DownloadButton.svelte
+msgid "Download again"
+msgstr "Erneut herunterladen"
+
+#: src/ui/GoogleSync.svelte
+msgid "Reconnect Google Drive to resume sync. Your changes are saved on this device."
+msgstr "Verbinde Google Drive erneut, um die Synchronisierung fortzusetzen. Deine Änderungen sind auf diesem Gerät gespeichert."
+
+#: src/ui/GoogleSync.svelte
+#: src/ui/GoogleSync.svelte
+msgid "Google Drive"
+msgstr "Google Drive"
+
+#: src/ui/GoogleSync.svelte
+msgid "Could not sync with Google Drive."
+msgstr "Synchronisierung mit Google Drive fehlgeschlagen."
+
+#: src/ui/GoogleSync.svelte
+msgid "Offline. Sync will resume when you reconnect."
+msgstr "Offline. Die Synchronisierung läuft weiter, sobald du wieder verbunden bist."
+
+#: src/ui/GoogleSync.svelte
+msgid "History saved. Open or import missing books to rebuild detailed statistics."
+msgstr "Verlauf gespeichert. Öffne oder importiere fehlende Bücher, um detaillierte Statistiken neu aufzubauen."
+
+#: src/ui/GoogleSync.svelte
+msgid "Incoming changes will load when you pause."
+msgstr "Eingehende Änderungen werden geladen, wenn du pausierst."
+
+#: src/ui/GoogleSync.svelte
+msgid "Last synced at "
+msgstr "Zuletzt synchronisiert um "
+
+#: src/ui/GoogleSync.svelte
+msgid "Sign-in cancelled."
+msgstr "Anmeldung abgebrochen."
+
+#: src/ui/GoogleSync.svelte
+msgid "· Sync paused"
+msgstr "· Synchronisierung pausiert"
+
+#: src/ui/GoogleSync.svelte
+msgid "Log in"
+msgstr "Anmelden"
+
+#: src/ui/GoogleSync.svelte
+#: src/ui/SessionDialog.svelte
+msgid "Close"
+msgstr "Schließen"
+
+#: src/ui/GoogleSync.svelte
+msgid "Log in to Zen-type"
+msgstr "Bei Zen-type anmelden"
+
+#: src/ui/GoogleSync.svelte
+msgid "Signed in as"
+msgstr "Angemeldet als"
+
+#: src/ui/GoogleSync.svelte
+msgid "What to sync"
+msgstr "Was synchronisiert wird"
+
+#: src/ui/GoogleSync.svelte
+msgid "Progress + books"
+msgstr "Fortschritt + Bücher"
+
+#: src/ui/GoogleSync.svelte
+msgid "Imported books and covers sync too."
+msgstr "Importierte Bücher und Cover werden ebenfalls synchronisiert."
+
+#: src/ui/GoogleSync.svelte
+msgid "Existing book copies stay in Drive."
+msgstr "Vorhandene Buchkopien bleiben in Drive."
+
+#. 0: books ? 'Imported books and covers sync too.' \\: 'Existing book copies stay in Drive.'
+#: src/ui/GoogleSync.svelte
+msgid "Both sync typing history, stats and settings. {0}"
+msgstr "Beide synchronisieren Tippverlauf, Statistiken und Einstellungen. {0}"
+
+#: src/ui/GoogleSync.svelte
+msgid "Merge this device’s progress, typing history (including keystrokes), stats and settings with your Google Drive."
+msgstr "Führe Fortschritt, Tippverlauf (einschließlich Tastenanschlägen), Statistiken und Einstellungen dieses Geräts mit deinem Google Drive zusammen."
+
+#: src/ui/GoogleSync.svelte
+msgid "Books stay on this device unless you enable book sync. You can keep typing offline."
+msgstr "Bücher bleiben auf diesem Gerät, solange du die Buchsynchronisierung nicht einschaltest. Du kannst offline weitertippen."
+
+#: src/ui/GoogleSync.svelte
+msgid "We show your Google name and email and store encrypted tokens to keep Drive sync connected. <0>Privacy policy</0> · <1>Terms of service</1>"
+msgstr "Wir zeigen deinen Google-Namen und deine E-Mail-Adresse an und speichern verschlüsselte Tokens, damit die Drive-Synchronisierung verbunden bleibt. <0>Datenschutzerklärung</0> · <1>Nutzungsbedingungen</1>"
+
+#: src/ui/GoogleSync.svelte
+msgid "Sync now"
+msgstr "Jetzt synchronisieren"
+
+#: src/ui/GoogleSync.svelte
+msgid "Reconnect Google Drive"
+msgstr "Google Drive erneut verbinden"
+
+#: src/ui/GoogleSync.svelte
+msgid "Log in with Google"
+msgstr "Mit Google anmelden"
+
+#: src/ui/GoogleSync.svelte
+msgid "Log out"
+msgstr "Abmelden"
+
+#: src/ui/GoogleSync.svelte
+msgid "Continue offline"
+msgstr "Offline weitermachen"
+
+#. 0: file.name; 1: error instanceof Error ? error.message \\: String(error)
+#: src/ui/EpubImport.svelte
+msgid "Could not open {0}: {1}"
+msgstr "{0} konnte nicht geöffnet werden: {1}"
+
+#: src/ui/EpubImport.svelte
+msgid "Drop an EPUB, PDF, TXT or Markdown file here<0/>or choose a file"
+msgstr "Lege hier eine EPUB-, PDF-, TXT- oder Markdown-Datei ab<0/>oder wähle eine Datei"
+
+#: src/ui/EpubImport.svelte
+msgid "Import book<0/>"
+msgstr "Buch importieren<0/>"
+
+#: src/ui/HomePage.svelte
+msgid "Welcome <0>back</0>"
+msgstr "Willkommen <0>zurück</0>"
+
+#: src/ui/HomePage.svelte
+msgid "Choose a <0>book</0>"
+msgstr "Wähle ein <0>Buch</0>"
+
+#: src/ui/HomePage.svelte
+msgid "Pick up where you left off, or start another book."
+msgstr "Mach dort weiter, wo du aufgehört hast, oder beginne ein anderes Buch."
+
+#: src/ui/HomePage.svelte
+msgid "Type through a whole book, one chapter at a time."
+msgstr "Tippe ein ganzes Buch, Kapitel für Kapitel."
+
+#: src/ui/HomePage.svelte
+msgid "All books"
+msgstr "Alle Bücher"
+
+#: src/ui/HomePage.svelte
+#: src/ui/LibraryPage.svelte
+msgid "Recently opened"
+msgstr "Zuletzt geöffnet"
+
+#: src/ui/HomePage.svelte
+msgid "Classics"
+msgstr "Klassiker"
+
+#: src/ui/HomePage.svelte
+#: src/ui/LibraryPage.svelte
+msgid "Loading books…"
+msgstr "Bücher werden geladen…"
+
+#: src/ui/SessionChart.svelte
+#: src/ui/SessionChart.svelte
+msgid "Time (min:sec)"
+msgstr "Zeit (min:s)"
+
+#: src/ui/SessionChart.svelte
+msgid "Speed (WPM)"
+msgstr "Tempo (WpM)"
+
+#: src/ui/SessionChart.svelte
+#: src/ui/SessionDialog.svelte
+msgid "Slip"
+msgstr "Vertipper"
+
+#: src/ui/SessionChart.svelte
+msgid "Speed over the last 30 seconds and slips during the session"
+msgstr "Tempo der letzten 30 Sekunden und Vertipper während der Sitzung"
+
+#: src/ui/SessionChart.svelte
+#: src/ui/SessionChart.svelte
+#: src/ui/SessionChart.svelte
+#: src/ui/StatsPage.svelte
+#: src/ui/StatsPage.svelte
+msgid "Slips"
+msgstr "Vertipper"
+
+#: src/ui/SessionChart.svelte
+#: src/ui/StatsPage.svelte
+#: src/ui/StatsPage.svelte
+msgid "Show as a table"
+msgstr "Als Tabelle anzeigen"
+
+#. 0: entry.title
+#: src/ui/LibraryPage.svelte
+msgid "Removed the local copy of {0}."
+msgstr "Die lokale Kopie von {0} wurde entfernt."
+
+#. 0: entry.title; 1: error instanceof Error ? error.message \\: String(error)
+#: src/ui/LibraryPage.svelte
+msgid "Could not remove {0}: {1}"
+msgstr "{0} konnte nicht entfernt werden: {1}"
+
+#. 0: error instanceof Error ? error.message \\: String(error)
+#: src/ui/LibraryPage.svelte
+msgid "Could not export the backup: {0}"
+msgstr "Die Sicherung konnte nicht exportiert werden: {0}"
+
+#: src/ui/LibraryPage.svelte
+msgid "Checking the backup…"
+msgstr "Sicherung wird geprüft…"
+
+#: src/ui/LibraryPage.svelte
+msgid "Merging the backup…"
+msgstr "Sicherung wird zusammengeführt…"
+
+#: src/ui/LibraryPage.svelte
+msgid "Restoring the backup…"
+msgstr "Sicherung wird wiederhergestellt…"
+
+#. 0: file.name; 1: error instanceof Error ? error.message \\: String(error)
+#: src/ui/LibraryPage.svelte
+msgid "Could not restore {0}: {1}"
+msgstr "{0} konnte nicht wiederhergestellt werden: {1}"
+
+#. 0: entries.length; 1: entries.filter(entry => entry.typed !== undefined).length
+#: src/ui/LibraryPage.svelte
+msgid "{0} books, {1} in progress"
+msgstr "{0} Bücher, {1} begonnen"
+
+#: src/ui/LibraryPage.svelte
+msgid "Title or author"
+msgstr "Titel oder Autor"
+
+#: src/ui/LibraryPage.svelte
+msgid "Search books"
+msgstr "Bücher durchsuchen"
+
+#: src/ui/LibraryPage.svelte
+msgid "All languages"
+msgstr "Alle Sprachen"
+
+#: src/ui/LibraryPage.svelte
+msgid "Language"
+msgstr "Sprache"
+
+#: src/ui/LibraryPage.svelte
+msgid "Export backup"
+msgstr "Sicherung exportieren"
+
+#: src/ui/LibraryPage.svelte
+msgid "Restore backup<0/>"
+msgstr "Sicherung wiederherstellen<0/>"
+
+#: src/ui/LibraryPage.svelte
+msgid "To open zen-type from your home screen or Dock, install it. In Safari on iPhone or iPad, tap Share, then Add to Home Screen. In Safari on Mac, choose File, then Add to Dock. In Firefox for Android, open the menu, then Add to Home screen."
+msgstr "Installiere zen-type, um es vom Startbildschirm oder Dock aus zu öffnen. In Safari auf iPhone oder iPad tippe auf „Teilen“ und dann auf „Zum Home-Bildschirm“. In Safari auf dem Mac wähle „Ablage“ und dann „Zum Dock hinzufügen“. In Firefox für Android öffne das Menü und dann „Zum Startbildschirm hinzufügen“."
+
+#: src/ui/LibraryPage.svelte
+msgid "Clearing site data deletes local books, progress, statistics and settings. Private windows can lose them on close. Export a backup first.<0/>"
+msgstr "Beim Löschen der Websitedaten gehen lokale Bücher, Fortschritt, Statistiken und Einstellungen verloren. Private Fenster können sie beim Schließen verlieren. Exportiere vorher eine Sicherung.<0/>"
+
+#: src/ui/LibraryPage.svelte
+msgid "Keep the original file or a backup to import it again. Book sync may restore this copy."
+msgstr "Bewahre die Originaldatei oder eine Sicherung auf, um das Buch erneut zu importieren. Die Buchsynchronisierung kann diese Kopie wiederherstellen."
+
+#: src/ui/LibraryPage.svelte
+msgid "The book will stay in the catalog. You can download it again."
+msgstr "Das Buch bleibt im Katalog. Du kannst es erneut herunterladen."
+
+#: src/ui/LibraryPage.svelte
+#: src/ui/LibraryPage.svelte
+#: src/ui/SettingsPanel.svelte
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: src/ui/LibraryPage.svelte
+msgid "Remove book?"
+msgstr "Buch entfernen?"
+
+#. 0: selected?.title
+#: src/ui/LibraryPage.svelte
+msgid "Remove “{0}” from this device? Your progress and statistics will stay."
+msgstr "„{0}“ von diesem Gerät entfernen? Dein Fortschritt und deine Statistiken bleiben erhalten."
+
+#: src/ui/LibraryPage.svelte
+msgid "Uploaded books"
+msgstr "Hochgeladene Bücher"
+
+#: src/ui/LibraryPage.svelte
+msgid "Saved chapter positions"
+msgstr "Gespeicherte Kapitelpositionen"
+
+#: src/ui/LibraryPage.svelte
+msgid "Typing sessions"
+msgstr "Tippsitzungen"
+
+#: src/ui/LibraryPage.svelte
+msgid "It also replaces your settings."
+msgstr "Auch deine Einstellungen werden ersetzt."
+
+#: src/ui/LibraryPage.svelte
+msgid "Your settings stay unchanged."
+msgstr "Deine Einstellungen bleiben unverändert."
+
+#. 0: new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle\\: 'medium', timeStyle\\: 'short' }).format(preview.exportedAt)
+#: src/ui/LibraryPage.svelte
+msgid "Saved {0}"
+msgstr "Gespeichert am {0}"
+
+#: src/ui/LibraryPage.svelte
+msgid "<0>Merge</0> combines books and history. It keeps the latest save per chapter and your current settings."
+msgstr "<0>Zusammenführen</0> verbindet Bücher und Verlauf. Es behält den neuesten Stand je Kapitel und deine aktuellen Einstellungen."
+
+#. 0: preview.hasSettings ? 'It also replaces your settings.' \\: 'Your settings stay unchanged.'
+#: src/ui/LibraryPage.svelte
+msgid "<0>Replace</0> overwrites your uploaded books, progress and statistics. {0}"
+msgstr "<0>Ersetzen</0> überschreibt deine hochgeladenen Bücher, deinen Fortschritt und deine Statistiken. {0}"
+
+#: src/ui/LibraryPage.svelte
+msgid "Replace"
+msgstr "Ersetzen"
+
+#: src/ui/LibraryPage.svelte
+msgid "Merge"
+msgstr "Zusammenführen"
+
+#: src/ui/LibraryPage.svelte
+msgid "Restore backup"
+msgstr "Sicherung wiederherstellen"
+
+#: src/ui/LibraryPage.svelte
+msgid "Show books"
+msgstr "Bücher anzeigen"
+
+#: src/ui/LibraryPage.svelte
+msgid "No books match"
+msgstr "Keine passenden Bücher"
+
+#: src/ui/LibraryPage.svelte
+msgid "No books typed yet"
+msgstr "Noch keine Bücher getippt"
+
+#: src/ui/LibraryPage.svelte
+msgid "No books here"
+msgstr "Hier sind keine Bücher"
+
+#: src/ui/LibraryPage.svelte
+msgid "Try another title or author."
+msgstr "Versuche einen anderen Titel oder Autor."
+
+#: src/ui/LibraryPage.svelte
+msgid "Try another language."
+msgstr "Versuche eine andere Sprache."
+
+#: src/ui/LibraryPage.svelte
+msgid "Books you type appear here, newest first."
+msgstr "Bücher, die du tippst, erscheinen hier, die neuesten zuerst."
+
+#: src/ui/SessionDialog.svelte
+msgid "Wrong letter"
+msgstr "Falscher Buchstabe"
+
+#: src/ui/SessionDialog.svelte
+msgid "Left out letter"
+msgstr "Ausgelassener Buchstabe"
+
+#: src/ui/SessionDialog.svelte
+msgid "Extra letter"
+msgstr "Zusätzlicher Buchstabe"
+
+#: src/ui/SessionDialog.svelte
+msgid "Swapped letters"
+msgstr "Vertauschte Buchstaben"
+
+#: src/ui/SessionDialog.svelte
+msgid "Missed space"
+msgstr "Vergessenes Leerzeichen"
+
+#: src/ui/SessionDialog.svelte
+msgid "Extra space"
+msgstr "Zusätzliches Leerzeichen"
+
+#. 0: chapter + 1
+#: src/ui/SessionDialog.svelte
+msgid "Chapter {0}"
+msgstr "Kapitel {0}"
+
+#: src/ui/SessionDialog.svelte
+msgid "Go to the chapter"
+msgstr "Zum Kapitel"
+
+#: src/ui/SessionDialog.svelte
+msgid "Chapter statistics"
+msgstr "Kapitelstatistik"
+
+#: src/ui/SessionDialog.svelte
+#: src/ui/StatsPage.svelte
+msgid "All statistics"
+msgstr "Alle Statistiken"
+
+#: src/ui/SessionDialog.svelte
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Session statistics"
+msgstr "Sitzungsstatistik"
+
+#: src/ui/SessionDialog.svelte
+msgid "No session yet. Type a line or two, then open this again."
+msgstr "Noch keine Sitzung. Tippe ein, zwei Zeilen und öffne dies dann erneut."
+
+#: src/ui/SessionDialog.svelte
+msgid "Summary"
+msgstr "Zusammenfassung"
+
+#: src/ui/SessionDialog.svelte
+msgid "Minutes typed"
+msgstr "Getippte Minuten"
+
+#: src/ui/SessionDialog.svelte
+msgid "Totals for the whole session."
+msgstr "Summen für die ganze Sitzung."
+
+#: src/ui/SessionDialog.svelte
+msgid "Speed and slips"
+msgstr "Tempo und Vertipper"
+
+#: src/ui/SessionDialog.svelte
+msgid "The line shows speed over the last 30 seconds; each dot marks a slip."
+msgstr "Die Linie zeigt das Tempo der letzten 30 Sekunden; jeder Punkt markiert einen Vertipper."
+
+#: src/ui/SessionDialog.svelte
+msgid "Kinds of slips"
+msgstr "Arten von Vertippern"
+
+#: src/ui/SessionDialog.svelte
+msgid "Count"
+msgstr "Anzahl"
+
+#: src/ui/SessionDialog.svelte
+msgid "Share"
+msgstr "Anteil"
+
+#: src/ui/SessionDialog.svelte
+msgid "What went wrong at each slip, compared with the book text."
+msgstr "Was bei jedem Vertipper im Vergleich zum Buchtext schiefging."
+
+#: src/ui/SessionDialog.svelte
+msgid "<0/>No slips in this session."
+msgstr "<0/>Keine Vertipper in dieser Sitzung."
+
+#: src/ui/SessionDialog.svelte
+msgid "Loading the session…"
+msgstr "Sitzung wird geladen…"
+
+#. 0: error instanceof Error ? error.message \\: String(error)
+#: src/ui/SessionDialog.svelte
+msgid "Could not load the session: {0}"
+msgstr "Die Sitzung konnte nicht geladen werden: {0}"
+
+#: src/ui/StatsPage.svelte
+#: src/ui/StatsPage.svelte
+msgid "Speed trend"
+msgstr "Tempotrend"
+
+#: src/ui/StatsPage.svelte
+#: src/ui/StatsPage.svelte
+msgid "Accuracy trend"
+msgstr "Genauigkeitstrend"
+
+#. 0: scope.chapter + 1
+#: src/ui/StatsPage.svelte
+msgid "Chapter {0} <0>statistics</0>"
+msgstr "Kapitel {0}: <0>Statistik</0>"
+
+#: src/ui/StatsPage.svelte
+msgid "Back to the chapter"
+msgstr "Zurück zum Kapitel"
+
+#: src/ui/StatsPage.svelte
+msgid "Your <0>statistics</0>"
+msgstr "Deine <0>Statistik</0>"
+
+#. 0: scope ? '' \\: /* @wc-include */ ' and keys'; 1: date.format(new Date(`${range.from}T00:00`)); 2: date.format(new Date(`${range.to}T00:00`))
+#: src/ui/StatsPage.svelte
+msgid "Speed, accuracy{0} from {1} to {2}."
+msgstr "Tempo, Genauigkeit{0} vom {1} bis {2}."
+
+#: src/ui/StatsPage.svelte
+msgid "From"
+msgstr "Von"
+
+#: src/ui/StatsPage.svelte
+msgid "To"
+msgstr "Bis"
+
+#: src/ui/StatsPage.svelte
+msgid "Characters typed per day; pick a day to show only that day"
+msgstr "Getippte Zeichen pro Tag; wähle einen Tag, um nur diesen Tag anzuzeigen"
+
+#. 0: date.format(new Date(`${entry.day}T00:00`)); 1: entry.chars.toLocaleString()
+#: src/ui/StatsPage.svelte
+msgid "{0}: {1} characters"
+msgstr "{0}: {1} Zeichen"
+
+#: src/ui/StatsPage.svelte
+msgid "Darker days have more characters typed. Pick a day to show only that day; pick it again for the whole year."
+msgstr "An dunkleren Tagen wurden mehr Zeichen getippt. Wähle einen Tag, um nur diesen Tag anzuzeigen; wähle ihn erneut für das ganze Jahr."
+
+#. 0: percent(chapter.totals.accuracy)
+#: src/ui/StatsPage.svelte
+msgid "{0} accuracy"
+msgstr "{0} Genauigkeit"
+
+#. 0: Math.round(chapter.totals.activeMs / 60_000)
+#: src/ui/StatsPage.svelte
+msgid "{0} min typed in total"
+msgstr "Insgesamt {0} Min. getippt"
+
+#: src/ui/StatsPage.svelte
+msgid "Type this chapter"
+msgstr "Dieses Kapitel tippen"
+
+#: src/ui/StatsPage.svelte
+msgid "Type a page or two, or choose a wider date range."
+msgstr "Tippe ein, zwei Seiten oder wähle einen größeren Zeitraum."
+
+#: src/ui/StatsPage.svelte
+msgid "Speed per session with its trend, and the accuracy trend"
+msgstr "Tempo je Sitzung mit Trend sowie der Genauigkeitstrend"
+
+#: src/ui/StatsPage.svelte
+#: src/ui/StatsPage.svelte
+#: src/ui/StatsPage.svelte
+msgid "Session"
+msgstr "Sitzung"
+
+#: src/ui/StatsPage.svelte
+msgid "One session"
+msgstr "Eine Sitzung"
+
+#. 0: dateTime.format(entry.startedAt); 1: Math.round(entry.activeMs / 60_000)
+#: src/ui/StatsPage.svelte
+msgid "{0} · {1} min"
+msgstr "{0} · {1} Min."
+
+#: src/ui/StatsPage.svelte
+msgid "Session details"
+msgstr "Sitzungsdetails"
+
+#: src/ui/StatsPage.svelte
+msgid "Sessions count in the chapter where they started. Keys and combinations cover all books: see <0>all statistics</0>."
+msgstr "Sitzungen zählen in dem Kapitel, in dem sie begonnen haben. Tasten und Kombinationen umfassen alle Bücher: siehe <0>alle Statistiken</0>."
+
+#: src/ui/StatsPage.svelte
+msgid "Keyboard"
+msgstr "Tastatur"
+
+#: src/ui/StatsPage.svelte
+msgid "Shade keys by"
+msgstr "Tasten einfärben nach"
+
+#: src/ui/StatsPage.svelte
+msgid "Key"
+msgstr "Taste"
+
+#: src/ui/StatsPage.svelte
+msgid "Presses"
+msgstr "Anschläge"
+
+#: src/ui/StatsPage.svelte
+msgid "Median time"
+msgstr "Medianzeit"
+
+#. 0: Math.round(key.medianMs)
+#: src/ui/StatsPage.svelte
+msgid "{0} ms"
+msgstr "{0} ms"
+
+#: src/ui/StatsPage.svelte
+msgid "Tricky combinations"
+msgstr "Knifflige Kombinationen"
+
+#: src/ui/StatsPage.svelte
+msgid "Letter combinations that trip you up most"
+msgstr "Buchstabenfolgen, über die du am häufigsten stolperst"
+
+#. 0: percent(combo.errorRate); 1: combo.medianMs === undefined ? '' \\: `, ${Math.round(combo.medianMs)} ms`
+#: src/ui/StatsPage.svelte
+msgid "{0} slips{1}"
+msgstr "{0} Vertipper{1}"
+
+#: src/ui/StatsPage.svelte
+msgid "Type a few more pages to find the letter pairs that slow you down."
+msgstr "Tippe noch ein paar Seiten, um die Buchstabenpaare zu finden, die dich bremsen."
+
+#: src/ui/StatsPage.svelte
+msgid "Combinations cover all your typing, not only this date range."
+msgstr "Kombinationen umfassen dein gesamtes Tippen, nicht nur diesen Zeitraum."
+
+#: src/ui/StatsPage.svelte
+msgid "Loading statistics…"
+msgstr "Statistiken werden geladen…"
+
+#: src/ui/StatsPage.svelte
+msgid "Could not load statistics"
+msgstr "Statistiken konnten nicht geladen werden"
+
+#: src/ui/BookCard.svelte
+#: src/ui/BookPage.svelte
+#: src/ui/LibraryPage.svelte
+msgid "Uploaded"
+msgstr "Hochgeladen"
+
+#: src/ui/BookPage.svelte
+msgid "Done"
+msgstr "Fertig"
+
+#: src/ui/DownloadButton.svelte
+msgid "Download"
+msgstr "Herunterladen"
+
+#: src/ui/DownloadButton.svelte
+msgid "Downloading…"
+msgstr "Wird heruntergeladen…"
+
+#: src/ui/DownloadButton.svelte
+msgid "Downloaded"
+msgstr "Heruntergeladen"
+
+#: src/ui/GoogleSync.svelte
+msgid "Account"
+msgstr "Konto"
+
+#: src/ui/LibraryPage.svelte
+msgid "Built-in"
+msgstr "Mitgeliefert"
+
+#: src/ui/SessionChart.svelte
+msgid "Time"
+msgstr "Zeit"
+
+#: src/ui/StatsPage.svelte
+msgid "Date"
+msgstr "Datum"
+
+#: src/ui/App.svelte
+msgid "Stats"
+msgstr "Statistik"
+
+#: src/ui/LibraryPage.svelte
+msgid "All"
+msgstr "Alle"
+
+#: src/ui/App.svelte
+msgid "About"
+msgstr "Über"
+
+#: src/ui/App.svelte
+msgid " before removing local copies"
+msgstr ", bevor du lokale Kopien entfernst"
+
+#: src/ui/StatsPage.svelte
+msgid " and keys"
+msgstr " und Tasten"
+
+#: src/ui/StatsPage.svelte
+msgid "No typing in this chapter"
+msgstr "In diesem Kapitel wurde nicht getippt"
+
+#: src/ui/StatsPage.svelte
+msgid "No typing in this range"
+msgstr "In diesem Zeitraum wurde nicht getippt"
+
+#: src/ui/StatsPage.svelte
+msgid "Darker keys are slower."
+msgstr "Dunklere Tasten sind langsamer."
+
+#: src/ui/StatsPage.svelte
+msgid "Darker keys slipped more often."
+msgstr "Bei dunkleren Tasten gab es mehr Vertipper."
+
+#. 0: keyShade === 'speed' ? 'Darker keys are slower.' \\: 'Darker keys slipped more often.'
+#: src/ui/StatsPage.svelte
+msgid "{0} Keys with fewer than 20 presses stay plain."
+msgstr "{0} Tasten mit weniger als 20 Anschlägen bleiben ungefärbt."
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SettingsPanel.svelte
+msgid "Appearance"
+msgstr "Darstellung"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Typing and caret"
+msgstr "Tippen und Cursor"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Progress and pacing"
+msgstr "Fortschritt und Tempo"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SettingsPanel.svelte
+msgid "Sound"
+msgstr "Ton"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SettingsPanel.svelte
+msgid "Settings file"
+msgstr "Einstellungsdatei"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Auto"
+msgstr "Automatisch"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Dark"
+msgstr "Dunkel"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Light"
+msgstr "Hell"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SettingsPanel.svelte
+msgid "Color scheme"
+msgstr "Farbschema"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Custom colors"
+msgstr "Eigene Farben"
+
+#: src/ui/SettingsPanel.svelte
+msgid "I-beam"
+msgstr "Strich"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Block"
+msgstr "Block"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Underline"
+msgstr "Unterstrich"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Smooth"
+msgstr "Fließend"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Jumping"
+msgstr "Springend"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Steady"
+msgstr "Ruhig"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Blinking"
+msgstr "Blinkend"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Average"
+msgstr "Durchschnitt"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Last minute"
+msgstr "Letzte Minute"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Literata (default)"
+msgstr "Literata (Standard)"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Sans serif"
+msgstr "Serifenlos"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Monospace"
+msgstr "Monospace"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Default"
+msgstr "Standard"
+
+#: src/ui/SettingsPanel.svelte
+msgid "High contrast"
+msgstr "Hoher Kontrast"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Sepia"
+msgstr "Sepia"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Green"
+msgstr "Grün"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Blue"
+msgstr "Blau"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Purple"
+msgstr "Lila"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Red"
+msgstr "Rot"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Yellow"
+msgstr "Gelb"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Gray"
+msgstr "Grau"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Olive"
+msgstr "Oliv"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Orange"
+msgstr "Orange"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Pink"
+msgstr "Rosa"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Crimson"
+msgstr "Karmesin"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Neon"
+msgstr "Neon"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Pastel"
+msgstr "Pastell"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Background color"
+msgstr "Hintergrundfarbe"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Page text color"
+msgstr "Farbe des Seitentexts"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Text color"
+msgstr "Textfarbe"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Typed text color"
+msgstr "Farbe des getippten Texts"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Next word color"
+msgstr "Farbe des nächsten Worts"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Caret color"
+msgstr "Cursorfarbe"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Error text color"
+msgstr "Farbe des Fehlertexts"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Error background"
+msgstr "Fehlerhintergrund"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Word praise color"
+msgstr "Farbe des Wortlobs"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Label color"
+msgstr "Farbe der Beschriftungen"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Button and link color"
+msgstr "Farbe für Schaltflächen und Links"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Hairline color"
+msgstr "Farbe der Trennlinien"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Exported settings."
+msgstr "Einstellungen exportiert."
+
+#. 0: fileName
+#: src/ui/SettingsPanel.svelte
+msgid "{0} is not a settings file."
+msgstr "{0} ist keine Einstellungsdatei."
+
+#. 0: fileName
+#: src/ui/SettingsPanel.svelte
+msgid "Settings from {0} replace all current settings. Export first to keep them."
+msgstr "Die Einstellungen aus {0} ersetzen alle aktuellen Einstellungen. Exportieren Sie zuerst, um sie zu behalten."
+
+#: src/ui/SettingsPanel.svelte
+msgid "Import cancelled."
+msgstr "Import abgebrochen."
+
+#. 0: fileName
+#: src/ui/SettingsPanel.svelte
+msgid "Imported settings from {0}."
+msgstr "Einstellungen aus {0} importiert."
+
+#: src/ui/SettingsPanel.svelte
+msgid "Close settings"
+msgstr "Einstellungen schließen"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SettingsPanel.svelte
+msgid "Search settings"
+msgstr "Einstellungen durchsuchen"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Theme"
+msgstr "Design"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Palette"
+msgstr "Palette"
+
+#. 0: label
+#: src/ui/SettingsPanel.svelte
+msgid "Reset {0}"
+msgstr "{0} zurücksetzen"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Reset to theme color"
+msgstr "Auf Designfarbe zurücksetzen"
+
+#: src/ui/SettingsPanel.svelte
+msgid "The quick fox 123"
+msgstr "Der flinke Fuchs 123"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Font"
+msgstr "Schrift"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Smaller text"
+msgstr "Kleinerer Text"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Larger text"
+msgstr "Größerer Text"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Text size"
+msgstr "Textgröße"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Line width"
+msgstr "Zeilenbreite"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Word spacing"
+msgstr "Wortabstand"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Letter spacing"
+msgstr "Zeichenabstand"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Text"
+msgstr "Text"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Return symbols"
+msgstr "Zeilenumbruchzeichen"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Space marks"
+msgstr "Leerzeichenmarken"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Next word"
+msgstr "Nächstes Wort"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SetupDialog.svelte
+msgid "Word speed praise"
+msgstr "Lob für Worttempo"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SetupDialog.svelte
+msgid "Errors"
+msgstr "Fehler"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/VisibilityField.svelte
+msgid "ASCII stand-ins"
+msgstr "ASCII-Ersatzzeichen"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Caret shape"
+msgstr "Cursorform"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Caret movement"
+msgstr "Cursorbewegung"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Caret blink"
+msgstr "Cursorblinken"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/typing.ts
+msgid "Typing"
+msgstr "Tippen"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Caret"
+msgstr "Cursor"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Page and chapter"
+msgstr "Seite und Kapitel"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SetupDialog.svelte
+msgid "Chapter progress"
+msgstr "Kapitelfortschritt"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SetupDialog.svelte
+msgid "WPM and accuracy"
+msgstr "WPM und Genauigkeit"
+
+#: src/ui/SettingsPanel.svelte
+msgid "WPM"
+msgstr "WPM"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SetupDialog.svelte
+msgid "Error count"
+msgstr "Fehlerzahl"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Ghost cursor"
+msgstr "Geistercursor"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Ghost pace"
+msgstr "Geistertempo"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Pacing"
+msgstr "Tempo"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Key sound"
+msgstr "Tastenton"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Metronome"
+msgstr "Metronom"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Export"
+msgstr "Exportieren"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Import<0/>"
+msgstr "Importieren<0/>"
+
+#: src/ui/SettingsPanel.svelte
+msgid "JSON file"
+msgstr "JSON-Datei"
+
+#: src/ui/SettingsPanel.svelte
+msgid "No setting matches."
+msgstr "Keine Einstellung passt."
+
+#: src/ui/SettingsPanel.svelte
+msgid "Replace settings"
+msgstr "Einstellungen ersetzen"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Replace settings?"
+msgstr "Einstellungen ersetzen?"
+
+#: src/ui/SetupDialog.svelte
+msgid "Close setup"
+msgstr "Einrichtung schließen"
+
+#: src/ui/SetupDialog.svelte
+msgid "What would you like to see while typing?"
+msgstr "Was möchten Sie beim Tippen sehen?"
+
+#: src/ui/SetupDialog.svelte
+msgid "Distraction free<0/>"
+msgstr "Ohne Ablenkung<0/>"
+
+#: src/ui/SetupDialog.svelte
+msgid "With errors<0/>"
+msgstr "Mit Fehlern<0/>"
+
+#: src/ui/SetupDialog.svelte
+msgid "<0/> wpm"
+msgstr "<0/> WPM"
+
+#: src/ui/SetupDialog.svelte
+msgid "<0/> accuracy"
+msgstr "<0/> Genauigkeit"
+
+#: src/ui/SetupDialog.svelte
+msgid "<0/> errors"
+msgstr "<0/> Fehler"
+
+#: src/ui/SetupDialog.svelte
+#: src/ui/VisibilityField.svelte
+msgid "Chapter 1"
+msgstr "Kapitel 1"
+
+#: src/ui/VisibilityField.svelte
+msgid "On"
+msgstr "An"
+
+#: src/ui/VisibilityField.svelte
+msgid "Show"
+msgstr "Zeigen"
+
+#: src/ui/VisibilityField.svelte
+msgid "Off"
+msgstr "Aus"
+
+#: src/ui/VisibilityField.svelte
+msgid "Hide"
+msgstr "Ausblenden"
+
+#: src/ui/VisibilityField.svelte
+msgid "Current and previous word"
+msgstr "Aktuelles und vorheriges Wort"
+
+#: src/ui/VisibilityField.svelte
+msgid "Last word"
+msgstr "Letztes Wort"
+
+#: src/ui/VisibilityField.svelte
+msgid "Last word only"
+msgstr "Nur letztes Wort"
+
+#: src/ui/VisibilityField.svelte
+msgid "Page 3 of 12"
+msgstr "Seite 3 von 12"
+
+#: src/ui/VisibilityField.svelte
+#: src/ui/typing.ts
+msgid "wpm"
+msgstr "WPM"
+
+#: src/ui/VisibilityField.svelte
+#: src/ui/typing.ts
+msgid "accuracy"
+msgstr "Genauigkeit"
+
+#: src/ui/VisibilityField.svelte
+msgid "errors"
+msgstr "Fehler"
+
+#: src/ui/VisibilityField.svelte
+msgid "About ASCII stand-ins"
+msgstr "Über ASCII-Ersatzzeichen"
+
+#: src/ui/VisibilityField.svelte
+msgid "Help"
+msgstr "Hilfe"
+
+#: src/ui/VisibilityField.svelte
+msgid "On: a plain keyboard key counts for a typographic character. Off: type each character exactly."
+msgstr "An: Eine einfache Taste zählt für ein typografisches Zeichen. Aus: Jedes Zeichen genau tippen."
+
+#. 0: Object.keys(standIns).length
+#: src/ui/VisibilityField.svelte
+msgid "{0} characters in total."
+msgstr "Insgesamt {0} Zeichen."
+
+#. 0: label
+#: src/ui/VisibilityField.svelte
+msgid "Preview {0}"
+msgstr "Vorschau: {0}"
+
+#: src/ui/VisibilityField.svelte
+msgid "Preview"
+msgstr "Vorschau"
+
+#. 0: label
+#: src/ui/VisibilityField.svelte
+msgid "{0} preview"
+msgstr "Vorschau: {0}"
+
+#: src/ui/SettingsPanel.svelte
+msgid "2–3 star badge color"
+msgstr "Farbe der 2–3-Sterne-Plakette"
+
+#: src/ui/SettingsPanel.svelte
+msgid "2–3 star symbol color"
+msgstr "Farbe des 2–3-Sterne-Symbols"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Tempo"
+msgstr "Takt"
+
+#: src/ui/VisibilityField.svelte
+msgid "Recent"
+msgstr "Zuletzt"
+
+#: src/ui/VisibilityField.svelte
+msgid " or "
+msgstr " oder "
+
+#. 0: Math.round(speed([chapter]).wpm); 1: errorRate
+#: src/ui/typing.ts
+msgid "{0} WPM · {1} error rate"
+msgstr "{0} WPM · {1} Fehlerquote"
+
+#. 0: String(error)
+#. 0: String(failure)
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Could not save progress: {0}"
+msgstr "Fortschritt konnte nicht gespeichert werden: {0}"
+
+#: src/ui/typing.ts
+msgid "Storage full. Progress saved. Free space to save statistics."
+msgstr "Speicher voll. Fortschritt gespeichert. Geben Sie Speicher frei, um die Statistik zu speichern."
+
+#. 0: reader.currentPage(); 1: totalPages
+#: src/ui/typing.ts
+msgid "Page {0} of {1}"
+msgstr "Seite {0} von {1}"
+
+#: src/ui/typing.ts
+msgid "Counting pages…"
+msgstr "Seiten werden gezählt…"
+
+#. 0: index + 1; 1: book.chapters.length
+#: src/ui/typing.ts
+msgid "Chapter {0} of {1}"
+msgstr "Kapitel {0} von {1}"
+
+#. 0: chapterIndex + 1
+#: src/ui/typing.ts
+msgid "Chapter {0} complete"
+msgstr "Kapitel {0} abgeschlossen"
+
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Next chapter"
+msgstr "Nächstes Kapitel"
+
+#: src/ui/typing.ts
+msgid "Back to chapters"
+msgstr "Zurück zu den Kapiteln"
+
+#. 0: String(error)
+#: src/ui/typing.ts
+msgid "Could not load book: {0}"
+msgstr "Buch konnte nicht geladen werden: {0}"
+
+#. 0: String(error)
+#: src/ui/typing.ts
+msgid "Could not load progress: {0}"
+msgstr "Fortschritt konnte nicht geladen werden: {0}"
+
+#. 0: chapter.title; 1: share
+#: src/ui/typing.ts
+msgid "The saved position in “{0}” was not found in the updated text. Resume at the paragraph near {1}% of the chapter, or start it over?"
+msgstr "Die gespeicherte Position in „{0}“ wurde im aktualisierten Text nicht gefunden. Beim Absatz bei etwa {1} % des Kapitels fortfahren oder das Kapitel neu beginnen?"
+
+#. 0: share
+#: src/ui/typing.ts
+msgid "Resume near {0}%"
+msgstr "Bei etwa {0} % fortfahren"
+
+#: src/ui/typing.ts
+msgid "Typing resumed."
+msgstr "Tippen fortgesetzt."
+
+#: src/ui/typing.ts
+msgid "Close other Zen-type tabs to finish the update."
+msgstr "Schließen Sie andere Zen-type-Tabs, um das Update abzuschließen."
+
+#. 0: String(error)
+#: src/ui/typing.ts
+msgid "Could not start the chapter over: {0}"
+msgstr "Kapitel konnte nicht neu begonnen werden: {0}"
+
+#. 0: opening
+#: src/ui/typing.ts
+msgid "Typing continues at “{0}” Untyped text before it shows as skipped, not as errors. Text typed after its start shows as not typed; your statistics keep it."
+msgstr "Das Tippen geht weiter bei „{0}“ Nicht getippter Text davor gilt als übersprungen, nicht als Fehler. Nach dieser Stelle getippter Text gilt als nicht getippt; Ihre Statistik behält ihn."
+
+#. 0: String(error)
+#: src/ui/typing.ts
+msgid "Could not start typing here: {0}"
+msgstr "Hier konnte nicht mit dem Tippen begonnen werden: {0}"
+
+#. 0: chapter; 0: chapter
+#: src/ui/session.ts
+msgid "You typed # page of Chapter {0}."
+msgid_plural "You typed # pages of Chapter {0}."
+msgstr[0] "Sie haben # Seite aus Kapitel {0} getippt."
+msgstr[1] "Sie haben # Seiten aus Kapitel {0} getippt."
+
+#. 0: chapter; 0: chapter
+#: src/ui/session.ts
+msgid "You typed # word of Chapter {0}."
+msgid_plural "You typed # words of Chapter {0}."
+msgstr[0] "Sie haben # Wort aus Kapitel {0} getippt."
+msgstr[1] "Sie haben # Wörter aus Kapitel {0} getippt."
+
+#: src/ui/typing.ts
+msgid "Menu"
+msgstr "Menü"
+
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "More"
+msgstr "Mehr"
+
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Fullscreen"
+msgstr "Vollbild"
+
+#: src/ui/typing.ts
+msgid "Reload"
+msgstr "Neu laden"
+
+#: src/ui/typing.ts
+msgid "Open"
+msgstr "Öffnen"
+
+#: src/ui/typing.ts
+msgid "‹ Previous"
+msgstr "‹ Zurück"
+
+#: src/ui/typing.ts
+msgid "Page"
+msgstr "Seite"
+
+#: src/ui/typing.ts
+msgid "Percent"
+msgstr "Prozent"
+
+#: src/ui/typing.ts
+msgid "Destination"
+msgstr "Ziel"
+
+#: src/ui/typing.ts
+msgid "Go"
+msgstr "Los"
+
+#: src/ui/typing.ts
+msgid "of …"
+msgstr "von …"
+
+#. 0: count
+#: src/ui/typing.ts
+msgid "of {0}"
+msgstr "von {0}"
+
+#: src/ui/typing.ts
+msgid "Saving…"
+msgstr "Wird gespeichert…"
+
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "error"
+msgid_plural "errors"
+msgstr[0] "Fehler"
+msgstr[1] "Fehler"
+
+#: src/ui/typing.ts
+msgid "Zen-type home"
+msgstr "Zen-type Startseite"
+
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Start chapter over"
+msgstr "Kapitel neu beginnen"
+
+#: src/ui/typing.ts
+msgid "This book is open for typing in another tab."
+msgstr "Dieses Buch ist in einem anderen Tab zum Tippen geöffnet."
+
+#: src/ui/typing.ts
+msgid "Continue here"
+msgstr "Hier weitermachen"
+
+#: src/ui/typing.ts
+msgid "Zen-type was updated in another tab."
+msgstr "Zen-type wurde in einem anderen Tab aktualisiert."
+
+#: src/ui/typing.ts
+msgid "PDF page size"
+msgstr "Größe der PDF-Seite"
+
+#: src/ui/typing.ts
+msgid "Drag to resize or collapse the PDF page"
+msgstr "Ziehen, um die PDF-Seite zu vergrößern, zu verkleinern oder einzuklappen"
+
+#: src/ui/typing.ts
+msgid "Book text"
+msgstr "Buchtext"
+
+#: src/ui/typing.ts
+msgid "Type the book text"
+msgstr "Buchtext abtippen"
+
+#: src/ui/typing.ts
+msgid "Caps Lock is on."
+msgstr "Feststelltaste ist aktiv."
+
+#: src/ui/typing.ts
+msgid "F2 reads the current sentence. Escape opens the menu."
+msgstr "F2 liest den aktuellen Satz vor. Escape öffnet das Menü."
+
+#: src/ui/typing.ts
+msgid "Previous page"
+msgstr "Vorherige Seite"
+
+#: src/ui/typing.ts
+msgid "Table of contents and page navigation"
+msgstr "Inhaltsverzeichnis und Seitennavigation"
+
+#: src/ui/typing.ts
+msgid "Back to typing"
+msgstr "Zurück zum Tippen"
+
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Start typing here"
+msgstr "Hier mit dem Tippen beginnen"
+
+#: src/ui/typing.ts
+msgid "Next page"
+msgstr "Nächste Seite"
+
+#: src/ui/typing.ts
+msgid "Click the text to type. Press Enter at the end of each paragraph."
+msgstr "Klicken Sie auf den Text, um zu tippen. Drücken Sie am Ende jedes Absatzes Enter."
+
+#: src/ui/typing.ts
+msgid "Table of contents"
+msgstr "Inhaltsverzeichnis"
+
+#: src/ui/typing.ts
+msgid "Close navigation"
+msgstr "Navigation schließen"
+
+#: src/ui/typing.ts
+msgid "Previous chapter"
+msgstr "Vorheriges Kapitel"
+
+#: src/ui/typing.ts
+msgid "Next ›"
+msgstr "Weiter ›"
+
+#: src/ui/typing.ts
+msgid "Go to"
+msgstr "Gehe zu"
+
+#: src/ui/typing.ts
+msgid "Press any key or click to continue."
+msgstr "Drücken Sie eine beliebige Taste oder klicken Sie, um fortzufahren."
+
+#: src/ui/typing.ts
+msgid "Start chapter over?"
+msgstr "Kapitel neu beginnen?"
+
+#: src/ui/typing.ts
+msgid "Your position goes back to the chapter start, and chapter statistics count only new typing. Typing statistics keep every session."
+msgstr "Ihre Position springt zum Kapitelanfang zurück, und die Kapitelstatistik zählt nur neues Tippen. Die Tippstatistik behält jede Sitzung."
+
+#: src/ui/typing.ts
+msgid "Start over"
+msgstr "Neu beginnen"
+
+#: src/ui/typing.ts
+msgid "Start typing here?"
+msgstr "Hier mit dem Tippen beginnen?"
+
+#: src/ui/typing.ts
+msgid "Book text changed"
+msgstr "Buchtext geändert"

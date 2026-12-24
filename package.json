@@ -9,7 +9,7 @@
 	"scripts": {
 		"predev": "node scripts/fonts.ts",
 		"dev": "vite",
-		"prebuild": "node scripts/fonts.ts && node scripts/roadmap.ts",
+		"prebuild": "node scripts/fonts.ts && node scripts/roadmap.ts && wuchale",
 		"build": "tsc && vite build",
 		"preview": "vite preview",
 		"typecheck": "tsc",
@@ -27,12 +27,14 @@
 	"devDependencies": {
 		"@sveltejs/vite-plugin-svelte": "^7.3.3",
 		"@types/node": "^26.6.11",
+		"@wuchale/svelte": "^0.21.4",
 		"axe-core": "^4.14.1",
 		"fake-indexeddb": "^6.2.9",
 		"playwright-core": "^1.65.2",
 		"sharp": "^0.35.6",
 		"svelte": "^5.61.1",
 		"typescript": "^7.0.2",
-		"vite": "^8.4.2"
+		"vite": "^8.4.2",
+		"wuchale": "^0.26.7"
 	}
 }

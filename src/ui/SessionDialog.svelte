@@ -47,7 +47,7 @@
 
 	$effect(() => dialog.showModal());
 
-	const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+	const dateTime = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' });
 	const percent = (share: number): string => `${(share * 100).toFixed(1)}%`;
 </script>
 
@@ -100,8 +100,8 @@
 				<div class="stats__summary">
 					{@render stat(Math.round(session.activeMs / 60_000), 'Minutes typed', 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 3')}
 					{@render stat(totals ? Math.round(totals.wpm) : '·', 'WPM', 'M3 19a10 10 0 1 1 18 0M12 14l5-5M13 14a1 1 0 1 1-2 0 1 1 0 1 1 2 0')}
-					{@render stat(totals ? percent(totals.accuracy) : '·', 'Accuracy', 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M12 1v2m0 18v2M1 12h2m18 0h2')}
-					{@render stat(slips, 'Slips', 'M11 4q1-2 2 0l9 15q1 2-1 2H3q-2 0-1-2ZM12 10v4m0 3v.2')}
+					{@render stat(totals ? percent(totals.accuracy) : '·', /* @wc-include */ 'Accuracy', 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M12 1v2m0 18v2M1 12h2m18 0h2')}
+					{@render stat(slips, /* @wc-include */ 'Slips', 'M11 4q1-2 2 0l9 15q1 2-1 2H3q-2 0-1-2ZM12 10v4m0 3v.2')}
 				</div>
 			</section>
 

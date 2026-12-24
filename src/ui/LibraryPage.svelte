@@ -21,7 +21,7 @@
 	let shelf = $state<Shelf>('all');
 	let query = $state('');
 	let language = $state('');
-	const languageNames = new Intl.DisplayNames(['en'], { type: 'language' });
+	const languageNames = new Intl.DisplayNames([document.documentElement.lang], { type: 'language' });
 	// An upload's EPUB may carry a code Intl rejects; show it as written.
 	const languageName = (code: string): string => {
 		try {
@@ -198,7 +198,7 @@
 <dialog bind:this={backupDialog} aria-labelledby="backup-title">
 	<h2 id="backup-title">Restore backup</h2>
 	{#if preview}
-		<p>Saved {new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(preview.exportedAt)}</p>
+		<p>Saved {new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' }).format(preview.exportedAt)}</p>
 		<dl>
 			<dt>Uploaded books</dt><dd>{preview.books}</dd>
 			<dt>Saved chapter positions</dt><dd>{preview.chapters}</dd>

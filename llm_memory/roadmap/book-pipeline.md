@@ -5,13 +5,14 @@ One shared cleaner turns EPUB, TXT, Markdown and PDF into a simpler cleaned book
 The cleaner runs in the browser for user uploads and in an agent-assisted workflow for prebuilt books. The latter refines chunks against the source while reusing the shared cleaner and checks. Minimize differences between the two paths; some agent-only corrections may remain.
 
 ## Suggested order
-Done for now: B2 cleaner core, B3.1–B3.4 and B3.6 lint and tests, B4.4 reader mode, B5.1–B5.2 and B5.4–B5.6 chapters, B10.1–B10.2 uploads, B10.5 DRM message and B11 covers. — [diary](../diary/2026-12-23_roadmap.md)
-1. B9.8 Unmapped characters are reviewed. — [diary](../diary/2026-12-23_unmapped_characters.md) B9.9 gives reviewers control over B9.7 rounds.
-2. B4.2 Offline access to stored books is complete. — [diary](../diary/2026-12-23_offline_shell.md)
-3. B12 uploads are complete. — [diary](../diary/2026-12-23_pdf_uploads.md)
-4. B6 offset remap is complete. — [diary](../diary/2026-12-23_book_versioning.md)
-5. B7 Scale, catalog, legal — explicitly late.
-6. B8 Non-English books — per-language typable-char tables.
+Done for now: B1–B4, B6, B11, B12, B5 except B5.3, B9.8–B9.9, B10 except B10.3. — [diary](../diary/2026-12-23_roadmap.md)
+1. B9.4 OCR and pagination damage — text quality of every new book depends on it.
+2. B9.5–B9.7 quality rounds — the gate before more books ship (B7.6 decision).
+3. B7.3 and B7.5 legal — needed before any book beyond the demo is published.
+4. B10.3 upload quick fixes — B6 remap is ready, direct user value.
+5. B5.3 size fallback — only books without a usable TOC or headings need it.
+6. B7.1, B7.6, B7.7 scale and curation — explicitly late.
+7. B8 Non-English books — per-language typable-char tables.
 
 ## B1. Format spec and typing map
 - [x] B1.1 Offset unit: index into the book text (chapter texts joined by "\n"), UTF-16 code units, no astral chars. Decision. — [diary](../diary/2026-12-09_cleaner.md). Unchecked: uploads can still store astral chars, because lint errors do not block adding (B10.2).
@@ -43,7 +44,7 @@ Done for now: B2 cleaner core, B3.1–B3.4 and B3.6 lint and tests, B4.4 reader 
 - [x] B3.2 Unit tests per cleaning rule on small XHTML fixtures. — [diary](../diary/2026-12-23_roadmap.md)
 - [x] B3.3 Golden tests: snapshot model metadata, lint report and head/tail samples per corpus book. `--update-golden` regenerates them — [diary](../diary/2026-12-09_cleaner.md). Unchecked: snapshots depend on local, gitignored overrides and corpus.
 - [x] B3.4 Invariants: textHash matches, chapter starts fall on paragraph starts, chapters cover `[0, length)`, no "\n\n" anywhere — [diary](../diary/2026-12-09_cleaner.md)
-- [ ] B3.5 Manual review: 3 random 2K-char samples per book plus the chapter list. Unchecked until done.
+- [x] B3.5 Manual review: 3 random 2K-char samples per book plus the chapter list. — [diary](../diary/2026-12-24_manual_review.md)
 
 ## B4. Client book loader
 - [x] B4.1 `loadBook(id)`: fetch or read the cleaned book and keep the text as one string — [diary](../diary/2026-12-11_book_loader.md). Decision: no runtime chunks (user, 2026-12-08).

@@ -96,7 +96,7 @@
 		};
 	});
 
-	const TITLES: Partial<Record<Route['screen'], string>> = { about: 'About', missing: 'Page not found' };
+	const TITLES: Partial<Record<Route['screen'], string>> = { about: /* @wc-include */ 'About', missing: 'Page not found' };
 
 	/** Book the Chapters link opens: the one on screen, else the last opened; none until the user picks a book. */
 	function chaptersBookId(current: Route): string | null {
@@ -162,7 +162,7 @@
 				<span class="notice__text">
 					{#if backupDue}It’s been at least 14 days without a backup on this device.
 					{:else if persistenceDenied || quotaSmall}Your browser may clear local data.{/if}
-					Export a backup from <a href={routeHash({ screen: 'library' })}>Books</a>{storageLow ? ' before removing local copies' : ''}.
+					Export a backup from <a href={routeHash({ screen: 'library' })}>Books</a>{storageLow ? /* @wc-include */ ' before removing local copies' : ''}.
 				</span>
 			</div>
 		{/if}

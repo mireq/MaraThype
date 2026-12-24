@@ -366,13 +366,13 @@ msgid "What Google Drive syncs"
 msgstr "Ce que Google Drive synchronise"
 
 msgid "When you choose <strong>Log in with Google</strong>, Zen-type requests access to its own hidden application data folder in Drive. It reads, creates and updates sync files there. This permission doesn’t give Zen-type access to unrelated Drive files."
-msgstr "Lorsque vous choisissez <strong>Log in with Google</strong>, Zen-type demande l’accès à son propre dossier caché de données d’application dans Drive. Il y lit, crée et met à jour des fichiers de synchronisation. Cette autorisation ne donne pas à Zen-type l’accès à vos autres fichiers Drive."
+msgstr "Lorsque vous choisissez <strong>Se connecter avec Google</strong>, Zen-type demande l’accès à son propre dossier caché de données d’application dans Drive. Il y lit, crée et met à jour des fichiers de synchronisation. Cette autorisation ne donne pas à Zen-type l’accès à vos autres fichiers Drive."
 
 msgid "Your browser reads your Google display name and email address to show the connected account. It remembers the account and sync choice locally. A random identifier distinguishes this browser’s sync files from other devices’ files."
 msgstr "Votre navigateur lit votre nom d’affichage Google et votre adresse e-mail pour afficher le compte connecté. Il mémorise localement le compte et le choix de synchronisation. Un identifiant aléatoire distingue les fichiers de synchronisation de ce navigateur de ceux des autres appareils."
 
 msgid "<strong>Progress</strong> syncs chapter positions, practice history including keystrokes, statistics and settings. <strong>Progress + books</strong> also syncs imported books and covers. Switching back to Progress leaves existing copies in Drive."
-msgstr "<strong>Progress</strong> synchronise les positions dans les chapitres, l’historique d’entraînement y compris les frappes, les statistiques et les réglages. <strong>Progress + books</strong> synchronise en plus les livres importés et leurs couvertures. Revenir à Progress laisse les copies existantes dans Drive."
+msgstr "<strong>Progression</strong> synchronise les positions dans les chapitres, l’historique d’entraînement y compris les frappes, les statistiques et les réglages. <strong>Progression + livres</strong> synchronise en plus les livres importés et leurs couvertures. Revenir à Progression laisse les copies existantes dans Drive."
 
 msgid "How sign-in works"
 msgstr "Fonctionnement de la connexion"
@@ -399,13 +399,13 @@ msgid "How to stop sync and delete data"
 msgstr "Arrêter la synchronisation et supprimer les données"
 
 msgid "<strong>First, log out on each device.</strong> In the app, select your account and choose <strong>Log out</strong>. To revoke Google access, remove Zen-type from your <a href=\"https://myaccount.google.com/connections\">Google Account connections</a>. Revoking permission alone doesn’t erase saved copies."
-msgstr "<strong>Déconnectez-vous d’abord sur chaque appareil.</strong> Dans l’application, sélectionnez votre compte et choisissez <strong>Log out</strong>. Pour révoquer l’accès Google, retirez Zen-type de vos <a href=\"https://myaccount.google.com/connections\">connexions du compte Google</a>. La révocation seule n’efface pas les copies enregistrées."
+msgstr "<strong>Déconnectez-vous d’abord sur chaque appareil.</strong> Dans l’application, sélectionnez votre compte et choisissez <strong>Se déconnecter</strong>. Pour révoquer l’accès Google, retirez Zen-type de vos <a href=\"https://myaccount.google.com/connections\">connexions du compte Google</a>. La révocation seule n’efface pas les copies enregistrées."
 
 msgid "<strong>In Drive,</strong> open Settings on a computer, select Manage apps, find Zen-type and choose Options, then Delete hidden app data. A device still syncing can upload its local copy again."
 msgstr "<strong>Dans Drive,</strong> ouvrez les Paramètres sur un ordinateur, sélectionnez « Gérer les applications », trouvez Zen-type, choisissez « Options », puis « Supprimer les données d’application masquées ». Un appareil qui synchronise encore peut renvoyer sa copie locale."
 
 msgid "<strong>On each device,</strong> use <strong>Export backup</strong> in the library if you want a copy. Then clear site data for zen-type.com in each browser profile. Delete exported backups separately. Local data and Drive copies can remain until you remove them."
-msgstr "<strong>Sur chaque appareil,</strong> utilisez <strong>Export backup</strong> dans la bibliothèque si vous souhaitez une copie. Effacez ensuite les données du site zen-type.com dans chaque profil de navigateur. Supprimez séparément les sauvegardes exportées. Les données locales et les copies dans Drive peuvent subsister jusqu’à ce que vous les supprimiez."
+msgstr "<strong>Sur chaque appareil,</strong> utilisez <strong>Exporter une sauvegarde</strong> dans la bibliothèque si vous souhaitez une copie. Effacez ensuite les données du site zen-type.com dans chaque profil de navigateur. Supprimez séparément les sauvegardes exportées. Les données locales et les copies dans Drive peuvent subsister jusqu’à ce que vous les supprimiez."
 
 msgid "Your choices and rights"
 msgstr "Vos choix et vos droits"
@@ -452,7 +452,7 @@ msgid "Your progress and backups"
 msgstr "Votre progression et vos sauvegardes"
 
 msgid "Zen-type saves practice on this device. Clearing site data, changing browser profiles or losing a device can erase your work. Use <strong>Export backup</strong> in the library to keep a separate copy. Restoring a backup replaces the local library, progress, statistics and settings."
-msgstr "Zen-type enregistre votre entraînement sur cet appareil. Effacer les données du site, changer de profil de navigateur ou perdre un appareil peut effacer votre travail. Utilisez <strong>Export backup</strong> dans la bibliothèque pour conserver une copie séparée. Restaurer une sauvegarde remplace la bibliothèque locale, la progression, les statistiques et les réglages."
+msgstr "Zen-type enregistre votre entraînement sur cet appareil. Effacer les données du site, changer de profil de navigateur ou perdre un appareil peut effacer votre travail. Utilisez <strong>Exporter une sauvegarde</strong> dans la bibliothèque pour conserver une copie séparée. Restaurer une sauvegarde remplace la bibliothèque locale, la progression, les statistiques et les réglages."
 
 msgid "Optional Google Drive sync"
 msgstr "Synchronisation Google Drive facultative"

@@ -366,13 +366,13 @@ msgid "What Google Drive syncs"
 msgstr "Co synchronizuje Google Drive"
 
 msgid "When you choose <strong>Log in with Google</strong>, Zen-type requests access to its own hidden application data folder in Drive. It reads, creates and updates sync files there. This permission doesn’t give Zen-type access to unrelated Drive files."
-msgstr "Když zvolíš <strong>Log in with Google</strong>, Zen-type požádá o přístup ke své vlastní skryté složce aplikačních dat v Drive. Tam čte, vytváří a aktualizuje synchronizační soubory. Toto oprávnění nedává Zen-type přístup k ostatním souborům v Drive."
+msgstr "Když zvolíš <strong>Přihlásit se přes Google</strong>, Zen-type požádá o přístup ke své vlastní skryté složce aplikačních dat v Drive. Tam čte, vytváří a aktualizuje synchronizační soubory. Toto oprávnění nedává Zen-type přístup k ostatním souborům v Drive."
 
 msgid "Your browser reads your Google display name and email address to show the connected account. It remembers the account and sync choice locally. A random identifier distinguishes this browser’s sync files from other devices’ files."
 msgstr "Tvůj prohlížeč načte tvé zobrazované jméno Google a e-mailovou adresu, aby ukázal připojený účet. Účet a volbu synchronizace si pamatuje lokálně. Náhodný identifikátor odlišuje synchronizační soubory tohoto prohlížeče od souborů jiných zařízení."
 
 msgid "<strong>Progress</strong> syncs chapter positions, practice history including keystrokes, statistics and settings. <strong>Progress + books</strong> also syncs imported books and covers. Switching back to Progress leaves existing copies in Drive."
-msgstr "<strong>Progress</strong> synchronizuje pozice v kapitolách, historii cvičení včetně úhozů, statistiky a nastavení. <strong>Progress + books</strong> navíc synchronizuje importované knihy a obálky. Po přepnutí zpět na Progress zůstanou existující kopie v Drive."
+msgstr "<strong>Pokrok</strong> synchronizuje pozice v kapitolách, historii cvičení včetně úhozů, statistiky a nastavení. <strong>Pokrok + knihy</strong> navíc synchronizuje importované knihy a obálky. Po přepnutí zpět na Pokrok zůstanou existující kopie v Drive."
 
 msgid "How sign-in works"
 msgstr "Jak funguje přihlášení"
@@ -399,13 +399,13 @@ msgid "How to stop sync and delete data"
 msgstr "Jak zastavit synchronizaci a smazat data"
 
 msgid "<strong>First, log out on each device.</strong> In the app, select your account and choose <strong>Log out</strong>. To revoke Google access, remove Zen-type from your <a href=\"https://myaccount.google.com/connections\">Google Account connections</a>. Revoking permission alone doesn’t erase saved copies."
-msgstr "<strong>Nejdřív se odhlas na každém zařízení.</strong> V aplikaci vyber svůj účet a zvol <strong>Log out</strong>. Pokud chceš odvolat přístup Google, odeber Zen-type ze svých <a href=\"https://myaccount.google.com/connections\">propojení v účtu Google</a>. Samotné odvolání oprávnění uložené kopie nesmaže."
+msgstr "<strong>Nejdřív se odhlas na každém zařízení.</strong> V aplikaci vyber svůj účet a zvol <strong>Odhlásit se</strong>. Pokud chceš odvolat přístup Google, odeber Zen-type ze svých <a href=\"https://myaccount.google.com/connections\">propojení v účtu Google</a>. Samotné odvolání oprávnění uložené kopie nesmaže."
 
 msgid "<strong>In Drive,</strong> open Settings on a computer, select Manage apps, find Zen-type and choose Options, then Delete hidden app data. A device still syncing can upload its local copy again."
 msgstr "<strong>V Drive</strong> otevři na počítači Nastavení, vyber „Spravovat aplikace“, najdi Zen-type, zvol „Možnosti“ a pak „Smazat skrytá data aplikace“. Zařízení, které ještě synchronizuje, může svou lokální kopii nahrát znovu."
 
 msgid "<strong>On each device,</strong> use <strong>Export backup</strong> in the library if you want a copy. Then clear site data for zen-type.com in each browser profile. Delete exported backups separately. Local data and Drive copies can remain until you remove them."
-msgstr "<strong>Na každém zařízení</strong> použij v knihovně <strong>Export backup</strong>, pokud chceš kopii. Potom v každém profilu prohlížeče vymaž data webu zen-type.com. Exportované zálohy smaž zvlášť. Lokální data a kopie v Drive mohou zůstat, dokud je neodstraníš."
+msgstr "<strong>Na každém zařízení</strong> použij v knihovně <strong>Exportovat zálohu</strong>, pokud chceš kopii. Potom v každém profilu prohlížeče vymaž data webu zen-type.com. Exportované zálohy smaž zvlášť. Lokální data a kopie v Drive mohou zůstat, dokud je neodstraníš."
 
 msgid "Your choices and rights"
 msgstr "Tvoje volby a práva"
@@ -452,7 +452,7 @@ msgid "Your progress and backups"
 msgstr "Tvůj pokrok a zálohy"
 
 msgid "Zen-type saves practice on this device. Clearing site data, changing browser profiles or losing a device can erase your work. Use <strong>Export backup</strong> in the library to keep a separate copy. Restoring a backup replaces the local library, progress, statistics and settings."
-msgstr "Zen-type ukládá cvičení v tomto zařízení. Vymazání dat webu, změna profilu prohlížeče nebo ztráta zařízení může tvou práci smazat. V knihovně použij <strong>Export backup</strong> a uchovej si samostatnou kopii. Obnovení zálohy nahradí lokální knihovnu, pokrok, statistiky a nastavení."
+msgstr "Zen-type ukládá cvičení v tomto zařízení. Vymazání dat webu, změna profilu prohlížeče nebo ztráta zařízení může tvou práci smazat. V knihovně použij <strong>Exportovat zálohu</strong> a uchovej si samostatnou kopii. Obnovení zálohy nahradí lokální knihovnu, pokrok, statistiky a nastavení."
 
 msgid "Optional Google Drive sync"
 msgstr "Volitelná synchronizace s Google Drive"

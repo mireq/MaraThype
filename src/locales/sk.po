@@ -1,0 +1,1757 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: sk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4\n"
+"X-Plurals-Order: one, few, many, other\n"
+
+#: src/ui/App.svelte
+msgid "Page not found"
+msgstr "Stránka sa nenašla"
+
+#: src/ui/App.svelte
+msgid "zen-type"
+msgstr "zen-type"
+
+#: src/ui/App.svelte
+msgid "App"
+msgstr "Aplikácia"
+
+#: src/ui/App.svelte
+#: src/ui/BookPage.svelte
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Chapters"
+msgstr "Kapitoly"
+
+#: src/ui/App.svelte
+msgid "Install"
+msgstr "Nainštalovať"
+
+#: src/ui/App.svelte
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Home"
+msgstr "Úvod"
+
+#: src/ui/App.svelte
+#: src/ui/LibraryPage.svelte
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Books"
+msgstr "Knihy"
+
+#: src/ui/App.svelte
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SettingsPanel.svelte
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Settings"
+msgstr "Nastavenia"
+
+#: src/ui/App.svelte
+msgid "Update available"
+msgstr "Je dostupná aktualizácia"
+
+#: src/ui/App.svelte
+msgid "A new version of zen-type is ready. <0>Reload</0> to use it."
+msgstr "Nová verzia zen-type je pripravená. <0>Znova načítaj</0> stránku a použi ju."
+
+#: src/ui/App.svelte
+msgid "Storage over 80% full"
+msgstr "Úložisko je zaplnené na viac ako 80 %"
+
+#: src/ui/App.svelte
+msgid "Time for a backup"
+msgstr "Čas na zálohu"
+
+#: src/ui/App.svelte
+msgid "Storage may be temporary"
+msgstr "Úložisko môže byť dočasné"
+
+#: src/ui/App.svelte
+msgid "It’s been at least 14 days without a backup on this device."
+msgstr "Na tomto zariadení už najmenej 14 dní chýba záloha."
+
+#: src/ui/App.svelte
+msgid "Your browser may clear local data."
+msgstr "Tvoj prehliadač môže vymazať lokálne dáta."
+
+#. 0: storageLow ? /* @wc-include */ ' before removing local copies' \\: ''
+#: src/ui/App.svelte
+msgid "<0/> Export a backup from <1>Books</1>{0}."
+msgstr "<0/> Exportuj zálohu v sekcii <1>Knihy</1>{0}."
+
+#: src/ui/App.svelte
+msgid "Coming soon"
+msgstr "Už čoskoro"
+
+#: src/ui/App.svelte
+msgid "Nothing here"
+msgstr "Nič tu nie je"
+
+#: src/ui/App.svelte
+msgid "Choose a book to type in the meantime."
+msgstr "Medzitým si vyber knihu na písanie."
+
+#: src/ui/App.svelte
+#: src/ui/StatsPage.svelte
+msgid "Choose a book"
+msgstr "Vyber knihu"
+
+#: src/ui/App.svelte
+msgid "No tracking. No account required. Just words."
+msgstr "Žiadne sledovanie. Bez účtu. Len slová."
+
+#: src/ui/BookCard.svelte
+msgid "Imported"
+msgstr "Importované"
+
+#. 0: entry.lastChapter + 1
+#: src/ui/BookCard.svelte
+msgid "Continue from chapter {0}"
+msgstr "Pokračovať od kapitoly {0}"
+
+#: src/ui/BookCard.svelte
+#: src/ui/BookPage.svelte
+msgid "Not started"
+msgstr "Nezačaté"
+
+#. 0: entry.title; 1: entry.lastChapter + 1
+#: src/ui/BookCard.svelte
+msgid "Continue {0}, chapter {1}"
+msgstr "Pokračovať v {0}, kapitola {1}"
+
+#: src/ui/BookCard.svelte
+msgid "Continue"
+msgstr "Pokračovať"
+
+#. 0: entry.title
+#: src/ui/BookCard.svelte
+msgid "Start typing {0}"
+msgstr "Začať písať {0}"
+
+#: src/ui/BookCard.svelte
+msgid "Start"
+msgstr "Začať"
+
+#. 0: entry.title
+#: src/ui/BookCard.svelte
+msgid "Remove book: {0}"
+msgstr "Odstrániť knihu: {0}"
+
+#. 0: Math.ceil(entry.bytes / 1000).toLocaleString()
+#: src/ui/BookCard.svelte
+msgid "Stored · {0} KB"
+msgstr "Uložené · {0} KB"
+
+#: src/ui/BookCard.svelte
+#: src/ui/LibraryPage.svelte
+msgid "Remove book"
+msgstr "Odstrániť knihu"
+
+#: src/ui/Chart.svelte
+msgid "The chart could not load. Check the connection and reload the page."
+msgstr "Graf sa nepodarilo načítať. Skontroluj pripojenie a načítaj stránku znova."
+
+#. 0: book.chapters.length
+#. 0: book.chapters.length
+#: src/ui/BookPage.svelte
+#: src/ui/BookPage.svelte
+msgid "{0} chapters"
+msgstr "Kapitoly: {0}"
+
+#. 0: Math.floor(typed * 100)
+#: src/ui/BookPage.svelte
+msgid "<0/>{0}% typed"
+msgstr "<0/>Napísané {0} %"
+
+#: src/ui/BookPage.svelte
+msgid "Start typing"
+msgstr "Začať písať"
+
+#. 0: last + 1
+#: src/ui/BookPage.svelte
+msgid "Continue chapter {0}"
+msgstr "Pokračovať v kapitole {0}"
+
+#: src/ui/BookPage.svelte
+msgid "Read"
+msgstr "Čítať"
+
+#. 0: left
+#: src/ui/BookPage.svelte
+msgid "{0} at your pace"
+msgstr "{0} vlastným tempom"
+
+#. 0: characters.toLocaleString()
+#: src/ui/BookPage.svelte
+msgid "{0} characters"
+msgstr "Znaky: {0}"
+
+#: src/ui/BookPage.svelte
+msgid "No."
+msgstr "Č."
+
+#: src/ui/BookPage.svelte
+#: src/ui/typing.ts
+msgid "Chapter"
+msgstr "Kapitola"
+
+#: src/ui/BookPage.svelte
+#: src/ui/GoogleSync.svelte
+#: src/ui/SettingsPanel.svelte
+#: src/ui/StatsPage.svelte
+msgid "Progress"
+msgstr "Pokrok"
+
+#: src/ui/BookPage.svelte
+#: src/ui/SessionChart.svelte
+#: src/ui/SessionChart.svelte
+#: src/ui/StatsPage.svelte
+#: src/ui/StatsPage.svelte
+msgid "Speed"
+msgstr "Rýchlosť"
+
+#: src/ui/BookPage.svelte
+#: src/ui/StatsPage.svelte
+msgid "Accuracy"
+msgstr "Presnosť"
+
+#. 0: row.wpm
+#. 0: round(point.wpm)
+#. 0: Math.round(chapter.totals.wpm)
+#. 0: round(point.wpm)
+#. 0: round(point.trendWpm)
+#: src/ui/BookPage.svelte
+#: src/ui/SessionChart.svelte
+#: src/ui/StatsPage.svelte
+#: src/ui/StatsPage.svelte
+#: src/ui/StatsPage.svelte
+msgid "{0} wpm"
+msgstr "{0} slov/min"
+
+#: src/ui/BookPage.svelte
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Loading book…"
+msgstr "Načítavam knihu…"
+
+#: src/ui/BookPage.svelte
+msgid "Could not open this book"
+msgstr "Túto knihu sa nepodarilo otvoriť"
+
+#: src/ui/BookPage.svelte
+msgid "Back to books"
+msgstr "Späť na knihy"
+
+#: src/ui/DownloadButton.svelte
+msgid "Size unknown"
+msgstr "Neznáma veľkosť"
+
+#. 0: reason instanceof Error ? reason.message \\: String(reason)
+#: src/ui/DownloadButton.svelte
+msgid "Could not download: {0}"
+msgstr "Stiahnutie sa nepodarilo: {0}"
+
+#: src/ui/DownloadButton.svelte
+msgid "Download again"
+msgstr "Stiahnuť znova"
+
+#: src/ui/GoogleSync.svelte
+msgid "Reconnect Google Drive to resume sync. Your changes are saved on this device."
+msgstr "Znova pripoj Google Drive, aby synchronizácia pokračovala. Tvoje zmeny sú uložené v tomto zariadení."
+
+#: src/ui/GoogleSync.svelte
+#: src/ui/GoogleSync.svelte
+msgid "Google Drive"
+msgstr "Google Drive"
+
+#: src/ui/GoogleSync.svelte
+msgid "Could not sync with Google Drive."
+msgstr "Synchronizácia s Google Drive sa nepodarila."
+
+#: src/ui/GoogleSync.svelte
+msgid "Offline. Sync will resume when you reconnect."
+msgstr "Offline. Synchronizácia bude pokračovať po opätovnom pripojení."
+
+#: src/ui/GoogleSync.svelte
+msgid "History saved. Open or import missing books to rebuild detailed statistics."
+msgstr "História uložená. Otvor alebo importuj chýbajúce knihy a podrobné štatistiky sa obnovia."
+
+#: src/ui/GoogleSync.svelte
+msgid "Incoming changes will load when you pause."
+msgstr "Prichádzajúce zmeny sa načítajú, keď urobíš pauzu."
+
+#: src/ui/GoogleSync.svelte
+msgid "Last synced at "
+msgstr "Naposledy synchronizované o "
+
+#: src/ui/GoogleSync.svelte
+msgid "Sign-in cancelled."
+msgstr "Prihlásenie zrušené."
+
+#: src/ui/GoogleSync.svelte
+msgid "· Sync paused"
+msgstr "· Synchronizácia pozastavená"
+
+#: src/ui/GoogleSync.svelte
+msgid "Log in"
+msgstr "Prihlásiť sa"
+
+#: src/ui/GoogleSync.svelte
+#: src/ui/SessionDialog.svelte
+msgid "Close"
+msgstr "Zavrieť"
+
+#: src/ui/GoogleSync.svelte
+msgid "Log in to Zen-type"
+msgstr "Prihlásiť sa do Zen-type"
+
+#: src/ui/GoogleSync.svelte
+msgid "Signed in as"
+msgstr "Prihlásený ako"
+
+#: src/ui/GoogleSync.svelte
+msgid "What to sync"
+msgstr "Čo synchronizovať"
+
+#: src/ui/GoogleSync.svelte
+msgid "Progress + books"
+msgstr "Pokrok + knihy"
+
+#: src/ui/GoogleSync.svelte
+msgid "Imported books and covers sync too."
+msgstr "Synchronizujú sa aj importované knihy a obálky."
+
+#: src/ui/GoogleSync.svelte
+msgid "Existing book copies stay in Drive."
+msgstr "Existujúce kópie kníh zostanú v Drive."
+
+#. 0: books ? 'Imported books and covers sync too.' \\: 'Existing book copies stay in Drive.'
+#: src/ui/GoogleSync.svelte
+msgid "Both sync typing history, stats and settings. {0}"
+msgstr "Obe možnosti synchronizujú históriu písania, štatistiky a nastavenia. {0}"
+
+#: src/ui/GoogleSync.svelte
+msgid "Merge this device’s progress, typing history (including keystrokes), stats and settings with your Google Drive."
+msgstr "Zlúč pokrok, históriu písania (vrátane úderov), štatistiky a nastavenia tohto zariadenia so svojím Google Drive."
+
+#: src/ui/GoogleSync.svelte
+msgid "Books stay on this device unless you enable book sync. You can keep typing offline."
+msgstr "Knihy zostávajú v tomto zariadení, kým nezapneš synchronizáciu kníh. Písať môžeš ďalej aj offline."
+
+#: src/ui/GoogleSync.svelte
+msgid "We show your Google name and email and store encrypted tokens to keep Drive sync connected. <0>Privacy policy</0> · <1>Terms of service</1>"
+msgstr "Zobrazujeme tvoje meno a e-mail z Google a ukladáme šifrované tokeny, aby synchronizácia s Drive zostala pripojená. <0>Zásady ochrany osobných údajov</0> · <1>Podmienky používania</1>"
+
+#: src/ui/GoogleSync.svelte
+msgid "Sync now"
+msgstr "Synchronizovať teraz"
+
+#: src/ui/GoogleSync.svelte
+msgid "Reconnect Google Drive"
+msgstr "Znova pripojiť Google Drive"
+
+#: src/ui/GoogleSync.svelte
+msgid "Log in with Google"
+msgstr "Prihlásiť sa cez Google"
+
+#: src/ui/GoogleSync.svelte
+msgid "Log out"
+msgstr "Odhlásiť sa"
+
+#: src/ui/GoogleSync.svelte
+msgid "Continue offline"
+msgstr "Pokračovať offline"
+
+#. 0: file.name; 1: error instanceof Error ? error.message \\: String(error)
+#: src/ui/EpubImport.svelte
+msgid "Could not open {0}: {1}"
+msgstr "{0} sa nepodarilo otvoriť: {1}"
+
+#: src/ui/EpubImport.svelte
+msgid "Drop an EPUB, PDF, TXT or Markdown file here<0/>or choose a file"
+msgstr "Presuň sem súbor EPUB, PDF, TXT alebo Markdown<0/>alebo vyber súbor"
+
+#: src/ui/EpubImport.svelte
+msgid "Import book<0/>"
+msgstr "Importovať knihu<0/>"
+
+#: src/ui/HomePage.svelte
+msgid "Welcome <0>back</0>"
+msgstr "Vitaj <0>späť</0>"
+
+#: src/ui/HomePage.svelte
+msgid "Choose a <0>book</0>"
+msgstr "Vyber si <0>knihu</0>"
+
+#: src/ui/HomePage.svelte
+msgid "Pick up where you left off, or start another book."
+msgstr "Pokračuj tam, kde si skončil, alebo začni inú knihu."
+
+#: src/ui/HomePage.svelte
+msgid "Type through a whole book, one chapter at a time."
+msgstr "Prepíš celú knihu, kapitolu po kapitole."
+
+#: src/ui/HomePage.svelte
+msgid "All books"
+msgstr "Všetky knihy"
+
+#: src/ui/HomePage.svelte
+#: src/ui/LibraryPage.svelte
+msgid "Recently opened"
+msgstr "Nedávno otvorené"
+
+#: src/ui/HomePage.svelte
+msgid "Classics"
+msgstr "Klasika"
+
+#: src/ui/HomePage.svelte
+#: src/ui/LibraryPage.svelte
+msgid "Loading books…"
+msgstr "Načítavam knihy…"
+
+#: src/ui/SessionChart.svelte
+#: src/ui/SessionChart.svelte
+msgid "Time (min:sec)"
+msgstr "Čas (min:s)"
+
+#: src/ui/SessionChart.svelte
+msgid "Speed (WPM)"
+msgstr "Rýchlosť (slov/min)"
+
+#: src/ui/SessionChart.svelte
+#: src/ui/SessionDialog.svelte
+msgid "Slip"
+msgstr "Chyba"
+
+#: src/ui/SessionChart.svelte
+msgid "Speed over the last 30 seconds and slips during the session"
+msgstr "Rýchlosť za posledných 30 sekúnd a chyby počas sedenia"
+
+#: src/ui/SessionChart.svelte
+#: src/ui/SessionChart.svelte
+#: src/ui/SessionChart.svelte
+#: src/ui/StatsPage.svelte
+#: src/ui/StatsPage.svelte
+msgid "Slips"
+msgstr "Chyby"
+
+#: src/ui/SessionChart.svelte
+#: src/ui/StatsPage.svelte
+#: src/ui/StatsPage.svelte
+msgid "Show as a table"
+msgstr "Zobraziť ako tabuľku"
+
+#. 0: entry.title
+#: src/ui/LibraryPage.svelte
+msgid "Removed the local copy of {0}."
+msgstr "Lokálna kópia knihy {0} bola odstránená."
+
+#. 0: entry.title; 1: error instanceof Error ? error.message \\: String(error)
+#: src/ui/LibraryPage.svelte
+msgid "Could not remove {0}: {1}"
+msgstr "{0} sa nepodarilo odstrániť: {1}"
+
+#. 0: error instanceof Error ? error.message \\: String(error)
+#: src/ui/LibraryPage.svelte
+msgid "Could not export the backup: {0}"
+msgstr "Zálohu sa nepodarilo exportovať: {0}"
+
+#: src/ui/LibraryPage.svelte
+msgid "Checking the backup…"
+msgstr "Kontrolujem zálohu…"
+
+#: src/ui/LibraryPage.svelte
+msgid "Merging the backup…"
+msgstr "Zlučujem zálohu…"
+
+#: src/ui/LibraryPage.svelte
+msgid "Restoring the backup…"
+msgstr "Obnovujem zálohu…"
+
+#. 0: file.name; 1: error instanceof Error ? error.message \\: String(error)
+#: src/ui/LibraryPage.svelte
+msgid "Could not restore {0}: {1}"
+msgstr "{0} sa nepodarilo obnoviť: {1}"
+
+#. 0: entries.length; 1: entries.filter(entry => entry.typed !== undefined).length
+#: src/ui/LibraryPage.svelte
+msgid "{0} books, {1} in progress"
+msgstr "Knihy: {0}, rozpísané: {1}"
+
+#: src/ui/LibraryPage.svelte
+msgid "Title or author"
+msgstr "Názov alebo autor"
+
+#: src/ui/LibraryPage.svelte
+msgid "Search books"
+msgstr "Hľadať knihy"
+
+#: src/ui/LibraryPage.svelte
+msgid "All languages"
+msgstr "Všetky jazyky"
+
+#: src/ui/LibraryPage.svelte
+msgid "Language"
+msgstr "Jazyk"
+
+#: src/ui/LibraryPage.svelte
+msgid "Export backup"
+msgstr "Exportovať zálohu"
+
+#: src/ui/LibraryPage.svelte
+msgid "Restore backup<0/>"
+msgstr "Obnoviť zálohu<0/>"
+
+#: src/ui/LibraryPage.svelte
+msgid "To open zen-type from your home screen or Dock, install it. In Safari on iPhone or iPad, tap Share, then Add to Home Screen. In Safari on Mac, choose File, then Add to Dock. In Firefox for Android, open the menu, then Add to Home screen."
+msgstr "Ak chceš zen-type otvárať z plochy alebo z Docku, nainštaluj ho. V Safari na iPhone alebo iPade ťukni na Zdieľať a potom na Pridať na plochu. V Safari na Macu zvoľ Súbor a potom Pridať do Docku. Vo Firefoxe pre Android otvor ponuku a potom Pridať na plochu."
+
+#: src/ui/LibraryPage.svelte
+msgid "Clearing site data deletes local books, progress, statistics and settings. Private windows can lose them on close. Export a backup first.<0/>"
+msgstr "Vymazanie dát webu zmaže lokálne knihy, pokrok, štatistiky a nastavenia. Súkromné okná ich môžu stratiť pri zatvorení. Najprv exportuj zálohu.<0/>"
+
+#: src/ui/LibraryPage.svelte
+msgid "Keep the original file or a backup to import it again. Book sync may restore this copy."
+msgstr "Ponechaj si pôvodný súbor alebo zálohu, aby si knihu mohol znova importovať. Synchronizácia kníh môže túto kópiu obnoviť."
+
+#: src/ui/LibraryPage.svelte
+msgid "The book will stay in the catalog. You can download it again."
+msgstr "Kniha zostane v katalógu. Môžeš si ju stiahnuť znova."
+
+#: src/ui/LibraryPage.svelte
+#: src/ui/LibraryPage.svelte
+#: src/ui/SettingsPanel.svelte
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Cancel"
+msgstr "Zrušiť"
+
+#: src/ui/LibraryPage.svelte
+msgid "Remove book?"
+msgstr "Odstrániť knihu?"
+
+#. 0: selected?.title
+#: src/ui/LibraryPage.svelte
+msgid "Remove “{0}” from this device? Your progress and statistics will stay."
+msgstr "Odstrániť „{0}“ z tohto zariadenia? Tvoj pokrok a štatistiky zostanú."
+
+#: src/ui/LibraryPage.svelte
+msgid "Uploaded books"
+msgstr "Nahrané knihy"
+
+#: src/ui/LibraryPage.svelte
+msgid "Saved chapter positions"
+msgstr "Uložené pozície v kapitolách"
+
+#: src/ui/LibraryPage.svelte
+msgid "Typing sessions"
+msgstr "Sedenia písania"
+
+#: src/ui/LibraryPage.svelte
+msgid "It also replaces your settings."
+msgstr "Nahradí aj tvoje nastavenia."
+
+#: src/ui/LibraryPage.svelte
+msgid "Your settings stay unchanged."
+msgstr "Tvoje nastavenia zostanú bez zmeny."
+
+#. 0: new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle\\: 'medium', timeStyle\\: 'short' }).format(preview.exportedAt)
+#: src/ui/LibraryPage.svelte
+msgid "Saved {0}"
+msgstr "Uložené {0}"
+
+#: src/ui/LibraryPage.svelte
+msgid "<0>Merge</0> combines books and history. It keeps the latest save per chapter and your current settings."
+msgstr "<0>Zlúčiť</0> spojí knihy a históriu. Ponechá najnovšie uloženie každej kapitoly a tvoje súčasné nastavenia."
+
+#. 0: preview.hasSettings ? 'It also replaces your settings.' \\: 'Your settings stay unchanged.'
+#: src/ui/LibraryPage.svelte
+msgid "<0>Replace</0> overwrites your uploaded books, progress and statistics. {0}"
+msgstr "<0>Nahradiť</0> prepíše tvoje nahrané knihy, pokrok a štatistiky. {0}"
+
+#: src/ui/LibraryPage.svelte
+msgid "Replace"
+msgstr "Nahradiť"
+
+#: src/ui/LibraryPage.svelte
+msgid "Merge"
+msgstr "Zlúčiť"
+
+#: src/ui/LibraryPage.svelte
+msgid "Restore backup"
+msgstr "Obnoviť zálohu"
+
+#: src/ui/LibraryPage.svelte
+msgid "Show books"
+msgstr "Zobraziť knihy"
+
+#: src/ui/LibraryPage.svelte
+msgid "No books match"
+msgstr "Žiadne knihy nezodpovedajú"
+
+#: src/ui/LibraryPage.svelte
+msgid "No books typed yet"
+msgstr "Zatiaľ žiadne napísané knihy"
+
+#: src/ui/LibraryPage.svelte
+msgid "No books here"
+msgstr "Žiadne knihy"
+
+#: src/ui/LibraryPage.svelte
+msgid "Try another title or author."
+msgstr "Skús iný názov alebo autora."
+
+#: src/ui/LibraryPage.svelte
+msgid "Try another language."
+msgstr "Skús iný jazyk."
+
+#: src/ui/LibraryPage.svelte
+msgid "Books you type appear here, newest first."
+msgstr "Knihy, ktoré píšeš, sa zobrazia tu, najnovšie prvé."
+
+#: src/ui/SessionDialog.svelte
+msgid "Wrong letter"
+msgstr "Zlé písmeno"
+
+#: src/ui/SessionDialog.svelte
+msgid "Left out letter"
+msgstr "Vynechané písmeno"
+
+#: src/ui/SessionDialog.svelte
+msgid "Extra letter"
+msgstr "Písmeno navyše"
+
+#: src/ui/SessionDialog.svelte
+msgid "Swapped letters"
+msgstr "Prehodené písmená"
+
+#: src/ui/SessionDialog.svelte
+msgid "Missed space"
+msgstr "Vynechaná medzera"
+
+#: src/ui/SessionDialog.svelte
+msgid "Extra space"
+msgstr "Medzera navyše"
+
+#. 0: chapter + 1
+#: src/ui/SessionDialog.svelte
+msgid "Chapter {0}"
+msgstr "Kapitola {0}"
+
+#: src/ui/SessionDialog.svelte
+msgid "Go to the chapter"
+msgstr "Prejsť na kapitolu"
+
+#: src/ui/SessionDialog.svelte
+msgid "Chapter statistics"
+msgstr "Štatistiky kapitoly"
+
+#: src/ui/SessionDialog.svelte
+#: src/ui/StatsPage.svelte
+msgid "All statistics"
+msgstr "Všetky štatistiky"
+
+#: src/ui/SessionDialog.svelte
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Session statistics"
+msgstr "Štatistiky sedenia"
+
+#: src/ui/SessionDialog.svelte
+msgid "No session yet. Type a line or two, then open this again."
+msgstr "Zatiaľ žiadne sedenie. Napíš riadok alebo dva a potom to otvor znova."
+
+#: src/ui/SessionDialog.svelte
+msgid "Summary"
+msgstr "Súhrn"
+
+#: src/ui/SessionDialog.svelte
+msgid "Minutes typed"
+msgstr "Minúty písania"
+
+#: src/ui/SessionDialog.svelte
+msgid "Totals for the whole session."
+msgstr "Súčty za celé sedenie."
+
+#: src/ui/SessionDialog.svelte
+msgid "Speed and slips"
+msgstr "Rýchlosť a chyby"
+
+#: src/ui/SessionDialog.svelte
+msgid "The line shows speed over the last 30 seconds; each dot marks a slip."
+msgstr "Čiara ukazuje rýchlosť za posledných 30 sekúnd; každá bodka označuje chybu."
+
+#: src/ui/SessionDialog.svelte
+msgid "Kinds of slips"
+msgstr "Druhy chýb"
+
+#: src/ui/SessionDialog.svelte
+msgid "Count"
+msgstr "Počet"
+
+#: src/ui/SessionDialog.svelte
+msgid "Share"
+msgstr "Podiel"
+
+#: src/ui/SessionDialog.svelte
+msgid "What went wrong at each slip, compared with the book text."
+msgstr "Čo sa pri každej chybe pokazilo v porovnaní s textom knihy."
+
+#: src/ui/SessionDialog.svelte
+msgid "<0/>No slips in this session."
+msgstr "<0/>V tomto sedení žiadne chyby."
+
+#: src/ui/SessionDialog.svelte
+msgid "Loading the session…"
+msgstr "Načítavam sedenie…"
+
+#. 0: error instanceof Error ? error.message \\: String(error)
+#: src/ui/SessionDialog.svelte
+msgid "Could not load the session: {0}"
+msgstr "Sedenie sa nepodarilo načítať: {0}"
+
+#: src/ui/StatsPage.svelte
+#: src/ui/StatsPage.svelte
+msgid "Speed trend"
+msgstr "Trend rýchlosti"
+
+#: src/ui/StatsPage.svelte
+#: src/ui/StatsPage.svelte
+msgid "Accuracy trend"
+msgstr "Trend presnosti"
+
+#. 0: scope.chapter + 1
+#: src/ui/StatsPage.svelte
+msgid "Chapter {0} <0>statistics</0>"
+msgstr "Kapitola {0}: <0>štatistiky</0>"
+
+#: src/ui/StatsPage.svelte
+msgid "Back to the chapter"
+msgstr "Späť na kapitolu"
+
+#: src/ui/StatsPage.svelte
+msgid "Your <0>statistics</0>"
+msgstr "Tvoje <0>štatistiky</0>"
+
+#. 0: scope ? '' \\: /* @wc-include */ ' and keys'; 1: date.format(new Date(`${range.from}T00:00`)); 2: date.format(new Date(`${range.to}T00:00`))
+#: src/ui/StatsPage.svelte
+msgid "Speed, accuracy{0} from {1} to {2}."
+msgstr "Rýchlosť, presnosť{0} od {1} do {2}."
+
+#: src/ui/StatsPage.svelte
+msgid "From"
+msgstr "Od"
+
+#: src/ui/StatsPage.svelte
+msgid "To"
+msgstr "Do"
+
+#: src/ui/StatsPage.svelte
+msgid "Characters typed per day; pick a day to show only that day"
+msgstr "Napísané znaky za deň; vyber deň a zobrazí sa len ten"
+
+#. 0: date.format(new Date(`${entry.day}T00:00`)); 1: entry.chars.toLocaleString()
+#: src/ui/StatsPage.svelte
+msgid "{0}: {1} characters"
+msgstr "{0}: {1} znakov"
+
+#: src/ui/StatsPage.svelte
+msgid "Darker days have more characters typed. Pick a day to show only that day; pick it again for the whole year."
+msgstr "Tmavšie dni majú viac napísaných znakov. Vyber deň a zobrazí sa len ten; vyber ho znova pre celý rok."
+
+#. 0: percent(chapter.totals.accuracy)
+#: src/ui/StatsPage.svelte
+msgid "{0} accuracy"
+msgstr "Presnosť {0}"
+
+#. 0: Math.round(chapter.totals.activeMs / 60_000)
+#: src/ui/StatsPage.svelte
+msgid "{0} min typed in total"
+msgstr "Celkom napísané {0} min"
+
+#: src/ui/StatsPage.svelte
+msgid "Type this chapter"
+msgstr "Písať túto kapitolu"
+
+#: src/ui/StatsPage.svelte
+msgid "Type a page or two, or choose a wider date range."
+msgstr "Napíš stranu alebo dve, alebo vyber dlhšie obdobie."
+
+#: src/ui/StatsPage.svelte
+msgid "Speed per session with its trend, and the accuracy trend"
+msgstr "Rýchlosť za sedenie s trendom a trend presnosti"
+
+#: src/ui/StatsPage.svelte
+#: src/ui/StatsPage.svelte
+#: src/ui/StatsPage.svelte
+msgid "Session"
+msgstr "Sedenie"
+
+#: src/ui/StatsPage.svelte
+msgid "One session"
+msgstr "Jedno sedenie"
+
+#. 0: dateTime.format(entry.startedAt); 1: Math.round(entry.activeMs / 60_000)
+#: src/ui/StatsPage.svelte
+msgid "{0} · {1} min"
+msgstr "{0} · {1} min"
+
+#: src/ui/StatsPage.svelte
+msgid "Session details"
+msgstr "Podrobnosti sedenia"
+
+#: src/ui/StatsPage.svelte
+msgid "Sessions count in the chapter where they started. Keys and combinations cover all books: see <0>all statistics</0>."
+msgstr "Sedenia sa počítajú do kapitoly, v ktorej začali. Klávesy a kombinácie zahŕňajú všetky knihy: pozri <0>všetky štatistiky</0>."
+
+#: src/ui/StatsPage.svelte
+msgid "Keyboard"
+msgstr "Klávesnica"
+
+#: src/ui/StatsPage.svelte
+msgid "Shade keys by"
+msgstr "Zafarbiť klávesy podľa"
+
+#: src/ui/StatsPage.svelte
+msgid "Key"
+msgstr "Kláves"
+
+#: src/ui/StatsPage.svelte
+msgid "Presses"
+msgstr "Stlačenia"
+
+#: src/ui/StatsPage.svelte
+msgid "Median time"
+msgstr "Medián času"
+
+#. 0: Math.round(key.medianMs)
+#: src/ui/StatsPage.svelte
+msgid "{0} ms"
+msgstr "{0} ms"
+
+#: src/ui/StatsPage.svelte
+msgid "Tricky combinations"
+msgstr "Záludné kombinácie"
+
+#: src/ui/StatsPage.svelte
+msgid "Letter combinations that trip you up most"
+msgstr "Kombinácie písmen, o ktoré najčastejšie zakopneš"
+
+#. 0: percent(combo.errorRate); 1: combo.medianMs === undefined ? '' \\: `, ${Math.round(combo.medianMs)} ms`
+#: src/ui/StatsPage.svelte
+msgid "{0} slips{1}"
+msgstr "Chyby {0}{1}"
+
+#: src/ui/StatsPage.svelte
+msgid "Type a few more pages to find the letter pairs that slow you down."
+msgstr "Napíš ešte pár strán a nájdeme dvojice písmen, ktoré ťa brzdia."
+
+#: src/ui/StatsPage.svelte
+msgid "Combinations cover all your typing, not only this date range."
+msgstr "Kombinácie zahŕňajú všetko tvoje písanie, nielen toto obdobie."
+
+#: src/ui/StatsPage.svelte
+msgid "Loading statistics…"
+msgstr "Načítavam štatistiky…"
+
+#: src/ui/StatsPage.svelte
+msgid "Could not load statistics"
+msgstr "Štatistiky sa nepodarilo načítať"
+
+#: src/ui/BookCard.svelte
+#: src/ui/BookPage.svelte
+#: src/ui/LibraryPage.svelte
+msgid "Uploaded"
+msgstr "Nahrané"
+
+#: src/ui/BookPage.svelte
+msgid "Done"
+msgstr "Hotovo"
+
+#: src/ui/DownloadButton.svelte
+msgid "Download"
+msgstr "Stiahnuť"
+
+#: src/ui/DownloadButton.svelte
+msgid "Downloading…"
+msgstr "Sťahujem…"
+
+#: src/ui/DownloadButton.svelte
+msgid "Downloaded"
+msgstr "Stiahnuté"
+
+#: src/ui/GoogleSync.svelte
+msgid "Account"
+msgstr "Účet"
+
+#: src/ui/LibraryPage.svelte
+msgid "Built-in"
+msgstr "Vstavané"
+
+#: src/ui/SessionChart.svelte
+msgid "Time"
+msgstr "Čas"
+
+#: src/ui/StatsPage.svelte
+msgid "Date"
+msgstr "Dátum"
+
+#: src/ui/App.svelte
+msgid "Stats"
+msgstr "Štatistiky"
+
+#: src/ui/LibraryPage.svelte
+msgid "All"
+msgstr "Všetko"
+
+#: src/ui/App.svelte
+msgid "About"
+msgstr "O projekte"
+
+#: src/ui/App.svelte
+msgid " before removing local copies"
+msgstr ", skôr než odstrániš lokálne kópie"
+
+#: src/ui/StatsPage.svelte
+msgid " and keys"
+msgstr " a klávesy"
+
+#: src/ui/StatsPage.svelte
+msgid "No typing in this chapter"
+msgstr "V tejto kapitole sa zatiaľ nepísalo"
+
+#: src/ui/StatsPage.svelte
+msgid "No typing in this range"
+msgstr "V tomto období sa nepísalo"
+
+#: src/ui/StatsPage.svelte
+msgid "Darker keys are slower."
+msgstr "Tmavšie klávesy sú pomalšie."
+
+#: src/ui/StatsPage.svelte
+msgid "Darker keys slipped more often."
+msgstr "Na tmavších klávesoch bolo viac chýb."
+
+#. 0: keyShade === 'speed' ? 'Darker keys are slower.' \\: 'Darker keys slipped more often.'
+#: src/ui/StatsPage.svelte
+msgid "{0} Keys with fewer than 20 presses stay plain."
+msgstr "{0} Klávesy s menej ako 20 stlačeniami zostávajú bez farby."
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SettingsPanel.svelte
+msgid "Appearance"
+msgstr "Vzhľad"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Typing and caret"
+msgstr "Písanie a kurzor"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Progress and pacing"
+msgstr "Postup a tempo"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SettingsPanel.svelte
+msgid "Sound"
+msgstr "Zvuk"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SettingsPanel.svelte
+msgid "Settings file"
+msgstr "Súbor nastavení"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Auto"
+msgstr "Automaticky"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Dark"
+msgstr "Tmavý"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Light"
+msgstr "Svetlý"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SettingsPanel.svelte
+msgid "Color scheme"
+msgstr "Farebná schéma"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Custom colors"
+msgstr "Vlastné farby"
+
+#: src/ui/SettingsPanel.svelte
+msgid "I-beam"
+msgstr "Zvislá čiara"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Block"
+msgstr "Blok"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Underline"
+msgstr "Podčiarknutie"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Smooth"
+msgstr "Plynulý"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Jumping"
+msgstr "Skokový"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Steady"
+msgstr "Stály"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Blinking"
+msgstr "Blikajúci"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Average"
+msgstr "Priemer"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Last minute"
+msgstr "Posledná minúta"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Literata (default)"
+msgstr "Literata (predvolené)"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Sans serif"
+msgstr "Bezpätkové"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Monospace"
+msgstr "Neproporcionálne"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Default"
+msgstr "Predvolená"
+
+#: src/ui/SettingsPanel.svelte
+msgid "High contrast"
+msgstr "Vysoký kontrast"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Sepia"
+msgstr "Sépia"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Green"
+msgstr "Zelená"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Blue"
+msgstr "Modrá"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Purple"
+msgstr "Fialová"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Red"
+msgstr "Červená"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Yellow"
+msgstr "Žltá"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Gray"
+msgstr "Sivá"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Olive"
+msgstr "Olivová"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Orange"
+msgstr "Oranžová"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Pink"
+msgstr "Ružová"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Crimson"
+msgstr "Karmínová"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Neon"
+msgstr "Neónová"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Pastel"
+msgstr "Pastelová"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Background color"
+msgstr "Farba pozadia"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Page text color"
+msgstr "Farba textu stránky"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Text color"
+msgstr "Farba textu"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Typed text color"
+msgstr "Farba napísaného textu"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Next word color"
+msgstr "Farba ďalšieho slova"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Caret color"
+msgstr "Farba kurzora"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Error text color"
+msgstr "Farba chybného textu"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Error background"
+msgstr "Pozadie chýb"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Word praise color"
+msgstr "Farba pochvaly"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Label color"
+msgstr "Farba popisov"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Button and link color"
+msgstr "Farba tlačidiel a odkazov"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Hairline color"
+msgstr "Farba deliacich čiar"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Exported settings."
+msgstr "Nastavenia exportované."
+
+#. 0: fileName
+#: src/ui/SettingsPanel.svelte
+msgid "{0} is not a settings file."
+msgstr "{0} nie je súbor nastavení."
+
+#. 0: fileName
+#: src/ui/SettingsPanel.svelte
+msgid "Settings from {0} replace all current settings. Export first to keep them."
+msgstr "Nastavenia zo súboru {0} nahradia všetky súčasné nastavenia. Ak ich chcete zachovať, najprv ich exportujte."
+
+#: src/ui/SettingsPanel.svelte
+msgid "Import cancelled."
+msgstr "Import zrušený."
+
+#. 0: fileName
+#: src/ui/SettingsPanel.svelte
+msgid "Imported settings from {0}."
+msgstr "Nastavenia importované zo súboru {0}."
+
+#: src/ui/SettingsPanel.svelte
+msgid "Close settings"
+msgstr "Zavrieť nastavenia"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SettingsPanel.svelte
+msgid "Search settings"
+msgstr "Hľadať v nastaveniach"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Theme"
+msgstr "Motív"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Palette"
+msgstr "Paleta"
+
+#. 0: label
+#: src/ui/SettingsPanel.svelte
+msgid "Reset {0}"
+msgstr "Obnoviť: {0}"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Reset to theme color"
+msgstr "Vrátiť farbu motívu"
+
+#: src/ui/SettingsPanel.svelte
+msgid "The quick fox 123"
+msgstr "Kŕdeľ ďatľov 123"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Font"
+msgstr "Písmo"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Smaller text"
+msgstr "Menší text"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Larger text"
+msgstr "Väčší text"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Text size"
+msgstr "Veľkosť textu"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Line width"
+msgstr "Šírka riadka"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Word spacing"
+msgstr "Medzery medzi slovami"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Letter spacing"
+msgstr "Medzery medzi písmenami"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Text"
+msgstr "Text"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Return symbols"
+msgstr "Symboly konca riadka"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Space marks"
+msgstr "Značky medzier"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Next word"
+msgstr "Ďalšie slovo"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SetupDialog.svelte
+msgid "Word speed praise"
+msgstr "Pochvala za rýchlosť slova"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SetupDialog.svelte
+msgid "Errors"
+msgstr "Chyby"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/VisibilityField.svelte
+msgid "ASCII stand-ins"
+msgstr "Náhrady v ASCII"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Caret shape"
+msgstr "Tvar kurzora"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Caret movement"
+msgstr "Pohyb kurzora"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Caret blink"
+msgstr "Blikanie kurzora"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/typing.ts
+msgid "Typing"
+msgstr "Písanie"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Caret"
+msgstr "Kurzor"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Page and chapter"
+msgstr "Strana a kapitola"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SetupDialog.svelte
+msgid "Chapter progress"
+msgstr "Postup kapitolou"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SetupDialog.svelte
+msgid "WPM and accuracy"
+msgstr "WPM a presnosť"
+
+#: src/ui/SettingsPanel.svelte
+msgid "WPM"
+msgstr "WPM"
+
+#: src/ui/SettingsPanel.svelte
+#: src/ui/SetupDialog.svelte
+msgid "Error count"
+msgstr "Počet chýb"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Ghost cursor"
+msgstr "Kurzor ducha"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Ghost pace"
+msgstr "Tempo ducha"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Pacing"
+msgstr "Tempo"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Key sound"
+msgstr "Zvuk kláves"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Metronome"
+msgstr "Metronóm"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Export"
+msgstr "Exportovať"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Import<0/>"
+msgstr "Importovať<0/>"
+
+#: src/ui/SettingsPanel.svelte
+msgid "JSON file"
+msgstr "Súbor JSON"
+
+#: src/ui/SettingsPanel.svelte
+msgid "No setting matches."
+msgstr "Žiadne nastavenie nezodpovedá."
+
+#: src/ui/SettingsPanel.svelte
+msgid "Replace settings"
+msgstr "Nahradiť nastavenia"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Replace settings?"
+msgstr "Nahradiť nastavenia?"
+
+#: src/ui/SetupDialog.svelte
+msgid "Close setup"
+msgstr "Zavrieť úvodné nastavenie"
+
+#: src/ui/SetupDialog.svelte
+msgid "What would you like to see while typing?"
+msgstr "Čo chcete pri písaní vidieť?"
+
+#: src/ui/SetupDialog.svelte
+msgid "Distraction free<0/>"
+msgstr "Bez rozptyľovania<0/>"
+
+#: src/ui/SetupDialog.svelte
+msgid "With errors<0/>"
+msgstr "S chybami<0/>"
+
+#: src/ui/SetupDialog.svelte
+msgid "<0/> wpm"
+msgstr "<0/> WPM"
+
+#: src/ui/SetupDialog.svelte
+msgid "<0/> accuracy"
+msgstr "<0/> presnosť"
+
+#: src/ui/SetupDialog.svelte
+msgid "<0/> errors"
+msgstr "<0/> chyby"
+
+#: src/ui/SetupDialog.svelte
+#: src/ui/VisibilityField.svelte
+msgid "Chapter 1"
+msgstr "Kapitola 1"
+
+#: src/ui/VisibilityField.svelte
+msgid "On"
+msgstr "Zap."
+
+#: src/ui/VisibilityField.svelte
+msgid "Show"
+msgstr "Zobraziť"
+
+#: src/ui/VisibilityField.svelte
+msgid "Off"
+msgstr "Vyp."
+
+#: src/ui/VisibilityField.svelte
+msgid "Hide"
+msgstr "Skryť"
+
+#: src/ui/VisibilityField.svelte
+msgid "Current and previous word"
+msgstr "Aktuálne a predchádzajúce slovo"
+
+#: src/ui/VisibilityField.svelte
+msgid "Last word"
+msgstr "Posledné slovo"
+
+#: src/ui/VisibilityField.svelte
+msgid "Last word only"
+msgstr "Len posledné slovo"
+
+#: src/ui/VisibilityField.svelte
+msgid "Page 3 of 12"
+msgstr "Strana 3 z 12"
+
+#: src/ui/VisibilityField.svelte
+#: src/ui/typing.ts
+msgid "wpm"
+msgstr "WPM"
+
+#: src/ui/VisibilityField.svelte
+#: src/ui/typing.ts
+msgid "accuracy"
+msgstr "presnosť"
+
+#: src/ui/VisibilityField.svelte
+msgid "errors"
+msgstr "chyby"
+
+#: src/ui/VisibilityField.svelte
+msgid "About ASCII stand-ins"
+msgstr "O náhradách v ASCII"
+
+#: src/ui/VisibilityField.svelte
+msgid "Help"
+msgstr "Pomocník"
+
+#: src/ui/VisibilityField.svelte
+msgid "On: a plain keyboard key counts for a typographic character. Off: type each character exactly."
+msgstr "Zap.: obyčajná klávesa platí za typografický znak. Vyp.: každý znak napíšte presne."
+
+#. 0: Object.keys(standIns).length
+#: src/ui/VisibilityField.svelte
+msgid "{0} characters in total."
+msgstr "Celkom {0} znakov."
+
+#. 0: label
+#: src/ui/VisibilityField.svelte
+msgid "Preview {0}"
+msgstr "Náhľad: {0}"
+
+#: src/ui/VisibilityField.svelte
+msgid "Preview"
+msgstr "Náhľad"
+
+#. 0: label
+#: src/ui/VisibilityField.svelte
+msgid "{0} preview"
+msgstr "Náhľad: {0}"
+
+#: src/ui/SettingsPanel.svelte
+msgid "2–3 star badge color"
+msgstr "Farba odznaku 2–3 hviezd"
+
+#: src/ui/SettingsPanel.svelte
+msgid "2–3 star symbol color"
+msgstr "Farba symbolu 2–3 hviezd"
+
+#: src/ui/SettingsPanel.svelte
+msgid "Tempo"
+msgstr "Takt"
+
+#: src/ui/VisibilityField.svelte
+msgid "Recent"
+msgstr "Nedávne"
+
+#: src/ui/VisibilityField.svelte
+msgid " or "
+msgstr " alebo "
+
+#. 0: Math.round(speed([chapter]).wpm); 1: errorRate
+#: src/ui/typing.ts
+msgid "{0} WPM · {1} error rate"
+msgstr "{0} WPM · chybovosť {1}"
+
+#. 0: String(error)
+#. 0: String(failure)
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Could not save progress: {0}"
+msgstr "Postup sa nepodarilo uložiť: {0}"
+
+#: src/ui/typing.ts
+msgid "Storage full. Progress saved. Free space to save statistics."
+msgstr "Úložisko je plné. Postup je uložený. Na uloženie štatistík uvoľnite miesto."
+
+#. 0: reader.currentPage(); 1: totalPages
+#: src/ui/typing.ts
+msgid "Page {0} of {1}"
+msgstr "Strana {0} z {1}"
+
+#: src/ui/typing.ts
+msgid "Counting pages…"
+msgstr "Počítanie strán…"
+
+#. 0: index + 1; 1: book.chapters.length
+#: src/ui/typing.ts
+msgid "Chapter {0} of {1}"
+msgstr "Kapitola {0} z {1}"
+
+#. 0: chapterIndex + 1
+#: src/ui/typing.ts
+msgid "Chapter {0} complete"
+msgstr "Kapitola {0} dokončená"
+
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Next chapter"
+msgstr "Ďalšia kapitola"
+
+#: src/ui/typing.ts
+msgid "Back to chapters"
+msgstr "Späť na kapitoly"
+
+#. 0: String(error)
+#: src/ui/typing.ts
+msgid "Could not load book: {0}"
+msgstr "Knihu sa nepodarilo načítať: {0}"
+
+#. 0: String(error)
+#: src/ui/typing.ts
+msgid "Could not load progress: {0}"
+msgstr "Postup sa nepodarilo načítať: {0}"
+
+#. 0: chapter.title; 1: share
+#: src/ui/typing.ts
+msgid "The saved position in “{0}” was not found in the updated text. Resume at the paragraph near {1}% of the chapter, or start it over?"
+msgstr "Uložená pozícia v „{0}“ sa v aktualizovanom texte nenašla. Pokračovať odsekom okolo {1} % kapitoly, alebo kapitolu začať odznova?"
+
+#. 0: share
+#: src/ui/typing.ts
+msgid "Resume near {0}%"
+msgstr "Pokračovať okolo {0} %"
+
+#: src/ui/typing.ts
+msgid "Typing resumed."
+msgstr "Písanie pokračuje."
+
+#: src/ui/typing.ts
+msgid "Close other Zen-type tabs to finish the update."
+msgstr "Na dokončenie aktualizácie zatvorte ostatné karty Zen-type."
+
+#. 0: String(error)
+#: src/ui/typing.ts
+msgid "Could not start the chapter over: {0}"
+msgstr "Kapitolu sa nepodarilo začať odznova: {0}"
+
+#. 0: opening
+#: src/ui/typing.ts
+msgid "Typing continues at “{0}” Untyped text before it shows as skipped, not as errors. Text typed after its start shows as not typed; your statistics keep it."
+msgstr "Písanie pokračuje od „{0}“ Nenapísaný text pred týmto miestom sa počíta ako preskočený, nie ako chyby. Text napísaný za týmto miestom sa počíta ako nenapísaný; štatistiky si ho ponechajú."
+
+#. 0: String(error)
+#: src/ui/typing.ts
+msgid "Could not start typing here: {0}"
+msgstr "Písanie tu nemožno začať: {0}"
+
+#. 0: chapter; 0: chapter
+#: src/ui/session.ts
+msgid "You typed # page of Chapter {0}."
+msgid_plural "You typed # pages of Chapter {0}."
+msgstr[0] "Napísali ste # stranu z kapitoly {0}."
+msgstr[1] "Napísali ste # strany z kapitoly {0}."
+msgstr[2] "Napísali ste # strany z kapitoly {0}."
+msgstr[3] "Napísali ste # strán z kapitoly {0}."
+
+#. 0: chapter; 0: chapter
+#: src/ui/session.ts
+msgid "You typed # word of Chapter {0}."
+msgid_plural "You typed # words of Chapter {0}."
+msgstr[0] "Napísali ste # slovo z kapitoly {0}."
+msgstr[1] "Napísali ste # slová z kapitoly {0}."
+msgstr[2] "Napísali ste # slova z kapitoly {0}."
+msgstr[3] "Napísali ste # slov z kapitoly {0}."
+
+#: src/ui/typing.ts
+msgid "Menu"
+msgstr "Ponuka"
+
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "More"
+msgstr "Viac"
+
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Fullscreen"
+msgstr "Celá obrazovka"
+
+#: src/ui/typing.ts
+msgid "Reload"
+msgstr "Načítať znova"
+
+#: src/ui/typing.ts
+msgid "Open"
+msgstr "Otvoriť"
+
+#: src/ui/typing.ts
+msgid "‹ Previous"
+msgstr "‹ Predchádzajúca"
+
+#: src/ui/typing.ts
+msgid "Page"
+msgstr "Strana"
+
+#: src/ui/typing.ts
+msgid "Percent"
+msgstr "Percentá"
+
+#: src/ui/typing.ts
+msgid "Destination"
+msgstr "Cieľ"
+
+#: src/ui/typing.ts
+msgid "Go"
+msgstr "Prejsť"
+
+#: src/ui/typing.ts
+msgid "of …"
+msgstr "z …"
+
+#. 0: count
+#: src/ui/typing.ts
+msgid "of {0}"
+msgstr "z {0}"
+
+#: src/ui/typing.ts
+msgid "Saving…"
+msgstr "Ukladá sa…"
+
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "error"
+msgid_plural "errors"
+msgstr[0] "chyba"
+msgstr[1] "chyby"
+msgstr[2] "chyby"
+msgstr[3] "chýb"
+
+#: src/ui/typing.ts
+msgid "Zen-type home"
+msgstr "Domov na Zen-type"
+
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Start chapter over"
+msgstr "Začať kapitolu odznova"
+
+#: src/ui/typing.ts
+msgid "This book is open for typing in another tab."
+msgstr "Táto kniha je otvorená na písanie na inej karte."
+
+#: src/ui/typing.ts
+msgid "Continue here"
+msgstr "Pokračovať tu"
+
+#: src/ui/typing.ts
+msgid "Zen-type was updated in another tab."
+msgstr "Zen-type bol aktualizovaný na inej karte."
+
+#: src/ui/typing.ts
+msgid "PDF page size"
+msgstr "Veľkosť strany PDF"
+
+#: src/ui/typing.ts
+msgid "Drag to resize or collapse the PDF page"
+msgstr "Ťahaním zmeníte veľkosť strany PDF alebo ju zbalíte"
+
+#: src/ui/typing.ts
+msgid "Book text"
+msgstr "Text knihy"
+
+#: src/ui/typing.ts
+msgid "Type the book text"
+msgstr "Odpíšte text knihy"
+
+#: src/ui/typing.ts
+msgid "Caps Lock is on."
+msgstr "Caps Lock je zapnutý."
+
+#: src/ui/typing.ts
+msgid "F2 reads the current sentence. Escape opens the menu."
+msgstr "F2 prečíta aktuálnu vetu. Escape otvorí ponuku."
+
+#: src/ui/typing.ts
+msgid "Previous page"
+msgstr "Predchádzajúca strana"
+
+#: src/ui/typing.ts
+msgid "Table of contents and page navigation"
+msgstr "Obsah a prechod na stranu"
+
+#: src/ui/typing.ts
+msgid "Back to typing"
+msgstr "Späť k písaniu"
+
+#: src/ui/typing.ts
+#: src/ui/typing.ts
+msgid "Start typing here"
+msgstr "Začať písať tu"
+
+#: src/ui/typing.ts
+msgid "Next page"
+msgstr "Ďalšia strana"
+
+#: src/ui/typing.ts
+msgid "Click the text to type. Press Enter at the end of each paragraph."
+msgstr "Kliknite na text a píšte. Na konci každého odseku stlačte Enter."
+
+#: src/ui/typing.ts
+msgid "Table of contents"
+msgstr "Obsah"
+
+#: src/ui/typing.ts
+msgid "Close navigation"
+msgstr "Zavrieť navigáciu"
+
+#: src/ui/typing.ts
+msgid "Previous chapter"
+msgstr "Predchádzajúca kapitola"
+
+#: src/ui/typing.ts
+msgid "Next ›"
+msgstr "Ďalšia ›"
+
+#: src/ui/typing.ts
+msgid "Go to"
+msgstr "Prejsť na"
+
+#: src/ui/typing.ts
+msgid "Press any key or click to continue."
+msgstr "Pokračujte stlačením ľubovoľného klávesu alebo kliknutím."
+
+#: src/ui/typing.ts
+msgid "Start chapter over?"
+msgstr "Začať kapitolu odznova?"
+
+#: src/ui/typing.ts
+msgid "Your position goes back to the chapter start, and chapter statistics count only new typing. Typing statistics keep every session."
+msgstr "Vaša pozícia sa vráti na začiatok kapitoly a štatistiky kapitoly počítajú len nové písanie. Štatistiky písania si ponechajú každú reláciu."
+
+#: src/ui/typing.ts
+msgid "Start over"
+msgstr "Začať odznova"
+
+#: src/ui/typing.ts
+msgid "Start typing here?"
+msgstr "Začať písať tu?"
+
+#: src/ui/typing.ts
+msgid "Book text changed"
+msgstr "Text knihy sa zmenil"
