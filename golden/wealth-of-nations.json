@@ -2,8 +2,8 @@
 	"title": "An Inquiry into the Nature and Causes of the Wealth of Nations",
 	"author": "Adam Smith",
 	"language": "en",
-	"textHash": "b17e609140f90169aa2dc3aa1157e9981dd405084af10b892806a35e010c53e1",
-	"length": 2209178,
+	"textHash": "e1e2766d2f94aae4890183579a3ab87ebf00ffebf5aef1b4fd98f7a13aac3cdd",
+	"length": 2209176,
 	"chapters": [
 		[
 			"An Inquiry into the Nature and Causes of the Wealth of Nations, INTRODUCTION AND PLAN OF THE WORK.",
@@ -258,92 +258,92 @@
 		[
 			"APPENDIX TO BOOK IV",
 			1566655,
-			1570332
+			1570330
 		],
 		[
 			"BOOK V. OF THE REVENUE OF THE SOVEREIGN OR COMMONWEALTH, CHAPTER I. OF THE EXPENSES OF THE SOVEREIGN OR COMMONWEALTH., PART I. Of the Expense of Defence.",
-			1570333,
-			1612807
+			1570331,
+			1612805
 		],
 		[
 			"PART II. Of the Expense of Justice",
-			1612808,
-			1644186
+			1612806,
+			1644184
 		],
 		[
 			"PART III. Of the Expense of public Works and public Institutions. (1/4)",
-			1644187,
-			1700378
+			1644185,
+			1700376
 		],
 		[
 			"PART III. Of the Expense of public Works and public Institutions. (2/4)",
-			1700379,
-			1754953
+			1700377,
+			1754951
 		],
 		[
 			"PART III. Of the Expense of public Works and public Institutions. (3/4)",
-			1754954,
-			1811656
+			1754952,
+			1811654
 		],
 		[
 			"PART III. Of the Expense of public Works and public Institutions. (4/4)",
-			1811657,
-			1866820
+			1811655,
+			1866818
 		],
 		[
 			"PART IV. Of the Expense of supporting the Dignity of the Sovereign.",
-			1866821,
-			1867967
+			1866819,
+			1867965
 		],
 		[
 			"CONCLUSION.",
-			1867968,
-			1871654
+			1867966,
+			1871652
 		],
 		[
 			"CHAPTER II. OF THE SOURCES OF THE GENERAL OR PUBLIC REVENUE OF THE SOCIETY.",
-			1871655,
-			1872198
+			1871653,
+			1872196
 		],
 		[
 			"PART I. Of the Funds, or Sources, of Revenue, which may peculiarly belong to the Sovereign or Commonwealth.",
-			1872199,
-			1892056
+			1872197,
+			1892054
 		],
 		[
 			"PART II. Of Taxes. (1/2)",
-			1892057,
-			1935765
+			1892055,
+			1935763
 		],
 		[
 			"PART II. Of Taxes. (2/2)",
-			1935766,
-			1977507
+			1935764,
+			1977505
 		],
 		[
 			"APPENDIX TO ARTICLES I. AND II.—Taxes upon the Capital Value of Lands, Houses, and Stock. (1/3)",
-			1977508,
-			2019010
+			1977506,
+			2019008
 		],
 		[
 			"APPENDIX TO ARTICLES I. AND II.—Taxes upon the Capital Value of Lands, Houses, and Stock. (2/3)",
-			2019011,
-			2060719
+			2019009,
+			2060717
 		],
 		[
 			"APPENDIX TO ARTICLES I. AND II.—Taxes upon the Capital Value of Lands, Houses, and Stock. (3/3)",
-			2060720,
-			2102411
+			2060718,
+			2102409
 		],
 		[
 			"CHAPTER III. OF PUBLIC DEBTS. (1/2)",
-			2102412,
-			2155936
+			2102410,
+			2155934
 		],
 		[
 			"CHAPTER III. OF PUBLIC DEBTS. (2/2)",
-			2155937,
-			2209178
+			2155935,
+			2209176
 		]
 	],
 	"splits": 0,
@@ -356,7 +356,7 @@
 	"warnings": {
 		"markup-like character": 139,
 		"all caps run of 4+ words": 38,
-		"hyphen before space": 3,
+		"hyphen before space": 1,
 		"paragraph over 5000 chars": 4,
 		"unmapped letter à U+00E0": 1,
 		"unmapped letter é U+00E9": 8

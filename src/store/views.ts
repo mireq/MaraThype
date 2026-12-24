@@ -347,3 +347,29 @@ export function chapterRecordsSinceReset(records: readonly ChapterRecord[], rese
 	}
 	return result;
 }
+
+/**
+ * One header for the chapter report (U6.18): `sessions` back to back in start order, summed, with series buckets joined end to end.
+ * The joined series skips the time between sessions; the metronome histogram is left out.
+ */
+export function joinSessions(sessions: readonly SessionHeader[]): SessionHeader | undefined {
+	const sorted = sessions.toSorted((a, b) => a.startedAt - b.startedAt);
+	const first = sorted[0];
+	if (!first) return undefined;
+	const joined: SessionHeader = { ...first, activeMs: 0, errorsByType: {}, matchedChars: 0, latencyHistogram: [], series: { chars: [], errors: [], activeMs: [] } };
+	delete joined.beatPhaseHistogram;
+	for (const session of sorted) {
+		joined.activeMs += session.activeMs;
+		joined.matchedChars += session.matchedChars;
+		addErrorCounts(joined.errorsByType, session.errorsByType);
+		session.latencyHistogram.forEach((count, index) => joined.latencyHistogram[index] = (joined.latencyHistogram[index] ?? 0) + count);
+		const { chars, errors, activeMs } = session.series;
+		const length = Math.max(chars.length, errors.length, activeMs.length);
+		for (let i = 0; i < length; i++) {
+			joined.series.chars.push(chars[i] ?? 0);
+			joined.series.errors.push(errors[i] ?? 0);
+			joined.series.activeMs.push(activeMs[i] ?? 0);
+		}
+	}
+	return joined;
+}

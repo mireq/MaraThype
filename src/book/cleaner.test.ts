@@ -242,6 +242,11 @@ test('normalizes ligatures and double hyphens and reads leaf divs with line brea
 	assert.equal(book.text, 'Chapter I\nfine — done --- ok\nRoses red,\nviolets blue.');
 });
 
+test('joins line-break hyphens except before a suspended compound', async () => {
+	const book = await cleanAndParse(epub('<h2>Chapter I</h2><p>An arm-\nchair, the fore- and main-sails, two- or three-men, Anglo- Saxon, žltý- čierny.</p>'), parser);
+	assert.equal(book.text, 'Chapter I\nAn arm-chair, the fore- and main-sails, two- or three-men, Anglo- Saxon, žltý-čierny.');
+});
+
 test('skips non-linear spine items and text after the Project Gutenberg end marker', async () => {
 	const files = epubFiles('<p>Cover notes</p>', '<p>*** START OF THE PROJECT GUTENBERG EBOOK X ***</p><h2>Chapter I</h2><p>Story.</p><p>*** END OF THE PROJECT GUTENBERG EBOOK X ***</p><p>Licence.</p>');
 	files['book/content.opf'] = strToU8(strFromU8(files['book/content.opf']!).replace('<itemref idref="p0"/>', '<itemref idref="p0" linear="no"/>'));

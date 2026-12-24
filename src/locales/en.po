@@ -703,9 +703,8 @@ msgstr "Share"
 msgid "What went wrong at each slip, compared with the book text."
 msgstr "What went wrong at each slip, compared with the book text."
 
-#: src/ui/SessionDialog.svelte
-msgid "<0/>No slips in this session."
-msgstr "<0/>No slips in this session."
+#~ msgid "<0/>No slips in this session."
+#~ msgstr "<0/>No slips in this session."
 
 #: src/ui/SessionDialog.svelte
 msgid "Loading the session…"
@@ -1473,10 +1472,8 @@ msgstr "Recent"
 msgid " or "
 msgstr " or "
 
-#. 0: Math.round(speed([chapter]).wpm); 1: errorRate
-#: src/ui/typing.ts
-msgid "{0} WPM · {1} error rate"
-msgstr "{0} WPM · {1} error rate"
+#~ msgid "{0} WPM · {1} error rate"
+#~ msgstr "{0} WPM · {1} error rate"
 
 #. 0: String(error)
 #. 0: String(failure)
@@ -1503,17 +1500,17 @@ msgstr "Counting pages…"
 msgid "Chapter {0} of {1}"
 msgstr "Chapter {0} of {1}"
 
-#. 0: chapterIndex + 1
-#: src/ui/typing.ts
+#. 0: chapter.index + 1
+#: src/ui/SessionDialog.svelte
 msgid "Chapter {0} complete"
 msgstr "Chapter {0} complete"
 
-#: src/ui/typing.ts
+#: src/ui/SessionDialog.svelte
 #: src/ui/typing.ts
 msgid "Next chapter"
 msgstr "Next chapter"
 
-#: src/ui/typing.ts
+#: src/ui/SessionDialog.svelte
 msgid "Back to chapters"
 msgstr "Back to chapters"
 
@@ -1625,7 +1622,7 @@ msgstr "of …"
 msgid "of {0}"
 msgstr "of {0}"
 
-#: src/ui/typing.ts
+#: src/ui/SessionDialog.svelte
 msgid "Saving…"
 msgstr "Saving…"
 
@@ -1726,9 +1723,8 @@ msgstr "Next ›"
 msgid "Go to"
 msgstr "Go to"
 
-#: src/ui/typing.ts
-msgid "Press any key or click to continue."
-msgstr "Press any key or click to continue."
+#~ msgid "Press any key or click to continue."
+#~ msgstr "Press any key or click to continue."
 
 #: src/ui/typing.ts
 msgid "Start chapter over?"
@@ -1749,3 +1745,23 @@ msgstr "Start typing here?"
 #: src/ui/typing.ts
 msgid "Book text changed"
 msgstr "Book text changed"
+
+#: src/ui/SessionDialog.svelte
+msgid "Press any key to continue."
+msgstr "Press any key to continue."
+
+#: src/ui/SessionDialog.svelte
+msgid "No saved typing in this chapter."
+msgstr "No saved typing in this chapter."
+
+#: src/ui/SessionDialog.svelte
+msgid "Totals for every session of this chapter."
+msgstr "Totals for every session of this chapter."
+
+#: src/ui/SessionDialog.svelte
+msgid "No slips in this chapter."
+msgstr "No slips in this chapter."
+
+#: src/ui/SessionDialog.svelte
+msgid "No slips in this session."
+msgstr "No slips in this session."

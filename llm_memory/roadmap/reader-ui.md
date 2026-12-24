@@ -22,7 +22,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 15. [ ] U13 Live aids (9 of 10) — S9.5 records beat timing. U13.4 can use it.
 16. [x] U15 Word speed praise (7 of 7) — [diary](../diary/2026-12-22_word_praise.md)
 17. [ ] U12 Statistics charts (10 of 12) — only the suggested U12.5 drill remains. — [diary](../diary/2026-12-23_roadmap.md)
-18. [ ] U14 Mobile layout (3 of 4) — touch navigation remains in reader mode.
+18. [x] U14 Mobile layout (4 of 4) — Unchecked: touch reader mode on a real phone. — [diary](../diary/2026-12-24_touch_reader.md)
 19. [ ] U9 Test automation (0 of 7) — grows with each epic; the full cross-browser matrix is last.
 20. [ ] U19 Translation support (1 of 3) — Wuchale chosen for the app.
 
@@ -160,7 +160,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
     - [x] Library filter control for built-in and uploaded books. Decision: shown only when the library has more than one language (Claude). — [diary](../diary/2026-12-24_book_language.md)
 - [x] U6.16 Make the landing page preview clickable. Open the exact book and chapter shown, ready for typing. — [diary](../diary/2026-12-18_landing_preview.md)
 - [x] U6.17 Reset statistics for one chapter without affecting other chapters. “Start chapter over” also resets that chapter’s position. Overall statistics retain every session. — [diary](../diary/2026-12-23_roadmap.md)
-- [ ] U6.18 Chapter end shows session statistics like the U12.8 window: summary, speed and slips chart, kinds of slips (user, 2026-12-23) (needs U6.12, U12.8). Decision: covers the whole chapter across all its sessions and replaces the U6.12 WPM and error rate (user, 2026-12-23).
+- [x] U6.18 Chapter end shows session statistics like the U12.8 window: summary, speed and slips chart, kinds of slips (user, 2026-12-23) (needs U6.12, U12.8). Decision: covers the whole chapter across all its sessions and replaces the U6.12 WPM and error rate (user, 2026-12-23). Decision: a chapter change starts a new session, so each session lies in one chapter. Unchecked: a real typed chapter end, dark mode, narrow width. — [diary](../diary/2026-12-24_chapter_end_report.md)
 
 ## U7. Accessibility
 - [x] U7.1 All screens keyboard-only operable; visible focus ring; logical tab order. — [diary](../diary/2026-12-23_accessibility.md)

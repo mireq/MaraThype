@@ -1,19 +1,32 @@
 <script lang="ts">
-	import { loadBook } from '../book/books.ts';
+	import { loadBook, loadRemaps } from '../book/books.ts';
 	import type { ErrorType } from '../store/stats.ts';
-	import { loadSession } from '../store/storage.ts';
-	import { errorTypeBreakdown, progressPoints } from '../store/views.ts';
+	import { loadBookSessions, loadChapterResets, loadSession, type SessionHeader } from '../store/storage.ts';
+	import { errorTypeBreakdown, joinSessions, progressPoints, sessionInChapter } from '../store/views.ts';
 	import { parseRoute, routeHash, type Route } from './router.ts';
 	import SessionChart from './SessionChart.svelte';
 
+	/** Chapter end (U6.18): the report covers every session of the chapter once `saved` settles; any key continues. */
+	interface ChapterEnd { bookId: string; index: number; saved: Promise<void>; last: boolean; oncontinue: () => void }
 	// The shell remounts the popup when the session id changes.
-	let { revision, sessionId, onclose }: { revision: number; sessionId: string | undefined; onclose: () => void } = $props();
+	let { revision = 0, sessionId, chapter, onclose }: { revision?: number; sessionId?: string | undefined; chapter?: ChapterEnd; onclose: () => void } = $props();
 	let dialog: HTMLDialogElement;
+	let continueButton: HTMLButtonElement | undefined = $state();
 
 	const ERROR_LABELS: Record<ErrorType, string> = { substitution: 'Wrong letter', omission: 'Left out letter', insertion: 'Extra letter', transposition: 'Swapped letters', missedSpace: 'Missed space', extraSpace: 'Extra space' };
 
+	async function loadChapter({ bookId, index, saved }: ChapterEnd): Promise<SessionHeader | undefined> {
+		await saved;
+		const [book, remaps, resets] = await Promise.all([loadBook(bookId), loadRemaps(bookId), loadChapterResets(bookId)]);
+		const entry = book.chapters[index];
+		if (!entry) throw new Error(`The book has no chapter ${index + 1}`);
+		// Starting the chapter over drops earlier sessions from the chapter view, as on the statistics page.
+		const sessions = await loadBookSessions(bookId, resets.get(index) ?? -Infinity);
+		return joinSessions(sessions.filter(session => sessionInChapter(session, book.textHash, entry, remaps)));
+	}
+
 	async function load() {
-		const session = await loadSession(sessionId);
+		const session = await (chapter ? loadChapter(chapter) : loadSession(sessionId));
 		if (!session) return undefined;
 		let back: Route = { screen: 'book', bookId: session.bookId };
 		let place: string[] = [];
@@ -45,7 +58,18 @@
 		void next.then(() => { if (next === latest) page = next; }, console.error);
 	});
 
-	$effect(() => dialog.showModal());
+	$effect(() => {
+		dialog.showModal();
+		// The first focusable element is a link, so Enter would leave the chapter end.
+		continueButton?.focus({ preventScroll: true });
+	});
+
+	function continueOnKey(event: KeyboardEvent) {
+		// Shift+Tab moves focus and browser shortcuts stay; Enter and Space activate the focused link, summary or button.
+		if (!chapter || event.key === 'Tab' || event.key === 'Shift' || event.ctrlKey || event.metaKey || event.altKey || (event.target !== dialog && (event.key === 'Enter' || event.key === ' '))) return;
+		event.preventDefault();
+		if (!event.repeat) chapter.oncontinue();
+	}
 
 	const dateTime = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' });
 	const percent = (share: number): string => `${(share * 100).toFixed(1)}%`;
@@ -71,18 +95,28 @@
 	</p>
 {/snippet}
 
-<dialog class="session-dialog" bind:this={dialog} aria-labelledby="session-title" onclose={onclose}>
+<dialog class="session-dialog" bind:this={dialog} aria-labelledby="session-title" onclose={onclose} onkeydown={continueOnKey}>
 	<header>
-		<h2 id="session-title">Session statistics</h2>
-		<button class="close" type="button" aria-label="Close" onclick={() => dialog.close()}>
-			<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
-		</button>
+		{#if chapter}
+			<h2 id="session-title">Chapter {chapter.index + 1} complete</h2>
+		{:else}
+			<h2 id="session-title">Session statistics</h2>
+			<button class="close" type="button" aria-label="Close" onclick={() => dialog.close()}>
+				<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+			</button>
+		{/if}
 	</header>
+	{#if chapter}
+		<div class="continue">
+			<button class="button" type="button" bind:this={continueButton} onclick={chapter.oncontinue}>{chapter.last ? 'Back to chapters' : 'Next chapter'}</button>
+			<small class="muted">Press any key to continue.</small>
+		</div>
+	{/if}
 	{#await page}
-		<p class="muted" role="status">Loading the session…</p>
+		<p class="muted" role="status">{chapter ? 'Saving…' : 'Loading the session…'}</p>
 	{:then loaded}
 		{#if !loaded}
-			<p class="muted">No session yet. Type a line or two, then open this again.</p>
+			<p class="muted">{chapter ? 'No saved typing in this chapter.' : 'No session yet. Type a line or two, then open this again.'}</p>
 			{@render links()}
 		{:else}
 			{@const { session, back, place, totals, slips, errorTypes } = loaded}
@@ -96,7 +130,7 @@
 
 			<section class="stats__section" aria-labelledby="session-summary">
 				<h3 class="running-head" id="session-summary"><span class="running-head__number">§ 1</span><span class="running-head__title">Summary</span></h3>
-				<p class="muted">Totals for the whole session.</p>
+				<p class="muted">{chapter ? 'Totals for every session of this chapter.' : 'Totals for the whole session.'}</p>
 				<div class="stats__summary">
 					{@render stat(Math.round(session.activeMs / 60_000), 'Minutes typed', 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 3')}
 					{@render stat(totals ? Math.round(totals.wpm) : '·', 'WPM', 'M3 19a10 10 0 1 1 18 0M12 14l5-5M13 14a1 1 0 1 1-2 0 1 1 0 1 1 2 0')}
@@ -124,7 +158,7 @@
 						</tbody>
 					</table></div>
 				{:else}
-					<p class="no-slips"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></svg>No slips in this session.</p>
+					<p class="no-slips"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></svg>{chapter ? 'No slips in this chapter.' : 'No slips in this session.'}</p>
 				{/if}
 			</section>
 		{/if}
@@ -152,6 +186,7 @@
 	.stats__section { margin-block: var(--space-8) 0; }
 	.running-head { margin-bottom: var(--space-4); }
 	.running-head + p { margin-top: 0; }
+	.continue { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); margin-top: var(--space-4); }
 	.close { display: grid; place-items: center; flex: none; width: var(--space-10); height: var(--space-10); margin-right: calc(-1 * var(--space-2)); padding: 0; border: 0; background: none; font-size: var(--text-lg); color: inherit; cursor: pointer; }
 	.icon { flex: none; width: 1.2em; height: 1.2em; }
 	.metadata, p { margin-top: var(--space-4); font: var(--text-base)/1.45 var(--font-serif); }

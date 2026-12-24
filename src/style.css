@@ -1071,9 +1071,6 @@ dialog { width: min(var(--dialog-width), 100vw - 2 * var(--page-gutter)); max-he
 dialog[open] { display: flex; flex-direction: column; }
 dialog::backdrop { background: var(--backdrop-color); }
 dialog h2 { margin: 0 0 var(--space-4); font-size: var(--text-xl); }
-#chapter-end { text-align: center; gap: var(--space-4); }
-#chapter-end :is(h2, p) { margin: 0; }
-#chapter-result { font: 500 var(--text-lg)/1.25 var(--font-serif); color: var(--color-primary); text-wrap: balance; }
 dialog h3 { margin: var(--space-6) 0 var(--space-2); font-size: var(--text-lg); }
 #review-body { min-height: 0; overflow: auto; font-size: var(--text-sm); overflow-wrap: anywhere; }
 #review-body ul ul { color: var(--color-ink-muted); font-size: var(--text-xs); }

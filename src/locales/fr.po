@@ -703,9 +703,8 @@ msgstr "Part"
 msgid "What went wrong at each slip, compared with the book text."
 msgstr "Ce qui n’allait pas à chaque faute, comparé au texte du livre."
 
-#: src/ui/SessionDialog.svelte
-msgid "<0/>No slips in this session."
-msgstr "<0/>Aucune faute pendant cette séance."
+#~ msgid "<0/>No slips in this session."
+#~ msgstr "<0/>Aucune faute pendant cette séance."
 
 #: src/ui/SessionDialog.svelte
 msgid "Loading the session…"
@@ -1473,10 +1472,8 @@ msgstr "Récentes"
 msgid " or "
 msgstr " ou "
 
-#. 0: Math.round(speed([chapter]).wpm); 1: errorRate
-#: src/ui/typing.ts
-msgid "{0} WPM · {1} error rate"
-msgstr "{0} MPM · {1} d’erreurs"
+#~ msgid "{0} WPM · {1} error rate"
+#~ msgstr "{0} MPM · {1} d’erreurs"
 
 #. 0: String(error)
 #. 0: String(failure)
@@ -1503,17 +1500,17 @@ msgstr "Comptage des pages…"
 msgid "Chapter {0} of {1}"
 msgstr "Chapitre {0} sur {1}"
 
-#. 0: chapterIndex + 1
-#: src/ui/typing.ts
+#. 0: chapter.index + 1
+#: src/ui/SessionDialog.svelte
 msgid "Chapter {0} complete"
 msgstr "Chapitre {0} terminé"
 
-#: src/ui/typing.ts
+#: src/ui/SessionDialog.svelte
 #: src/ui/typing.ts
 msgid "Next chapter"
 msgstr "Chapitre suivant"
 
-#: src/ui/typing.ts
+#: src/ui/SessionDialog.svelte
 msgid "Back to chapters"
 msgstr "Retour aux chapitres"
 
@@ -1627,7 +1624,7 @@ msgstr "sur …"
 msgid "of {0}"
 msgstr "sur {0}"
 
-#: src/ui/typing.ts
+#: src/ui/SessionDialog.svelte
 msgid "Saving…"
 msgstr "Enregistrement…"
 
@@ -1729,9 +1726,8 @@ msgstr "Suivant ›"
 msgid "Go to"
 msgstr "Aller à"
 
-#: src/ui/typing.ts
-msgid "Press any key or click to continue."
-msgstr "Appuyez sur une touche ou cliquez pour continuer."
+#~ msgid "Press any key or click to continue."
+#~ msgstr "Appuyez sur une touche ou cliquez pour continuer."
 
 #: src/ui/typing.ts
 msgid "Start chapter over?"
@@ -1752,3 +1748,23 @@ msgstr "Commencer à taper ici ?"
 #: src/ui/typing.ts
 msgid "Book text changed"
 msgstr "Texte du livre modifié"
+
+#: src/ui/SessionDialog.svelte
+msgid "Press any key to continue."
+msgstr "Appuyez sur une touche pour continuer."
+
+#: src/ui/SessionDialog.svelte
+msgid "No saved typing in this chapter."
+msgstr "Aucune frappe enregistrée dans ce chapitre."
+
+#: src/ui/SessionDialog.svelte
+msgid "Totals for every session of this chapter."
+msgstr "Totaux pour toutes les séances de ce chapitre."
+
+#: src/ui/SessionDialog.svelte
+msgid "No slips in this chapter."
+msgstr "Aucune faute dans ce chapitre."
+
+#: src/ui/SessionDialog.svelte
+msgid "No slips in this session."
+msgstr "Aucune faute pendant cette séance."

@@ -2,8 +2,8 @@
 	"title": "The Iliad",
 	"author": "Homer",
 	"language": "en",
-	"textHash": "64491314207d6db6666af2db86f873dcefb6000310f06c99472db58344c2f4ac",
-	"length": 985586,
+	"textHash": "d450edd5299ea5a791bcea24b6a4d49045f7eac38b22040894625eb8ce5db12f",
+	"length": 985585,
 	"chapters": [
 		[
 			"The Iliad of Homer, Translated by Alexander Pope,, Illustrations, INTRODUCTION. (1/2)",
@@ -108,47 +108,47 @@
 		[
 			"BOOK XVIII.",
 			744511,
-			777004
+			777003
 		],
 		[
 			"BOOK XIX.",
-			777005,
-			798905
+			777004,
+			798904
 		],
 		[
 			"BOOK XX.",
-			798906,
-			825592
+			798905,
+			825591
 		],
 		[
 			"BOOK XXI.",
-			825593,
-			858615
+			825592,
+			858614
 		],
 		[
 			"BOOK XXII.",
-			858616,
-			888818
+			858615,
+			888817
 		],
 		[
 			"BOOK XXIII.",
-			888819,
-			936973
+			888818,
+			936972
 		],
 		[
 			"BOOK XXIV.",
-			936974,
-			982693
+			936973,
+			982692
 		],
 		[
 			"CONCLUDING NOTE.",
-			982694,
-			985576
+			982693,
+			985575
 		],
 		[
 			"THE FULL PROJECT GUTENBERG™ LICENSE",
-			985577,
-			985586
+			985576,
+			985585
 		]
 	],
 	"splits": 1,
@@ -161,7 +161,6 @@
 	"warnings": {
 		"number-only paragraph": 1,
 		"all caps run of 4+ words": 28,
-		"hyphen before space": 1,
 		"straight single quote in a book with curly quotes": 1,
 		"chapter under 500 chars": 1,
 		"unmapped letter ä U+00E4": 6,

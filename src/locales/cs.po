@@ -703,9 +703,8 @@ msgstr "Podíl"
 msgid "What went wrong at each slip, compared with the book text."
 msgstr "Co se u každé chyby pokazilo ve srovnání s textem knihy."
 
-#: src/ui/SessionDialog.svelte
-msgid "<0/>No slips in this session."
-msgstr "<0/>V tomto sezení žádné chyby."
+#~ msgid "<0/>No slips in this session."
+#~ msgstr "<0/>V tomto sezení žádné chyby."
 
 #: src/ui/SessionDialog.svelte
 msgid "Loading the session…"
@@ -1473,10 +1472,8 @@ msgstr "Nedávné"
 msgid " or "
 msgstr " nebo "
 
-#. 0: Math.round(speed([chapter]).wpm); 1: errorRate
-#: src/ui/typing.ts
-msgid "{0} WPM · {1} error rate"
-msgstr "{0} WPM · chybovost {1}"
+#~ msgid "{0} WPM · {1} error rate"
+#~ msgstr "{0} WPM · chybovost {1}"
 
 #. 0: String(error)
 #. 0: String(failure)
@@ -1503,17 +1500,17 @@ msgstr "Počítání stran…"
 msgid "Chapter {0} of {1}"
 msgstr "Kapitola {0} z {1}"
 
-#. 0: chapterIndex + 1
-#: src/ui/typing.ts
+#. 0: chapter.index + 1
+#: src/ui/SessionDialog.svelte
 msgid "Chapter {0} complete"
 msgstr "Kapitola {0} dokončena"
 
-#: src/ui/typing.ts
+#: src/ui/SessionDialog.svelte
 #: src/ui/typing.ts
 msgid "Next chapter"
 msgstr "Další kapitola"
 
-#: src/ui/typing.ts
+#: src/ui/SessionDialog.svelte
 msgid "Back to chapters"
 msgstr "Zpět na kapitoly"
 
@@ -1629,7 +1626,7 @@ msgstr "z …"
 msgid "of {0}"
 msgstr "z {0}"
 
-#: src/ui/typing.ts
+#: src/ui/SessionDialog.svelte
 msgid "Saving…"
 msgstr "Ukládání…"
 
@@ -1732,9 +1729,8 @@ msgstr "Další ›"
 msgid "Go to"
 msgstr "Přejít na"
 
-#: src/ui/typing.ts
-msgid "Press any key or click to continue."
-msgstr "Pokračujte stiskem libovolné klávesy nebo kliknutím."
+#~ msgid "Press any key or click to continue."
+#~ msgstr "Pokračujte stiskem libovolné klávesy nebo kliknutím."
 
 #: src/ui/typing.ts
 msgid "Start chapter over?"
@@ -1755,3 +1751,23 @@ msgstr "Začít psát zde?"
 #: src/ui/typing.ts
 msgid "Book text changed"
 msgstr "Text knihy se změnil"
+
+#: src/ui/SessionDialog.svelte
+msgid "Press any key to continue."
+msgstr "Pokračujte stiskem libovolné klávesy."
+
+#: src/ui/SessionDialog.svelte
+msgid "No saved typing in this chapter."
+msgstr "V této kapitole není uložené žádné psaní."
+
+#: src/ui/SessionDialog.svelte
+msgid "Totals for every session of this chapter."
+msgstr "Součty za všechna sezení této kapitoly."
+
+#: src/ui/SessionDialog.svelte
+msgid "No slips in this chapter."
+msgstr "V této kapitole žádné chyby."
+
+#: src/ui/SessionDialog.svelte
+msgid "No slips in this session."
+msgstr "V tomto sezení žádné chyby."

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LATENCY_BUCKETS, latencyBucket, PHYSICAL_KEY_ORDER, WORD_ORDER, type ChapterRecord, type DailyRecord, type DayUnitRecord } from './stats.ts';
 import { BEAT_PHASE_BUCKETS, SessionClock, type SessionHeader } from './storage.ts';
-import { activityDays, chapterRecordsSinceReset, combinations, dayTotals, defaultRange, errorTypeBreakdown, hesitationPoints, keyboardMap, metronomeAccuracy, MIN_WORD_ATTEMPTS, PAGE_CHARS, problemWords, warmUpCurve, MIN_KEY_SAMPLES, progressPoints, sampleWords, sessionChart, sessionInChapter } from './views.ts';
+import { activityDays, chapterRecordsSinceReset, combinations, dayTotals, defaultRange, errorTypeBreakdown, hesitationPoints, joinSessions, keyboardMap, metronomeAccuracy, MIN_WORD_ATTEMPTS, PAGE_CHARS, problemWords, warmUpCurve, MIN_KEY_SAMPLES, progressPoints, sampleWords, sessionChart, sessionInChapter } from './views.ts';
 import type { TrainingNeeds } from './weakKeys.ts';
 
 test('session chart smooths speed over the trailing 30 s and keeps errors per bucket', () => {
@@ -161,4 +161,20 @@ test('a reset chapter counts only its sessions after the reset; other chapters k
 	assert.equal(sessionInChapter(sessions[2]!, 'hash', book.chapters[1]!, remaps), true, 'a session of an older text counts where the remap chain moves it');
 	assert.equal(sessionInChapter(sessions[2]!, 'hash', book.chapters[0]!, remaps), false);
 	assert.equal(sessionInChapter(sessions[2]!, 'hash', book.chapters[1]!), false, 'without a chain an older text counts nowhere');
+});
+
+test('joined sessions sum in start order and put their series end to end', () => {
+	const later = { ...session('b', 20, 30, 1, 4000), errorsByType: { omission: 1 }, latencyHistogram: [1, 2], series: { chars: [30], errors: [1], activeMs: [4000] } };
+	const earlier = { ...session('a', 10, 50, 2, 9000), errorsByType: { omission: 1, insertion: 1 }, latencyHistogram: [3], series: { chars: [40, 10], errors: [2], activeMs: [5000, 4000] }, beatPhaseHistogram: [1] };
+	const joined = joinSessions([later, earlier])!;
+	assert.equal(joined.sessionId, 'a');
+	assert.equal(joined.startedAt, 10);
+	assert.equal(joined.activeMs, 13_000);
+	assert.equal(joined.matchedChars, 80);
+	assert.deepEqual(joined.errorsByType, { omission: 2, insertion: 1 });
+	assert.deepEqual(joined.latencyHistogram, [4, 2]);
+	assert.deepEqual(joined.series, { chars: [40, 10, 30], errors: [2, 0, 1], activeMs: [5000, 4000, 4000] }, 'a short errors array is padded to its session length');
+	assert.equal(joined.beatPhaseHistogram, undefined);
+	assert.deepEqual(earlier.series.chars, [40, 10], 'the input is not changed');
+	assert.equal(joinSessions([]), undefined);
 });

@@ -15,6 +15,7 @@ import { KeySound } from '../reader/sound.ts';
 import { loadSettings, saveSettings, SETTINGS_STORAGE_KEY, SettingsStore, type SettingsStorage } from '../settings/settings.ts';
 import { mount, unmount } from 'svelte';
 import SettingsPanel from './SettingsPanel.svelte';
+import SessionDialog from './SessionDialog.svelte';
 import SetupDialog from './SetupDialog.svelte';
 import { routeHash, type Route } from './router.ts';
 import type { Locale } from '../locales/data.js';
@@ -71,12 +72,6 @@ app.innerHTML = `<div class="typing"><header class="wrap typing__bar"><a class="
 <input id="destination" aria-label="${/* @wc-include */ 'Destination'}" aria-describedby="page-total" type="number" min="1" required>
 <span id="page-total" role="status"></span><button value="accept">${/* @wc-include */ 'Go'}</button></form>
 </dialog>
-<dialog id="chapter-end" aria-labelledby="chapter-end-title" aria-describedby="chapter-result">
-<h2 id="chapter-end-title"></h2>
-<p id="chapter-result" role="status"></p>
-<small>${'Press any key or click to continue.'}</small>
-<button value="accept" autofocus></button>
-</dialog>
 <dialog id="start-over-confirm" aria-labelledby="start-over-title" aria-describedby="start-over-text">
 <h2 id="start-over-title">${'Start chapter over?'}</h2>
 <p id="start-over-text">${'Your position goes back to the chapter start, and chapter statistics count only new typing. Typing statistics keep every session.'}</p>
@@ -122,8 +117,6 @@ const pdfHandle = document.querySelector<HTMLElement>('#pdf-handle')!;
 const typingHint = document.querySelector<HTMLElement>('.book-page__foot .hint')!;
 const startHere = document.querySelector<HTMLButtonElement>('#start-here')!;
 const navigation = document.querySelector<HTMLDialogElement>('#navigation')!;
-const chapterEnd = document.querySelector<HTMLDialogElement>('#chapter-end')!;
-const chapterResult = document.querySelector<HTMLElement>('#chapter-result')!;
 const contents = document.querySelector<HTMLSelectElement>('#contents')!;
 const previousChapter = document.querySelector<HTMLButtonElement>('#previous-chapter')!;
 const nextChapter = document.querySelector<HTMLButtonElement>('#next-chapter')!;
@@ -253,10 +246,7 @@ const buffer = new WriteBuffer(
 					status.replaceChildren(bookTitle);
 					saveWarning = '';
 				}
-				if (chapterEnd.open && chapter.bookId === bookId && chapter.chapter === chapterIndex && offset === state.end) {
-					const errorRate = chapter.attempts ? (100 * chapter.errors / chapter.attempts).toFixed(1) + '%' : '–';
-					chapterResult.textContent = `${Math.round(speed([chapter]).wpm)} WPM · ${errorRate} error rate`;
-				}
+				if (chapterReport && chapter.bookId === bookId && chapter.chapter === chapterIndex && offset === state.end) chapterReport.saved.resolve();
 				if (paused) checkPersistence();
 				tabs.postMessage({ type: 'progress', bookId: record.bookId, chapter: record.chapter } satisfies TabMessage);
 			});
@@ -273,7 +263,7 @@ const buffer = new WriteBuffer(
 			}
 		}
 		status.textContent = saveWarning;
-		if (chapterEnd.open) chapterResult.textContent = status.textContent;
+		chapterReport?.saved.reject(new Error(saveWarning));
 	},
 );
 const save = (): void => buffer.flush();
@@ -477,24 +467,28 @@ function recordInput(batch: ReturnType<Engine['drain']>): void {
 	}
 	recentWpm = lastMinuteWpm(recentMatches, sessions.current!.activeMs);
 	updateLiveAids();
-	if (engine.cursor() === engine.chapterEnd && batch.keys.some(key => key.verdict !== OP.NONE)) {
-		chapterEnd.querySelector('h2')!.textContent = `Chapter ${chapterIndex + 1} complete`;
-		chapterResult.textContent = /* @wc-include */ 'Saving…';
-		chapterEnd.querySelector('button')!.textContent = book.chapters[chapterIndex + 1] ? 'Next chapter' : 'Back to chapters';
-		chapterEnd.showModal();
+	if (engine.cursor() === engine.chapterEnd && !chapterReport && batch.keys.some(key => key.verdict !== OP.NONE)) {
+		let saved!: { resolve: () => void; reject: (error: Error) => void };
+		// The report reads the chapter's sessions once the flush below has saved the last keys.
+		const flushed = new Promise<void>((resolve, reject) => saved = { resolve, reject });
+		const chapter = { bookId, index: chapterIndex, saved: flushed, last: !book.chapters[chapterIndex + 1], oncontinue: continueReading };
+		chapterReport = { dialog: mount(SessionDialog, { target: typingPage, props: { chapter, onclose: closeChapterReport } }), saved };
 		save();
 	}
+}
+
+/** Chapter end report (U6.18) and the hooks that settle its wait for the last flush. */
+let chapterReport: { dialog: ReturnType<typeof mount>; saved: { resolve: () => void; reject: (error: Error) => void } } | undefined;
+function closeChapterReport(): void {
+	if (!chapterReport) return;
+	void unmount(chapterReport.dialog);
+	chapterReport = undefined;
 }
 
 function continueReading(): void {
 	if (book.chapters[chapterIndex + 1]) void openChapter(book, bookId, chapterIndex + 1);
 	else location.hash = routeHash({ screen: 'book', bookId });
 }
-chapterEnd.onclick = continueReading;
-chapterEnd.onkeydown = event => {
-	event.preventDefault();
-	if (!event.repeat) continueReading();
-};
 
 function updateLiveAids(): void {
 	const { showLiveStats, showLiveErrors, showGhost, showMetronome, metronomeTempo } = settings.values;
@@ -649,7 +643,8 @@ async function openChapter(next: ReaderBook, nextId: string, index: number, sync
 		// Opening fresh here would overwrite the saved progress on the next save.
 		if (version === openVersion) {
 			status.textContent = `Could not load progress: ${String(error)}`;
-			if (chapterEnd.open) chapterResult.textContent = status.textContent;
+			// The status line shows the error once the report is gone.
+			closeChapterReport();
 		}
 		return;
 	}
@@ -672,8 +667,10 @@ async function openChapter(next: ReaderBook, nextId: string, index: number, sync
 		if (progressRemap.returnValue === 'cancel') remap = null;
 	}
 	loadedProgressTime = record?.updatedAt ?? 0;
-	chapterEnd.close();
+	closeChapterReport();
 	save();
+	// A new chapter starts a new session, so the chapter report finds every session typed in it.
+	if (next !== book || index !== chapterIndex) sessions.current = undefined;
 	// A marker after a book change would land in the old book's session at an offset of the new book.
 	typedSincePause = false;
 	sessionStartKeys = undefined;
@@ -920,7 +917,7 @@ export function showRoute(route: Route): void {
 		keySound.setMetronome(0);
 		navigation.close();
 		document.querySelector<HTMLDialogElement>('#typing-setup')?.close();
-		chapterEnd.close();
+		closeChapterReport();
 		input.blur();
 	}
 	typingPage.hidden = route.screen !== 'typing';

@@ -303,7 +303,7 @@ export class IdleDetector {
 	}
 }
 
-/** Starts a session at the first input after page load, after a book change, or after SESSION_IDLE_MS without input. */
+/** Starts a session at the first input after page load, after a book change, or after SESSION_IDLE_MS without input. The typing screen also ends it on a chapter change. */
 export class SessionClock {
 	get idleThreshold(): number {
 		return this.idle.threshold();
