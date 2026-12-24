@@ -7,34 +7,9 @@
 	<meta name="description" content="{{ _('Zen-type turns whole books into calm typing practice. Forgiving by design, private by default, and it works offline.') }}">
 	<meta name="theme-color" content="#f7e9d8">
 	<title>{{ _('Zen-type: type your way through a good book') }}</title>
-	<script>
-		(() => {
-			let resume, pickedLocale;
-			try {
-				resume = localStorage.getItem('zen-type:resume');
-				pickedLocale = localStorage.getItem('zen-type:locale');
-			}
-			catch {
-				// Blocked site storage leaves the landing page shown, in the browser language.
-			}
-			// A returning typist resumes the last chapter; `?home` keeps this page open.
-			if (resume?.startsWith('#/') && !new URLSearchParams(location.search).has('home')) location.replace('{{ root }}app/' + resume);
-{%- if locale == default_locale %}
-			// Only the root page follows the browser language; a language picked in the footer wins.
-			else {
-				const locales = {{ locales | map(attribute=0) | list | tojson }};
-				const wanted = pickedLocale ?? navigator.languages.map(tag => tag.split('-')[0].toLowerCase()).find(language => locales.includes(language));
-				if (wanted !== '{{ default_locale }}' && locales.includes(wanted)) location.replace(wanted + '/' + location.search + location.hash);
-			}
-{%- endif %}
-		})();
-	</script>
+{% include '_redirect.html.j2' %}
 	<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
-	<link rel="canonical" href="{{ urls[locale] }}">
-{%- for code, name in locales %}
-	<link rel="alternate" hreflang="{{ code }}" href="{{ urls[code] }}">
-{%- endfor %}
-	<link rel="alternate" hreflang="x-default" href="{{ urls[default_locale] }}">
+{% include '_alternates.html.j2' %}
 	<meta property="og:type" content="website">
 	<meta property="og:url" content="{{ urls[locale] }}">
 	<meta property="og:locale" content="{{ og_locale }}">
@@ -249,35 +224,20 @@
 		<div class="wrap site-footer__inner">
 			<a class="brand" href="#top"><img class="brand__logo" src="{{ root }}presentation/assets/logo.svg" alt="" width="53" height="44"><span class="brand__name">zen-type</span></a>
 			<nav class="site-footer__links" aria-label="{{ _('Site information') }}">
-				<a href="{{ root }}about/">{% trans %}About{% endtrans %}</a>
-				<a href="{{ root }}about/#contact">{% trans %}Contact{% endtrans %}</a>
-				<a href="{{ root }}privacy/">{% trans %}Privacy policy{% endtrans %}</a>
-				<a href="{{ root }}terms/">{% trans %}Terms of service{% endtrans %}</a>
+				<a href="{{ home }}about/">{% trans %}About{% endtrans %}</a>
+				<a href="{{ home }}about/#contact">{% trans %}Contact{% endtrans %}</a>
+				<a href="{{ home }}privacy/">{% trans %}Privacy policy{% endtrans %}</a>
+				<a href="{{ home }}terms/">{% trans %}Terms of service{% endtrans %}</a>
 			</nav>
 			<nav class="site-footer__links" aria-label="{{ _('Miroslav Bendík’s profiles') }}">
 				<a href="https://github.com/mireq/" rel="me">GitHub</a>
 				<a href="https://www.linkedin.com/in/miroslavbendik/" rel="me">LinkedIn</a>
 			</nav>
-			<nav class="site-footer__links" aria-label="{{ _('Language') }}">
-{%- for code, name in locales %}
-				<a href="{{ root }}{{ '' if code == default_locale else code ~ '/' }}" hreflang="{{ code }}" lang="{{ code }}" data-locale="{{ code }}"{% if code == locale %} aria-current="page"{% endif %}>{{ name }}</a>
-{%- endfor %}
-			</nav>
+{% include '_languages.html.j2' %}
 			<p class="site-footer__colophon">{% trans %}Practice typing with books at your own pace.{% endtrans %}</p>
 		</div>
 	</footer>
 
-	<script>
-		// The root page follows the browser language, so a language picked here must be remembered.
-		for (const link of document.querySelectorAll('[data-locale]')) link.addEventListener('click', () => {
-			try {
-				localStorage.setItem('zen-type:locale', link.dataset.locale);
-			}
-			catch {
-				// Blocked site storage: the root page keeps following the browser language.
-			}
-		});
-	</script>
 	<script>
 		// Typing demonstration: two scripted slips show that errors never stop the cursor.
 		(() => {

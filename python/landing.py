@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Render the landing page into every locale: `index.html` (English) and `<locale>/index.html`.
+"""Render the static site pages into every locale: `<page>index.html` (English) and `<locale>/<page>index.html`.
 
-The template is `presentation/landing/index.html.j2`; translations are gettext catalogs in
-`presentation/landing/locales/<locale>.po` with the English text as message id.
+Templates are `presentation/landing/<name>.html.j2` (partials start with `_`); translations are gettext
+catalogs in `presentation/landing/locales/<locale>.po` with the English text as message id, shared by all pages.
 
 	./venv/bin/python python/landing.py           # render all locales
 	./venv/bin/python python/landing.py --update  # add new template strings to every catalog, then render
@@ -10,8 +10,10 @@ The template is `presentation/landing/index.html.j2`; translations are gettext c
 import argparse
 import io
 import sys
+from datetime import date
 from pathlib import Path
 
+from babel.dates import format_date
 from babel.messages.catalog import Catalog
 from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po, write_po
@@ -21,12 +23,19 @@ from jinja2 import Environment, FileSystemLoader
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 LANDING_DIR = PROJECT_ROOT / 'presentation' / 'landing'
 LOCALES_DIR = LANDING_DIR / 'locales'
-TEMPLATE_NAME = 'index.html.j2'
+# Page path below the locale root, template name.
+PAGES = [
+	('', 'index.html.j2'),
+	('about/', 'about.html.j2'),
+	('privacy/', 'privacy.html.j2'),
+	('terms/', 'terms.html.j2'),
+]
 SITE_URL = 'https://zen-type.com/'
 DEFAULT_LOCALE = 'en'
-# Code, name in its own language, Open Graph locale. The order is the order of the footer switcher.
+# Code, name in its own language, Open Graph and date format locale. The order is the order of the footer switcher.
 LOCALES = [
-	('en', 'English', 'en_US'),
+	# The English text uses British spelling and dates.
+	('en', 'English', 'en_GB'),
 	('de', 'Deutsch', 'de_DE'),
 	('fr', 'Français', 'fr_FR'),
 	('es', 'Español', 'es_ES'),
@@ -36,15 +45,17 @@ LOCALES = [
 
 
 def create_environment() -> Environment:
-	environment = Environment(loader=FileSystemLoader(LANDING_DIR), autoescape=True, extensions=['jinja2.ext.i18n'], keep_trailing_newline=True)
+	environment = Environment(loader=FileSystemLoader(LANDING_DIR), autoescape=True, extensions=['jinja2.ext.i18n'], keep_trailing_newline=True, trim_blocks=True, lstrip_blocks=True)
 	# Message ids stay free of template indentation and line breaks.
 	environment.policies['ext.i18n.trimmed'] = True
 	return environment
 
 
 def template_messages(environment: Environment) -> list[str]:
-	source = (LANDING_DIR / TEMPLATE_NAME).read_text(encoding='utf-8')
-	return list(dict.fromkeys(message for _line, _function, message in environment.extract_translations(source) if isinstance(message, str)))
+	messages = []
+	for path in sorted(LANDING_DIR.glob('*.j2')):
+		messages.extend(message for _line, _function, message in environment.extract_translations(path.read_text(encoding='utf-8')) if isinstance(message, str))
+	return list(dict.fromkeys(messages))
 
 
 def catalog_path(locale: str) -> Path:
@@ -81,29 +92,35 @@ def load_translations(locale: str, messages: list[str]) -> Translations:
 	return Translations(compiled)
 
 
-def output_path(locale: str) -> Path:
-	return PROJECT_ROOT / ('index.html' if locale == DEFAULT_LOCALE else f'{locale}/index.html')
+def locale_prefix(locale: str) -> str:
+	return '' if locale == DEFAULT_LOCALE else f'{locale}/'
 
 
 def render_all(environment: Environment, messages: list[str]) -> None:
-	urls = {locale: SITE_URL if locale == DEFAULT_LOCALE else f'{SITE_URL}{locale}/' for locale, _name, _og_locale in LOCALES}
 	for locale, _name, og_locale in LOCALES:
 		if locale == DEFAULT_LOCALE:
 			environment.install_null_translations()
 		else:
 			environment.install_gettext_translations(load_translations(locale, messages))
-		page = environment.get_template(TEMPLATE_NAME).render(
-			locale=locale,
-			og_locale=og_locale,
-			default_locale=DEFAULT_LOCALE,
-			locales=[(code, name) for code, name, _og_locale in LOCALES],
-			urls=urls,
-			root='./' if locale == DEFAULT_LOCALE else '../',
-		)
-		path = output_path(locale)
-		path.parent.mkdir(exist_ok=True)
-		path.write_text(page, encoding='utf-8')
-		print(path.relative_to(PROJECT_ROOT))
+		for page, template_name in PAGES:
+			relative_path = locale_prefix(locale) + page
+			root = '../' * relative_path.count('/') or './'
+			html = environment.get_template(template_name).render(
+				locale=locale,
+				og_locale=og_locale,
+				default_locale=DEFAULT_LOCALE,
+				page=page,
+				root=root,
+				home='../' if page else './',
+				# `?home` keeps a returning typist on the landing page instead of resuming typing.
+				languages=[(code, name, root + locale_prefix(code) + (page or '?home')) for code, name, _og_locale in LOCALES],
+				urls={code: SITE_URL + locale_prefix(code) + page for code, _name, _og_locale in LOCALES},
+				format_date=lambda iso_date: format_date(date.fromisoformat(iso_date), 'long', locale=og_locale),
+			)
+			path = PROJECT_ROOT / relative_path / 'index.html'
+			path.parent.mkdir(parents=True, exist_ok=True)
+			path.write_text(html, encoding='utf-8')
+			print(path.relative_to(PROJECT_ROOT))
 
 
 def main() -> None:

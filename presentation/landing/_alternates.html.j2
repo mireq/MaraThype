@@ -1,0 +1,5 @@
+	<link rel="canonical" href="{{ urls[locale] }}">
+{% for code, _name, _href in languages %}
+	<link rel="alternate" hreflang="{{ code }}" href="{{ urls[code] }}">
+{% endfor %}
+	<link rel="alternate" hreflang="x-default" href="{{ urls[default_locale] }}">

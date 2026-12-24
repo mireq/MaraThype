@@ -1,0 +1,16 @@
+			<nav class="site-footer__links" aria-label="{{ _('Language') }}">
+{% for code, name, href in languages %}
+				<a href="{{ href }}" hreflang="{{ code }}" lang="{{ code }}" data-locale="{{ code }}"{% if code == locale %} aria-current="page"{% endif %}>{{ name }}</a>
+{% endfor %}
+			</nav>
+			<script>
+				// English pages follow the browser language, so a language picked here must be remembered.
+				for (const link of document.querySelectorAll('[data-locale]')) link.addEventListener('click', () => {
+					try {
+						localStorage.setItem('zen-type:locale', link.dataset.locale);
+					}
+					catch {
+						// Blocked site storage: English pages keep following the browser language.
+					}
+				});
+			</script>

@@ -155,9 +155,9 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
     - [x] Live preview of the typing page next to the controls; it renders every element from the current choices. — [diary](../diary/2026-12-23_first_start.md)
     - [x] Hover and keyboard focus preview each option with a fade. Leaving restores the saved choice. — [diary](../diary/2026-12-23_first_start.md)
 
-- [ ] U6.15 Filter library books by language.
+- [x] U6.15 Filter library books by language. Unchecked: Firefox, axe scan with the select shown. — [diary](../diary/2026-12-24_book_language.md)
     - [x] Language in built-in book metadata; the review app publish step asks for it, pre-filled from the EPUB. Unchecked: end-to-end publish click. — [diary](../diary/2026-12-24_book_language.md)
-    - [ ] Library filter control for built-in and uploaded books.
+    - [x] Library filter control for built-in and uploaded books. Decision: shown only when the library has more than one language (Claude). — [diary](../diary/2026-12-24_book_language.md)
 - [x] U6.16 Make the landing page preview clickable. Open the exact book and chapter shown, ready for typing. — [diary](../diary/2026-12-18_landing_preview.md)
 - [x] U6.17 Reset statistics for one chapter without affecting other chapters. “Start chapter over” also resets that chapter’s position. Overall statistics retain every session. — [diary](../diary/2026-12-23_roadmap.md)
 - [ ] U6.18 Chapter end shows session statistics like the U12.8 window: summary, speed and slips chart, kinds of slips (user, 2026-12-23) (needs U6.12, U12.8). Decision: covers the whole chapter across all its sessions and replaces the U6.12 WPM and error rate (user, 2026-12-23).
@@ -293,7 +293,7 @@ Decision: no iOS-specific work.
 - [x] U14.4 Touch reader mode: swipe or scroll to read, tap to start typing. Decision: horizontal swipe turns pages; a tap continues typing at the caret, not at the read page. — [diary](../diary/2026-12-24_touch_reader.md). Unchecked: on a real phone.
 
 ## U19. Translation support
-- [x] U19.1 Generate static translations of the landing page with Python and Jinja2: German, French, Spanish, Czech, Slovak; the site root redirects to the browser language. Decision: a language picked in the footer wins over the browser language. Unchecked: native-speaker review of the translations. — [diary](../diary/2026-12-24_landing_translations.md)
+- [x] U19.1 Generate static translations of the landing, about, privacy and terms pages with Python and Jinja2: German, French, Spanish, Czech, Slovak; English pages redirect to the browser language. Decision: a language picked in the footer wins over the browser language. Unchecked: native-speaker review of the translations, especially the legal pages. — [diary](../diary/2026-12-24_landing_translations.md)
 - [ ] U19.2 Support translations in the app. Decision: use Wuchale for Svelte.
     - [x] Evaluate and choose a translation solution for Svelte. — [diary](../diary/2026-12-16_translations.md)
 

@@ -15,7 +15,7 @@
 				pickedLocale = localStorage.getItem('zen-type:locale');
 			}
 			catch {
-				// Blocked site storage leaves the landing page shown, in the browser language.
+				// Blocked site storage leaves this page shown, in the browser language.
 			}
 			// A returning typist resumes the last chapter; `?home` keeps this page open.
 			if (resume?.startsWith('#/') && !new URLSearchParams(location.search).has('home')) location.replace('../app/' + resume);
@@ -244,38 +244,38 @@
 		<div class="wrap site-footer__inner">
 			<a class="brand" href="#top"><img class="brand__logo" src="../presentation/assets/logo.svg" alt="" width="53" height="44"><span class="brand__name">zen-type</span></a>
 			<nav class="site-footer__links" aria-label="Informationen zur Website">
-				<a href="../about/">Über</a>
-				<a href="../about/#contact">Kontakt</a>
-				<a href="../privacy/">Datenschutzerklärung</a>
-				<a href="../terms/">Nutzungsbedingungen</a>
+				<a href="./about/">Über</a>
+				<a href="./about/#contact">Kontakt</a>
+				<a href="./privacy/">Datenschutzerklärung</a>
+				<a href="./terms/">Nutzungsbedingungen</a>
 			</nav>
 			<nav class="site-footer__links" aria-label="Profile von Miroslav Bendík">
 				<a href="https://github.com/mireq/" rel="me">GitHub</a>
 				<a href="https://www.linkedin.com/in/miroslavbendik/" rel="me">LinkedIn</a>
 			</nav>
 			<nav class="site-footer__links" aria-label="Sprache">
-				<a href="../" hreflang="en" lang="en" data-locale="en">English</a>
-				<a href="../de/" hreflang="de" lang="de" data-locale="de" aria-current="page">Deutsch</a>
-				<a href="../fr/" hreflang="fr" lang="fr" data-locale="fr">Français</a>
-				<a href="../es/" hreflang="es" lang="es" data-locale="es">Español</a>
-				<a href="../cs/" hreflang="cs" lang="cs" data-locale="cs">Čeština</a>
-				<a href="../sk/" hreflang="sk" lang="sk" data-locale="sk">Slovenčina</a>
+				<a href="../?home" hreflang="en" lang="en" data-locale="en">English</a>
+				<a href="../de/?home" hreflang="de" lang="de" data-locale="de" aria-current="page">Deutsch</a>
+				<a href="../fr/?home" hreflang="fr" lang="fr" data-locale="fr">Français</a>
+				<a href="../es/?home" hreflang="es" lang="es" data-locale="es">Español</a>
+				<a href="../cs/?home" hreflang="cs" lang="cs" data-locale="cs">Čeština</a>
+				<a href="../sk/?home" hreflang="sk" lang="sk" data-locale="sk">Slovenčina</a>
 			</nav>
+			<script>
+				// English pages follow the browser language, so a language picked here must be remembered.
+				for (const link of document.querySelectorAll('[data-locale]')) link.addEventListener('click', () => {
+					try {
+						localStorage.setItem('zen-type:locale', link.dataset.locale);
+					}
+					catch {
+						// Blocked site storage: English pages keep following the browser language.
+					}
+				});
+			</script>
 			<p class="site-footer__colophon">Tippen üben mit Büchern, in deinem eigenen Tempo.</p>
 		</div>
 	</footer>
 
-	<script>
-		// The root page follows the browser language, so a language picked here must be remembered.
-		for (const link of document.querySelectorAll('[data-locale]')) link.addEventListener('click', () => {
-			try {
-				localStorage.setItem('zen-type:locale', link.dataset.locale);
-			}
-			catch {
-				// Blocked site storage: the root page keeps following the browser language.
-			}
-		});
-	</script>
 	<script>
 		// Typing demonstration: two scripted slips show that errors never stop the cursor.
 		(() => {

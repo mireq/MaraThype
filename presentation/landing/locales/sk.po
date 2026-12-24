@@ -1,3 +1,54 @@
+msgid "Language"
+msgstr "Jazyk"
+
+msgid "Learn how Zen-type works and contact Miroslav Bendík, who operates this free typing trainer."
+msgstr "Zisti, ako Zen-type funguje, a spoj sa s Miroslavom Bendíkom, ktorý tento bezplatný tréner písania prevádzkuje."
+
+msgid "About and contact"
+msgstr "O projekte a kontakt"
+
+msgid "Skip to content"
+msgstr "Prejsť na obsah"
+
+msgid "Zen-type home"
+msgstr "Úvodná stránka Zen-type"
+
+msgid "Main"
+msgstr "Hlavná navigácia"
+
+msgid "Privacy policy"
+msgstr "Zásady ochrany osobných údajov"
+
+msgid "Terms of service"
+msgstr "Podmienky používania"
+
+msgid "Start typing"
+msgstr "Začať písať"
+
+msgid "About Zen-type"
+msgstr "O projekte Zen-type"
+
+msgid "Zen-type is a free typing trainer. Pick a book from the library or import your own EPUB and type it one chapter at a time."
+msgstr "Zen-type je bezplatný tréner písania na klávesnici. Vyber si knihu z knižnice alebo importuj vlastný EPUB a prepisuj ho kapitolu po kapitole."
+
+msgid "Who runs Zen-type?"
+msgstr "Kto prevádzkuje Zen-type?"
+
+msgid "Miroslav Bendík operates Zen-type. You can find him on <a href=\"https://github.com/mireq/\" rel=\"me\">GitHub</a> and <a href=\"https://www.linkedin.com/in/miroslavbendik/\" rel=\"me\">LinkedIn</a>."
+msgstr "Zen-type prevádzkuje Miroslav Bendík. Nájdeš ho na <a href=\"https://github.com/mireq/\" rel=\"me\">GitHube</a> a <a href=\"https://www.linkedin.com/in/miroslavbendik/\" rel=\"me\">LinkedIne</a>."
+
+msgid "Contact"
+msgstr "Kontakt"
+
+msgid "For questions, feedback or privacy requests, email <a href=\"mailto:miroslav.bendik@gmail.com\">miroslav.bendik@gmail.com</a>. Please keep private books and practice data out of your message."
+msgstr "S otázkami, spätnou väzbou alebo žiadosťami o ochranu súkromia píš na <a href=\"mailto:miroslav.bendik@gmail.com\">miroslav.bendik@gmail.com</a>. Do správy prosím neprikladaj súkromné knihy ani dáta z cvičení."
+
+msgid "Site information"
+msgstr "Informácie o webe"
+
+msgid "Home"
+msgstr "Úvod"
+
 msgid "Zen-type turns whole books into calm typing practice. Forgiving by design, private by default, and it works offline."
 msgstr "Zen-type premení celé knihy na pokojný tréning písania na klávesnici. Zhovievavý k chybám, súkromný od základu a funguje aj offline."
 
@@ -10,15 +61,6 @@ msgstr "zen-type.com a jeho logo so stromom vedľa slov „Type your way through
 msgid "Practice typing whole books in your browser. Choose a built-in book or import an EPUB, PDF, TXT or Markdown file."
 msgstr "Trénuj písanie celých kníh v prehliadači. Vyber si vstavanú knihu alebo importuj súbor EPUB, PDF, TXT či Markdown."
 
-msgid "Skip to content"
-msgstr "Prejsť na obsah"
-
-msgid "Zen-type home"
-msgstr "Úvodná stránka Zen-type"
-
-msgid "Main"
-msgstr "Hlavná navigácia"
-
 msgid "How it works"
 msgstr "Ako to funguje"
 
@@ -30,9 +72,6 @@ msgstr "Pokrok"
 
 msgid "Your data"
 msgstr "Tvoje dáta"
-
-msgid "Start typing"
-msgstr "Začať písať"
 
 msgid "Practice typing by retyping a <em>good book.</em>"
 msgstr "Trénuj písanie prepisovaním <em>dobrej knihy.</em>"
@@ -295,30 +334,150 @@ msgstr "Tvoja ďalšia kapitola čaká."
 msgid "Open a book, put your hands on the keys, and find out how far one evening takes you."
 msgstr "Otvor knihu, polož ruky na klávesy a zisti, kam ťa dovedie jeden večer."
 
-msgid "Site information"
-msgstr "Informácie o webe"
-
 msgid "About"
 msgstr "O projekte"
 
-msgid "Contact"
-msgstr "Kontakt"
-
-msgid "Privacy policy"
-msgstr "Zásady ochrany osobných údajov"
-
-msgid "Terms of service"
-msgstr "Podmienky používania"
-
 msgid "Miroslav Bendík’s profiles"
 msgstr "Profily Miroslava Bendíka"
-
-msgid "Language"
-msgstr "Jazyk"
 
 msgid "Practice typing with books at your own pace."
 msgstr "Trénuj písanie s knihami vlastným tempom."
 
 msgid "Play animation"
 msgstr "Prehrať animáciu"
+
+#, python-format
+msgid "Updated <time datetime=\"%(updated)s\">%(date)s</time>"
+msgstr "Aktualizované <time datetime=\"%(updated)s\">%(date)s</time>"
+
+msgid "Your books and typing practice stay in this browser by default. If you connect Google Drive, your browser syncs directly with your Drive."
+msgstr "Tvoje knihy a cvičenie písania predvolene zostávajú v tomto prehliadači. Keď pripojíš Google Drive, tvoj prehliadač sa synchronizuje priamo s tvojím Drive."
+
+msgid "What stays on your device"
+msgstr "Čo zostáva v tvojom zariadení"
+
+msgid "Zen-type uses browser storage for imported books and covers, reading positions, practice sessions, statistics and settings. Practice history includes the keys you press during exercises, their timing and mistakes. It can reveal what you typed."
+msgstr "Zen-type používa úložisko prehliadača pre importované knihy a obálky, pozície čítania, cvičebné sedenia, štatistiky a nastavenia. História cvičení obsahuje klávesy, ktoré počas cvičení stlačíš, ich časovanie a chyby. Dá sa z nej zistiť, čo si napísal."
+
+msgid "We use this history to resume chapters and calculate your results. Zen-type doesn’t track typing outside its exercises or use advertising or analytics cookies."
+msgstr "Túto históriu používame na pokračovanie v kapitolách a na výpočet tvojich výsledkov. Zen-type nesleduje písanie mimo svojich cvičení a nepoužíva reklamné ani analytické cookies."
+
+msgid "What Google Drive syncs"
+msgstr "Čo synchronizuje Google Drive"
+
+msgid "When you choose <strong>Log in with Google</strong>, Zen-type requests access to its own hidden application data folder in Drive. It reads, creates and updates sync files there. This permission doesn’t give Zen-type access to unrelated Drive files."
+msgstr "Keď zvolíš <strong>Log in with Google</strong>, Zen-type požiada o prístup k svojmu vlastnému skrytému priečinku aplikačných dát v Drive. Tam číta, vytvára a aktualizuje synchronizačné súbory. Toto povolenie nedáva Zen-type prístup k ostatným súborom v Drive."
+
+msgid "Your browser reads your Google display name and email address to show the connected account. It remembers the account and sync choice locally. A random identifier distinguishes this browser’s sync files from other devices’ files."
+msgstr "Tvoj prehliadač načíta tvoje zobrazované meno Google a e-mailovú adresu, aby ukázal pripojený účet. Účet a voľbu synchronizácie si pamätá lokálne. Náhodný identifikátor odlišuje synchronizačné súbory tohto prehliadača od súborov iných zariadení."
+
+msgid "<strong>Progress</strong> syncs chapter positions, practice history including keystrokes, statistics and settings. <strong>Progress + books</strong> also syncs imported books and covers. Switching back to Progress leaves existing copies in Drive."
+msgstr "<strong>Progress</strong> synchronizuje pozície v kapitolách, históriu cvičení vrátane úderov, štatistiky a nastavenia. <strong>Progress + books</strong> navyše synchronizuje importované knihy a obálky. Po prepnutí späť na Progress zostanú existujúce kópie v Drive."
+
+msgid "How sign-in works"
+msgstr "Ako funguje prihlásenie"
+
+msgid "Google handles your password. Our server exchanges a temporary code for Google access and refresh tokens. It stores those tokens encrypted alongside a hash of the session identifier and expiry times. Your browser holds the active access token in memory."
+msgstr "Tvoje heslo spravuje Google. Náš server vymení dočasný kód za prístupový a obnovovací token Google. Tieto tokeny ukladá zašifrované spolu s hashom identifikátora relácie a časmi vypršania. Tvoj prehliadač drží aktívny prístupový token v pamäti."
+
+msgid "A secure sign-in cookie lasts up to ten minutes. A separate secure session cookie expires six months after sign-in or the last successful token renewal. We use these cookies only for sign-in and sync. Logging out deletes the current server session. Expired sessions stop working immediately and are scheduled for daily deletion."
+msgstr "Zabezpečená prihlasovacia cookie platí najviac desať minút. Samostatná zabezpečená cookie relácie vyprší šesť mesiacov po prihlásení alebo po poslednej úspešnej obnove tokenu. Tieto cookies používame len na prihlásenie a synchronizáciu. Odhlásenie zmaže aktuálnu reláciu na serveri. Vypršané relácie okamžite prestanú fungovať a sú naplánované na denné mazanie."
+
+msgid "Who receives data"
+msgstr "Kto dostáva dáta"
+
+msgid "Google processes sign-in and stores your sync files under its <a href=\"https://policies.google.com/privacy\">privacy policy</a>. Our server handles authorisation. It doesn’t receive your synced practice files or imported books."
+msgstr "Google spracúva prihlásenie a ukladá tvoje synchronizačné súbory podľa svojich <a href=\"https://policies.google.com/privacy\">pravidiel ochrany súkromia</a>. Náš server zabezpečuje autorizáciu. Nedostáva tvoje synchronizované súbory s cvičeniami ani importované knihy."
+
+msgid "Our hosting provider processes requests to deliver and protect the site. These requests include your IP address, requested path, time and browser information. This can include the title of a built-in book in its download path."
+msgstr "Náš poskytovateľ hostingu spracúva požiadavky, aby mohol web doručovať a chrániť. Tieto požiadavky obsahujú tvoju IP adresu, požadovanú cestu, čas a informácie o prehliadači. Môže medzi ne patriť aj názov vstavanej knihy v ceste k jej stiahnutiu."
+
+msgid "We don’t sell Google data, use it for advertising or train AI models with it. We share it only as needed to provide the sync you request, protect the service or comply with law. Our use and transfer of Google data follow the <a href=\"https://developers.google.com/terms/api-services-user-data-policy\">Google API Services User Data Policy</a>, including its Limited Use requirements."
+msgstr "Dáta Google nepredávame, nepoužívame ich na reklamu a netrénujeme na nich modely umelej inteligencie. Zdieľame ich len v rozsahu nevyhnutnom na poskytnutie synchronizácie, o ktorú žiadaš, na ochranu služby alebo na dodržanie zákona. Naše používanie a prenos dát Google sa riadi dokumentom <a href=\"https://developers.google.com/terms/api-services-user-data-policy\">Google API Services User Data Policy</a>, vrátane jeho požiadaviek na obmedzené použitie (Limited Use)."
+
+msgid "How to stop sync and delete data"
+msgstr "Ako zastaviť synchronizáciu a zmazať dáta"
+
+msgid "<strong>First, log out on each device.</strong> In the app, select your account and choose <strong>Log out</strong>. To revoke Google access, remove Zen-type from your <a href=\"https://myaccount.google.com/connections\">Google Account connections</a>. Revoking permission alone doesn’t erase saved copies."
+msgstr "<strong>Najprv sa odhlás na každom zariadení.</strong> V aplikácii vyber svoj účet a zvoľ <strong>Log out</strong>. Ak chceš odvolať prístup Google, odstráň Zen-type zo svojich <a href=\"https://myaccount.google.com/connections\">prepojení v účte Google</a>. Samotné odvolanie povolenia uložené kópie nezmaže."
+
+msgid "<strong>In Drive,</strong> open Settings on a computer, select Manage apps, find Zen-type and choose Options, then Delete hidden app data. A device still syncing can upload its local copy again."
+msgstr "<strong>V Drive</strong> otvor na počítači Nastavenia, vyber „Spravovať aplikácie“, nájdi Zen-type, zvoľ „Možnosti“ a potom „Odstrániť skryté údaje aplikácie“. Zariadenie, ktoré ešte synchronizuje, môže svoju lokálnu kópiu nahrať znova."
+
+msgid "<strong>On each device,</strong> use <strong>Export backup</strong> in the library if you want a copy. Then clear site data for zen-type.com in each browser profile. Delete exported backups separately. Local data and Drive copies can remain until you remove them."
+msgstr "<strong>Na každom zariadení</strong> použi v knižnici <strong>Export backup</strong>, ak chceš kópiu. Potom v každom profile prehliadača vymaž dáta webu zen-type.com. Exportované zálohy zmaž zvlášť. Lokálne dáta a kópie v Drive môžu zostať, kým ich neodstrániš."
+
+msgid "Your choices and rights"
+msgstr "Tvoje voľby a práva"
+
+#, python-format
+msgid "We process requests to deliver the service under our <a href=\"%(terms_url)s\">terms of service</a>. We rely on your consent for optional Google sync. You can withdraw consent at any time without affecting earlier lawful processing. We also have a legitimate interest in protecting the service against abuse."
+msgstr "Požiadavky potrebné na poskytovanie služby spracúvame podľa našich <a href=\"%(terms_url)s\">podmienok používania</a>. Pri voliteľnej synchronizácii s Google sa opierame o tvoj súhlas. Súhlas môžeš kedykoľvek odvolať bez toho, aby to ovplyvnilo zákonnosť skoršieho spracúvania. Máme aj oprávnený záujem chrániť službu pred zneužitím."
+
+msgid "Depending on where you live, you may ask for access, correction, deletion, restriction or a portable copy of your data. You may also object to processing or complain to your local data protection authority."
+msgstr "Podľa toho, kde žiješ, môžeš požiadať o prístup k svojim údajom, ich opravu, vymazanie, obmedzenie spracúvania alebo prenosnú kópiu. Môžeš tiež namietať proti spracúvaniu alebo podať sťažnosť na miestnom úrade na ochranu osobných údajov."
+
+msgid "Contact and updates"
+msgstr "Kontakt a zmeny"
+
+msgid "Miroslav Bendík operates Zen-type and controls the personal data processed by the service. Send privacy requests to <a href=\"mailto:miroslav.bendik@gmail.com\">miroslav.bendik@gmail.com</a>. Never send passwords, tokens or private books."
+msgstr "Zen-type prevádzkuje Miroslav Bendík, ktorý je prevádzkovateľom osobných údajov spracúvaných službou. Žiadosti týkajúce sa súkromia posielaj na <a href=\"mailto:miroslav.bendik@gmail.com\">miroslav.bendik@gmail.com</a>. Nikdy neposielaj heslá, tokeny ani súkromné knihy."
+
+msgid "We’ll post updates here and ask for fresh consent before using Google data for a new purpose."
+msgstr "Zmeny zverejníme tu a pred použitím dát Google na nový účel ťa znova požiadame o súhlas."
+
+msgid "Legal"
+msgstr "Právne informácie"
+
+msgid "Zen-type lets you practise typing with books. You can start without an account and choose whether to sync across devices."
+msgstr "Zen-type ti umožní trénovať písanie na knihách. Môžeš začať bez účtu a sám sa rozhodnúť, či budeš synchronizovať medzi zariadeniami."
+
+msgid "Using Zen-type"
+msgstr "Používanie Zen-type"
+
+#, python-format
+msgid "These terms cover your use of zen-type.com, operated by Miroslav Bendík. By using Zen-type, you agree to these terms. If you don’t agree, please stop using the site. Read the <a href=\"%(privacy_url)s\">privacy policy</a> for details about your data."
+msgstr "Tieto podmienky upravujú tvoje používanie webu zen-type.com, ktorý prevádzkuje Miroslav Bendík. Používaním Zen-type s týmito podmienkami súhlasíš. Ak nesúhlasíš, web prosím prestaň používať. Podrobnosti o tvojich dátach nájdeš v <a href=\"%(privacy_url)s\">zásadách ochrany osobných údajov</a>."
+
+msgid "Books and your rights"
+msgstr "Knihy a tvoje práva"
+
+msgid "Use books you have permission to read, copy and, if you enable book sync, store in Google Drive. Copyright rules differ by country. Check the rules where you live before using a book."
+msgstr "Používaj knihy, ktoré smieš čítať, kopírovať a – ak zapneš synchronizáciu kníh – ukladať do Google Drive. Autorské právo sa v jednotlivých krajinách líši. Skôr než knihu použiješ, over si pravidlá v mieste, kde žiješ."
+
+msgid "You keep your rights to your material. Importing a book gives Zen-type no right to publish or sell it. Any licence or attribution that comes with a book still applies."
+msgstr "Práva k svojmu materiálu si ponechávaš. Importom knihy nezískava Zen-type žiadne právo ju zverejniť ani predať. Licencie alebo uvedenie autorstva, ktoré ku knihe patria, naďalej platia."
+
+msgid "Your progress and backups"
+msgstr "Tvoj pokrok a zálohy"
+
+msgid "Zen-type saves practice on this device. Clearing site data, changing browser profiles or losing a device can erase your work. Use <strong>Export backup</strong> in the library to keep a separate copy. Restoring a backup replaces the local library, progress, statistics and settings."
+msgstr "Zen-type ukladá cvičenie v tomto zariadení. Vymazanie dát webu, zmena profilu prehliadača alebo strata zariadenia môže tvoju prácu zmazať. V knižnici použi <strong>Export backup</strong> a uchovaj si samostatnú kópiu. Obnovenie zálohy nahradí lokálnu knižnicu, pokrok, štatistiky a nastavenia."
+
+msgid "Optional Google Drive sync"
+msgstr "Voliteľná synchronizácia s Google Drive"
+
+msgid "Only connect an account you’re authorised to use. Sync merges practice history across devices and can update your settings. Choose the account carefully, especially on a shared device. Logging out leaves local data on that device."
+msgstr "Pripájaj len účet, ktorý smieš používať. Synchronizácia zlučuje históriu cvičení medzi zariadeniami a môže zmeniť tvoje nastavenia. Účet vyberaj starostlivo, najmä na zdieľanom zariadení. Po odhlásení zostanú lokálne dáta na danom zariadení."
+
+msgid "Google provides Drive under its <a href=\"https://policies.google.com/terms\">own terms</a>. Changes to your permissions, storage limits or Google’s services can interrupt sync. Keep a separate backup of anything you need."
+msgstr "Google poskytuje Drive podľa svojich <a href=\"https://policies.google.com/terms\">vlastných podmienok</a>. Zmeny tvojich povolení, limitov úložiska alebo služieb Google môžu synchronizáciu prerušiť. Zo všetkého, čo potrebuješ, si uchovávaj samostatnú zálohu."
+
+msgid "Fair use"
+msgstr "Férové používanie"
+
+msgid "Don’t try to access someone else’s data, bypass access controls or disrupt the service. We may restrict access when necessary to stop abuse, protect users or comply with the law."
+msgstr "Nepokúšaj sa pristupovať k cudzím dátam, obchádzať riadenie prístupu ani narúšať službu. Ak je to nevyhnutné na zastavenie zneužitia, ochranu používateľov alebo dodržanie zákona, môžeme prístup obmedziť."
+
+msgid "Availability and changes"
+msgstr "Dostupnosť a zmeny"
+
+msgid "We may update Zen-type or interrupt it for maintenance. We can’t guarantee uninterrupted access, error-free statistics or recovery of lost data. Nothing here limits rights or remedies you have under applicable law."
+msgstr "Zen-type môžeme aktualizovať alebo pre údržbu prerušiť. Nemôžeme zaručiť neprerušený prístup, bezchybné štatistiky ani obnovu stratených dát. Nič z toho neobmedzuje práva ani prostriedky nápravy, ktoré ti dáva platné právo."
+
+msgid "We’ll post revised terms here with an updated date and give advance notice on the site of material changes. You can stop using Zen-type at any time."
+msgstr "Upravené podmienky zverejníme tu s novým dátumom a o podstatných zmenách vopred informujeme na webe. Zen-type môžeš kedykoľvek prestať používať."
+
+msgid "For questions or copyright concerns, email <a href=\"mailto:miroslav.bendik@gmail.com\">Miroslav Bendík</a>. Please identify the book or page involved without sending private practice data."
+msgstr "S otázkami alebo záležitosťami autorských práv napíš e-mail <a href=\"mailto:miroslav.bendik@gmail.com\">Miroslavovi Bendíkovi</a>. Uveď prosím dotknutú knihu alebo stránku a neposielaj súkromné dáta z cvičení."
 

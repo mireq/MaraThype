@@ -1,0 +1,26 @@
+{% if page == '' or locale == default_locale %}
+	<script>
+		(() => {
+			let resume, pickedLocale;
+			try {
+				resume = localStorage.getItem('zen-type:resume');
+				pickedLocale = localStorage.getItem('zen-type:locale');
+			}
+			catch {
+				// Blocked site storage leaves this page shown, in the browser language.
+			}
+{% if page == '' %}
+			// A returning typist resumes the last chapter; `?home` keeps this page open.
+			if (resume?.startsWith('#/') && !new URLSearchParams(location.search).has('home')) location.replace('{{ root }}app/' + resume);
+{% endif %}
+{% if locale == default_locale %}
+			// English pages follow the browser language; a language picked in the footer wins.
+			{{ 'else ' if page == '' }}{
+				const locales = {{ languages | map(attribute=0) | list | tojson }};
+				const wanted = pickedLocale ?? navigator.languages.map(tag => tag.split('-')[0].toLowerCase()).find(language => locales.includes(language));
+				if (wanted !== '{{ default_locale }}' && locales.includes(wanted)) location.replace('{{ root }}' + wanted + '/{{ page }}' + location.search + location.hash);
+			}
+{% endif %}
+		})();
+	</script>
+{% endif %}

@@ -15,15 +15,15 @@
 				pickedLocale = localStorage.getItem('zen-type:locale');
 			}
 			catch {
-				// Blocked site storage leaves the landing page shown, in the browser language.
+				// Blocked site storage leaves this page shown, in the browser language.
 			}
 			// A returning typist resumes the last chapter; `?home` keeps this page open.
 			if (resume?.startsWith('#/') && !new URLSearchParams(location.search).has('home')) location.replace('./app/' + resume);
-			// Only the root page follows the browser language; a language picked in the footer wins.
+			// English pages follow the browser language; a language picked in the footer wins.
 			else {
 				const locales = ["en", "de", "fr", "es", "cs", "sk"];
 				const wanted = pickedLocale ?? navigator.languages.map(tag => tag.split('-')[0].toLowerCase()).find(language => locales.includes(language));
-				if (wanted !== 'en' && locales.includes(wanted)) location.replace(wanted + '/' + location.search + location.hash);
+				if (wanted !== 'en' && locales.includes(wanted)) location.replace('./' + wanted + '/' + location.search + location.hash);
 			}
 		})();
 	</script>
@@ -38,7 +38,7 @@
 	<link rel="alternate" hreflang="x-default" href="https://zen-type.com/">
 	<meta property="og:type" content="website">
 	<meta property="og:url" content="https://zen-type.com/">
-	<meta property="og:locale" content="en_US">
+	<meta property="og:locale" content="en_GB">
 	<meta property="og:site_name" content="Zen-type">
 	<meta property="og:title" content="Zen-type: type your way through a good book">
 	<meta property="og:description" content="Zen-type turns whole books into calm typing practice. Forgiving by design, private by default, and it works offline.">
@@ -260,28 +260,28 @@
 				<a href="https://www.linkedin.com/in/miroslavbendik/" rel="me">LinkedIn</a>
 			</nav>
 			<nav class="site-footer__links" aria-label="Language">
-				<a href="./" hreflang="en" lang="en" data-locale="en" aria-current="page">English</a>
-				<a href="./de/" hreflang="de" lang="de" data-locale="de">Deutsch</a>
-				<a href="./fr/" hreflang="fr" lang="fr" data-locale="fr">Français</a>
-				<a href="./es/" hreflang="es" lang="es" data-locale="es">Español</a>
-				<a href="./cs/" hreflang="cs" lang="cs" data-locale="cs">Čeština</a>
-				<a href="./sk/" hreflang="sk" lang="sk" data-locale="sk">Slovenčina</a>
+				<a href="./?home" hreflang="en" lang="en" data-locale="en" aria-current="page">English</a>
+				<a href="./de/?home" hreflang="de" lang="de" data-locale="de">Deutsch</a>
+				<a href="./fr/?home" hreflang="fr" lang="fr" data-locale="fr">Français</a>
+				<a href="./es/?home" hreflang="es" lang="es" data-locale="es">Español</a>
+				<a href="./cs/?home" hreflang="cs" lang="cs" data-locale="cs">Čeština</a>
+				<a href="./sk/?home" hreflang="sk" lang="sk" data-locale="sk">Slovenčina</a>
 			</nav>
+			<script>
+				// English pages follow the browser language, so a language picked here must be remembered.
+				for (const link of document.querySelectorAll('[data-locale]')) link.addEventListener('click', () => {
+					try {
+						localStorage.setItem('zen-type:locale', link.dataset.locale);
+					}
+					catch {
+						// Blocked site storage: English pages keep following the browser language.
+					}
+				});
+			</script>
 			<p class="site-footer__colophon">Practice typing with books at your own pace.</p>
 		</div>
 	</footer>
 
-	<script>
-		// The root page follows the browser language, so a language picked here must be remembered.
-		for (const link of document.querySelectorAll('[data-locale]')) link.addEventListener('click', () => {
-			try {
-				localStorage.setItem('zen-type:locale', link.dataset.locale);
-			}
-			catch {
-				// Blocked site storage: the root page keeps following the browser language.
-			}
-		});
-	</script>
 	<script>
 		// Typing demonstration: two scripted slips show that errors never stop the cursor.
 		(() => {
