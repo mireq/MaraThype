@@ -628,9 +628,10 @@ export function cleanEpub(bytes: Uint8Array, parser: DOMParser, options: CleanOp
 					continue;
 				}
 				if (!value) continue;
-				if (newFile) startChapter(heading ? value : `Section ${chapters.length + 1}`);
+				// Book text stays English in every locale, so a book cleans to the same content hash on every device.
+				if (newFile) startChapter(heading ? value : /* @wc-ignore */ `Section ${chapters.length + 1}`);
 				if (pending !== null) {
-					startChapter(heading ? value : pending || `Section ${chapters.length + 1}`, !heading && !!pending);
+					startChapter(heading ? value : pending || /* @wc-ignore */ `Section ${chapters.length + 1}`, !heading && !!pending);
 					pending = null;
 				}
 				const chapter = chapters.at(-1);

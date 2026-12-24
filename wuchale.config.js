@@ -1,7 +1,10 @@
 // @ts-check
 import { adapter as svelte, svelteDefaultHeuristic } from '@wuchale/svelte';
 import { defaultHeuristic, defineConfig } from 'wuchale';
-import { adapter as vanilla } from 'wuchale/adapter-vanilla';
+import { adapter as vanilla, Transformer } from 'wuchale/adapter-vanilla';
+
+// shortcut: Wuchale 0.26.7 has no `throw` visitor and skips every `throw new Error('…')` message, drop once upstream visits it.
+Object.assign(Transformer.prototype, { visitThrowStatement(/** @type {any} */ node) { return this.visit(node.argument); } });
 
 /**
  * Script strings without a space are usually code (key names, event types, setting values), so they stay untranslated
@@ -33,7 +36,8 @@ export default defineConfig({
 		// `loadLocale`, so the heuristic sees every string as if inside a function.
 		typing: vanilla({
 			loader: 'vite',
-			files: ['src/ui/typing.ts', 'src/ui/session.ts'],
+			// Error messages from `store/` and `book/` reach the UI; Node scripts and tests import those files untransformed.
+			files: ['src/ui/typing.ts', 'src/ui/session.ts', 'src/ui/upload.ts', 'src/store/{backup,storage,rebuild,rawlog}.ts', 'src/book/{cleaner,html,pdf}.ts'],
 			heuristic: heuristic((text, file) => defaultHeuristic({ ...text, path: [{ type: 'function', name: 'module' }, ...text.path] }, file)),
 		}),
 	},

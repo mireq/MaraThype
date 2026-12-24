@@ -58,3 +58,11 @@
 - 59 strings × 5 filled from `typing_<locale>.txt`, plus 3 plural entries filled with `fill_plurals.py` (both in the scratch folder). Slots: de 2, fr/es 3, cs/sk 4.
 - Checks: tsc clean, build ok, `session.test.ts` + `library.test.ts` pass 6/6, no empty entries. Chrome in Czech showed no 404s. Checked the footer hint, `Kapitola 1 z 10`, menu labels, the navigation and start-over dialogs, `0 chyb`, and the session line `Napsali jste 2 slova z kapitoly 1.`
 - Limits: translated text goes into `innerHTML` unescaped (comment in code; the catalogs are ours). `plural.js` and `data.js` are generated and gitignored, so the `session.test.ts` import needs `npx wuchale` (or `npm run build`) first in a fresh clone. Error messages in `store/`, `book/` and `upload.ts` remain English.
+
+## Error messages from store/, book/ and upload.ts
+- `wuchale.config.js`: the `typing` vanilla adapter also scans `src/ui/upload.ts`, `src/store/{backup,storage,rebuild,rawlog}.ts` and `src/book/{cleaner,html,pdf}.ts`. Node tests and scripts import these files untransformed, so they keep English messages.
+- Finding: Wuchale 0.26.7 (latest on npm) has no `visitThrowStatement` in the vanilla transformer, so every `throw new Error('…')` was skipped, also in `typing.ts` and Svelte files. Fix: the config adds that visitor to the exported `Transformer.prototype` (shortcut comment). It also pulled in 3 old throws: `Missing #app element`, `Only the writer tab may rebuild statistics`, `The book has no chapter {0}`.
+- `cleaner.ts`: fallback chapter title `Section N` marked `/* @wc-ignore */`. It is book text; a translated title would change the content hash per locale.
+- 73 new entries × 5 locales filled with `fill.py` in `~/temp/-home-mirec-Documents-Praca-python-marathype-web/error-translations/` (asserts placeholders match, no empty entries left). French uses a no-break space before `:` like the rest of the catalog.
+- Checks: tsc clean, build ok, `cleaner.test.ts` 37/37, `backup.idb.test.ts` 11/11. Dev server in German: `decodeBackup` on a bad file threw `Die Datei ist keine Zen-Type-Sicherung.`
+- Limits: developer-level integrity messages (raw log, rebuild, sync validation) are translated too, which is harder to search in bug reports. Translations not reviewed by a native speaker.

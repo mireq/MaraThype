@@ -19,9 +19,9 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 12. [x] U7 Accessibility (12 of 12) — [diary](../diary/2026-12-23_accessibility.md)
 13. [x] U8 Offline / PWA (6 of 6) — app installs and works offline.
 14. [x] U11 Reader mode (2 of 2) — cheap once the text surface and U16 pagination exist.
-15. [ ] U13 Live aids (9 of 10) — S9.5 records beat timing. U13.4 can use it.
+15. [x] U13 Live aids (10 of 10)
 16. [x] U15 Word speed praise (7 of 7) — [diary](../diary/2026-12-22_word_praise.md)
-17. [ ] U12 Statistics charts (10 of 12) — only the suggested U12.5 drill remains. — [diary](../diary/2026-12-23_roadmap.md)
+17. [ ] U12 Statistics charts (10 of 13) — U12.11 consistency and the suggested U12.5 drill remain. — [diary](../diary/2026-12-23_roadmap.md)
 18. [x] U14 Mobile layout (4 of 4) — — [diary](../diary/2026-12-24_touch_reader.md)
 19. [ ] U9 Test automation (0 of 7) — grows with each epic; the full cross-browser matrix is last.
 20. [ ] U19 Translation support (1 of 3) — Wuchale chosen for the app.
@@ -233,12 +233,13 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 - [x] U12.8 Current session statistics from a button in the typing bar: totals, speed and slips chart, kinds of slips (user, 2026-12-22). Decision: a popup over the current screen, not a page; no route (user, 2026-12-22).
 - [x] U12.9 Chart style: value axes start at 0, smoothed lines, slips as dots, no legend (user, 2026-12-22). — [diary](../diary/2026-12-22_stats_page.md) — [diary](../diary/2026-12-22_stats_page.md)
 - [x] U12.10 Add a GitHub-style daily activity bar to Statistics. Color each day by the number of characters typed. Clicking a day filters all statistics to that day (user, 2026-12-22). Decision: the bar always shows the last year; a second click on the day restores it. Combinations stay all-time. — [diary](../diary/2026-12-22_stats_page.md)
+- [ ] U12.11 Show typing consistency in Statistics, like Monkeytype (user, 2026-12-24). Data: `rhythm` in progress points (S9.5, MAD of ln inter-key interval, lower is steadier). Not shown anywhere yet.
 
 ## U13. Live aids while typing (all optional)
 - [x] U13.1 Timer starts at the first keystroke and pauses on idle; nothing is shown unless live statistics are on (user, 2026-12-09). — [diary](../diary/2026-12-17_settings_panel.md)
 - [x] U13.2 Live statistics with session accuracy and average or last-minute WPM. — [diary](../diary/2026-12-17_settings_panel.md)
 - [x] U13.3 Ghost cursor: a second caret moving at the set pace from the session start; it never pushes the user. — [diary](../diary/2026-12-17_settings_panel.md)
-- [ ] U13.4 Metronome accuracy from recorded keystroke offsets. S9.5 records and scores timing. No accuracy display yet. Decision: sound only (user, 2026-12-17).
+- [x] U13.4 Metronome: audible beat and recorded keystroke offsets (S9.5). Decision: the metronome is only a sound; no live or statistics display of beat accuracy (user, 2026-12-24). — [diary](../diary/2026-12-17_settings_panel.md) — [diary](../diary/2026-12-22_statistics_views.md)
     - [x] Audible beat at the selected tempo — [diary](../diary/2026-12-17_settings_panel.md)
 - [x] U13.5 Chapter progress: thin bar or percent, optional. — [diary](../diary/2026-12-17_settings_panel.md)
 
@@ -293,12 +294,12 @@ Decision: no iOS-specific work.
 
 ## U19. Translation support
 - [x] U19.1 Generate static translations of the landing, about, privacy and terms pages with Python and Jinja2: German, French, Spanish, Czech, Slovak; English pages redirect to the browser language. Decision: a language picked in the footer wins over the browser language. — [diary](../diary/2026-12-24_landing_translations.md)
-- [ ] U19.2 Support translations in the app. Decision: use Wuchale for Svelte.
+- [x] U19.2 Support translations in the app. Decision: use Wuchale for Svelte.
     - [x] Evaluate and choose a translation solution for Svelte. — [diary](../diary/2026-12-16_translations.md)
     - [x] Svelte screens (home, library, book, stats, session, sync) in the five landing languages; the app picks the same language as the landing pages. — [diary](../diary/2026-12-24_landing_translations.md)
     - [x] Settings panel and first-run setup dialog as Svelte components, translated. — [diary](../diary/2026-12-24_landing_translations.md)
     - [x] Typing screen and session line. Decision (user): Wuchale vanilla adapter, no Svelte rewrite. — [diary](../diary/2026-12-24_landing_translations.md)
-    - [ ] User-visible error messages from `store/`, `book/` and `ui/upload.ts`.
+    - [x] User-visible error messages from `store/`, `book/` and `ui/upload.ts`. — [diary](../diary/2026-12-24_landing_translations.md)
 
 ## Technical spec
 

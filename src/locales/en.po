@@ -1767,3 +1767,332 @@ msgstr "No slips in this chapter."
 #: src/ui/SessionDialog.svelte
 msgid "No slips in this session."
 msgstr "No slips in this session."
+
+#: src/book/cleaner.ts
+msgid "EPUB file is too large"
+msgstr "EPUB file is too large"
+
+#: src/book/cleaner.ts
+msgid "EPUB text is too large"
+msgstr "EPUB text is too large"
+
+#. 0: path
+#: src/book/cleaner.ts
+msgid "Missing EPUB file: {0}"
+msgstr "Missing EPUB file: {0}"
+
+#. 0: path
+#: src/book/cleaner.ts
+msgid "Invalid EPUB XML: {0}"
+msgstr "Invalid EPUB XML: {0}"
+
+#: src/book/cleaner.ts
+msgid "This EPUB is DRM-protected. Only DRM-free EPUBs can be opened."
+msgstr "This EPUB is DRM-protected. Only DRM-free EPUBs can be opened."
+
+#: src/book/cleaner.ts
+msgid "Missing EPUB package"
+msgstr "Missing EPUB package"
+
+#: src/book/cleaner.ts
+msgid "Missing spine item"
+msgstr "Missing spine item"
+
+#: src/book/cleaner.ts
+msgid "Empty EPUB spine"
+msgstr "Empty EPUB spine"
+
+#. 0: forced
+#: src/book/cleaner.ts
+msgid "No chapters found with chapter mode {0}"
+msgstr "No chapters found with chapter mode {0}"
+
+#: src/book/cleaner.ts
+msgid "No readable text found"
+msgstr "No readable text found"
+
+#: src/book/html.ts
+msgid "Invalid book chapter"
+msgstr "Invalid book chapter"
+
+#: src/book/html.ts
+msgid "Invalid book markup"
+msgstr "Invalid book markup"
+
+#: src/book/html.ts
+msgid "Invalid book block"
+msgstr "Invalid book block"
+
+#: src/book/html.ts
+msgid "Invalid block attributes"
+msgstr "Invalid block attributes"
+
+#: src/book/html.ts
+msgid "Invalid inline markup"
+msgstr "Invalid inline markup"
+
+#: src/book/html.ts
+msgid "Invalid book paragraph"
+msgstr "Invalid book paragraph"
+
+#: src/book/html.ts
+#: src/book/html.ts
+msgid "Invalid book HTML"
+msgstr "Invalid book HTML"
+
+#: src/book/html.ts
+msgid "Invalid book header"
+msgstr "Invalid book header"
+
+#: src/book/html.ts
+#: src/book/html.ts
+msgid "Invalid book section"
+msgstr "Invalid book section"
+
+#: src/book/pdf.ts
+msgid "This PDF has no text layer. Scanned books are not supported."
+msgstr "This PDF has no text layer. Scanned books are not supported."
+
+#. 0: name
+#: src/store/backup.ts
+msgid "Cannot back up a {0}"
+msgstr "Cannot back up a {0}"
+
+#. 0: String(name)
+#: src/store/backup.ts
+msgid "Unknown array type {0} in backup"
+msgstr "Unknown array type {0} in backup"
+
+#: src/store/backup.ts
+msgid "The backup contains a truncated array."
+msgstr "The backup contains a truncated array."
+
+#: src/store/backup.ts
+msgid "This browser cannot unpack gzipped backups."
+msgstr "This browser cannot unpack gzipped backups."
+
+#: src/store/backup.ts
+#: src/store/backup.ts
+msgid "The file is not a Zen Type backup."
+msgstr "The file is not a Zen Type backup."
+
+#: src/store/backup.ts
+#: src/store/backup.ts
+msgid "The backup header is damaged."
+msgstr "The backup header is damaged."
+
+#: src/store/backup.ts
+msgid "The backup comes from a newer version of Zen Type. Update the app, then import it again."
+msgstr "The backup comes from a newer version of Zen Type. Update the app, then import it again."
+
+#. 0: name
+#: src/store/backup.ts
+msgid "The backup store {0} is damaged."
+msgstr "The backup store {0} is damaged."
+
+#. 0: header; 1: at.i - 1
+#: src/store/rawlog.ts
+msgid "Bad key record header {0} at byte {1}"
+msgstr "Bad key record header {0} at byte {1}"
+
+#: src/store/rawlog.ts
+#: src/store/rawlog.ts
+msgid "Truncated key record"
+msgstr "Truncated key record"
+
+#. 0: r.pos; 1: pos
+#: src/store/rawlog.ts
+msgid "Op record at {0}, expected {1}"
+msgstr "Op record at {0}, expected {1}"
+
+#. 0: header; 1: at.i - 1
+#: src/store/rawlog.ts
+msgid "Bad op record header {0} at byte {1}"
+msgstr "Bad op record header {0} at byte {1}"
+
+#: src/store/rawlog.ts
+msgid "Varint too long"
+msgstr "Varint too long"
+
+#: src/store/rebuild.ts
+msgid "No raw chunks for this session"
+msgstr "No raw chunks for this session"
+
+#. 0: session.bookId; 1: session.contentHash
+#: src/store/rebuild.ts
+msgid "Book {0} with hash {1} is not available"
+msgstr "Book {0} with hash {1} is not available"
+
+#. 0: chunk.seq
+#: src/store/rebuild.ts
+msgid "Chunk {0} belongs to another book version"
+msgstr "Chunk {0} belongs to another book version"
+
+#. 0: chunk.seq; 1: chunk.firstKey; 2: keyTimes.length
+#: src/store/rebuild.ts
+msgid "Chunk {0} starts at key {1}, expected {2}"
+msgstr "Chunk {0} starts at key {1}, expected {2}"
+
+#. 0: chunk.seq; 1: chunk.firstOffset
+#: src/store/rebuild.ts
+msgid "Chunk {0} starts at offset {1}, outside every chapter"
+msgstr "Chunk {0} starts at offset {1}, outside every chapter"
+
+#. 0: record.mods; 1: chunk.seq
+#: src/store/rebuild.ts
+msgid "Bad pause reason {0} in chunk {1}"
+msgstr "Bad pause reason {0} in chunk {1}"
+
+#: src/store/storage.ts
+msgid "Invalid sync stores."
+msgstr "Invalid sync stores."
+
+#: src/store/storage.ts
+msgid "Invalid sync record."
+msgstr "Invalid sync record."
+
+#: src/store/storage.ts
+msgid "Invalid sync time."
+msgstr "Invalid sync time."
+
+#: src/store/storage.ts
+#: src/store/storage.ts
+msgid "Invalid sync key."
+msgstr "Invalid sync key."
+
+#: src/store/storage.ts
+msgid "Invalid chapter."
+msgstr "Invalid chapter."
+
+#: src/store/storage.ts
+msgid "Invalid session."
+msgstr "Invalid session."
+
+#: src/store/storage.ts
+msgid "Invalid daily totals."
+msgstr "Invalid daily totals."
+
+#: src/store/storage.ts
+msgid "Invalid progress."
+msgstr "Invalid progress."
+
+#: src/store/storage.ts
+msgid "Invalid typing history."
+msgstr "Invalid typing history."
+
+#: src/store/storage.ts
+msgid "Invalid cover."
+msgstr "Invalid cover."
+
+#: src/store/storage.ts
+msgid "Invalid PDF."
+msgstr "Invalid PDF."
+
+#. 0: result.skipped[0]!.reason
+#: src/store/storage.ts
+msgid "Merge cancelled. No data changed. {0}"
+msgstr "Merge cancelled. No data changed. {0}"
+
+#. 0: unknown.join(', ')
+#: src/store/storage.ts
+msgid "The backup has unknown stores: {0}."
+msgstr "The backup has unknown stores: {0}."
+
+#. 0: missing.join(', ')
+#: src/store/storage.ts
+msgid "The backup is missing stores: {0}."
+msgstr "The backup is missing stores: {0}."
+
+#. 0: name
+#: src/store/storage.ts
+msgid "The backup has a damaged record in {0}."
+msgstr "The backup has a damaged record in {0}."
+
+#. 0: name
+#: src/store/storage.ts
+msgid "Invalid value in {0}."
+msgstr "Invalid value in {0}."
+
+#. 0: name
+#: src/store/storage.ts
+msgid "Mismatched key in {0}."
+msgstr "Mismatched key in {0}."
+
+#: src/store/storage.ts
+msgid "The backup contains duplicate records."
+msgstr "The backup contains duplicate records."
+
+#. 0: error.message
+#: src/store/storage.ts
+msgid "The backup has a damaged record: {0}"
+msgstr "The backup has a damaged record: {0}"
+
+#. 0: file.name
+#: src/ui/upload.ts
+msgid "Cleaning {0}…"
+msgstr "Cleaning {0}…"
+
+#: src/ui/upload.ts
+msgid "The file is not UTF-8 text"
+msgstr "The file is not UTF-8 text"
+
+#: src/ui/upload.ts
+msgid "No text found"
+msgstr "No text found"
+
+#. 0: file.name
+#: src/ui/upload.ts
+msgid "Reviewing {0}…"
+msgstr "Reviewing {0}…"
+
+#. 0: file.name
+#: src/ui/upload.ts
+msgid "Did not add {0}."
+msgstr "Did not add {0}."
+
+#. 0: cleaned.title || file.name
+#: src/ui/upload.ts
+msgid "Added {0}."
+msgstr "Added {0}."
+
+#: src/ui/upload.ts
+msgid "The PDF is password protected"
+msgstr "The PDF is password protected"
+
+#: src/ui/upload.ts
+msgid "The file is not a readable PDF"
+msgstr "The file is not a readable PDF"
+
+#. 0: char; 1: count; 2: alternatives[char]!.join(' or ')
+#: src/ui/upload.ts
+msgid "{0} ×{1} typed as {2}"
+msgstr "{0} ×{1} typed as {2}"
+
+#. 0: cleaned.chapters.length; 1: cleaned.text.length.toLocaleString()
+#: src/ui/upload.ts
+msgid "{0} chapters, {1} characters. Review the report, then add the book or cancel."
+msgstr "{0} chapters, {1} characters. Review the report, then add the book or cancel."
+
+#: src/ui/upload.ts
+msgid "Typed with alternatives"
+msgstr "Typed with alternatives"
+
+#. 0: chapter.title; 1: chapter.chars.toLocaleString()
+#: src/ui/upload.ts
+msgid "{0} · {1} characters"
+msgstr "{0} · {1} characters"
+
+#: src/ui/typing.ts
+msgid "Missing #app element"
+msgstr "Missing #app element"
+
+#: src/ui/typing.ts
+msgid "Only the writer tab may rebuild statistics"
+msgstr "Only the writer tab may rebuild statistics"
+
+#. 0: index + 1
+#. 0: index + 1
+#: src/ui/SessionDialog.svelte
+#: src/ui/StatsPage.svelte
+msgid "The book has no chapter {0}"
+msgstr "The book has no chapter {0}"

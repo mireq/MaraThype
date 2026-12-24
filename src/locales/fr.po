@@ -1770,3 +1770,332 @@ msgstr "Aucune faute dans ce chapitre."
 #: src/ui/SessionDialog.svelte
 msgid "No slips in this session."
 msgstr "Aucune faute pendant cette séance."
+
+#: src/book/cleaner.ts
+msgid "EPUB file is too large"
+msgstr "Le fichier EPUB est trop volumineux"
+
+#: src/book/cleaner.ts
+msgid "EPUB text is too large"
+msgstr "Le texte de l’EPUB est trop volumineux"
+
+#. 0: path
+#: src/book/cleaner.ts
+msgid "Missing EPUB file: {0}"
+msgstr "Fichier EPUB manquant : {0}"
+
+#. 0: path
+#: src/book/cleaner.ts
+msgid "Invalid EPUB XML: {0}"
+msgstr "XML EPUB non valide : {0}"
+
+#: src/book/cleaner.ts
+msgid "This EPUB is DRM-protected. Only DRM-free EPUBs can be opened."
+msgstr "Cet EPUB est protégé par DRM. Seuls les EPUB sans DRM peuvent être ouverts."
+
+#: src/book/cleaner.ts
+msgid "Missing EPUB package"
+msgstr "Paquet EPUB manquant"
+
+#: src/book/cleaner.ts
+msgid "Missing spine item"
+msgstr "Élément de l’ordre de lecture manquant"
+
+#: src/book/cleaner.ts
+msgid "Empty EPUB spine"
+msgstr "L’ordre de lecture de l’EPUB est vide"
+
+#. 0: forced
+#: src/book/cleaner.ts
+msgid "No chapters found with chapter mode {0}"
+msgstr "Aucun chapitre trouvé avec le mode de chapitres {0}"
+
+#: src/book/cleaner.ts
+msgid "No readable text found"
+msgstr "Aucun texte lisible trouvé"
+
+#: src/book/html.ts
+msgid "Invalid book chapter"
+msgstr "Chapitre de livre non valide"
+
+#: src/book/html.ts
+msgid "Invalid book markup"
+msgstr "Balisage du livre non valide"
+
+#: src/book/html.ts
+msgid "Invalid book block"
+msgstr "Bloc de livre non valide"
+
+#: src/book/html.ts
+msgid "Invalid block attributes"
+msgstr "Attributs de bloc non valides"
+
+#: src/book/html.ts
+msgid "Invalid inline markup"
+msgstr "Balisage en ligne non valide"
+
+#: src/book/html.ts
+msgid "Invalid book paragraph"
+msgstr "Paragraphe de livre non valide"
+
+#: src/book/html.ts
+#: src/book/html.ts
+msgid "Invalid book HTML"
+msgstr "HTML du livre non valide"
+
+#: src/book/html.ts
+msgid "Invalid book header"
+msgstr "En-tête du livre non valide"
+
+#: src/book/html.ts
+#: src/book/html.ts
+msgid "Invalid book section"
+msgstr "Section du livre non valide"
+
+#: src/book/pdf.ts
+msgid "This PDF has no text layer. Scanned books are not supported."
+msgstr "Ce PDF n’a pas de couche texte. Les livres numérisés ne sont pas pris en charge."
+
+#. 0: name
+#: src/store/backup.ts
+msgid "Cannot back up a {0}"
+msgstr "Impossible de sauvegarder un {0}"
+
+#. 0: String(name)
+#: src/store/backup.ts
+msgid "Unknown array type {0} in backup"
+msgstr "Type de tableau {0} inconnu dans la sauvegarde"
+
+#: src/store/backup.ts
+msgid "The backup contains a truncated array."
+msgstr "La sauvegarde contient un tableau tronqué."
+
+#: src/store/backup.ts
+msgid "This browser cannot unpack gzipped backups."
+msgstr "Ce navigateur ne peut pas décompresser les sauvegardes gzip."
+
+#: src/store/backup.ts
+#: src/store/backup.ts
+msgid "The file is not a Zen Type backup."
+msgstr "Ce fichier n’est pas une sauvegarde Zen Type."
+
+#: src/store/backup.ts
+#: src/store/backup.ts
+msgid "The backup header is damaged."
+msgstr "L’en-tête de la sauvegarde est endommagé."
+
+#: src/store/backup.ts
+msgid "The backup comes from a newer version of Zen Type. Update the app, then import it again."
+msgstr "La sauvegarde provient d’une version plus récente de Zen Type. Mettez l’application à jour, puis importez-la de nouveau."
+
+#. 0: name
+#: src/store/backup.ts
+msgid "The backup store {0} is damaged."
+msgstr "Le magasin {0} de la sauvegarde est endommagé."
+
+#. 0: header; 1: at.i - 1
+#: src/store/rawlog.ts
+msgid "Bad key record header {0} at byte {1}"
+msgstr "En-tête d’enregistrement de touche {0} incorrect à l’octet {1}"
+
+#: src/store/rawlog.ts
+#: src/store/rawlog.ts
+msgid "Truncated key record"
+msgstr "Enregistrement de touche tronqué"
+
+#. 0: r.pos; 1: pos
+#: src/store/rawlog.ts
+msgid "Op record at {0}, expected {1}"
+msgstr "Enregistrement d’opération à {0}, attendu : {1}"
+
+#. 0: header; 1: at.i - 1
+#: src/store/rawlog.ts
+msgid "Bad op record header {0} at byte {1}"
+msgstr "En-tête d’enregistrement d’opération {0} incorrect à l’octet {1}"
+
+#: src/store/rawlog.ts
+msgid "Varint too long"
+msgstr "Varint trop long"
+
+#: src/store/rebuild.ts
+msgid "No raw chunks for this session"
+msgstr "Aucun bloc brut pour cette séance"
+
+#. 0: session.bookId; 1: session.contentHash
+#: src/store/rebuild.ts
+msgid "Book {0} with hash {1} is not available"
+msgstr "Le livre {0} avec l’empreinte {1} n’est pas disponible"
+
+#. 0: chunk.seq
+#: src/store/rebuild.ts
+msgid "Chunk {0} belongs to another book version"
+msgstr "Le bloc {0} appartient à une autre version du livre"
+
+#. 0: chunk.seq; 1: chunk.firstKey; 2: keyTimes.length
+#: src/store/rebuild.ts
+msgid "Chunk {0} starts at key {1}, expected {2}"
+msgstr "Le bloc {0} commence à la touche {1}, attendu : {2}"
+
+#. 0: chunk.seq; 1: chunk.firstOffset
+#: src/store/rebuild.ts
+msgid "Chunk {0} starts at offset {1}, outside every chapter"
+msgstr "Le bloc {0} commence à la position {1}, hors de tout chapitre"
+
+#. 0: record.mods; 1: chunk.seq
+#: src/store/rebuild.ts
+msgid "Bad pause reason {0} in chunk {1}"
+msgstr "Raison de pause {0} incorrecte dans le bloc {1}"
+
+#: src/store/storage.ts
+msgid "Invalid sync stores."
+msgstr "Magasins de synchronisation non valides."
+
+#: src/store/storage.ts
+msgid "Invalid sync record."
+msgstr "Enregistrement de synchronisation non valide."
+
+#: src/store/storage.ts
+msgid "Invalid sync time."
+msgstr "Heure de synchronisation non valide."
+
+#: src/store/storage.ts
+#: src/store/storage.ts
+msgid "Invalid sync key."
+msgstr "Clé de synchronisation non valide."
+
+#: src/store/storage.ts
+msgid "Invalid chapter."
+msgstr "Chapitre non valide."
+
+#: src/store/storage.ts
+msgid "Invalid session."
+msgstr "Séance non valide."
+
+#: src/store/storage.ts
+msgid "Invalid daily totals."
+msgstr "Totaux journaliers non valides."
+
+#: src/store/storage.ts
+msgid "Invalid progress."
+msgstr "Progression non valide."
+
+#: src/store/storage.ts
+msgid "Invalid typing history."
+msgstr "Historique de frappe non valide."
+
+#: src/store/storage.ts
+msgid "Invalid cover."
+msgstr "Couverture non valide."
+
+#: src/store/storage.ts
+msgid "Invalid PDF."
+msgstr "PDF non valide."
+
+#. 0: result.skipped[0]!.reason
+#: src/store/storage.ts
+msgid "Merge cancelled. No data changed. {0}"
+msgstr "Fusion annulée. Aucune donnée n’a été modifiée. {0}"
+
+#. 0: unknown.join(', ')
+#: src/store/storage.ts
+msgid "The backup has unknown stores: {0}."
+msgstr "La sauvegarde contient des magasins inconnus : {0}."
+
+#. 0: missing.join(', ')
+#: src/store/storage.ts
+msgid "The backup is missing stores: {0}."
+msgstr "Il manque des magasins dans la sauvegarde : {0}."
+
+#. 0: name
+#: src/store/storage.ts
+msgid "The backup has a damaged record in {0}."
+msgstr "La sauvegarde contient un enregistrement endommagé dans {0}."
+
+#. 0: name
+#: src/store/storage.ts
+msgid "Invalid value in {0}."
+msgstr "Valeur non valide dans {0}."
+
+#. 0: name
+#: src/store/storage.ts
+msgid "Mismatched key in {0}."
+msgstr "Clé incohérente dans {0}."
+
+#: src/store/storage.ts
+msgid "The backup contains duplicate records."
+msgstr "La sauvegarde contient des enregistrements en double."
+
+#. 0: error.message
+#: src/store/storage.ts
+msgid "The backup has a damaged record: {0}"
+msgstr "La sauvegarde contient un enregistrement endommagé : {0}"
+
+#. 0: file.name
+#: src/ui/upload.ts
+msgid "Cleaning {0}…"
+msgstr "Nettoyage de {0}…"
+
+#: src/ui/upload.ts
+msgid "The file is not UTF-8 text"
+msgstr "Le fichier n’est pas du texte UTF-8"
+
+#: src/ui/upload.ts
+msgid "No text found"
+msgstr "Aucun texte trouvé"
+
+#. 0: file.name
+#: src/ui/upload.ts
+msgid "Reviewing {0}…"
+msgstr "Vérification de {0}…"
+
+#. 0: file.name
+#: src/ui/upload.ts
+msgid "Did not add {0}."
+msgstr "{0} n’a pas été ajouté."
+
+#. 0: cleaned.title || file.name
+#: src/ui/upload.ts
+msgid "Added {0}."
+msgstr "{0} a été ajouté."
+
+#: src/ui/upload.ts
+msgid "The PDF is password protected"
+msgstr "Le PDF est protégé par un mot de passe"
+
+#: src/ui/upload.ts
+msgid "The file is not a readable PDF"
+msgstr "Le fichier n’est pas un PDF lisible"
+
+#. 0: char; 1: count; 2: alternatives[char]!.join(' or ')
+#: src/ui/upload.ts
+msgid "{0} ×{1} typed as {2}"
+msgstr "{0} ×{1} tapé comme {2}"
+
+#. 0: cleaned.chapters.length; 1: cleaned.text.length.toLocaleString()
+#: src/ui/upload.ts
+msgid "{0} chapters, {1} characters. Review the report, then add the book or cancel."
+msgstr "{0} chapitres, {1} caractères. Vérifiez le rapport, puis ajoutez le livre ou annulez."
+
+#: src/ui/upload.ts
+msgid "Typed with alternatives"
+msgstr "Tapé avec des équivalents"
+
+#. 0: chapter.title; 1: chapter.chars.toLocaleString()
+#: src/ui/upload.ts
+msgid "{0} · {1} characters"
+msgstr "{0} · {1} caractères"
+
+#: src/ui/typing.ts
+msgid "Missing #app element"
+msgstr "Élément #app manquant"
+
+#: src/ui/typing.ts
+msgid "Only the writer tab may rebuild statistics"
+msgstr "Seul l’onglet d’écriture peut reconstruire les statistiques"
+
+#. 0: index + 1
+#. 0: index + 1
+#: src/ui/SessionDialog.svelte
+#: src/ui/StatsPage.svelte
+msgid "The book has no chapter {0}"
+msgstr "Le livre n’a pas de chapitre {0}"

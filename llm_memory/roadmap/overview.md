@@ -89,7 +89,7 @@ Calm, non-competitive typing trainer in the browser. User opens page, picks a cl
 11. Add TXT and Markdown before PDF (B12). The PDF view (U18) needs both the page map and the stored file.
 12. Catalog and content selection (B7) — late.
 
-Independent work: accessibility (U7), touch reading (U14.4), metronome accuracy (U13.4), query checks (S8) and engine recovery tests (E3.5). Tune S4.5 after four weeks of real data. Live Drive verification and publication (S6.8, S6.10) remain separate.
+Independent work: accessibility (U7), touch reading (U14.4), typing consistency (U12.11), query checks (S8) and engine recovery tests (E3.5). Tune S4.5 after four weeks of real data. Live Drive verification and publication (S6.8, S6.10) remain separate.
 
 ## P. Working PoC
 Exit: type one chapter of a cleaned Pride and Prejudice for 30 minutes in Chromium and Firefox, switch to another chapter, reload, and both chapters resume at their place; input-to-paint p95 under 16 ms.
