@@ -7,6 +7,8 @@ export interface BookEntry {
 	id: string;
 	title: string;
 	author: string;
+	/** Primary subtag, such as `en`; empty when the EPUB names none. */
+	language: string;
 	uploaded: boolean;
 	bytes?: number;
 	cover?: string;
@@ -55,7 +57,8 @@ export async function loadLibrary(includeSizes = false): Promise<{ entries: Book
 		const cover = blob && URL.createObjectURL(blob);
 		if (book.bytes !== undefined && blob) book.bytes += blob.size;
 		if (cover) coverUrls.push(cover);
-		return { ...book, author: '', uploaded: true, ...(cover && { cover }) };
+		// Uploads keep the EPUB value (`en-US`); catalog books already use the primary subtag.
+		return { ...book, language: book.language.replace(/-.*/, '').toLowerCase(), author: '', uploaded: true, ...(cover && { cover }) };
 	}));
 	const books: BookEntry[] = [...builtInBooks.map(book => ({ ...book, uploaded: false, cover: builtInCoverUrl(book.id) })), ...uploadedEntries];
 	if (includeSizes) await Promise.all(books.filter(book => !book.uploaded).map(async book => {
@@ -70,11 +73,16 @@ export async function loadLibrary(includeSizes = false): Promise<{ entries: Book
 	return { entries, recentIds: recentIds.filter(id => entries.some(entry => entry.id === id)), coverUrls };
 }
 
-/** Books of one shelf whose title or author contains `query`; the recent shelf keeps the most recent first. */
-export function filterBooks(entries: readonly BookEntry[], recentIds: readonly string[], shelf: Shelf, query: string): BookEntry[] {
-	const shelved = shelf === 'recent'
+/** Books of one shelf whose title or author contains `query`, in `language` unless it is empty; the recent shelf keeps the most recent first. */
+export function filterBooks(entries: readonly BookEntry[], recentIds: readonly string[], shelf: Shelf, query: string, language = ''): BookEntry[] {
+	const shelved = (shelf === 'recent'
 		? recentIds.flatMap(id => entries.filter(entry => entry.id === id))
-		: entries.filter(entry => shelf === 'all' || entry.uploaded === (shelf === 'uploaded'));
+		: entries.filter(entry => shelf === 'all' || entry.uploaded === (shelf === 'uploaded')))
+		.filter(entry => !language || entry.language === language);
 	const needle = query.trim().toLocaleLowerCase();
 	return needle ? shelved.filter(entry => `${entry.title} ${entry.author}`.toLocaleLowerCase().includes(needle)) : shelved;
+}
+
+export function bookLanguages(entries: readonly BookEntry[]): string[] {
+	return [...new Set(entries.map(entry => entry.language).filter(Boolean))].sort();
 }

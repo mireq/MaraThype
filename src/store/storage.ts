@@ -1,5 +1,5 @@
 import type { CleanBook } from '../book/cleaner.ts';
-import { parseBook, type BookText } from '../book/html.ts';
+import { headerLanguage, parseBook, type BookText } from '../book/html.ts';
 import type { PdfPageMap } from '../book/pdf.ts';
 import { type ChapterState, type KeyEvent, OP, OP_MASK, type OpEvent } from '../engine/engine.ts';
 import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, decodeBackup, encodeBackup, type StoreRecords } from './backup.ts';
@@ -825,7 +825,7 @@ export async function loadStoredBook(id: string): Promise<StoredBook | undefined
 }
 
 /** Ids and titles of uploaded books. */
-export async function listStoredBooks(includeSizes = false): Promise<{ id: string; title: string; bytes?: number }[]> {
+export async function listStoredBooks(includeSizes = false): Promise<{ id: string; title: string; language: string; bytes?: number }[]> {
 	// shortcut: reads every stored book text to list titles; keep a separate index store once the library (B4.3) lists many books.
 	const store = (await db()).transaction('books').objectStore('books');
 	const keys = store.getAllKeys();
@@ -834,6 +834,7 @@ export async function listStoredBooks(includeSizes = false): Promise<{ id: strin
 		values.onsuccess = () => resolve((values.result as StoredBook[]).map((book, i) => ({
 			id: String(keys.result[i]),
 			title: book.title,
+			language: 'html' in book ? headerLanguage(book.html) : book.language,
 			...(includeSizes && { bytes: new Blob(['html' in book ? book.html : JSON.stringify(book)]).size }),
 		})));
 		values.onerror = () => reject(values.error);

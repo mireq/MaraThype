@@ -121,6 +121,11 @@ export function articleHeader(book: { language: string; title: string; author: s
 	return `<article lang="${attribute(book.language)}" data-title="${attribute(book.title)}" data-author="${attribute(book.author)}">`;
 }
 
+/** `lang` of a stored book's `articleHeader`, read without parsing the whole book. */
+export function headerLanguage(source: string): string {
+	return /^\s*<article lang="([^"]*)"/.exec(source)?.[1] ?? '';
+}
+
 function sectionHeader(title: string, metadataTitle = false): string {
 	return `<section aria-label="${attribute(title)}"${metadataTitle ? ' data-title-source="metadata"' : ''}>`;
 }

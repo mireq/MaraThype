@@ -35,7 +35,7 @@ test('old uploads and HTML uploads share typing offsets and hash across nested e
 	assert.deepEqual(await loadBook('upload:old'), book);
 	assert.equal(book.text, legacy.text);
 	assert.equal(book.author, legacy.author);
-	assert.equal((await listStoredBooks()).filter(item => item.title === legacy.title).length, 2);
+	assert.deepEqual((await listStoredBooks()).filter(item => item.title === legacy.title).map(item => item.language), ['en', 'en']);
 	const { paragraphs } = parseChapter(book.chapters[0]!.html);
 	assert.equal(paragraphs[2]!.start, 12);
 	assert.ok(paragraphs[1]!.html.endsWith('<hr>'));

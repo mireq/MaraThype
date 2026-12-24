@@ -2,7 +2,7 @@
 	import { onDestroy, tick } from 'svelte';
 	import BookCard from './BookCard.svelte';
 	import EpubImport from './EpubImport.svelte';
-	import { filterBooks, loadLibrary, type BookEntry, type Shelf } from './library.ts';
+	import { bookLanguages, filterBooks, loadLibrary, type BookEntry, type Shelf } from './library.ts';
 	import { loadBook, removeDownloadedBook } from '../book/books.ts';
 	import { exportBackup, importBackup, localDay, PROGRESS_MIRROR_KEY, recordBackupExport, removeStoredBook, type BackupPreview } from '../store/storage.ts';
 	import { loadSettings, parseSettings, saveSettings, serializeSettings } from '../settings/settings.ts';
@@ -20,6 +20,19 @@
 
 	let shelf = $state<Shelf>('all');
 	let query = $state('');
+	let language = $state('');
+	const languageNames = new Intl.DisplayNames(['en'], { type: 'language' });
+	// An upload's EPUB may carry a code Intl rejects; show it as written.
+	const languageName = (code: string): string => {
+		try {
+			return languageNames.of(code) ?? code;
+		}
+		catch {
+			return code;
+		}
+	};
+	// A language whose last book was removed no longer filters.
+	const shownLanguage = (entries: readonly BookEntry[]): string => (bookLanguages(entries).includes(language) ? language : '');
 	let uploadStatus = $state('');
 	let backupDialog: HTMLDialogElement;
 	let preview = $state<BackupPreview>();
@@ -155,6 +168,16 @@
 	</div>
 	<div class="page-head__actions">
 		<label class="search"><span class="visually-hidden">Search books</span><input class="search__input" type="search" placeholder="Title or author" bind:value={query}></label>
+		{#await library then { entries }}
+			{@const languages = bookLanguages(entries)}
+			<!-- One language leaves nothing to choose. -->
+			{#if languages.length > 1}
+				<label><span class="visually-hidden">Language</span><select class="library__language" bind:value={language}>
+					<option value="">All languages</option>
+					{#each languages as code (code)}<option value={code}>{languageName(code)}</option>{/each}
+				</select></label>
+			{/if}
+		{/await}
 		<EpubImport bind:status={uploadStatus} />
 		<button class="button button--quiet" type="button" aria-describedby="storage-notice" onclick={downloadBackup}>Export backup</button>
 		<label class="button button--quiet file-button">Restore backup<input class="visually-hidden" type="file" accept={BACKUP_TYPES} onchange={restoreBackup} disabled={restoring}></label>
@@ -193,10 +216,11 @@
 {#await library}
 	<p class="page-head__meta" role="status">Loading books…</p>
 {:then { entries, recentIds }}
-	{@const shown = filterBooks(entries, recentIds, shelf, query)}
+	{@const active = shownLanguage(entries)}
+	{@const shown = filterBooks(entries, recentIds, shelf, query, active)}
 	<div class="segmented library__shelves" role="group" aria-label="Show books">
 		{#each SHELVES as option (option.shelf)}
-			<button class="segmented__option" type="button" aria-pressed={shelf === option.shelf} onclick={() => (shelf = option.shelf)}>{option.label}<span class="segmented__count">{filterBooks(entries, recentIds, option.shelf, query).length}</span></button>
+			<button class="segmented__option" type="button" aria-pressed={shelf === option.shelf} onclick={() => (shelf = option.shelf)}>{option.label}<span class="segmented__count">{filterBooks(entries, recentIds, option.shelf, query, active).length}</span></button>
 		{/each}
 	</div>
 	{#if shown.length || shelf === 'uploaded'}
@@ -213,8 +237,8 @@
 	{:else}
 		<div class="empty-state">
 			<span class="empty-state__mark" aria-hidden="true">¶</span>
-			<h2 class="empty-state__title">{query.trim() ? 'No books match' : shelf === 'recent' ? 'No books typed yet' : 'No books here'}</h2>
-			<p class="empty-state__text">{query.trim() ? 'Try another title or author.' : 'Books you type appear here, newest first.'}</p>
+			<h2 class="empty-state__title">{query.trim() || active ? 'No books match' : shelf === 'recent' ? 'No books typed yet' : 'No books here'}</h2>
+			<p class="empty-state__text">{query.trim() ? 'Try another title or author.' : active ? 'Try another language.' : 'Books you type appear here, newest first.'}</p>
 		</div>
 	{/if}
 {/await}
