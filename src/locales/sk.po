@@ -217,6 +217,7 @@ msgid "Speed"
 msgstr "Rýchlosť"
 
 #: src/ui/BookPage.svelte
+#: src/ui/SessionDialog.svelte
 #: src/ui/StatsPage.svelte
 msgid "Accuracy"
 msgstr "Presnosť"
@@ -436,6 +437,7 @@ msgstr "Rýchlosť za posledných 30 sekúnd a chyby počas sedenia"
 #: src/ui/SessionChart.svelte
 #: src/ui/SessionChart.svelte
 #: src/ui/SessionChart.svelte
+#: src/ui/SessionDialog.svelte
 #: src/ui/StatsPage.svelte
 #: src/ui/StatsPage.svelte
 msgid "Slips"

@@ -16,4 +16,9 @@
 - Not checked with a real typed chapter end, dark mode or narrow width.
 - Sessions recorded before this change that span chapters still count where they started.
 - Live session stats (WPM, accuracy in the bar) now reset at each chapter, since they follow the session.
-- Pre-existing: "Accuracy" and "Slips" show untranslated in sk.
+- Pre-existing: "Accuracy" and "Slips" show untranslated in sk. Fixed below.
+
+## Fix: untranslated summary labels
+- Cause: Wuchale ignores `/* @wc-include */` on a string passed as an argument to `{@render snippet(...)}` in markup. Include comments in markup conditionals (`{x ? /* @wc-include */ ' and keys' : ''}`) do work.
+- Fix: `SUMMARY_LABELS` const in the `SessionDialog.svelte` script, read in markup. `npx wuchale` now lists SessionDialog for both msgids and reuses the existing translations in every locale.
+- No other `{@render}` call passes a one-word string literal.

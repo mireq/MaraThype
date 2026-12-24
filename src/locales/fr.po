@@ -217,6 +217,7 @@ msgid "Speed"
 msgstr "Vitesse"
 
 #: src/ui/BookPage.svelte
+#: src/ui/SessionDialog.svelte
 #: src/ui/StatsPage.svelte
 msgid "Accuracy"
 msgstr "Précision"
@@ -436,6 +437,7 @@ msgstr "Vitesse sur les 30 dernières secondes et fautes pendant la séance"
 #: src/ui/SessionChart.svelte
 #: src/ui/SessionChart.svelte
 #: src/ui/SessionChart.svelte
+#: src/ui/SessionDialog.svelte
 #: src/ui/StatsPage.svelte
 #: src/ui/StatsPage.svelte
 msgid "Slips"
