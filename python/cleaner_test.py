@@ -149,6 +149,11 @@ class CleanerParityTest(unittest.TestCase):
 	def test_dash_normalization(self):
 		self.compare(['<h2>Chapter I</h2><p>One--two. Three---four. Five----six.</p>'])
 
+	def test_line_break_hyphens(self):
+		book = self.compare(['<h2>Chapter I</h2><p>An arm-\nchair, the fore- and main-sails, two- or three-men, Anglo- Saxon, žltý- čierny.</p><pre>arm-\nchair</pre>'])
+		self.assertIn('An arm-chair, the fore- and main-sails, two- or three-men, Anglo- Saxon, žltý-čierny.', book)
+		self.assertIn('<p>arm-</p>\n<p>chair</p>', book)
+
 	def test_html_empty_attributes(self):
 		self.compare(['<h2>Chapter&nbsp;I</h2><p>Text <span class>more</span> <a href>link</a>.</p>'])
 

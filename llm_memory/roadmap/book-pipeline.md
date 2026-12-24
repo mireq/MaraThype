@@ -5,14 +5,13 @@ One shared cleaner turns EPUB, TXT, Markdown and PDF into a simpler cleaned book
 The cleaner runs in the browser for user uploads and in an agent-assisted workflow for prebuilt books. The latter refines chunks against the source while reusing the shared cleaner and checks. Minimize differences between the two paths; some agent-only corrections may remain.
 
 ## Suggested order
-Done for now: B1–B4, B6, B11, B12, B5 except B5.3, B9.8–B9.9, B10 except B10.3. — [diary](../diary/2026-12-23_roadmap.md)
-1. B9.4 OCR and pagination damage — text quality of every new book depends on it.
-2. B9.5–B9.7 quality rounds — the gate before more books ship (B7.6 decision).
-3. B7.3 and B7.5 legal — needed before any book beyond the demo is published.
-4. B10.3 upload quick fixes — B6 remap is ready, direct user value.
-5. B5.3 size fallback — only books without a usable TOC or headings need it.
-6. B7.1, B7.6, B7.7 scale and curation — explicitly late.
-7. B8 Non-English books — per-language typable-char tables.
+Done for now: B1–B4, B6, B11, B12, B5 except B5.3, B9.4, B9.8–B9.9, B10 except B10.3. — [diary](../diary/2026-12-23_roadmap.md)
+1. B9.5–B9.7 quality rounds — the gate before more books ship (B7.6 decision).
+2. B7.3 and B7.5 legal — needed before any book beyond the demo is published.
+3. B10.3 upload quick fixes — B6 remap is ready, direct user value.
+4. B5.3 size fallback — only books without a usable TOC or headings need it.
+5. B7.1, B7.6, B7.7 scale and curation — explicitly late.
+6. B8 Non-English books — per-language typable-char tables.
 
 ## B1. Format spec and typing map
 - [x] B1.1 Offset unit: index into the book text (chapter texts joined by "\n"), UTF-16 code units, no astral chars. Decision. — [diary](../diary/2026-12-09_cleaner.md). Unchecked: uploads can still store astral chars, because lint errors do not block adding (B10.2).
@@ -95,8 +94,9 @@ Done for now: B1–B4, B6, B11, B12, B5 except B5.3, B9.8–B9.9, B10 except B10
     - [x] Apply approved keyboard alternatives, flag unmapped numbers and rerun validation. — [diary](../diary/2026-12-23_unmapped_characters.md)
     - [x] Review remaining local corrections and validate corrected books. Decision: override `replace` holds source errors agent review must keep. Unchecked: Franklin editor front matter is left to agent review. — [diary](../diary/2026-12-23_unmapped_characters.md)
     - [x] Corpus round 13 reviewed: `§` accepts `S`; Greek letters stay typed and accept Latin transliteration (all Greek and Greek Extended letters mapped) (user, 2026-12-09) — [diary](../diary/2026-12-09_cleaner.md)
-- [ ] B9.4 Detect OCR and pagination damage, including page numbers or footers interrupting continuous text. Compare with the source, repair only supported corrections, and report uncertain cases for review.
-- [ ] B9.5 Feed recurring fixes back into shared cleaner rules and tests; keep documented per-book corrections for cases that cannot be generalized. Compare automatic and agent-refined output to reduce the gap.
+- [x] B9.4 Detect OCR and pagination damage, including page numbers or footers interrupting continuous text. Compare with the source, repair only supported corrections, and report uncertain cases for review. — [diary](../diary/2026-12-24_ocr_damage.md)
+    - [x] Scan prebuilt and staging books; line-break hyphens joined by both cleaners; single-book damage fixed in overrides. — [diary](../diary/2026-12-24_ocr_damage.md)
+    - [x] Transcriber section markers `{N}`: agent review removes them; review prompt names them. Decision: agent review, no cleaner rule (user, 2026-12-24). — [diary](../diary/2026-12-24_ocr_damage.md). Unchecked: no agent run yet on the affected book.- [ ] B9.5 Feed recurring fixes back into shared cleaner rules and tests; keep documented per-book corrections for cases that cannot be generalized. Compare automatic and agent-refined output to reduce the gap.
     - [x] Bare Roman-numeral chapter headings; per-file fallback when headings skip text — [diary](../diary/2026-12-09_cleaner.md)
     - [x] Verse in `<pre>` blocks — [diary](../diary/2026-12-09_cleaner.md). Decision: every `<pre>` newline stays typed; no wrap guessing; `<pre>` is verse only when centered; avoid complicated heuristics (user, 2026-12-09).
     - [x] Drop publisher pages and note sections marked by `epub:type` (Standard Ebooks) — [diary](../diary/2026-12-09_cleaner.md)
