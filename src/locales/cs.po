@@ -673,9 +673,8 @@ msgstr "Zatím žádné sezení. Napiš řádek nebo dva a pak to otevři znovu.
 msgid "Summary"
 msgstr "Souhrn"
 
-#: src/ui/SessionDialog.svelte
-msgid "Minutes typed"
-msgstr "Minuty psaní"
+#~ msgid "Minutes typed"
+#~ msgstr "Minuty psaní"
 
 #: src/ui/SessionDialog.svelte
 msgid "Totals for the whole session."
@@ -2102,3 +2101,13 @@ msgstr "Statistiky smí přestavět jen zapisující karta"
 #: src/ui/StatsPage.svelte
 msgid "The book has no chapter {0}"
 msgstr "Kniha nemá kapitolu {0}"
+
+#: src/ui/SessionDialog.svelte
+#: src/ui/StatsPage.svelte
+msgid "Consistency"
+msgstr "Konzistence"
+
+#. 0: Math.round(session.activeMs / 60_000)
+#: src/ui/SessionDialog.svelte
+msgid "<0/>{0} min typed"
+msgstr "<0/>Napsáno {0} min"

@@ -15,7 +15,7 @@
 
 	const ERROR_LABELS: Record<ErrorType, string> = { substitution: 'Wrong letter', omission: 'Left out letter', insertion: 'Extra letter', transposition: 'Swapped letters', missedSpace: 'Missed space', extraSpace: 'Extra space' };
 	// Wuchale skips the include comment inside a markup expression, so one-word labels live here.
-	const SUMMARY_LABELS = { accuracy: /* @wc-include */ 'Accuracy', slips: /* @wc-include */ 'Slips' };
+	const SUMMARY_LABELS = { accuracy: /* @wc-include */ 'Accuracy', consistency: /* @wc-include */ 'Consistency', slips: /* @wc-include */ 'Slips' };
 
 	async function loadChapter({ bookId, index, saved }: ChapterEnd): Promise<SessionHeader | undefined> {
 		await saved;
@@ -124,6 +124,7 @@
 			{@const { session, back, place, totals, slips, errorTypes } = loaded}
 			<div class="metadata">
 				<span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M7 2v4m10-4v4M3 9h18"/></svg>{dateTime.format(session.startedAt)}</span>
+				<span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 3"/></svg>{Math.round(session.activeMs / 60_000)} min typed</span>
 				{#if place.length}
 					<span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 4v16q6-1 10 2 4-3 10-2V4q-6-1-10 2v16"/></svg>{place.join(' · ')}</span>
 				{/if}
@@ -134,9 +135,9 @@
 				<h3 class="running-head" id="session-summary"><span class="running-head__number">§ 1</span><span class="running-head__title">Summary</span></h3>
 				<p class="muted">{chapter ? 'Totals for every session of this chapter.' : 'Totals for the whole session.'}</p>
 				<div class="stats__summary">
-					{@render stat(Math.round(session.activeMs / 60_000), 'Minutes typed', 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 3')}
 					{@render stat(totals ? Math.round(totals.wpm) : '·', 'WPM', 'M3 19a10 10 0 1 1 18 0M12 14l5-5M13 14a1 1 0 1 1-2 0 1 1 0 1 1 2 0')}
 					{@render stat(totals ? percent(totals.accuracy) : '·', SUMMARY_LABELS.accuracy,'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M12 1v2m0 18v2M1 12h2m18 0h2')}
+					{@render stat(totals?.consistency !== undefined ? percent(totals.consistency) : '·', SUMMARY_LABELS.consistency,'M2 12h3l2-6 3 12 3-12 3 12 2-6h4')}
 					{@render stat(slips, SUMMARY_LABELS.slips,'M11 4q1-2 2 0l9 15q1 2-1 2H3q-2 0-1-2ZM12 10v4m0 3v.2')}
 				</div>
 			</section>
@@ -193,7 +194,7 @@
 	.icon { flex: none; width: 1.2em; height: 1.2em; }
 	.metadata, p { margin-top: var(--space-4); font: var(--text-base)/1.45 var(--font-serif); }
 	.metadata { gap: var(--space-5); overflow-wrap: anywhere; }
-	.metadata span:first-child { flex: none; }
+	.metadata span:nth-child(-n + 2) { flex: none; }
 	.metadata span + span { padding-left: var(--space-5); border-left: var(--divider); }
 	.stats__summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-5); margin-block: var(--space-4) 0; }
 	.stat { grid-template-columns: auto 1fr; justify-items: start; column-gap: var(--space-4); padding: var(--space-3) var(--space-4); border: var(--rule); border-radius: var(--space-3); background: color-mix(in srgb, var(--color-primary) 5%, transparent); }

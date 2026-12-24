@@ -673,9 +673,8 @@ msgstr "No session yet. Type a line or two, then open this again."
 msgid "Summary"
 msgstr "Summary"
 
-#: src/ui/SessionDialog.svelte
-msgid "Minutes typed"
-msgstr "Minutes typed"
+#~ msgid "Minutes typed"
+#~ msgstr "Minutes typed"
 
 #: src/ui/SessionDialog.svelte
 msgid "Totals for the whole session."
@@ -2096,3 +2095,13 @@ msgstr "Only the writer tab may rebuild statistics"
 #: src/ui/StatsPage.svelte
 msgid "The book has no chapter {0}"
 msgstr "The book has no chapter {0}"
+
+#: src/ui/SessionDialog.svelte
+#: src/ui/StatsPage.svelte
+msgid "Consistency"
+msgstr "Consistency"
+
+#. 0: Math.round(session.activeMs / 60_000)
+#: src/ui/SessionDialog.svelte
+msgid "<0/>{0} min typed"
+msgstr "<0/>{0} min typed"

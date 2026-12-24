@@ -440,16 +440,35 @@ export function medianLogLatency(histogram: readonly number[]): number | undefin
 export function rhythm(latencyHistogram: readonly number[]): number | undefined {
 	const total = latencyHistogram.reduce((sum, count) => sum + count, 0);
 	if (!total) return undefined;
-	const median = (valueCounts: [number, number][]): number => {
-		valueCounts.sort((a, b) => a[0] - b[0]);
-		let seen = 0;
-		for (const [value, count] of valueCounts) if ((seen += count) * 2 >= total) return value;
-		return valueCounts.at(-1)![0];
-	};
+	// Samples spread evenly over their bucket, so the result moves smoothly instead of in whole buckets (0.118).
+	let seen = 0;
+	let medianPosition = 0;
+	for (const [bucket, count] of latencyHistogram.entries()) {
+		if (count && (seen + count) * 2 >= total) {
+			medianPosition = bucket + (total / 2 - seen) / count;
+			break;
+		}
+		seen += count;
+	}
+	const samplesWithin = (deviation: number): number => latencyHistogram.reduce((sum, count, bucket) => sum + count * Math.max(0, Math.min(bucket + 1, medianPosition + deviation) - Math.max(bucket, medianPosition - deviation)), 0);
+	let low = 0;
+	let high = LATENCY_BUCKETS;
+	for (let step = 0; step < 40; step++) {
+		const middle = (low + high) / 2;
+		if (samplesWithin(middle) * 2 >= total) high = middle;
+		else low = middle;
+	}
+	// The even spread alone gives a quarter bucket; removing it in quadrature lets one-bucket typing reach 0.
 	// Buckets are equal steps of ln(interval), so deviations in buckets scale to ln units.
-	// shortcut: bucket centers stand in for the samples, so the result is exact only to about half a bucket (0.06). Keep raw intervals per session if that is too coarse.
-	const medianBucket = median(latencyHistogram.map((count, bucket) => [bucket, count]));
-	return median(latencyHistogram.map((count, bucket) => [Math.abs(bucket - medianBucket), count])) * Math.log(LATENCY_BUCKET_RATIO);
+	return Math.sqrt(Math.max(0, high ** 2 - 0.25 ** 2)) * Math.log(LATENCY_BUCKET_RATIO);
+}
+
+/** Consistency from 0 to 1, higher is steadier: Monkeytype's 1 − tanh(c + c³/3 + c⁵/5) of the rhythm spread; undefined without samples. */
+export function consistency(latencyHistogram: readonly number[]): number | undefined {
+	const deviation = rhythm(latencyHistogram);
+	if (deviation === undefined) return undefined;
+	const spread = deviation * 1.4826; // MAD to standard deviation of a normal distribution
+	return 1 - Math.tanh(spread + spread ** 3 / 3 + spread ** 5 / 5);
 }
 
 /** Counts of one day on one device; accuracy = 1 - errors / attempts, speed via `speed()`. */

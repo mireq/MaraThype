@@ -21,7 +21,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 14. [x] U11 Reader mode (2 of 2) — cheap once the text surface and U16 pagination exist.
 15. [x] U13 Live aids (10 of 10)
 16. [x] U15 Word speed praise (7 of 7) — [diary](../diary/2026-12-22_word_praise.md)
-17. [ ] U12 Statistics charts (10 of 13) — U12.11 consistency and the suggested U12.5 drill remain. — [diary](../diary/2026-12-23_roadmap.md)
+17. [ ] U12 Statistics charts (11 of 13) — only the suggested U12.5 drill remains. — [diary](../diary/2026-12-23_roadmap.md)
 18. [x] U14 Mobile layout (4 of 4) — — [diary](../diary/2026-12-24_touch_reader.md)
 19. [ ] U9 Test automation (0 of 7) — grows with each epic; the full cross-browser matrix is last.
 20. [ ] U19 Translation support (1 of 3) — Wuchale chosen for the app.
@@ -233,7 +233,7 @@ Ticks show finished epics. Counts include tasks and subtasks (2026-12-23).
 - [x] U12.8 Current session statistics from a button in the typing bar: totals, speed and slips chart, kinds of slips (user, 2026-12-22). Decision: a popup over the current screen, not a page; no route (user, 2026-12-22).
 - [x] U12.9 Chart style: value axes start at 0, smoothed lines, slips as dots, no legend (user, 2026-12-22). — [diary](../diary/2026-12-22_stats_page.md) — [diary](../diary/2026-12-22_stats_page.md)
 - [x] U12.10 Add a GitHub-style daily activity bar to Statistics. Color each day by the number of characters typed. Clicking a day filters all statistics to that day (user, 2026-12-22). Decision: the bar always shows the last year; a second click on the day restores it. Combinations stay all-time. — [diary](../diary/2026-12-22_stats_page.md)
-- [ ] U12.11 Show typing consistency in Statistics, like Monkeytype (user, 2026-12-24). Data: `rhythm` in progress points (S9.5, MAD of ln inter-key interval, lower is steadier). Not shown anywhere yet.
+- [x] U12.11 Show typing consistency in Statistics, like Monkeytype (user, 2026-12-24). Decision: from keystroke rhythm, not speed over time; shown in the session and chapter popup and the progress table, not the progress chart. Unchecked: real browser. — [diary](../diary/2026-12-24_consistency.md)
 
 ## U13. Live aids while typing (all optional)
 - [x] U13.1 Timer starts at the first keystroke and pauses on idle; nothing is shown unless live statistics are on (user, 2026-12-09). — [diary](../diary/2026-12-17_settings_panel.md)

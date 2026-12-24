@@ -1,7 +1,7 @@
 // Data for the statistics views (S9): pure functions over stored aggregates, never raw chunks. Charts render them in U12.
 
-import { addErrorCounts, medianLogLatency, rhythm, SERIES_BUCKET_MS, speed, type ChapterRecord, type DailyRecord, type DayUnitRecord, type ErrorType, type SessionSeries } from './stats.ts';
-import { BEAT_PHASE_BUCKETS, localDay, type SessionHeader } from './storage.ts';
+import { addErrorCounts, consistency, medianLogLatency, SERIES_BUCKET_MS, speed, type ChapterRecord, type DailyRecord, type DayUnitRecord, type ErrorType, type SessionSeries } from './stats.ts';
+import { localDay, type SessionHeader } from './storage.ts';
 import type { TrainingNeeds } from './weakKeys.ts';
 import { remapOffset, type Remap } from '../book/remap.ts';
 
@@ -61,7 +61,7 @@ export interface ProgressPoint {
 	activeMs: number;
 	trendWpm: number; // EWMA over sessions up to this one
 	trendAccuracy: number;
-	rhythm: number | undefined; // MAD of ln inter-key interval; lower is steadier (S9.5 rhythm consistency)
+	consistency: number | undefined; // 0 to 1, higher is steadier keystroke rhythm (S9.5, U12.11)
 }
 
 /** Progress chart (S9.2): one point per session with active time, oldest first, with an EWMA trend. */
@@ -81,7 +81,7 @@ export function progressPoints(sessions: readonly SessionHeader[]): ProgressPoin
 		wpmSum = wpmSum * decay + wpm;
 		accuracySum = accuracySum * decay + accuracy;
 		const { sessionId, startedAt, day, activeMs } = session;
-		return { sessionId, startedAt, day, wpm, accuracy, activeMs, trendWpm: wpmSum / weightSum, trendAccuracy: accuracySum / weightSum, rhythm: rhythm(session.latencyHistogram) };
+		return { sessionId, startedAt, day, wpm, accuracy, activeMs, trendWpm: wpmSum / weightSum, trendAccuracy: accuracySum / weightSum, consistency: consistency(session.latencyHistogram) };
 	});
 }
 
@@ -294,25 +294,6 @@ export function hesitationPoints(wordDays: readonly DayUnitRecord[]): (WordStat 
 	return words.filter(word => word.medianMs! > pooledMs)
 		.sort((a, b) => b.medianMs! - a.medianMs! || b.n - a.n || a.word.localeCompare(b.word)).slice(0, TOP_WORDS)
 		.map(word => ({ ...withoutHistogram(word), ratio: word.medianMs! / pooledMs }));
-}
-
-/** Inputs within this share of a beat count as on the beat. */
-export const ON_BEAT_PHASE = 0.1;
-
-/** Metronome accuracy (S9.5): inputs of the sessions by phase to the nearest beat; undefined when no session used the metronome. */
-export function metronomeAccuracy(sessions: readonly SessionHeader[]): { inputs: number; onBeatShare: number; meanAbsolutePhase: number; phaseHistogram: number[] } | undefined {
-	const phaseHistogram = new Array<number>(BEAT_PHASE_BUCKETS).fill(0);
-	for (const { beatPhaseHistogram } of sessions) beatPhaseHistogram?.forEach((count, bucket) => { phaseHistogram[bucket]! += count; });
-	const inputs = phaseHistogram.reduce((sum, count) => sum + count, 0);
-	if (!inputs) return undefined;
-	let onBeat = 0;
-	let absolutePhaseSum = 0;
-	phaseHistogram.forEach((count, bucket) => {
-		const center = (bucket + 0.5) / BEAT_PHASE_BUCKETS - 0.5;
-		if (Math.abs(center) < ON_BEAT_PHASE) onBeat += count;
-		absolutePhaseSum += count * Math.abs(center);
-	});
-	return { inputs, onBeatShare: onBeat / inputs, meanAbsolutePhase: absolutePhaseSum / inputs, phaseHistogram };
 }
 
 // shortcut: a session belongs to the chapter it started in, so a session typed on into the next chapter counts there whole; store the chapter in the session header if that skews chapter views.

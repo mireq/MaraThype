@@ -673,9 +673,8 @@ msgstr "Pas encore de séance. Tapez une ligne ou deux, puis rouvrez ceci."
 msgid "Summary"
 msgstr "Résumé"
 
-#: src/ui/SessionDialog.svelte
-msgid "Minutes typed"
-msgstr "Minutes de frappe"
+#~ msgid "Minutes typed"
+#~ msgstr "Minutes de frappe"
 
 #: src/ui/SessionDialog.svelte
 msgid "Totals for the whole session."
@@ -2099,3 +2098,13 @@ msgstr "Seul l’onglet d’écriture peut reconstruire les statistiques"
 #: src/ui/StatsPage.svelte
 msgid "The book has no chapter {0}"
 msgstr "Le livre n’a pas de chapitre {0}"
+
+#: src/ui/SessionDialog.svelte
+#: src/ui/StatsPage.svelte
+msgid "Consistency"
+msgstr "Régularité"
+
+#. 0: Math.round(session.activeMs / 60_000)
+#: src/ui/SessionDialog.svelte
+msgid "<0/>{0} min typed"
+msgstr "<0/>{0} min de frappe"

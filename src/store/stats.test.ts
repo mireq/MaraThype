@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine, OP, type Op, type OpEvent } from '../engine/engine.ts';
 import { MARKER } from './rawlog.ts';
-import { addSeriesActiveTime, CharStats, DAY_TRIGRAM_CAP, dayUnitDeltas, HALF_LIFE, LATENCY_BUCKETS, latencyBucket, mergeChapter, mergeConfusion, mergeDaily, mergeDayUnit, mergePhysicalKey, mergeUnit, PHYSICAL_KEY_ORDER, rhythm, SERIES_BUCKET_MS, speed, trigramsOverCap, withSeriesCounts, WORD_ORDER, type StatsDelta, type UnitDelta } from './stats.ts';
+import { addSeriesActiveTime, CharStats, consistency,DAY_TRIGRAM_CAP, dayUnitDeltas, HALF_LIFE, LATENCY_BUCKETS, latencyBucket, mergeChapter, mergeConfusion, mergeDaily, mergeDayUnit, mergePhysicalKey, mergeUnit, PHYSICAL_KEY_ORDER, rhythm, SERIES_BUCKET_MS, speed, trigramsOverCap, withSeriesCounts, WORD_ORDER, type StatsDelta, type UnitDelta } from './stats.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
 const chapter = [6, 88] as const;
@@ -197,13 +197,16 @@ test('speed counts matched chars over active time only', () => {
 test('rhythm is the median absolute deviation of log intervals', () => {
 	const steady = typeAndCollect('It was the best of times, it was the worst of times,');
 	assert.equal(histogramTotal(steady.latencyHistogram), latencySamples(steady));
-	assert.equal(rhythm(steady.latencyHistogram), 0, 'equal intervals');
+	assert.ok(rhythm(steady.latencyHistogram)! < 1e-6, 'equal intervals');
 	const histogram = new Array<number>(LATENCY_BUCKETS).fill(0);
 	histogram[10] = 2;
 	histogram[12] = 2;
 	histogram[20] = 1;
-	assert.equal(rhythm(histogram), 2 * Math.log(1.125), 'median bucket 12, deviations 0, 0, 2, 2, 8');
+	assert.ok(Math.abs(rhythm(histogram)! - Math.sqrt(1.5 ** 2 - 0.25 ** 2) * Math.log(1.125)) < 1e-9, 'median 12.25 inside bucket 12; half the samples within 1.5 buckets');
 	assert.equal(rhythm(new Array<number>(LATENCY_BUCKETS).fill(0)), undefined);
+	assert.ok(consistency(steady.latencyHistogram)! > 0.999999, 'steady typing is 100%');
+	assert.ok(consistency(histogram)! < consistency(steady.latencyHistogram)!, 'spread lowers consistency');
+	assert.equal(consistency(new Array<number>(LATENCY_BUCKETS).fill(0)), undefined);
 });
 
 test('daily counts add up per day and leave the old record alone', () => {

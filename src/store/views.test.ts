@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LATENCY_BUCKETS, latencyBucket, PHYSICAL_KEY_ORDER, WORD_ORDER, type ChapterRecord, type DailyRecord, type DayUnitRecord } from './stats.ts';
-import { BEAT_PHASE_BUCKETS, SessionClock, type SessionHeader } from './storage.ts';
-import { activityDays, chapterRecordsSinceReset, combinations, dayTotals, defaultRange, errorTypeBreakdown, hesitationPoints, joinSessions, keyboardMap, metronomeAccuracy, MIN_WORD_ATTEMPTS, PAGE_CHARS, problemWords, warmUpCurve, MIN_KEY_SAMPLES, progressPoints, sampleWords, sessionChart, sessionInChapter } from './views.ts';
+import type { SessionHeader } from './storage.ts';
+import { activityDays, chapterRecordsSinceReset, combinations, dayTotals, defaultRange, errorTypeBreakdown, hesitationPoints, joinSessions, keyboardMap, MIN_WORD_ATTEMPTS, PAGE_CHARS, problemWords, warmUpCurve, MIN_KEY_SAMPLES, progressPoints, sampleWords, sessionChart, sessionInChapter } from './views.ts';
 import type { TrainingNeeds } from './weakKeys.ts';
 
 test('session chart smooths speed over the trailing 30 s and keeps errors per bucket', () => {
@@ -131,18 +131,6 @@ test('hesitation points are words slower to start than the median word', () => {
 	assert.deepEqual(points.map(({ word }) => word), ['whom']);
 	assert.ok(points[0]!.ratio > 3.5 && points[0]!.ratio < 4.5);
 	assert.deepEqual(hesitationPoints([]), []);
-});
-
-test('metronome accuracy pools beat phases of the sessions that used it', () => {
-	const clock = new SessionClock();
-	clock.input(1000, 'book', 'hash', 0, 1);
-	for (const phase of [0, 0.05, -0.04, 0.3, -0.5, 0.5]) clock.beat(phase);
-	const accuracy = metronomeAccuracy([clock.current!, session('off', 0, 10, 0, 1000)])!;
-	assert.equal(accuracy.inputs, 6);
-	assert.equal(accuracy.onBeatShare, 0.5);
-	assert.equal(accuracy.phaseHistogram[0], 1, '-0.5 lands in the first bucket');
-	assert.equal(accuracy.phaseHistogram[BEAT_PHASE_BUCKETS - 1], 1, '0.5 lands in the last bucket');
-	assert.equal(metronomeAccuracy([session('off', 0, 10, 0, 1000)]), undefined);
 });
 
 test('a reset chapter counts only its sessions after the reset; other chapters keep their aggregates', () => {

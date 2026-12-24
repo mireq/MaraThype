@@ -154,10 +154,10 @@
 			<details class="stats__table">
 				<summary>Show as a table</summary>
 				<table>
-					<thead><tr><th scope="col">Session</th><th scope="col">Speed</th><th scope="col">Accuracy</th><th scope="col">Speed trend</th><th scope="col">Accuracy trend</th></tr></thead>
+					<thead><tr><th scope="col">Session</th><th scope="col">Speed</th><th scope="col">Accuracy</th><th scope="col">Consistency</th><th scope="col">Speed trend</th><th scope="col">Accuracy trend</th></tr></thead>
 					<tbody>
 						{#each progress.toReversed() as point (point.sessionId)}
-							<tr><th scope="row">{dateTime.format(point.startedAt)}</th><td>{round(point.wpm)} wpm</td><td>{percent(point.accuracy)}</td><td>{round(point.trendWpm)} wpm</td><td>{percent(point.trendAccuracy)}</td></tr>
+							<tr><th scope="row">{dateTime.format(point.startedAt)}</th><td>{round(point.wpm)} wpm</td><td>{percent(point.accuracy)}</td><td>{point.consistency === undefined ? '·' : percent(point.consistency)}</td><td>{round(point.trendWpm)} wpm</td><td>{percent(point.trendAccuracy)}</td></tr>
 						{/each}
 					</tbody>
 				</table>

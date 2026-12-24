@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine, ERASED, OP, type KeyEvent, type OpEvent } from '../engine/engine.ts';
-import { DB_VERSION, flagsFromRecord, fromRecord, IDLE_MIN_MS, IdleDetector, mirrorJson, PROGRESS_CONTEXT_CHARS, remapProgress, restartedState, SESSION_IDLE_MS, SessionClock, skippedState, stateFromMirror, toRecord, ulid, upgrade, WriteBuffer, type Batch } from './storage.ts';
+import { BEAT_PHASE_BUCKETS, DB_VERSION,flagsFromRecord, fromRecord, IDLE_MIN_MS, IdleDetector, mirrorJson, PROGRESS_CONTEXT_CHARS, remapProgress, restartedState, SESSION_IDLE_MS, SessionClock, skippedState, stateFromMirror, toRecord, ulid, upgrade, WriteBuffer, type Batch } from './storage.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times.\nNext';
 const chapter = [6, 59] as const;
@@ -196,6 +196,16 @@ test('active time skips idle gaps and pauses', () => {
 	clock.pause();
 	clock.input(6501 + 100, 'a', 'hash', 0, 1);
 	assert.equal(header.activeMs, 3500, 'gap across a pause is idle');
+});
+
+test('beat phases fill the session histogram from edge to edge', () => {
+	const clock = new SessionClock();
+	const header = clock.input(1000, 'book', 'hash', 0, 1)!;
+	assert.equal(header.beatPhaseHistogram, undefined, 'absent without the metronome');
+	for (const phase of [0, 0.05, -0.04, 0.3, -0.5, 0.5]) clock.beat(phase);
+	assert.equal(header.beatPhaseHistogram!.reduce((sum, count) => sum + count, 0), 6);
+	assert.equal(header.beatPhaseHistogram![0], 1, '-0.5 lands in the first bucket');
+	assert.equal(header.beatPhaseHistogram![BEAT_PHASE_BUCKETS - 1], 1, '0.5 lands in the last bucket');
 });
 
 test('idle threshold is 6 x median of recent active gaps', () => {
