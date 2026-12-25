@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { Engine } from '../engine/engine.ts';
 import { CharStats, DAY_TRIGRAM_CAP, PHYSICAL_KEY_ORDER, type ChapterRecord, type ConfusionRecord, type DailyRecord, type DayUnitRecord, type PhysicalKeyCounts, type UnitRecord } from './stats.ts';
 import { decodeBackup } from './backup.ts';
-import { CHAPTER_RESET_PREFIX, DB_VERSION, fromRecord, listRecentBookIds, loadBookSessions, loadChapterResets, loadChapterStats, loadDayUnits, loadLastChapter, loadProgress, loadSessions, loadTrainingNeeds, mergeSnapshot, PROGRESS_CONTEXT_CHARS, resetChapter, saveFlush, saveLastChapter, SessionClock, syncSnapshot, toRecord, type SessionHeader } from './storage.ts';
+import { CHAPTER_RESET_PREFIX, DB_VERSION, fromRecord, LAST_CHAPTER_PREFIX, listRecentBookIds, loadBookSessions, loadChapterResets, loadChapterStats, loadDayUnits, loadLastChapter, loadProgress, loadSessions, loadTrainingNeeds, mergeSnapshot, PROGRESS_CONTEXT_CHARS, resetChapter, saveFlush, saveLastChapter, SessionClock, syncSnapshot, toRecord, upgradeSnapshot, type SessionHeader } from './storage.ts';
 
 const text = 'Title\nIt was the best of times, it was the worst of times, it was the age of wisdom.\nNext';
 const chapter = [6, 88] as const;
@@ -245,4 +245,16 @@ test('a chapter reset empties progress, keeps aggregates and syncs its sentinel'
 	assert.equal((await loadProgress('reset-book', 0))!.updatedAt, resetAt);
 	assert.equal((await loadChapterResets('reset-book')).get(0), resetAt + 5);
 	await assert.rejects(mergeSnapshot({ ...stores, meta: [[`${CHAPTER_RESET_PREFIX}x:0`, { name: `${CHAPTER_RESET_PREFIX}x:0`, value: 'soon' }]] }, false), /Invalid chapter/);
+});
+
+test('sync snapshots from an older schema upgrade before they merge (S6.11)', async () => {
+	// Version 5 had no `pdfs` store, so its book snapshot misses it.
+	const oldBooks = await upgradeSnapshot({ books: [], covers: [] }, 5, true);
+	assert.deepEqual(Object.keys(oldBooks).sort(), ['books', 'covers', 'pdfs']);
+	assert.equal(await mergeSnapshot(oldBooks, true), false);
+	const lastChapter = `${LAST_CHAPTER_PREFIX}old-book`;
+	const oldHistory = await upgradeSnapshot({ progress: [], sessions: [], rawChunks: [], daily: [], meta: [[lastChapter, { name: lastChapter, value: 2, updatedAt: 1 }]] }, 5, false);
+	assert.equal(await mergeSnapshot(oldHistory, false), true);
+	assert.equal(await loadLastChapter('old-book'), 2);
+	await assert.rejects(upgradeSnapshot({ books: [], covers: [], pdfs: [] }, 5, true), /unknown stores: pdfs/);
 });

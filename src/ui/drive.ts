@@ -2,7 +2,7 @@ import { loadBook, uploadPrefix } from '../book/books.ts';
 import { bookHtml, parseBook, type CleanBook } from '../book/html.ts';
 import { loadSettings, parseSettings, serializeSettings, SETTINGS_STORAGE_KEY, SETTINGS_UPDATED_KEY } from '../settings/settings.ts';
 import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, decodeBackup, toJsonValue } from '../store/backup.ts';
-import { DB_VERSION, LAST_CHAPTER_PREFIX, mergeSnapshot, needsSyncRebuild, rebuildAggregates, syncSnapshot, type ProgressRecord } from '../store/storage.ts';
+import { DB_VERSION, LAST_CHAPTER_PREFIX, mergeSnapshot, needsSyncRebuild, rebuildAggregates, syncSnapshot, upgradeSnapshot, type ProgressRecord } from '../store/storage.ts';
 import { gzipSync } from 'fflate';
 
 const GOOGLE_API = 'https://www.googleapis.com';
@@ -124,9 +124,9 @@ export class Drive {
 			if (!canMerge() || this.versions.get(file.id) === file.version) continue;
 			const response = await this.request(DRIVE + '/files/' + encodeURIComponent(file.id) + '?alt=media');
 			const snapshot = await decodeBackup(await response.blob(), DB_VERSION);
-			if (snapshot.header.schemaVersion !== DB_VERSION) throw new Error('Drive data needs a schema upgrade.');
+			const stores = await upgradeSnapshot(snapshot.stores, snapshot.header.schemaVersion, books);
 			if (books) {
-				for (const [key, record] of snapshot.stores.books ?? []) {
+				for (const [key, record] of stores.books ?? []) {
 					const book = record as CleanBook | { title: string; html: string };
 					const parsed = await parseBook('html' in book ? book.html : bookHtml(book));
 					if (typeof book.title !== 'string' || key !== uploadPrefix + parsed.textHash) throw new Error('Invalid Drive book.');
@@ -140,7 +140,7 @@ export class Drive {
 				remoteSettings = { updatedAt, text: serializeSettings(settings) };
 			}
 			if (!canMerge()) break;
-			let changed = await mergeSnapshot(snapshot.stores, books);
+			let changed = await mergeSnapshot(stores, books);
 			if (remoteSettings && remoteSettings.updatedAt > Number(localStorage.getItem(SETTINGS_UPDATED_KEY))) {
 				localStorage.setItem(SETTINGS_STORAGE_KEY, remoteSettings.text);
 				localStorage.setItem(SETTINGS_UPDATED_KEY, String(remoteSettings.updatedAt));

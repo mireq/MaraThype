@@ -947,6 +947,17 @@ function mergeRecord(store: IDBObjectStore, key: IDBValidKey, value: object, onW
 	};
 }
 
+/** Sync stores saved at `schemaVersion`, upgraded to `DB_VERSION`, so data an older app uploaded still syncs (S6.11). */
+export async function upgradeSnapshot(stores: Record<string, StoreRecords>, schemaVersion: number, books: boolean): Promise<Record<string, StoreRecords>> {
+	if (schemaVersion === DB_VERSION) return stores;
+	const upgraded = await upgradeStores(stores, schemaVersion, false);
+	const names = books ? BOOK_STORES : HISTORY_STORES;
+	const picked = Object.fromEntries(names.map(name => [name, upgraded[name]!]));
+	// Migrations may add device-local meta records, which sync must not carry.
+	if (picked.meta) picked.meta = picked.meta.filter(([key]) => SYNCED_META_PREFIXES.some(prefix => String(key).startsWith(prefix)));
+	return picked;
+}
+
 export async function mergeSnapshot(stores: Record<string, StoreRecords>, books: boolean): Promise<boolean> {
 	const names = books ? BOOK_STORES : HISTORY_STORES;
 	if (Object.keys(stores).length !== names.length || names.some(name => !Array.isArray(stores[name]))) throw new Error('Invalid sync stores.');
@@ -1160,32 +1171,7 @@ export async function importBackup(file: Blob, confirmRestore?: (preview: Backup
 	const { header, stores, settings: savedSettings } = await decodeBackup(file, DB_VERSION);
 	const values = savedSettings === undefined ? undefined : JSON.parse(savedSettings)?.values;
 	const settings = values && typeof values === 'object' && !Array.isArray(values) ? savedSettings : undefined;
-	// Concurrent restores in different tabs must never share staged records.
-	const stagingName = `${IMPORT_DATABASE}-${ulid(Date.now())}`;
-	let records: Record<string, StoreRecords>;
-	try {
-		const staging = await openImportDatabase(stagingName, header.schemaVersion);
-		try {
-			const unknown = Object.keys(stores).filter((name) => !staging.objectStoreNames.contains(name));
-			if (unknown.length) throw new Error(`The backup has unknown stores: ${unknown.join(', ')}.`);
-			await commitWrites(staging, stores);
-			const missing = Array.from(staging.objectStoreNames).filter(name => !Object.hasOwn(stores, name));
-			if (missing.length) throw new Error(`The backup is missing stores: ${missing.join(', ')}.`);
-		}
-		finally {
-			staging.close();
-		}
-		const upgraded = await openImportDatabase(stagingName, DB_VERSION);
-		try {
-			records = await readStores(upgraded);
-		}
-		finally {
-			upgraded.close();
-		}
-	}
-	finally {
-		await requestResult(indexedDB.deleteDatabase(stagingName));
-	}
+	const records = await upgradeStores(stores, header.schemaVersion, true);
 	const uploads = new Map<string, BookText>();
 	for (const [name, entries] of Object.entries(records)) {
 		for (const [key, value] of entries) {
@@ -1224,6 +1210,35 @@ export async function importBackup(file: Blob, confirmRestore?: (preview: Backup
 		};
 	});
 	return settings;
+}
+
+/** Every store at `DB_VERSION`, after `migrations` upgraded `stores` saved at `schemaVersion`; stores absent from `stores` come back empty unless `complete` rejects them. */
+async function upgradeStores(stores: Record<string, StoreRecords>, schemaVersion: number, complete: boolean): Promise<Record<string, StoreRecords>> {
+	// Concurrent restores in different tabs must never share staged records.
+	const stagingName = `${IMPORT_DATABASE}-${ulid(Date.now())}`;
+	try {
+		const staging = await openImportDatabase(stagingName, schemaVersion);
+		try {
+			const unknown = Object.keys(stores).filter((name) => !staging.objectStoreNames.contains(name));
+			if (unknown.length) throw new Error(`The backup has unknown stores: ${unknown.join(', ')}.`);
+			await commitWrites(staging, stores);
+			const missing = Array.from(staging.objectStoreNames).filter(name => !Object.hasOwn(stores, name));
+			if (complete && missing.length) throw new Error(`The backup is missing stores: ${missing.join(', ')}.`);
+		}
+		finally {
+			staging.close();
+		}
+		const upgraded = await openImportDatabase(stagingName, DB_VERSION);
+		try {
+			return await readStores(upgraded);
+		}
+		finally {
+			upgraded.close();
+		}
+	}
+	finally {
+		await requestResult(indexedDB.deleteDatabase(stagingName));
+	}
 }
 
 function openImportDatabase(name: string, version: number): Promise<IDBDatabase> {
