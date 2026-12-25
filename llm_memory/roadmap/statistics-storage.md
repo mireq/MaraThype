@@ -13,6 +13,8 @@ Record every keystroke and every committed alignment op cheaply and durably, kee
 7. S8 Check the remaining view contracts and time queries on a long history. S9 statistics views are complete. — [diary](../diary/2026-12-23_roadmap.md)
 8. S4.5 Tune weak-key scoring after four weeks of real data. S4.1–S4.4 already produce rankings.
 9. S6.8 and S6.10 Verify live Drive sync and external sign-in. Production publication is a separate deploy step.
+10. S6.11 Drive schema migrations — the next schema bump otherwise blocks sync for every Drive user.
+11. S6.12 and S6.13 Drive delete and takeout — the user controls their Drive data. Takeout comes first, so the user can save data before deleting it.
 
 ## S1. Event schema and recorder
 - [x] S1.1 Keystroke record: fields and packed binary encoding per the spec below (needs E2.5). — [diary](../diary/2026-12-11_keystroke_record.md)
@@ -101,6 +103,9 @@ Record every keystroke and every committed alignment op cheaply and durably, kee
     - [x] Verify ownership of `zen-type.com` and register it as an authorized domain. — [diary](../diary/2026-12-22_privacy.md)
     - [x] Complete Google Auth Platform branding with the app name, logo, support email, developer contact, homepage and policy links. — [diary](../diary/2026-12-22_privacy.md)
     - [x] Deploy: switch the OAuth audience to production, complete applicable brand verification and test sign-in outside the test group.
+- [ ] S6.11 Migrate Drive data with older schema versions instead of rejecting it (`src/ui/drive.ts` throws "Drive data needs a schema upgrade."). Decision (user, 2026-12-25): the user can always upgrade the data schema, automatically, with no manual step.
+- [ ] S6.12 Let the user delete all their data from Google Drive.
+- [ ] S6.13 Let the user download a takeout archive with all their Drive data. Decision (user, 2026-12-25): the archive holds the raw Drive files as stored, not the backup format.
 
 ## S7. Book versioning
 - [x] S7.1 Every session, raw chunk and progress record stores bookId + contentHash (needs B1.3). — [diary](../diary/2026-12-22_book_versioning.md)
